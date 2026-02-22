@@ -1,6 +1,19 @@
+/**
+ * @file CertamesDAO.js
+ * @description Data Access Object (DAO) para a entidade 'certames' (Exames/Processos Seletivos).
+ * Gerencia a persistencia de certames, que sao eventos de selecao vinculados a uma instituicao 
+ * em um determinado periodo (Ano/Semestre).
+ */
+
 import { db } from './ResidenciaDB.js';
 
 export const CertamesDAO = {
+    /**
+     * Registra um novo certame.
+     * @async
+     * @param {Object} dados - Atributos do certame (nome, instituicaoId, ano, semestre, etc).
+     * @returns {Promise<number>} ID do certame criado.
+     */
     async criar(dados) {
         const tx = await db.transaction(['certames'], 'readwrite');
         const store = tx.objectStore('certames');
@@ -16,6 +29,12 @@ export const CertamesDAO = {
         });
     },
 
+    /**
+     * Busca um certame especifico pelo ID.
+     * @async
+     * @param {number} id - Chave primaria do certame.
+     * @returns {Promise<Object>} Dados do certame.
+     */
     async buscarPorId(id) {
         const tx = await db.transaction(['certames'], 'readonly');
         const store = tx.objectStore('certames');
@@ -26,6 +45,11 @@ export const CertamesDAO = {
         });
     },
 
+    /**
+     * Lista todos os certames cadastrados, ordenados por Ano e Semestre (descendente).
+     * @async
+     * @returns {Promise<Array>} Lista de certames.
+     */
     async listarTodos() {
         const tx = await db.transaction(['certames'], 'readonly');
         const store = tx.objectStore('certames');
@@ -33,6 +57,7 @@ export const CertamesDAO = {
             const request = store.getAll();
             request.onsuccess = () => {
                 const certames = request.result;
+                // Ordenacao cronologica reversa: Mais recentes primeiro
                 certames.sort((a, b) => {
                     if (b.ano !== a.ano) return b.ano - a.ano;
                     return b.semestre - a.semestre;
@@ -43,6 +68,12 @@ export const CertamesDAO = {
         });
     },
 
+    /**
+     * Recupera todos os certames vinculados a uma instituicao especifica.
+     * @async
+     * @param {number} instituicaoId 
+     * @returns {Promise<Array>}
+     */
     async listarPorInstituicao(instituicaoId) {
         const tx = await db.transaction(['certames'], 'readonly');
         const store = tx.objectStore('certames');
@@ -54,6 +85,12 @@ export const CertamesDAO = {
         });
     },
 
+    /**
+     * Atualiza os dados de um certame existente.
+     * @async
+     * @param {number} id 
+     * @param {Object} dados - Campos a serem atualizados.
+     */
     async atualizar(id, dados) {
         const tx = await db.transaction(['certames'], 'readwrite');
         const store = tx.objectStore('certames');
@@ -78,6 +115,12 @@ export const CertamesDAO = {
         });
     },
 
+    /**
+     * Remove um certame do banco de dados.
+     * Nota: No VotacaoService ha logica complementar para cascata se necessario.
+     * @async
+     * @param {number} id 
+     */
     async deletar(id) {
         const tx = await db.transaction(['certames'], 'readwrite');
         const store = tx.objectStore('certames');
@@ -88,3 +131,4 @@ export const CertamesDAO = {
         });
     }
 };
+

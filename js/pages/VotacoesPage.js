@@ -1,3 +1,10 @@
+/**
+ * @file VotacoesPage.js
+ * @description Pagina central de governanca da aplicacao.
+ * Gerencia o ciclo de vida das votacoes (votos, aprovacoes, expiracoes) e exibe 
+ * a diferenca (diff) entre os dados atuais e as propostas recebidas da rede P2P.
+ */
+
 import { VotacoesDAO } from '../db/VotacoesDAO.js';
 import { InstituicoesDAO } from '../db/InstituicoesDAO.js';
 import { CertamesDAO } from '../db/CertamesDAO.js';
@@ -7,22 +14,41 @@ import { VotacaoService } from '../db/VotacaoService.js';
 import { Toast } from '../components/Toast.js';
 import { formatarData, formatarDataHora, formatarCadeiaPreRequisito, formatarSemestre } from '../utils/formatters.js';
 
+/**
+ * @class VotacoesPage
+ * @description Controlador da interface de votacao distribuida.
+ */
 export class VotacoesPage {
     constructor() {
+        /** @type {Array<Object>} Lista de propostas de alteracao registradas */
         this.votacoes = [];
+        /** @type {Array<Object>} Cache de instituicoes para resolucao de nomes nos diffs */
         this.instituicoes = [];
+        /** @type {Array<Object>} Cache de certames */
         this.certames = [];
+        /** @type {Array<Object>} Cache de programas */
         this.programas = [];
+
+        /** @type {Array<string>} Categorias de status para as abas */
         this.abas = ['pendente', 'aprovada', 'rejeitada', 'expirada'];
+        /** @type {string} Aba selecionada atualmente */
         this.abaAtiva = 'pendente';
     }
 
+    /**
+     * Ciclo de vida: Inicializacao da pagina.
+     * @async
+     * @param {HTMLElement} container 
+     */
     async mount(container) {
         this.container = container;
-        container.innerHTML = '<div class="text-center">Carregando...</div>';
+        container.innerHTML = '<div class="text-center">Sincronizando votações com a rede...</div>';
 
         try {
+            // Garante que votacoes que passaram do tempo limite sejam marcadas como expiradas antes de listar
             await VotacoesDAO.expirarVencidas();
+
+            // Carregamento paralelo de todas as dependencias de exibicao
             [this.votacoes, this.instituicoes, this.certames, this.programas] = await Promise.all([
                 VotacoesDAO.listarTodas(),
                 InstituicoesDAO.listarTodas(),
@@ -34,14 +60,20 @@ export class VotacoesPage {
             this.bindEvents();
             this.iniciarTimers();
         } catch (error) {
-            container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro: ${error.message}</p></div>`;
+            container.innerHTML = `<div class="empty-state"><p class="text-danger">Falha na sincronização: ${error.message}</p></div>`;
         }
     }
 
+    /**
+     * Ciclo de vida: Finalizacao da pagina.
+     */
     unmount() {
-        this.pararTimers();
+        this.pararTimers(); // Essencial para evitar vazamento de memoria e erros de UI
     }
 
+    /**
+     * Inicia o contador regressivo visual para votacoes pendentes.
+     */
     iniciarTimers() {
         this.pararTimers();
         this.timerInterval = setInterval(() => {
@@ -51,9 +83,12 @@ export class VotacoesPage {
                     span.textContent = this.formatarTempoRestante(expiresAt);
                 }
             });
-        }, 1000);
+        }, 1000); // Atualiza a cada segundo
     }
 
+    /**
+     * Interrompe o intervalo de atualizacao dos timers.
+     */
     pararTimers() {
         if (this.timerInterval) {
             clearInterval(this.timerInterval);
@@ -61,7 +96,12 @@ export class VotacoesPage {
         }
     }
 
+    /**
+     * Renderiza o layout da pagina e as abas de navegacao.
+     * @param {HTMLElement} container 
+     */
     render(container) {
+        // Filtra a lista principal de acordo com o status da aba selecionada
         const votacoesFiltradas = this.votacoes.filter(v => v.status === this.abaAtiva);
 
         container.innerHTML = `
@@ -79,23 +119,36 @@ export class VotacoesPage {
             </div>
 
             ${votacoesFiltradas.length === 0
-                ? '<div class="empty-state"><div class="empty-state-icon">🗳️</div><div class="empty-state-title">Nenhuma votação nesta aba</div></div>'
+                ? '<div class="empty-state"><div class="empty-state-icon">🗳️</div><div class="empty-state-title">Nenhuma votação nesta categoria</div></div>'
                 : votacoesFiltradas.map(v => this.renderVotacaoCard(v)).join('')
             }
         `;
     }
 
+    /**
+     * Retorna um badge com a contagem de propostas aguardando decisao.
+     * @returns {string} Fragmento HTML.
+     */
     contarPendentes() {
         const count = this.votacoes.filter(v => v.status === 'pendente').length;
         return count > 0 ? `<span class="badge badge-warning">${count}</span>` : '';
     }
 
+    /**
+     * Cria o HTML para um card individual de votacao.
+     * @param {Object} votacao - Dados da votacao vindos do banco.
+     * @returns {string} 
+     */
     renderVotacaoCard(votacao) {
         const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+        // Determina se o usuario logado ja registrou seu voto nesta proposta
         const votoUsuario = votacao.votos.find(v => v.usuarioId === usuarioId);
         const podeVotar = votacao.status === 'pendente' && !votoUsuario;
 
+        // Gera a visualizacao das mudancas propostas
         const diffHTML = this.renderDiff(votacao);
+
+        // Atribui classe CSS baseada no resultado final ou estado atual
         const statusClass = votacao.status === 'aprovada' ? 'approved' :
             votacao.status === 'rejeitada' ? 'rejected' :
                 votacao.status === 'expirada' ? 'expired' : 'pending';
@@ -109,32 +162,32 @@ export class VotacoesPage {
                     <div>
                         <h3 class="card-title">${this.getTituloOperacao(votacao)}</h3>
                         <p class="text-muted text-sm">
-                            ${this.escapeHtml(votacao.criadoPor)} • ${this.formatarTempoRelativo(votacao.createdAt)}
+                            Propõe: ${this.escapeHtml(votacao.criadoPor)} • ${this.formatarTempoRelativo(votacao.createdAt)}
                         </p>
                     </div>
-                    <span class="vote-status ${votacao.status}">${votacao.status}</span>
+                    <span class="vote-status ${votacao.status}">${votacao.status.toUpperCase()}</span>
                 </div>
                 
                 <div class="card-body">
-                    <p><strong>Entidade:</strong> ${votacao.entidade}</p>
-                    <p><strong>Operação:</strong> ${votacao.operacao}</p>
+                    <p><strong>Entidade:</strong> <span class="text-capitalize">${votacao.entidade}</span></p>
+                    <p><strong>Tipo de Operação:</strong> <span class="text-capitalize">${votacao.operacao}</span></p>
                     ${diffHTML}
                     ${votacao.operacao === 'deletar' && votacao.entidade === 'etapas'
-                ? '<p class="text-warning mt-2">⚠️ Esta ação deletará também todas as subetapas.</p>'
+                ? '<p class="text-warning mt-2">⚠️ Atenção: Esta exclusão é em cascata (afetará subetapas).</p>'
                 : ''}
                 </div>
 
                 ${votacao.status === 'pendente' ? `
                     <div class="vote-info">
                         <div class="vote-counts">
-                            <span class="vote-count sim">✅ ${votacao.totalSim}</span>
+                            <span class="vote-count sim" title="Aprovações">✅ ${votacao.totalSim}</span>
                             <div class="progress-bar">
                                 <div class="progress-fill" style="width: ${percentual}%"></div>
                             </div>
-                            <span class="vote-count nao">❌ ${votacao.totalNao}</span>
+                            <span class="vote-count nao" title="Rejeições">❌ ${votacao.totalNao}</span>
                         </div>
                         <div class="vote-expiration mt-2 text-center">
-                            <p class="text-xs text-muted mb-1">Expira em:</p>
+                            <p class="text-xs text-muted mb-1">Tempo restante para decisão:</p>
                             <span class="countdown-timer font-bold text-sm" data-expires="${votacao.expiresAt}">
                                 ${this.formatarTempoRestante(votacao.expiresAt)}
                             </span>
@@ -144,15 +197,15 @@ export class VotacoesPage {
                                 <button class="btn btn-sm btn-success btn-votar-sim" data-voto="sim">Votar Sim</button>
                                 <button class="btn btn-sm btn-danger btn-votar-nao" data-voto="nao">Votar Não</button>
                             ` : votoUsuario ? `
-                                <span class="text-muted text-sm">Você votou: ${votoUsuario.voto === 'sim' ? '✅ Sim' : '❌ Não'}</span>
+                                <span class="text-muted text-sm">Seu voto: <strong>${votoUsuario.voto === 'sim' ? 'SIM ✅' : 'NÃO ❌'}</strong></span>
                             ` : ''}
                         </div>
                     </div>
                 ` : `
                     <div class="vote-info">
                         <div class="vote-counts">
-                            <span class="vote-count sim">✅ ${votacao.totalSim}</span>
-                            <span class="vote-count nao">❌ ${votacao.totalNao}</span>
+                            <span class="vote-count sim">✅ ${votacao.totalSim} (Sim)</span>
+                            <span class="vote-count nao">❌ ${votacao.totalNao} (Não)</span>
                         </div>
                     </div>
                 `}
@@ -160,13 +213,18 @@ export class VotacoesPage {
         `;
     }
 
+    /**
+     * Desvia a renderizacao do diff baseado na acao proposta (CRUD).
+     * @param {Object} votacao 
+     * @returns {string} 
+     */
     renderDiff(votacao) {
         if (votacao.operacao === 'criar') {
-            return this.renderCampos(votacao.dadosNovos, 'Novos dados');
+            return this.renderCampos(votacao.dadosNovos, 'Propriedades do novo registro');
         }
 
         if (votacao.operacao === 'deletar') {
-            return this.renderCampos(votacao.dadosAntigos, 'Dados atuais (serão deletados)');
+            return this.renderCampos(votacao.dadosAntigos, 'Dados que serão removidos do sistema');
         }
 
         if (votacao.operacao === 'editar') {
@@ -176,11 +234,19 @@ export class VotacoesPage {
         return '';
     }
 
+    /**
+     * Renderiza uma lista simples de chave:valor para criacao ou delecao.
+     * @param {Object} dados 
+     * @param {string} titulo 
+     */
     renderCampos(dados, titulo) {
         if (!dados) return '';
 
-        const campos = Object.entries(dados).filter(([_, v]) => v !== null && v !== undefined);
-        if (campos.length === 0) return '<p class="text-muted">Sem dados</p>';
+        // Filtra campos internos que nao fazem sentido para o usuario final
+        const campos = Object.entries(dados).filter(([key, v]) =>
+            v !== null && v !== undefined && !['id', 'createdAt', 'updatedAt'].includes(key)
+        );
+        if (campos.length === 0) return '<p class="text-muted">Sem metadados adicionais.</p>';
 
         return `
             <div class="diff-view">
@@ -195,6 +261,11 @@ export class VotacoesPage {
         `;
     }
 
+    /**
+     * Cria uma visualizacao comparativa de De → Para para edicoes.
+     * @param {Object} antigos 
+     * @param {Object} novos 
+     */
     renderDiffEdit(antigos, novos) {
         if (!antigos || !novos) return '';
 
@@ -202,9 +273,13 @@ export class VotacoesPage {
         const diffs = [];
 
         todasChaves.forEach(campo => {
+            // Ignora campos de auditoria
+            if (['updatedAt', 'votos', 'totalSim', 'totalNao', 'status'].includes(campo)) return;
+
             const antigo = antigos[campo];
             const novo = novos[campo];
 
+            // Compara valores serializados para lidar com objetos/arrays
             if (JSON.stringify(antigo) !== JSON.stringify(novo)) {
                 diffs.push({
                     campo,
@@ -214,11 +289,11 @@ export class VotacoesPage {
             }
         });
 
-        if (diffs.length === 0) return '<p class="text-muted">Nenhuma alteração</p>';
+        if (diffs.length === 0) return '<p class="text-muted">Proposta sem alterações efetivas detectadas.</p>';
 
         return `
             <div class="diff-view">
-                <p class="font-semibold mb-2">Alterações:</p>
+                <p class="font-semibold mb-2">Mudanças sugeridas:</p>
                 ${diffs.map(d => `
                     <div class="diff-item">
                         <span class="field">${d.campo}:</span>
@@ -231,6 +306,11 @@ export class VotacoesPage {
         `;
     }
 
+    /**
+     * Traduz IDs tecnicos para nomes legiveis e aplica formatacoes de data.
+     * @param {string} campo - Nome do atributo.
+     * @param {any} valor - Valor bruto do banco.
+     */
     formatarValor(campo, valor) {
         if (valor === null || valor === undefined || valor === '') return '—';
 
@@ -241,25 +321,25 @@ export class VotacoesPage {
             case 'dataHoraUnica':
                 return formatarDataHora(valor);
             case 'preRequisitoId':
-                const prog = this.programas.find(p => p.id === valor);
+                const prog = this.programas.find(p => p.id === valor || p.id == valor);
                 return prog ? formatarCadeiaPreRequisito(prog.id, this.programas) : `ID ${valor}`;
             case 'programaId':
-                const programa = this.programas.find(p => p.id === valor);
+                const programa = this.programas.find(p => p.id === valor || p.id == valor);
                 return programa ? programa.especialidade : `ID ${valor}`;
             case 'certameId':
-                const certame = this.certames.find(c => c.id === valor);
+                const certame = this.certames.find(c => c.id === valor || c.id == valor);
                 if (certame) {
                     const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
                     return `${inst?.nome || '???'} - ${formatarSemestre(certame.ano, certame.semestre)}`;
                 }
                 return `ID ${valor}`;
             case 'etapaPaiId':
-                return `Etapa ID ${valor}`;
+                return `ID Etapa ${valor}`;
             case 'instituicaoId':
-                const inst = this.instituicoes.find(i => i.id === valor);
+                const inst = this.instituicoes.find(i => i.id === valor || i.id == valor);
                 return inst ? inst.nome : `ID ${valor}`;
             case 'acessoDireto':
-                return valor ? 'Sim' : 'Não';
+                return valor ? 'Habilitado' : 'Não Habilitado';
             case 'vagas':
                 return `${valor} vaga(s)`;
             default:
@@ -267,13 +347,34 @@ export class VotacoesPage {
         }
     }
 
+    /**
+     * Gera um titulo amigavel para a acao.
+     * @param {Object} votacao 
+     */
     getTituloOperacao(votacao) {
-        const acao = votacao.operacao === 'criar' ? 'Criar' :
-            votacao.operacao === 'editar' ? 'Editar' : 'Excluir';
-        const entidade = votacao.entidade.replace('_', ' ');
+        const acoes = {
+            'criar': 'Nova Inclusão de',
+            'editar': 'Solicitação de Ajuste em',
+            'deletar': 'Remoção de'
+        };
+        const entidades = {
+            'instituicoes': 'Instituição',
+            'certames': 'Certame',
+            'etapas': 'Marco do Cronograma',
+            'programas': 'Programa de Residência',
+            'certame_programas': 'Oferta de Vagas'
+        };
+
+        const acao = acoes[votacao.operacao] || 'Operação em';
+        const entidade = entidades[votacao.entidade] || votacao.entidade;
+
         return `${acao} ${entidade}`;
     }
 
+    /**
+     * Formata datas de criacao para o estilo "há X tempo".
+     * @param {Date|string} date 
+     */
     formatarTempoRelativo(date) {
         if (!date) return '';
         const d = new Date(date);
@@ -289,7 +390,11 @@ export class VotacoesPage {
         return 'agora mesmo';
     }
 
+    /**
+     * Vincula ouvintes para troca de abas e botoes de voto.
+     */
     bindEvents() {
+        // Navegacao entre abas (Simula SPA interno)
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 this.abaAtiva = tab.dataset.aba;
@@ -298,6 +403,7 @@ export class VotacoesPage {
             });
         });
 
+        // Botoes de voto (Sim/Nao)
         document.querySelectorAll('.btn-votar-sim, .btn-votar-nao').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 const card = e.target.closest('.card');
@@ -306,10 +412,11 @@ export class VotacoesPage {
 
                 try {
                     const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+                    // Executa a votacao via service que propaga pela rede
                     await VotacaoService.votar(votacaoId, usuarioId, voto);
-                    Toast.success(`Voto registrado! Votação ${voto === 'sim' ? 'aprovada' : 'registrada'}.`);
-                    // Não recarrega tudo. O usuário pode trocar de aba ou o sistema atualizar os badges.
-                    // Opcional: remover o card localmente se já não for mais pendente
+                    Toast.success(`Voto por "${voto.toUpperCase()}" computado com sucesso!`);
+
+                    // Remove visualmente o card se o usuario ja votou, mantendo a lista limpa
                     if (this.abaAtiva === 'pendente') card.remove();
                 } catch (error) {
                     Toast.error(error.message);
@@ -318,12 +425,16 @@ export class VotacoesPage {
         });
     }
 
+    /**
+     * Calcula o texto do cronometro de expiracao.
+     * @param {string} expiresAt - ISO Date string.
+     */
     formatarTempoRestante(expiresAt) {
         const now = new Date();
         const end = new Date(expiresAt);
         const diff = end - now;
 
-        if (diff <= 0) return 'Expirando...';
+        if (diff <= 0) return 'Expirado';
 
         const seconds = Math.floor((diff / 1000) % 60);
         const minutes = Math.floor((diff / 1000 / 60) % 60);
@@ -336,10 +447,18 @@ export class VotacoesPage {
         return `${seconds}s`;
     }
 
+    /**
+     * Padroniza numeros com zero a esquerda.
+     * @param {number} n 
+     */
     formatarTempo(n) {
         return n.toString().padStart(2, '0');
     }
 
+    /**
+     * Escapa caracteres especiais para evitar XSS.
+     * @param {string} text 
+     */
     escapeHtml(text) {
         if (!text) return '';
         const div = document.createElement('div');
@@ -347,3 +466,4 @@ export class VotacoesPage {
         return div.innerHTML;
     }
 }
+

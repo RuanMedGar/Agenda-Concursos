@@ -1,7 +1,25 @@
+/**
+ * @file formatters.js
+ * @description Colecao de funcoes utilitarias para formatacao de dados.
+ * Transforma valores brutos (datas, moedas, IDs) em representacoes textuais 
+ * amigaveis para exibiçao na interface do usuario.
+ */
+
+/**
+ * Formata a exibição de um semestre letivo.
+ * @param {number|string} ano - O ano de referencia.
+ * @param {number|string} semestre - O semestre (1 ou 2).
+ * @returns {string} Ex: "1º Semestre de 2024".
+ */
 export function formatarSemestre(ano, semestre) {
     return `${semestre === 1 ? '1º' : '2º'} Semestre de ${ano}`;
 }
 
+/**
+ * Formata uma data para o padrao brasileiro (DD/MM/AAAA).
+ * @param {string|Date} date - A data a ser formatada.
+ * @returns {string} Data formatada ou barra (—) se for invalida.
+ */
 export function formatarData(date) {
     if (!date) return '—';
     const d = new Date(date);
@@ -9,6 +27,11 @@ export function formatarData(date) {
     return d.toLocaleDateString('pt-BR');
 }
 
+/**
+ * Formata data e hora para o padrao brasileiro com separador textual.
+ * @param {string|Date} date - Valor cronologico.
+ * @returns {string} Ex: "22/02/2026 às 15:30".
+ */
 export function formatarDataHora(date) {
     if (!date) return '—';
     const d = new Date(date);
@@ -22,6 +45,11 @@ export function formatarDataHora(date) {
     }).replace(',', ' às');
 }
 
+/**
+ * Formata valores numericos em Real Brasileiro (BRL).
+ * @param {number} valor - Quantia monetaria.
+ * @returns {string} Ex: "R$ 1.250,00".
+ */
 export function formatarMoeda(valor) {
     if (valor === null || valor === undefined || isNaN(valor)) return '—';
     return valor.toLocaleString('pt-BR', {
@@ -30,6 +58,11 @@ export function formatarMoeda(valor) {
     });
 }
 
+/**
+ * Calcula e formata o tempo decorrido desde uma data ate o momento atual.
+ * @param {string|Date} date - Data passada.
+ * @returns {string} Descricao relativa (ex: "há 5 minutos").
+ */
 export function formatarTempoRelativo(date) {
     if (!date) return '';
     const d = new Date(date);
@@ -46,13 +79,20 @@ export function formatarTempoRelativo(date) {
     return 'agora mesmo';
 }
 
+/**
+ * Gera recursivamente uma string representando a linhagem de pre-requisitos de um programa.
+ * @param {string} programaId - ID do programa inicial.
+ * @param {Array<Object>} todosProgramas - Lista completa para busca.
+ * @param {Set} visited - Controle de recursao para evitar loops infinitos.
+ * @returns {string} Ex: "Clínica Médica → Cardiologia".
+ */
 export function formatarCadeiaPreRequisito(programaId, todosProgramas, visited = new Set()) {
     if (!programaId || visited.has(programaId)) return '';
     visited.add(programaId);
-    
+
     const programa = todosProgramas.find(p => p.id === programaId);
     if (!programa) return '';
-    
+
     const cadeia = [programa.especialidade];
     if (programa.preRequisitoId) {
         const preReqCadeia = formatarCadeiaPreRequisito(programa.preRequisitoId, todosProgramas, visited);
@@ -63,10 +103,17 @@ export function formatarCadeiaPreRequisito(programaId, todosProgramas, visited =
     return cadeia.join(' → ');
 }
 
+/**
+ * Formata um valor generico baseado no seu tipo semantico.
+ * Utilizado por componentes dinamicos de visualizacao de delta (DIF).
+ * @param {any} valor - O dado bruto.
+ * @param {string} tipo - A chave do campo (ex: 'dataInicio', 'acessoDireto').
+ * @returns {string} Representacao textual formatada.
+ */
 export function formatarValor(valor, tipo) {
     if (valor === null || valor === undefined || valor === '') return '—';
-    
-    switch(tipo) {
+
+    switch (tipo) {
         case 'dataInicio':
         case 'dataFim':
             return formatarData(valor);
@@ -86,3 +133,4 @@ export function formatarValor(valor, tipo) {
             return String(valor);
     }
 }
+

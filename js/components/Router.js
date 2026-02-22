@@ -1,30 +1,63 @@
+/**
+ * @file Router.js
+ * @description Roteador minimalista baseado em hash (#).
+ * Controla a navegacao entre as diferentes vistas (pages) da SPA (Single Page Application).
+ * Gerencia a renderizacao condicional no container principal e a troca de estado de link ativo no menu.
+ */
+
 import { InstituicoesPage } from '../pages/InstituicoesPage.js';
 import { CertamesPage } from '../pages/CertamesPage.js';
 import { ProgramasPage } from '../pages/ProgramasPage.js';
 import { VotacoesPage } from '../pages/VotacoesPage.js';
 
+/**
+ * @class Router
+ * @description Classe responsavel pela escuta de mudancas na URL e instanciacao das paginas.
+ */
 export class Router {
+    /**
+     * Inicializa o roteador e define a rota inicial.
+     */
     constructor() {
+        /** @type {Object|null} Instancia da pagina que esta sendo exibida no momento */
         this.currentPage = null;
+
+        /** @type {HTMLElement|null} Elemento DOM container onde a pagina sera montada */
         this.contentEl = document.getElementById('app-content');
+
+        /** @type {NodeList} Lista de links de navegacao da sidebar */
         this.navLinks = document.querySelectorAll('.nav-link');
-        
+
+        // Escuta o evento global de mudanca de fragmento na URL (Hash Change)
         window.addEventListener('hashchange', () => this.handleRoute());
+
+        // Dispara a acao de roteamento manualmente na carga inicial da pagina
         this.handleRoute();
     }
 
+    /**
+     * Analisa a URL e renderiza a pagina correspondente.
+     * Cuida do desmonte da pagina anterior e montagem da nova.
+     */
     handleRoute() {
+        // Rota padrao eh instituicoes se o hash estiver vazio
         const hash = window.location.hash || '#/instituicoes';
         const route = hash.replace('#/', '');
-        
+
+        // Atualiza a classe 'active' visual nos links do menu/sidebar
         this.navLinks.forEach(link => {
             link.classList.toggle('active', link.dataset.page === route);
         });
 
+        // Limpeza: Chama o metodo unmount da pagina atual se ele existir
         if (this.currentPage && this.currentPage.unmount) {
             this.currentPage.unmount();
         }
 
+        /**
+         * Selecao da classe de pagina baseada na string de rota.
+         * Cada rota instancia uma nova classe de controlador de visualizacao.
+         */
         switch (route) {
             case 'instituicoes':
                 this.currentPage = new InstituicoesPage();
@@ -39,16 +72,23 @@ export class Router {
                 this.currentPage = new VotacoesPage();
                 break;
             default:
+                // Fallback para rota desconhecida
                 this.currentPage = new InstituicoesPage();
                 window.location.hash = '#/instituicoes';
         }
 
+        // Montagem: Injeta o conteudo da nova pagina no container principal
         if (this.currentPage && this.currentPage.mount) {
             this.currentPage.mount(this.contentEl);
         }
     }
 
+    /**
+     * Metodo programatico para disparar navegacao.
+     * @param {string} route - Nome da rota sem o prefixo #/.
+     */
     navigate(route) {
         window.location.hash = `#/${route}`;
     }
 }
+

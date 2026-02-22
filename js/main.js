@@ -1,78 +1,125 @@
+/**
+ * @file main.js
+ * @description Ponto de entrada (Entry Point) da aplicacao ResidênciaCerta.
+ * Responsavel por orquestrar a inicializacao de componentes core, banco de dados,
+ * rede P2P, roteamento e gerenciamento global de estado da interface.
+ */
+
 import { Router } from './components/Router.js';
 import { Toast } from './components/Toast.js';
 
+/**
+ * @class App
+ * @description Classe principal que controla o ciclo de vida do Front-end.
+ */
 class App {
+    /**
+     * Instancia o aplicativo e dispara a inicializacao assincrona.
+     */
     constructor() {
         this.init();
     }
 
+    /**
+     * Inicializa os subsistemas da aplicacao.
+     * @async
+     * @returns {Promise<void>}
+     */
     async init() {
+        console.log('🏗️ Iniciando aplicação...');
         try {
+            // Configura informacoes do usuario local (apelido)
             this.setupUsuario();
+
+            // Configura comportamento da barra lateral e menu responsivo
             this.setupSidebar();
 
-            // Inicializa o motor de votação e rede P2P
+            /**
+             * Carregamento sob demanda (Lazy Loading) do servico de votacao.
+             * Isso garante que a UI basica carregue mesmo se houver demora na rede.
+             */
             const { VotacaoService } = await import('./db/VotacaoService.js');
             await VotacaoService.init();
 
+            // Inicializa o roteador para lidar com navegacao via #hash
             new Router();
+
+            // Inicia o observador de notificações/badges pendentes
             this.setupBadges();
+
+            console.log('✅ Aplicação pronta.');
         } catch (error) {
-            console.error('Erro ao inicializar:', error);
-            Toast.error('Erro ao carregar aplicação');
+            console.error('❌ Erro fatídico ao inicializar:', error);
+            Toast.error('Erro crítico ao carregar a aplicação. Tente recarregar a página.');
         }
     }
 
+    /**
+     * Gerencia a identificacao do usuario no sistema distribuido.
+     * Verifica o localStorage por um apelido existente ou solicita um novo.
+     */
     setupUsuario() {
         let usuarioId = localStorage.getItem('usuarioId');
 
         if (!usuarioId) {
+            // Se for a primeira vez do usuario, mostra o modal de boas-vindas
             this.mostrarModalBoasVindas();
         } else {
+            // Se ja tem nome, atualiza o texto na interface
             this.atualizarDisplayUsuario(usuarioId);
         }
 
+        // Evento para o usuario trocar seu apelido a qualquer momento
         document.getElementById('btn-change-user')?.addEventListener('click', () => {
             const novoUsuario = prompt('Digite seu novo apelido:', usuarioId);
             if (novoUsuario && novoUsuario.trim()) {
                 usuarioId = novoUsuario.trim();
                 localStorage.setItem('usuarioId', usuarioId);
                 this.atualizarDisplayUsuario(usuarioId);
-                Toast.success(`Bem-vindo, ${usuarioId}!`);
+                Toast.success(`Identidade atualizada: ${usuarioId}!`);
             }
         });
     }
 
+    /**
+     * Renderiza e exibe um modal de configuracao inicial.
+     */
     mostrarModalBoasVindas() {
         const overlay = document.getElementById('modal-overlay');
-        const modal = document.getElementById('modal');
         const title = document.getElementById('modal-title');
         const body = document.getElementById('modal-body');
         const footer = document.getElementById('modal-footer');
 
         title.textContent = 'Bem-vindo ao ResidênciaCerta!';
         body.innerHTML = `
-            <p class="mb-4">Para começar, informe seu apelido:</p>
-            <input type="text" id="input-usuario" class="form-input" placeholder="Seu apelido" autofocus>
+            <p class="mb-4">Este é um sistema colaborativo descentralizado. Para começar, informe seu apelido público:</p>
+            <input type="text" id="input-usuario" class="form-input" placeholder="Ex: Dr. Silva" autofocus>
+            <p class="mt-4 text-sm text-gray-500">Seu apelido será usado para identificar suas propostas e votos na rede.</p>
         `;
-        footer.innerHTML = `<button class="btn btn-primary" id="btn-iniciar">Começar</button>`;
+        footer.innerHTML = `<button class="btn btn-primary" id="btn-iniciar">Começar Agora</button>`;
 
         overlay.classList.add('active');
 
         const input = document.getElementById('input-usuario');
         const btn = document.getElementById('btn-iniciar');
 
+        // Atalho de teclado para confirmar apelido
         input?.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') this.salvarUsuario(input.value);
         });
 
+        // Clique no botao de confirmar
         btn?.addEventListener('click', () => this.salvarUsuario(input.value));
     }
 
+    /**
+     * Persiste o nome de usuario e atualiza a sessao.
+     * @param {string} valor - O nome digitado pelo usuario.
+     */
     salvarUsuario(valor) {
         const usuarioId = valor?.trim();
         if (!usuarioId) {
-            Toast.error('Por favor, informe um apelido');
+            Toast.error('Por favor, informe um apelido válido.');
             return;
         }
 
@@ -82,6 +129,10 @@ class App {
         Toast.success(`Bem-vindo, ${usuarioId}!`);
     }
 
+    /**
+     * Atualiza o nome de usuario exibido no topo da tela.
+     * @param {string} usuarioId - Apelido do usuario.
+     */
     atualizarDisplayUsuario(usuarioId) {
         const display = document.getElementById('user-display');
         if (display) {
@@ -89,16 +140,21 @@ class App {
         }
     }
 
+    /**
+     * Configura interacoes da barra lateral e comportamentos responsivos (Mobile).
+     */
     setupSidebar() {
         const menuToggle = document.getElementById('menu-toggle');
         const sidebar = document.getElementById('sidebar');
         const mainContent = document.getElementById('main-content');
 
+        // Alterna abertura da sidebar (Hamburguer Menu)
         menuToggle?.addEventListener('click', () => {
             sidebar.classList.toggle('open');
             mainContent.classList.toggle('expanded');
         });
 
+        // Fecha sidebar automaticamente ao clicar em um link no mobile
         document.querySelectorAll('.nav-link').forEach(link => {
             link.addEventListener('click', () => {
                 if (window.innerWidth <= 768) {
@@ -108,6 +164,7 @@ class App {
             });
         });
 
+        // Fecha sidebar ao clicar fora dela no mobile (Overlay logico)
         document.addEventListener('click', (e) => {
             if (window.innerWidth <= 768 &&
                 !sidebar.contains(e.target) &&
@@ -118,13 +175,17 @@ class App {
             }
         });
 
-        // Clique no contador de Peers para mostrar lista
+        // Clique no widget de status da rede para ver quem esta conectado
         document.getElementById('st-item-peers')?.addEventListener('click', async () => {
             const { peersMap } = await import('./db/NetworkService.js');
             this.mostrarListaPeers(peersMap);
         });
     }
 
+    /**
+     * Exibe um modal detalhado com a lista de peers online e usuarios vistos recentemente.
+     * @param {Object} peers - Mapa de peers fornecido pelo NetworkService.
+     */
     mostrarListaPeers(peers) {
         const overlay = document.getElementById('modal-overlay');
         const title = document.getElementById('modal-title');
@@ -135,7 +196,7 @@ class App {
         const recentPeersData = localStorage.getItem('recent_peers');
         const recentPeers = recentPeersData ? JSON.parse(recentPeersData) : [];
 
-        // Filtra recentes que já estão online para evitar duplicidade na lista de offline
+        // Filtra offline: estao nos recentes mas nao estao na lista ativa de peers
         const offlineRecent = recentPeers.filter(rp => !onlineIds.includes(rp.peerId));
 
         title.textContent = '👥 Rede de Usuários';
@@ -144,14 +205,14 @@ class App {
                 <div>
                     <h4 style="font-size: 0.65rem; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">Online Agora (${onlineIds.length})</h4>
                     ${onlineIds.length === 0
-                ? '<p style="font-size: 0.875rem; color: #6b7280; padding: 0.5rem 0;">Apenas você está online.</p>'
+                ? '<p style="font-size: 0.875rem; color: #6b7280; padding: 0.5rem 0;">Apenas você está online no momento.</p>'
                 : `<ul style="list-style: none; padding: 0; margin: 0;">
                             ${onlineIds.map(id => `
                                 <li style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid #f3f4f6;">
                                     <span class="status-dot active"></span>
                                     <div style="display: flex; flex-direction: column;">
                                         <span style="font-weight: 500; font-size: 0.875rem; color: var(--text-color);">${peers[id].nick || 'Usuário Anônimo'}</span>
-                                        <span style="font-size: 0.75rem; color: #9ca3af; font-family: monospace;">${id.slice(0, 12)}...</span>
+                                        <span style="font-size: 0.75rem; color: #9ca3af; font-family: monospace;">ID: ${id.slice(0, 12)}...</span>
                                     </div>
                                 </li>
                             `).join('')}
@@ -168,7 +229,7 @@ class App {
                                 <span class="status-dot"></span>
                                 <div style="display: flex; flex-direction: column;">
                                     <span style="font-weight: 500; font-size: 0.875rem; color: #4b5563;">${p.nick}</span>
-                                    <span style="font-size: 0.75rem; color: #9ca3af;">Visto em: ${new Date(p.lastSeen).toLocaleString()}</span>
+                                    <span style="font-size: 0.75rem; color: #9ca3af;">Última vez visto: ${new Date(p.lastSeen).toLocaleString()}</span>
                                 </div>
                             </li>
                         `).join('')}
@@ -182,13 +243,21 @@ class App {
         overlay.classList.add('active');
     }
 
+    /**
+     * Sistema de monitoramento de alteracoes pendentes.
+     * Atualiza o contador de votacoes em aberto no menu lateral.
+     * @async
+     */
     async setupBadges() {
+        /**
+         * Funcao interna de busca e contagem.
+         */
         const atualizarBadges = async () => {
             try {
                 const { VotacoesDAO } = await import('./db/VotacoesDAO.js');
                 const pendentes = await VotacoesDAO.listarPorStatus('pendente');
 
-                // Esconder todos os badges primeiro
+                // Limpa/Esconde badges atuais para evitar dados obsoletos
                 ['instituicoes', 'certames', 'programas', 'votacoes'].forEach(entidade => {
                     const badge = document.getElementById(`badge-${entidade}`);
                     if (badge) {
@@ -196,7 +265,7 @@ class App {
                     }
                 });
 
-                // Mostrar badge apenas na aba de votações com o total de pendentes
+                // Mostra badge especifico no item "Votações" do menu lateral
                 const badgeVotacoes = document.getElementById('badge-votacoes');
                 if (badgeVotacoes) {
                     if (pendentes.length > 0) {
@@ -207,16 +276,25 @@ class App {
                     }
                 }
             } catch (error) {
-                console.error('Erro ao atualizar badges:', error);
+                console.warn('Alerta: Erro ao sincronizar contadores de votação.', error);
             }
         };
 
+        // Execucao inicial
         atualizarBadges();
+
+        // Atualizacao periodica em background (Polling de 30s)
         setInterval(atualizarBadges, 30000);
+
+        // Reacao imediata a eventos disparados pelo VotacaoService
         window.addEventListener('votacaoChanged', atualizarBadges);
     }
 }
 
+/**
+ * Ponto de ignicao: Aguarda o DOM estar pronto para instanciar o app.
+ */
 document.addEventListener('DOMContentLoaded', () => {
     new App();
 });
+

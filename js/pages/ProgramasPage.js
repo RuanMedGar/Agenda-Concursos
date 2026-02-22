@@ -1,3 +1,10 @@
+/**
+ * @file ProgramasPage.js
+ * @description Modulo responsavel pela gestao visual dos programas de residencia medica.
+ * Organiza as especialidades em duas categorias principais: Acesso Direto e 
+ * Com Pre-requisito, permitindo a criacao e edicao de dependencias entre elas.
+ */
+
 import { ProgramasDAO } from '../db/ProgramasDAO.js';
 import { VotacaoService } from '../db/VotacaoService.js';
 import { VotacoesDAO } from '../db/VotacoesDAO.js';
@@ -5,37 +12,65 @@ import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
 import { formatarCadeiaPreRequisito } from '../utils/formatters.js';
 
+/**
+ * @class ProgramasPage
+ * @description Controlador da interface de Programas.
+ */
 export class ProgramasPage {
     constructor() {
+        /** @type {Array<Object>} Cache local dos programas para renderizacao e filtros. */
         this.programas = [];
+        /** @type {string} Termo de busca para filtragem dinamica. */
         this.filtro = '';
     }
 
+    /**
+     * Inicializa a pagina carregando os programas e renderizando o layout inicial.
+     * @async
+     * @param {HTMLElement} container - Local de injecao do HTML.
+     */
     async mount(container) {
-        container.innerHTML = '<div class="text-center">Carregando...</div>';
+        container.innerHTML = '<div class="text-center">Carregando catálogo de especialidades...</div>';
 
         try {
             this.programas = await ProgramasDAO.listarTodos();
             this.render(container);
             this.bindEvents();
         } catch (error) {
-            container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro: ${error.message}</p></div>`;
+            container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro crítico: ${error.message}</p></div>`;
         }
     }
 
+    /**
+     * Termina processos da pagina, como fechar modais residuais.
+     */
     unmount() {
         modal.close();
     }
 
+    /**
+     * Renderiza a interface da pagina, incluindo abas e listas filtradas.
+     * @param {HTMLElement} container 
+     */
     render(container) {
+        // Divide os programas em grupos logicos baseados nas regras de acesso
         const acessoDireto = this.programas.filter(p => p.acessoDireto);
         const comPreRequisito = this.programas.filter(p => !p.acessoDireto && p.preRequisitoId);
 
+        /**
+         * Funcao auxiliar para filtrar listas baseado no input de busca do usuario.
+         * @param {Array} lista 
+         */
         const filtrar = (lista) => {
             if (!this.filtro) return lista;
             return lista.filter(p => p.especialidade.toLowerCase().includes(this.filtro.toLowerCase()));
         };
 
+        /**
+         * Agrupa programas que exigem pre-requisito pelo nome da especialidade "pai".
+         * Melhora a leitura visual ao categorizar sub-especialidades.
+         * @param {Array} programas 
+         */
         const agruparPorPreRequisito = (programas) => {
             const grupos = {};
             programas.forEach(p => {
@@ -55,8 +90,8 @@ export class ProgramasPage {
             
             <div class="filters">
                 <div class="filter-group">
-                    <label class="filter-label">Filtrar por nome</label>
-                    <input type="text" class="filter-input" id="filtro-nome" placeholder="Digite para filtrar..." value="${this.escapeHtml(this.filtro)}">
+                    <label class="filter-label">Filtrar por nome da especialidade</label>
+                    <input type="text" class="filter-input" id="filtro-nome" placeholder="Ex: Cardiologia..." value="${this.escapeHtml(this.filtro)}">
                 </div>
             </div>
 
@@ -67,17 +102,17 @@ export class ProgramasPage {
 
             <div id="tab-acesso-direto" class="tab-content">
                 ${filtrar(acessoDireto).length === 0
-                ? '<div class="empty-state"><p class="text-muted">Nenhum programa de acesso direto.</p></div>'
+                ? '<div class="empty-state"><p class="text-muted">Nenhum programa encontrado para o filtro aplicado.</p></div>'
                 : `<div class="grid-3">
                         ${filtrar(acessoDireto).map(p => `
                             <div class="card" data-id="${p.id}">
                                 <div class="card-header">
                                     <h3 class="card-title">${this.escapeHtml(p.especialidade)}</h3>
-                                    <span class="badge badge-success">Acesso Direto</span>
+                                    <span class="badge badge-success">Direto</span>
                                 </div>
                                 <div class="card-actions">
-                                    <button class="btn btn-sm btn-secondary btn-editar">✏️ Editar</button>
-                                    <button class="btn btn-sm btn-danger btn-excluir">🗑️ Excluir</button>
+                                    <button class="btn btn-sm btn-secondary btn-editar" title="Editar Programa">✏️ Editar</button>
+                                    <button class="btn btn-sm btn-danger btn-excluir" title="Excluir Programa">🗑️ Excluir</button>
                                 </div>
                             </div>
                         `).join('')}
@@ -87,12 +122,12 @@ export class ProgramasPage {
 
             <div id="tab-pre-requisito" class="tab-content hidden">
                 ${filtrar(comPreRequisito).length === 0
-                ? '<div class="empty-state"><p class="text-muted">Nenhum programa com pré-requisito.</p></div>'
+                ? '<div class="empty-state"><p class="text-muted">Nenhum programa com pré-requisito encontrado.</p></div>'
                 : (() => {
                     const grupos = agruparPorPreRequisito(filtrar(comPreRequisito));
                     return Object.entries(grupos).map(([preReq, programas]) => `
                             <div class="card mb-4">
-                                <h3 class="card-section-title">Pré-requisito: ${this.escapeHtml(preReq)}</h3>
+                                <h3 class="card-section-title">Nível superior: ${this.escapeHtml(preReq)}</h3>
                                 <div class="grid-3">
                                     ${programas.map(p => {
                         const cadeia = formatarCadeiaPreRequisito(p.id, this.programas);
@@ -102,7 +137,7 @@ export class ProgramasPage {
                                                     <h3 class="card-title">${this.escapeHtml(p.especialidade)}</h3>
                                                 </div>
                                                 <div class="card-body">
-                                                    <p class="text-sm text-muted">${this.escapeHtml(cadeia)}</p>
+                                                    <p class="text-sm text-muted">Cadeia: ${this.escapeHtml(cadeia)}</p>
                                                 </div>
                                                 <div class="card-actions">
                                                     <button class="btn btn-sm btn-secondary btn-editar">✏️ Editar</button>
@@ -120,15 +155,21 @@ export class ProgramasPage {
         `;
     }
 
+    /**
+     * Configura ouvintes de interacao para filtros, abas e acoes nos cards.
+     */
     bindEvents() {
+        // Novo programa
         document.getElementById('btn-novo-programa')?.addEventListener('click', () => this.abrirModalCriacao());
 
+        // Filtro dinamico (Search as you type)
         document.getElementById('filtro-nome')?.addEventListener('input', (e) => {
             this.filtro = e.target.value;
             this.render(document.getElementById('app-content'));
             this.bindEvents();
         });
 
+        // Alternancia de abas
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -138,6 +179,7 @@ export class ProgramasPage {
             });
         });
 
+        // Edicao
         document.querySelectorAll('.btn-editar').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const card = e.target.closest('.card');
@@ -146,6 +188,7 @@ export class ProgramasPage {
             });
         });
 
+        // Exclusao
         document.querySelectorAll('.btn-excluir').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const card = e.target.closest('.card');
@@ -155,28 +198,32 @@ export class ProgramasPage {
         });
     }
 
+    /**
+     * Interface: Modal para cadastro de novo programa.
+     */
     abrirModalCriacao() {
         modal.open('Novo Programa', `
             <form id="form-programa">
                 <div class="form-group">
-                    <label class="form-label">Especialidade *</label>
-                    <input type="text" class="form-input" name="especialidade" required>
+                    <label class="form-label">Nome da Especialidade *</label>
+                    <input type="text" class="form-input" name="especialidade" required placeholder="Ex: Neurocirurgia">
                 </div>
                 <div class="form-group">
                     <label class="form-label">
-                        <input type="checkbox" name="acessoDireto" checked> Acesso Direto
+                        <input type="checkbox" name="acessoDireto" checked> Este programa é de Acesso Direto
                     </label>
                 </div>
                 <div class="form-group" id="pre-req-group" style="display: none;">
-                    <label class="form-label">Pré-requisito (opcional)</label>
+                    <label class="form-label">Especialidade Base (Pré-requisito)</label>
                     <select class="form-select" name="preRequisitoId">
-                        <option value="">Selecione...</option>
+                        <option value="">Selecione a especialidade base...</option>
                         ${this.programas.map(p => `<option value="${p.id}">${this.escapeHtml(p.especialidade)}</option>`).join('')}
                     </select>
                 </div>
             </form>
-        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar Proposta</button>`);
 
+        // Logica para exibir/ocultar seletor de pre-requisito baseado no checkbox
         const checkbox = document.querySelector('input[name="acessoDireto"]');
         const preReqGroup = document.getElementById('pre-req-group');
         checkbox?.addEventListener('change', () => {
@@ -187,6 +234,10 @@ export class ProgramasPage {
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarCriacao());
     }
 
+    /**
+     * Valida e registra proposta de criacao de programa.
+     * @async
+     */
     async salvarCriacao() {
         const form = document.getElementById('form-programa');
         const formData = new FormData(form);
@@ -194,25 +245,26 @@ export class ProgramasPage {
         const acessoDireto = formData.get('acessoDireto') === 'on';
         const preRequisitoId = formData.get('preRequisitoId') || null;
 
+        // Regras de validacao
         if (!especialidade) {
             Toast.error('Especialidade é obrigatória');
             return;
         }
 
         if (!acessoDireto && !preRequisitoId) {
-            Toast.error('Programas sem acesso direto devem ter pré-requisito');
+            Toast.error('Programas que não são de acesso direto obrigatóriamente devem ter pré-requisito');
             return;
         }
 
         try {
-            // Verificar duplicidade no banco
+            // Evita duplicidade local antes de propagar para a rede
             const existeNoBanco = await ProgramasDAO.buscarPorEspecialidade(especialidade);
             if (existeNoBanco) {
-                Toast.error(`Já existe um programa com a especialidade "${especialidade}".`);
+                Toast.error(`O programa "${especialidade}" já existe no banco de dados.`);
                 return;
             }
 
-            // Verificar duplicidade em votações pendentes
+            // Evita propor algo que ja esta sendo votado
             const votacoesPendentes = await VotacoesDAO.listarPorStatus('pendente');
             const duplicadaPendente = votacoesPendentes.find(v =>
                 v.entidade === 'programas' &&
@@ -221,9 +273,10 @@ export class ProgramasPage {
             );
 
             if (duplicadaPendente) {
-                Toast.error(`Já existe uma proposta pendente para "${especialidade}".`);
+                Toast.error(`Já existe uma proposta de criação pendente para "${especialidade}".`);
                 return;
             }
+
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
             await VotacaoService.propor('programas', 'criar', {
                 especialidade,
@@ -231,15 +284,19 @@ export class ProgramasPage {
                 preRequisitoId: acessoDireto ? null : preRequisitoId
             }, null, usuarioId);
 
-            Toast.success('Proposta enviada! Aguardando votação.');
+            Toast.success('Criação registrada! Aguardando consenso da rede.');
             modal.close();
         } catch (error) {
             Toast.error(error.message);
         }
     }
 
+    /**
+     * Interface: Modal para edicao de programa existente.
+     * @param {string|number} id 
+     */
     async abrirModalEdicao(id) {
-        const programa = this.programas.find(p => p.id === id);
+        const programa = this.programas.find(p => p.id === id || p.id == id);
         if (!programa) return;
 
         modal.open('Editar Programa', `
@@ -254,7 +311,7 @@ export class ProgramasPage {
                     </label>
                 </div>
                 <div class="form-group" id="pre-req-group-edit" style="display: ${programa.acessoDireto ? 'none' : 'block'};">
-                    <label class="form-label">Pré-requisito (opcional)</label>
+                    <label class="form-label">Pré-requisito</label>
                     <select class="form-select" name="preRequisitoId">
                         <option value="">Selecione...</option>
                         ${this.programas.filter(p => p.id !== id).map(p => `
@@ -265,7 +322,7 @@ export class ProgramasPage {
                     </select>
                 </div>
             </form>
-        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar Alterações</button>`);
 
         const checkbox = document.querySelector('input[name="acessoDireto"]');
         const preReqGroup = document.getElementById('pre-req-group-edit');
@@ -277,6 +334,11 @@ export class ProgramasPage {
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarEdicao(id));
     }
 
+    /**
+     * Valida e registra proposta de edicao, conferindo possiveis conflitos.
+     * @async
+     * @param {string|number} id 
+     */
     async salvarEdicao(id) {
         const form = document.getElementById('form-programa-edit');
         const formData = new FormData(form);
@@ -290,26 +352,27 @@ export class ProgramasPage {
         }
 
         try {
-            // Verificar duplicidade no banco (ignorando o próprio registro)
+            // Verifica duplicidade ignorando a si mesmo
             const existeNoBanco = await ProgramasDAO.buscarPorEspecialidade(especialidade);
             if (existeNoBanco && existeNoBanco.id !== id) {
-                Toast.error(`Já existe outro programa com a especialidade "${especialidade}".`);
+                Toast.error(`Já existe outro programa cadastrado como "${especialidade}".`);
                 return;
             }
 
-            // Verificar duplicidade em votações pendentes
+            // Verifica conflitos com outras propostas pendentes
             const votacoesPendentes = await VotacoesDAO.listarPorStatus('pendente');
             const duplicadaPendente = votacoesPendentes.find(v =>
                 v.entidade === 'programas' &&
-                v.uid !== id && // Ignorar se for a própria votação (se o ID for o mesmo)
+                v.uid !== id &&
                 (v.operacao === 'criar' || v.operacao === 'editar') &&
                 v.dadosNovos?.especialidade?.toLowerCase() === especialidade.toLowerCase()
             );
 
             if (duplicadaPendente && duplicadaPendente.entidadeId !== id) {
-                Toast.error(`Já existe uma proposta pendente que utiliza o nome "${especialidade}".`);
+                Toast.error(`Há outro ajuste pendente utilizando o nome "${especialidade}".`);
                 return;
             }
+
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
             await VotacaoService.propor('programas', 'editar', {
                 especialidade,
@@ -317,25 +380,35 @@ export class ProgramasPage {
                 preRequisitoId: acessoDireto ? null : preRequisitoId
             }, id, usuarioId);
 
-            Toast.success('Proposta de edição enviada! Aguardando votação.');
+            Toast.success('Edição registrada para votação!');
             modal.close();
         } catch (error) {
             Toast.error(error.message);
         }
     }
 
+    /**
+     * Conduz o processo de proposta de remocao de programa.
+     * @async
+     * @param {string|number} id 
+     */
     async proporExclusao(id) {
-        if (!confirm('Tem certeza que deseja propor a exclusão deste programa?')) return;
+        if (!confirm('Tem certeza que deseja propor a exclusão deste programa? Programas vinculados a certames ou que sirvam de pré-requisito impedirão a execução automática.')) return;
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
             await VotacaoService.propor('programas', 'deletar', null, id, usuarioId);
-            Toast.success('Proposta de exclusão enviada! Aguardando votação.');
+            Toast.success('Proposta de exclusão enviada com sucesso!');
         } catch (error) {
             Toast.error(error.message);
         }
     }
 
+    /**
+     * Auxiliar de seguranca para renderizacao de texto.
+     * @param {string} text 
+     * @returns {string}
+     */
     escapeHtml(text) {
         if (!text) return '';
         const div = document.createElement('div');
@@ -343,3 +416,4 @@ export class ProgramasPage {
         return div.innerHTML;
     }
 }
+

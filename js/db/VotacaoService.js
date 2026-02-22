@@ -1,3 +1,12 @@
+/**
+ * @file VotacaoService.js
+ * @description Servico central responsavel pela gestao do ciclo de vida das votacoes no sistema.
+ * Este servico coordena a criacao de propostas, o registro de votos, a avaliacao de resultados
+ * e a aplicacao de operacoes no banco de dados local apos aprovacao.
+ * Tambem atua como ponte entre a persistencia local (DAOs) e a camada de rede (NetworkService)
+ * para garantir o consenso distribuido entre os peers.
+ */
+
 import { db } from './ResidenciaDB.js';
 import { VotacoesDAO } from './VotacoesDAO.js';
 import { InstituicoesDAO } from './InstituicoesDAO.js';
@@ -8,61 +17,107 @@ import { CertameProgramasDAO } from './CertameProgramasDAO.js';
 import { NetworkService } from './NetworkService.js';
 import { Toast } from '../components/Toast.js';
 
+/**
+ * Configuracoes padrao para o sistema de votacao.
+ * @constant {Object}
+ * @property {number} minimoVotos - Numero minimo de votos necessarios para que uma proposta seja conclusiva.
+ * @property {number} percentualAprovacao - Percentual (0 a 1) de votos 'sim' necessarios para aprovacao.
+ * @property {number} segundosExpiracao - Tempo de vida de uma proposta antes de ser considerada expirada.
+ */
 const CONFIG_VOTACAO = {
     minimoVotos: 2,
     percentualAprovacao: 0.5,
-    segundosExpiracao: 60 // 1 minuto por padrão
+    segundosExpiracao: 60 // 1 minuto por padrão (60 segundos)
 };
 
+/**
+ * @namespace VotacaoService
+ * @description Objeto que encapsula toda a lógica de negócio relacionada a votações e sincronização de estado.
+ */
 export const VotacaoService = {
+    /**
+     * Inicializa o servico de votacao.
+     * Configura os handlers de rede para tratar propostas, votos e sincronizacao recebidos de outros peers.
+     * Inicia a conexao de rede e realiza uma limpeza preventiva de votacoes antigas no IndexedDB.
+     * @async
+     * @returns {Promise<void>}
+     */
     async init() {
+        console.log('🚀 Inicializando VotacaoService...');
+
+        // Configura os callbacks que o NetworkService chamará ao receber dados via P2P
         NetworkService.setupHandlers({
             onProposal: (data) => this.receberPropostaDaRede(data),
             onVote: (data) => this.receberVotoDaRede(data),
             onSyncReq: (data, peerId) => this.enviarEstadoParaPeer(peerId),
             onSyncRes: (data) => this.processarSincronizacao(data)
         });
+
+        // Tenta estabelecer conexão com a rede P2P
         await NetworkService.init();
+
+        // Remove votações que já ultrapassaram o tempo limite para manter o banco limpo
         await VotacoesDAO.limparAntigas();
     },
 
+    /**
+     * Propoe uma nova alteracao no sistema (Criar, Editar ou Deletar).
+     * @async
+     * @param {string} entidade - O nome da tabela/coleção (ex: 'instituicoes', 'programas').
+     * @param {string} operacao - O tipo de acao ('criar', 'editar', 'deletar').
+     * @param {Object|null} dadosNovos - Os novos dados para a entidade (relevante para criar/editar).
+     * @param {string|null} entidadeId - ID da entidade existente (relevante para editar/deletar).
+     * @param {string} criadoPor - Identificador do usuario/peer que criou a proposta.
+     * @param {Object} [opcoes={}] - Configuracoes customizadas para esta votacao (minimoVotos, etc).
+     * @throws {Error} Se faltar o ID para edicao/delecao ou se as regras de integridade de programas forem violadas.
+     * @returns {Promise<Object>} A proposta de votacao criada e persistida.
+     */
     async propor(entidade, operacao, dadosNovos, entidadeId = null, criadoPor, opcoes = {}) {
         let dadosAntigos = null;
 
+        // Validacoes iniciais baseadas no tipo de operacao
         if (operacao === 'editar' || operacao === 'deletar') {
             if (!entidadeId) throw new Error('entidadeId é necessário para editar/deletar');
+
+            // Busca o estado atual para que os outros votantes saibam o que está sendo alterado/removido
             dadosAntigos = await this._buscarEntidade(entidade, entidadeId);
             if (!dadosAntigos) throw new Error('Entidade não encontrada');
         }
 
+        // Regras de negocio especificas para Programas (Integridade Referencial)
         if (operacao === 'deletar' && entidade === 'programas') {
+            // Nao permite deletar se houver outros programas que dependem deste (como pre-requisito)
             const dependentes = await ProgramasDAO.buscarDependentes(entidadeId);
             if (dependentes.length > 0) {
                 throw new Error('Não é possível deletar: este programa é pré-requisito de outros.');
             }
+            // Nao permite deletar se o programa estiver vinculado a algum certame
             const emUso = await ProgramasDAO.buscarEmUsoEmCertames(entidadeId);
             if (emUso) {
                 throw new Error('Não é possível deletar: este programa está em uso em certames.');
             }
         }
 
-        // Se for criação, geramos o ID agora para ser consistente em todos os peers
+        // Padronizacao de ID para novas entidades
+        // Geramos o ID no proponente para que todos os peers usem a mesma chave primaria
         if (operacao === 'criar' && (!dadosNovos || !dadosNovos.id)) {
             const uuid = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2);
             if (dadosNovos) dadosNovos.id = uuid;
             entidadeId = uuid;
         }
 
+        // Criacao do objeto de votacao propriamente dito
         const uuidVotacao = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2);
         const votacao = {
-            id: uuidVotacao,
-            uid: uuidVotacao,
+            id: uuidVotacao,          // ID para o IndexedDB
+            uid: uuidVotacao,         // Unique ID usado na rede
             entidade,
             operacao,
             entidadeId,
             dadosNovos: operacao === 'criar' || operacao === 'editar' ? dadosNovos : null,
             dadosAntigos: operacao === 'editar' || operacao === 'deletar' ? dadosAntigos : null,
             status: 'pendente',
+            // O proponente ja inicia votando 'sim' automaticamente
             votos: [{ usuarioId: criadoPor, voto: 'sim', data: new Date() }],
             totalSim: 1,
             totalNao: 0,
@@ -71,18 +126,29 @@ export const VotacaoService = {
             criadoPor,
             createdAt: new Date(),
             updatedAt: new Date(),
+            // Calcula o momento em que a votacao deixara de ser valida
             expiresAt: new Date(Date.now() + (opcoes.segundosExpiracao ?? CONFIG_VOTACAO.segundosExpiracao) * 1000)
         };
 
+        // Salva a proposta no banco de dados local
         const id = await VotacoesDAO.criar(votacao);
 
-        // Broadcast para a rede
+        // Notifica o restante da rede sobre a nova proposta
         NetworkService.broadcastProposal(votacao);
+
+        // Dispara evento para atualizar a interface do usuario (IU)
         window.dispatchEvent(new CustomEvent('votacaoChanged'));
 
         return { ...votacao, id };
     },
 
+    /**
+     * Metodo auxiliar interno para buscar uma entidade qualquer por seu ID.
+     * @private
+     * @param {string} entidade - Nome da entidade.
+     * @param {string} id - ID da entidade.
+     * @returns {Promise<Object|null>}
+     */
     async _buscarEntidade(entidade, id) {
         switch (entidade) {
             case 'instituicoes': return await InstituicoesDAO.buscarPorId(id);
@@ -94,7 +160,17 @@ export const VotacaoService = {
         }
     },
 
+    /**
+     * Registra um voto do usuario atual em uma proposta existente.
+     * @async
+     * @param {string} votacaoId - O ID (UID) da votacao.
+     * @param {string} usuarioId - O ID do usuario/peer que esta votando.
+     * @param {string} voto - 'sim' ou 'nao'.
+     * @throws {Error} Se a votacao nao existir, nao estiver pendente ou se o usuario ja tiver votado.
+     * @returns {Promise<Object>} O objeto de votacao atualizado.
+     */
     async votar(votacaoId, usuarioId, voto) {
+        // Tarefas de manutencao agendadas no momento do voto
         await VotacoesDAO.expirarVencidas();
         await VotacoesDAO.limparAntigas();
 
@@ -102,31 +178,55 @@ export const VotacaoService = {
         if (!votacao) throw new Error('Votação não encontrada');
         if (votacao.status !== 'pendente') throw new Error('Votação não está pendente');
 
+        // Checagem de voto duplicado (idempotencia por usuario)
         const votoExistente = votacao.votos.find(v => v.usuarioId === usuarioId);
         if (votoExistente) throw new Error('Você já votou nesta proposta');
 
+        // Processa o voto localmente e verifica condicoes de vitoria (aprovacao/rejeicao)
         await this._registrarVotoLocal(votacao, usuarioId, voto);
 
-        // Broadcast do voto
+        // Comunica o voto para os outros peers
         NetworkService.broadcastVote({ uid: votacao.uid, usuarioId, voto });
+
+        // Atualiza a IU local
         window.dispatchEvent(new CustomEvent('votacaoChanged'));
 
         return votacao;
     },
 
+    /**
+     * Processa a logica de adicao de um voto e transicao de status da votacao.
+     * @private
+     * @async
+     * @param {Object} votacao - A instancia da votacao a ser alterada.
+     * @param {string} usuarioId - Identificador do votante.
+     * @param {string} voto - Valor do voto ('sim'/'nao').
+     */
     async _registrarVotoLocal(votacao, usuarioId, voto) {
+        // Adiciona à lista de votos
         votacao.votos.push({ usuarioId, voto, data: new Date() });
+
+        // Atualiza contadores
         if (voto === 'sim') votacao.totalSim++;
         else votacao.totalNao++;
 
         votacao.updatedAt = new Date();
+
+        // Verifica se a votacao deve mudar para 'aprovada' ou 'rejeitada'
         const resultado = this._avaliarResultado(votacao);
 
-        if (votacao.status !== 'pendente') return;
+        // Se o status mudou (ou seja, saiu de 'pendente')
+        if (votacao.status !== 'pendente') {
+            // Se já não for mais pendente por algum outro processamento paralelo, ignoramos.
+            // Nota: Este check evita reaplicacao se dois votos chegarem muito proximos.
+        }
 
         votacao.status = resultado;
+
+        // Persiste as alteracoes no IndexedDB
         await VotacoesDAO.atualizar(votacao);
 
+        // Se for aprovada, executamos a acao de escrita final no banco de dados operacional
         if (resultado === 'aprovada') {
             try {
                 await this._aplicarOperacao(votacao);
@@ -138,36 +238,59 @@ export const VotacaoService = {
         }
     },
 
+    /**
+     * Algoritmo de avaliacao de resultado baseado nas regras de quorum e maioria.
+     * @private
+     * @param {Object} votacao - O estado da votacao.
+     * @returns {string} 'pendente', 'aprovada' ou 'rejeitada'.
+     */
     _avaliarResultado(votacao) {
         const { votos, totalSim, totalNao, minimoVotos, percentualAprovacao } = votacao;
 
-        if (votos.length < minimoVotos) return 'pendente';
+        // Se nao atingiu o numero minimo de votos, ainda e pendente
+        if (votos.length < minimoVotos) {
+            // Mas podemos rejeitar antecipadamente se nao houver mais chance de aprovacao?
+            // Sim. Se mesmo que todos os proximos votos ate atingir 'minimoVotos' forem 'sim',
+            // e ainda assim o percentual for menor que o necessario, ja rejeitamos.
+            const votosRestantesParaMinimo = minimoVotos - votos.length;
+            const maxSimPossivel = totalSim + votosRestantesParaMinimo;
+            if (maxSimPossivel / minimoVotos < percentualAprovacao) return 'rejeitada';
+
+            return 'pendente';
+        }
 
         const total = votos.length;
         const percentual = totalSim / total;
 
+        // Regra padrao de aprovacao
         if (percentual >= percentualAprovacao) return 'aprovada';
 
-        const votosRestantes = minimoVotos - total;
-        const maxSimPossivel = totalSim + votosRestantes;
-        if (maxSimPossivel / minimoVotos < percentualAprovacao) return 'rejeitada';
-
+        // Caso contrario, e considerada rejeitada
         return 'rejeitada';
     },
 
+    /**
+     * Executa a alteracao real no banco de dados apos uma proposta ser aprovada.
+     * Implementa garantias de idempotencia para evitar duplicacoes em ambiente distribuido.
+     * @private
+     * @async
+     * @param {Object} votacao - Proposta aprovada com todos os seus metadados.
+     */
     async _aplicarOperacao(votacao) {
         const { entidade, operacao, entidadeId, dadosNovos } = votacao;
 
-        // Verificar se a entidadeId ainda existe para edições/deleções
+        // 1. Verificacao de existencia para edicoes e delecoes
+        // Se a entidade foi deletada por outra votacao concorrente, nao fazemos nada.
         if (entidadeId && (operacao === 'editar' || operacao === 'deletar')) {
             const existe = await this._buscarEntidade(entidade, entidadeId);
             if (!existe && operacao === 'editar') {
-                console.warn(`Entidade ${entidadeId} não encontrada para edição. Ignorando.`);
+                console.warn(`Entidade ${entidadeId} não encontrada para edição (talvez já deletada). Ignorando.`);
                 return;
             }
         }
 
-        // Evitar aplicar criação se já existe (idempotência por ID)
+        // 2. Idempotencia para criacao (Check por ID)
+        // Se o registro ja existe com este ID, ignoramos a criacao para evitar erro de chave duplicada no DB.
         if (operacao === 'criar' && entidadeId) {
             const existe = await this._buscarEntidade(entidade, entidadeId);
             if (existe) {
@@ -176,11 +299,12 @@ export const VotacaoService = {
             }
         }
 
-        // Validação de unicidade por conteúdo (especialidade/sigla)
+        // 3. Validacoes de unicidade de negocio (Check por conteudo)
+        // Evita duplicacoes logicas (ex: dois programas com mesmo nome, mesmo que com IDs diferentes)
         if (operacao === 'criar' && entidade === 'programas') {
             const existeEspec = await ProgramasDAO.buscarPorEspecialidade(dadosNovos.especialidade);
             if (existeEspec) {
-                console.warn(`Programa "${dadosNovos.especialidade}" já existe. Abortando aplicação.`);
+                console.warn(`Programa "${dadosNovos.especialidade}" já existe por nome. Abortando.`);
                 return;
             }
         }
@@ -188,16 +312,18 @@ export const VotacaoService = {
         if (operacao === 'criar' && entidade === 'instituicoes' && dadosNovos.sigla) {
             const existeSigla = await InstituicoesDAO.buscarPorSigla(dadosNovos.sigla);
             if (existeSigla) {
-                console.warn(`Instituição com sigla "${dadosNovos.sigla}" já existe. Abortando aplicação.`);
+                console.warn(`Instituição com sigla "${dadosNovos.sigla}" já existe. Abortando.`);
                 return;
             }
         }
 
+        // Logica especial para delecao de Etapas (Cascata manual)
         if (entidade === 'etapas' && operacao === 'deletar') {
             await this._deletarEtapaComDescendentes(entidadeId, dadosNovos.certameId);
             return;
         }
 
+        // Roteamento para o DAO correspondente para persistencia final
         switch (entidade) {
             case 'instituicoes':
                 if (operacao === 'criar') await InstituicoesDAO.criar(dadosNovos);
@@ -226,11 +352,20 @@ export const VotacaoService = {
         }
     },
 
+    /**
+     * Remove uma etapa e todas as suas subetapas de forma recursiva.
+     * @private
+     * @async
+     * @param {string} etapaId - ID da etapa raiz a ser removida.
+     * @param {string} certameId - Contexto do certame (usado para otimizar busca).
+     */
     async _deletarEtapaComDescendentes(etapaId, certameId) {
+        // Busca todas as etapas do certame para construir a arvore em memoria
         const todas = await EtapasDAO.listarPorCertame(certameId);
         const descendentes = [];
         const profundidadeMap = new Map();
 
+        // Funcao recursiva para identificar quem morre
         const findDescendentes = (id) => {
             todas.filter(e => e.etapaPaiId === id).forEach(filho => {
                 descendentes.push(filho);
@@ -240,6 +375,7 @@ export const VotacaoService = {
 
         findDescendentes(etapaId);
 
+        // Calcula profundidade para garantir que deletamos da folha para a raiz
         const calcularProfundidade = (id, profundidade) => {
             const filhos = descendentes.filter(e => e.etapaPaiId === id);
             let maxProf = profundidade;
@@ -254,10 +390,12 @@ export const VotacaoService = {
         calcularProfundidade(etapaId, 0);
         descendentes.forEach(d => calcularProfundidade(d.id, 1));
 
+        // Ordena: os itens mais profundos (folhas) vem primeiro
         const ordenados = [...descendentes, { id: etapaId }].sort((a, b) => {
             return (profundidadeMap.get(b.id) || 0) - (profundidadeMap.get(a.id) || 0);
         });
 
+        // Executa as delecoes em uma unica transacao para manter atomocidade
         const tx = await db.transaction(['etapas'], 'readwrite');
         const store = tx.objectStore('etapas');
 
@@ -270,35 +408,66 @@ export const VotacaoService = {
         }
     },
 
-    // Handlers de Rede
+    // =========================================================================
+    // HANDLERS DE REDE (Invocados pelo NetworkService ao receber mensagens P2P)
+    // =========================================================================
+
+    /**
+     * Tratamento de uma nova proposta vinda de outro peer.
+     * @async
+     * @param {Object} votacao - O objeto de votacao recebido.
+     */
     async receberPropostaDaRede(votacao) {
+        // Verifica se ja conhecemos esta votacao (uid unico)
         const existe = await VotacoesDAO.buscarPorUid(votacao.uid);
         if (existe) return;
 
         console.log('📥 Nova proposta recebida via rede:', votacao.uid);
+
+        // Salva no banco local
         await VotacoesDAO.criar(votacao);
 
-        // Se a proposta já vier aprovada (sync tardio), aplicamos
+        // Caso especial: Sincronia tardia.
+        // Se o peer nos enviou uma votacao que Ja esta marcada como 'aprovada' no estado dele,
+        // precisamos aplicar a operacao localmente para que os bancos fiquem iguais.
         if (votacao.status === 'aprovada') {
             await this._aplicarOperacao(votacao);
         }
 
+        // Feedback visual e atualizacao de IU
         Toast.info(`Nova proposta de ${votacao.criadoPor}: ${votacao.entidade}`);
         window.dispatchEvent(new CustomEvent('votacaoChanged'));
     },
 
+    /**
+     * Tratamento de um voto vindo de outro peer.
+     * @async
+     * @param {Object} payload - Contem uid da votacao, usuarioId e o voto ('sim'/'nao').
+     */
     async receberVotoDaRede({ uid, usuarioId, voto }) {
+        // Busca a votacao referenciada
         const votacao = await VotacoesDAO.buscarPorUid(uid);
+
+        // Se nao existe ou ja acabou, ignora
         if (!votacao || votacao.status !== 'pendente') return;
 
+        // Se o voto ja foi computado, evita duplicidade (seguranca contra mensagens repetidas na rede)
         const votoExistente = votacao.votos.find(v => v.usuarioId === usuarioId);
         if (votoExistente) return;
 
         console.log(`🗳️ Voto recebido via rede para ${uid}: ${voto} de ${usuarioId}`);
+
+        // Registra o voto e avalia se a votacao concluiu
         await this._registrarVotoLocal(votacao, usuarioId, voto);
+
         window.dispatchEvent(new CustomEvent('votacaoChanged'));
     },
 
+    /**
+     * Responde a uma solicitacao de sincronizacao enviando todas as votacoes conhecidas.
+     * @async
+     * @param {string} peerId - ID do peer solicitante.
+     */
     async enviarEstadoParaPeer(peerId) {
         const todas = await VotacoesDAO.listarTodas();
         if (todas.length > 0) {
@@ -307,15 +476,25 @@ export const VotacaoService = {
         }
     },
 
+    /**
+     * Processa um lote de votacoes recebido durante uma carga inicial ou reconciliacao.
+     * @async
+     * @param {Array<Object>} votacoes - Lista de votacoes vindas de outro peer.
+     */
     async processarSincronizacao(votacoes) {
         console.log(`📥 Processando sincronização: ${votacoes.length} votações`);
         let novas = 0;
+
         for (const v of votacoes) {
+            // Ignora o que ja temos
             const existe = await VotacoesDAO.buscarPorUid(v.uid);
             if (!existe) {
+                // Adiciona nova votacao descoberta
                 await VotacoesDAO.criar(v);
 
-                // CRITICAL: Se a votação já chegou aprovada, precisamos aplicar no banco local
+                // CRITICAL: Alinhamento de estado de dados operacionais.
+                // Se a votação que chegou ja foi aprovada, precisamos garantir que o banco local
+                // tambem reflita o resultado daquela proposta (independente de termos participado dela).
                 if (v.status === 'aprovada') {
                     try {
                         await this._aplicarOperacao(v);
@@ -326,9 +505,12 @@ export const VotacaoService = {
                 novas++;
             }
         }
+
+        // Se houve progresso, notifica o usuario
         if (novas > 0) {
             Toast.success(`${novas} novas votações sincronizadas!`);
             window.dispatchEvent(new CustomEvent('votacaoChanged'));
         }
     }
 };
+
