@@ -10,7 +10,6 @@ import { VotacaoService } from '../db/VotacaoService.js';
 import { VotacoesDAO } from '../db/daos/VotacoesDAO.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
-import { formatarCadeiaPreRequisito } from '../utils/formatters.js';
 
 /**
  * @class ProgramasPage
@@ -49,46 +48,71 @@ export class ProgramasPage {
     }
 
     /**
-     * Renderiza a interface da pagina, incluindo abas e listas filtradas.
+     * Renderiza a interface com 3 seções de tabela: Acesso Direto, Pré-requisito e Área de Atuação.
      * @param {HTMLElement} container 
      */
     render(container) {
-        // Divide os programas em grupos logicos baseados nas regras de acesso
-        const acessoDireto = this.programas.filter(p => p.acessoDireto);
-        const comPreRequisito = this.programas.filter(p => !p.acessoDireto && (p.preRequisitoId || (p.preRequisitosIds && p.preRequisitosIds.length > 0)));
+        // Classifica os programas em 3 categorias
+        const acessoDireto = this.programas
+            .filter(p => p.acessoDireto && p.tipo !== 'area-atuacao')
+            .sort((a, b) => a.especialidade.localeCompare(b.especialidade, 'pt-BR'));
 
-        /**
-         * Funcao auxiliar para filtrar listas baseado no input de busca do usuario.
-         * @param {Array} lista 
-         */
+        const comPreRequisito = this.programas
+            .filter(p => !p.acessoDireto && p.tipo !== 'area-atuacao' && (p.preRequisitoId || (p.preRequisitosIds && p.preRequisitosIds.length > 0)))
+            .sort((a, b) => a.especialidade.localeCompare(b.especialidade, 'pt-BR'));
+
+        const areasAtuacao = this.programas
+            .filter(p => p.tipo === 'area-atuacao')
+            .sort((a, b) => a.especialidade.localeCompare(b.especialidade, 'pt-BR'));
+
         const filtrar = (lista) => {
             if (!this.filtro) return lista;
             return lista.filter(p => p.especialidade.toLowerCase().includes(this.filtro.toLowerCase()));
         };
 
-        /**
-         * Agrupa programas que exigem pre-requisito pelo nome da especialidade "pai".
-         * Melhora a leitura visual ao categorizar sub-especialidades.
-         * @param {Array} programas 
-         */
-        const agruparPorPreRequisito = (programas) => {
-            const grupos = {};
-            programas.forEach(p => {
-                let chaves = [];
-                if (p.tipo === 'area-atuacao' && p.preRequisitosIds && p.preRequisitosIds.length > 0) {
-                    chaves = p.preRequisitosIds.map(id => {
-                        const pr = this.programas.find(pr => pr.id == id);
-                        return pr ? pr.especialidade : 'Desconhecido';
-                    });
-                } else {
-                    const preReq = this.programas.find(pr => pr.id == p.preRequisitoId);
-                    chaves = [preReq ? preReq.especialidade : 'Desconhecido'];
-                }
-                const chave = chaves.join(' / ');
-                if (!grupos[chave]) grupos[chave] = [];
-                grupos[chave].push(p);
-            });
-            return grupos;
+        const resolverPreReq = (p) => {
+            if (p.preRequisitosIds && p.preRequisitosIds.length > 0) {
+                return p.preRequisitosIds.map(id => {
+                    const pr = this.programas.find(pr => pr.id == id);
+                    return pr ? pr.especialidade : '—';
+                }).join(', ');
+            }
+            if (p.preRequisitoId) {
+                const pr = this.programas.find(pr => pr.id == p.preRequisitoId);
+                return pr ? pr.especialidade : '—';
+            }
+            return '—';
+        };
+
+        const renderizarTabela = (lista, colunas) => {
+            if (lista.length === 0) {
+                return '<div class="empty-state"><p class="text-muted">Nenhum programa encontrado.</p></div>';
+            }
+            return `
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Especialidade</th>
+                                ${colunas.preReq ? '<th>Pré-requisito</th>' : ''}
+                                <th style="width: 140px; text-align: right;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${lista.map(p => `
+                                <tr data-id="${p.id}">
+                                    <td>${this.escapeHtml(p.especialidade)}</td>
+                                    ${colunas.preReq ? `<td class="text-muted">${this.escapeHtml(resolverPreReq(p))}</td>` : ''}
+                                    <td style="text-align: right;">
+                                        <button class="btn btn-sm btn-secondary btn-editar" title="Editar">✏️</button>
+                                        <button class="btn btn-sm btn-danger btn-excluir" title="Excluir">🗑️</button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
         };
 
         container.innerHTML = `
@@ -104,105 +128,51 @@ export class ProgramasPage {
                 </div>
             </div>
 
-            <div class="tabs">
-                <button class="tab active" data-tab="acesso-direto">Acesso Direto</button>
-                <button class="tab" data-tab="pre-requisito">Com Pré-requisito</button>
-            </div>
+            <section class="mb-6">
+                <h2 class="section-title" style="margin-bottom: 0.75rem;">🟢 Acesso Direto <span class="badge badge-success">${filtrar(acessoDireto).length}</span></h2>
+                ${renderizarTabela(filtrar(acessoDireto), { preReq: false })}
+            </section>
 
-            <div id="tab-acesso-direto" class="tab-content">
-                ${filtrar(acessoDireto).length === 0
-                ? '<div class="empty-state"><p class="text-muted">Nenhum programa encontrado para o filtro aplicado.</p></div>'
-                : `<div class="grid-3">
-                        ${filtrar(acessoDireto).map(p => `
-                            <div class="card" data-id="${p.id}">
-                                <div class="card-header">
-                                    <h3 class="card-title">${this.escapeHtml(p.especialidade)}</h3>
-                                    <span class="badge badge-success">Direto</span>
-                                </div>
-                                <div class="card-actions">
-                                    <button class="btn btn-sm btn-secondary btn-editar" title="Editar Programa">✏️ Editar</button>
-                                    <button class="btn btn-sm btn-danger btn-excluir" title="Excluir Programa">🗑️ Excluir</button>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>`
-            }
-            </div>
+            <section class="mb-6">
+                <h2 class="section-title" style="margin-bottom: 0.75rem;">🔗 Com Pré-requisito <span class="badge badge-info">${filtrar(comPreRequisito).length}</span></h2>
+                ${renderizarTabela(filtrar(comPreRequisito), { preReq: true })}
+            </section>
 
-            <div id="tab-pre-requisito" class="tab-content hidden">
-                ${filtrar(comPreRequisito).length === 0
-                ? '<div class="empty-state"><p class="text-muted">Nenhum programa com pré-requisito encontrado.</p></div>'
-                : (() => {
-                    const grupos = agruparPorPreRequisito(filtrar(comPreRequisito));
-                    return Object.entries(grupos).map(([preReq, programas]) => `
-                            <div class="card mb-4">
-                                <h3 class="card-section-title">Nível superior: ${this.escapeHtml(preReq)}</h3>
-                                <div class="grid-3">
-                                    ${programas.map(p => {
-                        const cadeia = formatarCadeiaPreRequisito(p.id, this.programas);
-                        return `
-                                            <div class="card" data-id="${p.id}">
-                                                <div class="card-header">
-                                                    <h3 class="card-title">${this.escapeHtml(p.especialidade)}</h3>
-                                                    ${p.tipo === 'area-atuacao' ? '<span class="badge badge-warning text-xs">Área de Atuação</span>' : ''}
-                                                </div>
-                                                <div class="card-body">
-                                                    <p class="text-sm text-muted">Cadeia: ${this.escapeHtml(cadeia)}</p>
-                                                </div>
-                                                <div class="card-actions">
-                                                    <button class="btn btn-sm btn-secondary btn-editar">✏️ Editar</button>
-                                                    <button class="btn btn-sm btn-danger btn-excluir">🗑️ Excluir</button>
-                                                </div>
-                                            </div>
-                                        `;
-                    }).join('')}
-                                </div>
-                            </div>
-                        `).join('');
-                })()
-            }
-            </div>
+            <section class="mb-6">
+                <h2 class="section-title" style="margin-bottom: 0.75rem;">📋 Área de Atuação <span class="badge badge-warning">${filtrar(areasAtuacao).length}</span></h2>
+                ${renderizarTabela(filtrar(areasAtuacao), { preReq: true })}
+            </section>
         `;
     }
 
     /**
-     * Configura ouvintes de interacao para filtros, abas e acoes nos cards.
+     * Configura ouvintes de interação para filtros e ações nas tabelas.
      */
     bindEvents() {
         // Novo programa
         document.getElementById('btn-novo-programa')?.addEventListener('click', () => this.abrirModalCriacao());
 
-        // Filtro dinamico (Search as you type)
+        // Filtro dinâmico
         document.getElementById('filtro-nome')?.addEventListener('input', (e) => {
             this.filtro = e.target.value;
             this.render(document.getElementById('app-content'));
             this.bindEvents();
         });
 
-        // Alternancia de abas
-        document.querySelectorAll('.tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-                document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
-                tab.classList.add('active');
-                document.getElementById(`tab-${tab.dataset.tab}`).classList.remove('hidden');
-            });
-        });
-
-        // Edicao
+        // Edição (via linha da tabela)
         document.querySelectorAll('.btn-editar').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const card = e.target.closest('.card');
-                const id = card.dataset.id;
+                const row = e.target.closest('tr');
+                const id = row.dataset.id;
                 this.abrirModalEdicao(id);
             });
         });
 
-        // Exclusao
+        // Exclusão (via linha da tabela)
         document.querySelectorAll('.btn-excluir').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const card = e.target.closest('.card');
-                const id = card.dataset.id;
+                const row = e.target.closest('tr');
+                const id = row.dataset.id;
                 this.proporExclusao(id);
             });
         });

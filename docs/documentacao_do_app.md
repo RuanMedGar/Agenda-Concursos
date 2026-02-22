@@ -1,5 +1,9 @@
 # Documentação do App: Agenda Residência
 
+> **🔗 Link oficial:** [agendaresidencia.netlify.app](https://agendaresidencia.netlify.app/)
+> **📦 Repositório:** [github.com/RuanMedGar/Agenda-Resid-ncia](https://github.com/RuanMedGar/Agenda-Resid-ncia)
+> **☁️ Hospedagem:** Netlify (deploy automático a cada push na branch `main`)
+
 Este documento fornece às Inteligências Artificiais e humanos, um panorama geral rápido sobre o funcionamento, as características arquiteturais e as regras de negócio do aplicativo **Agenda Residência**. Essa leitura ajuda a garantir que manutenções futuras sejam feitas alinhadas à arquitetura do sistema.
 
 ---

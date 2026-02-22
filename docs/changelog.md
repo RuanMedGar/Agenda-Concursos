@@ -6,6 +6,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
+## [2026-02-22 16:18] - Deploy no Netlify
+
+### [Adicionado]
+- Publicação do app em [agendaresidencia.netlify.app](https://agendaresidencia.netlify.app/) via Netlify com deploy automático a partir do repositório GitHub.
+- Link oficial e informações de hospedagem adicionados ao topo de `documentacao_do_app.md`.
+
 ## [2026-02-22 15:57] - Correção do NetworkService P2P
 
 ### [Corrigido]
