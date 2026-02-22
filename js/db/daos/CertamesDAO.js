@@ -5,7 +5,7 @@
  * em um determinado periodo (Ano/Semestre).
  */
 
-import { db } from './ResidenciaDB.js';
+import { db } from '../ResidenciaDB.js';
 
 export const CertamesDAO = {
     /**

@@ -6,7 +6,7 @@
  * expiracao e manutencao periodica.
  */
 
-import { db } from './ResidenciaDB.js';
+import { db } from '../ResidenciaDB.js';
 
 /**
  * @namespace VotacoesDAO

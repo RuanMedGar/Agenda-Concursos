@@ -90,16 +90,25 @@ export function formatarCadeiaPreRequisito(programaId, todosProgramas, visited =
     if (!programaId || visited.has(programaId)) return '';
     visited.add(programaId);
 
-    const programa = todosProgramas.find(p => p.id === programaId);
+    const programa = todosProgramas.find(p => p.id == programaId);
     if (!programa) return '';
 
     const cadeia = [programa.especialidade];
-    if (programa.preRequisitoId) {
+
+    if (programa.tipo === 'area-atuacao' && programa.preRequisitosIds && programa.preRequisitosIds.length > 0) {
+        // Para áreas de atuação com múltiplas portas de entrada
+        const cadeiasPreReq = programa.preRequisitosIds.map(id => formatarCadeiaPreRequisito(id, todosProgramas, new Set(visited)));
+        const preReqStr = `[${cadeiasPreReq.filter(c => c).join(' ou ')}]`;
+        if (preReqStr !== '[]') cadeia.unshift(preReqStr);
+
+    } else if (programa.preRequisitoId) {
+        // Pré-requisito único da especialidade antiga ou padrão
         const preReqCadeia = formatarCadeiaPreRequisito(programa.preRequisitoId, todosProgramas, visited);
         if (preReqCadeia) {
             cadeia.unshift(preReqCadeia);
         }
     }
+
     return cadeia.join(' → ');
 }
 

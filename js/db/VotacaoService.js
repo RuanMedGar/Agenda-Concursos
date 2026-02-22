@@ -8,12 +8,12 @@
  */
 
 import { db } from './ResidenciaDB.js';
-import { VotacoesDAO } from './VotacoesDAO.js';
-import { InstituicoesDAO } from './InstituicoesDAO.js';
-import { CertamesDAO } from './CertamesDAO.js';
-import { EtapasDAO } from './EtapasDAO.js';
-import { ProgramasDAO } from './ProgramasDAO.js';
-import { CertameProgramasDAO } from './CertameProgramasDAO.js';
+import { VotacoesDAO } from './daos/VotacoesDAO.js';
+import { InstituicoesDAO } from './daos/InstituicoesDAO.js';
+import { CertamesDAO } from './daos/CertamesDAO.js';
+import { EtapasDAO } from './daos/EtapasDAO.js';
+import { ProgramasDAO } from './daos/ProgramasDAO.js';
+import { CertameProgramasDAO } from './daos/CertameProgramasDAO.js';
 import { NetworkService } from './NetworkService.js';
 import { Toast } from '../components/Toast.js';
 

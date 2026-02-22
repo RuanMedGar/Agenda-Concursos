@@ -5,11 +5,11 @@
  * a diferenca (diff) entre os dados atuais e as propostas recebidas da rede P2P.
  */
 
-import { VotacoesDAO } from '../db/VotacoesDAO.js';
-import { InstituicoesDAO } from '../db/InstituicoesDAO.js';
-import { CertamesDAO } from '../db/CertamesDAO.js';
-import { EtapasDAO } from '../db/EtapasDAO.js';
-import { ProgramasDAO } from '../db/ProgramasDAO.js';
+import { VotacoesDAO } from '../db/daos/VotacoesDAO.js';
+import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
+import { CertamesDAO } from '../db/daos/CertamesDAO.js';
+import { EtapasDAO } from '../db/daos/EtapasDAO.js';
+import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
 import { VotacaoService } from '../db/VotacaoService.js';
 import { Toast } from '../components/Toast.js';
 import { formatarData, formatarDataHora, formatarCadeiaPreRequisito, formatarSemestre } from '../utils/formatters.js';

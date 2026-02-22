@@ -4,7 +4,7 @@
  * Gerencia a persistencia de dados das instituicoes de saude/ensino no IndexedDB.
  */
 
-import { db } from './ResidenciaDB.js';
+import { db } from '../ResidenciaDB.js';
 
 /**
  * @namespace InstituicoesDAO

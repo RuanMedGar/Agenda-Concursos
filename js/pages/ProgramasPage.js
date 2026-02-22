@@ -5,9 +5,9 @@
  * Com Pre-requisito, permitindo a criacao e edicao de dependencias entre elas.
  */
 
-import { ProgramasDAO } from '../db/ProgramasDAO.js';
+import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
 import { VotacaoService } from '../db/VotacaoService.js';
-import { VotacoesDAO } from '../db/VotacoesDAO.js';
+import { VotacoesDAO } from '../db/daos/VotacoesDAO.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
 import { formatarCadeiaPreRequisito } from '../utils/formatters.js';
@@ -55,7 +55,7 @@ export class ProgramasPage {
     render(container) {
         // Divide os programas em grupos logicos baseados nas regras de acesso
         const acessoDireto = this.programas.filter(p => p.acessoDireto);
-        const comPreRequisito = this.programas.filter(p => !p.acessoDireto && p.preRequisitoId);
+        const comPreRequisito = this.programas.filter(p => !p.acessoDireto && (p.preRequisitoId || (p.preRequisitosIds && p.preRequisitosIds.length > 0)));
 
         /**
          * Funcao auxiliar para filtrar listas baseado no input de busca do usuario.
@@ -74,8 +74,17 @@ export class ProgramasPage {
         const agruparPorPreRequisito = (programas) => {
             const grupos = {};
             programas.forEach(p => {
-                const preReq = this.programas.find(pr => pr.id === p.preRequisitoId);
-                const chave = preReq ? preReq.especialidade : 'Outros';
+                let chaves = [];
+                if (p.tipo === 'area-atuacao' && p.preRequisitosIds && p.preRequisitosIds.length > 0) {
+                    chaves = p.preRequisitosIds.map(id => {
+                        const pr = this.programas.find(pr => pr.id == id);
+                        return pr ? pr.especialidade : 'Desconhecido';
+                    });
+                } else {
+                    const preReq = this.programas.find(pr => pr.id == p.preRequisitoId);
+                    chaves = [preReq ? preReq.especialidade : 'Desconhecido'];
+                }
+                const chave = chaves.join(' / ');
                 if (!grupos[chave]) grupos[chave] = [];
                 grupos[chave].push(p);
             });
@@ -135,6 +144,7 @@ export class ProgramasPage {
                                             <div class="card" data-id="${p.id}">
                                                 <div class="card-header">
                                                     <h3 class="card-title">${this.escapeHtml(p.especialidade)}</h3>
+                                                    ${p.tipo === 'area-atuacao' ? '<span class="badge badge-warning text-xs">Área de Atuação</span>' : ''}
                                                 </div>
                                                 <div class="card-body">
                                                     <p class="text-sm text-muted">Cadeia: ${this.escapeHtml(cadeia)}</p>
@@ -209,25 +219,58 @@ export class ProgramasPage {
                     <input type="text" class="form-input" name="especialidade" required placeholder="Ex: Neurocirurgia">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">
-                        <input type="checkbox" name="acessoDireto" checked> Este programa é de Acesso Direto
-                    </label>
+                    <label class="form-label">Tipo de Programa *</label>
+                    <div style="display: flex; gap: 1rem; align-items: center; margin-top: 0.5rem; flex-wrap: wrap;">
+                        <label style="display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="tipoPrograma" value="acesso-direto" checked> Acesso Direto
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="tipoPrograma" value="pre-requisito"> Pré-requisito
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="tipoPrograma" value="area-atuacao"> Área de Atuação / Ano Adicional
+                        </label>
+                    </div>
                 </div>
                 <div class="form-group" id="pre-req-group" style="display: none;">
                     <label class="form-label">Especialidade Base (Pré-requisito)</label>
-                    <select class="form-select" name="preRequisitoId">
-                        <option value="">Selecione a especialidade base...</option>
-                        ${this.programas.map(p => `<option value="${p.id}">${this.escapeHtml(p.especialidade)}</option>`).join('')}
-                    </select>
+                    <div id="pre-req-single">
+                        <select class="form-select" name="preRequisitoId">
+                            <option value="">Selecione a especialidade base...</option>
+                            ${this.programas.map(p => `<option value="${p.id}">${this.escapeHtml(p.especialidade)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div id="pre-req-multiple" style="display: none; max-height: 12rem; overflow-y: auto; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 0.5rem;">
+                        ${this.programas.length === 0 ? '<p class="text-xs text-muted">Nenhum programa cadastrado.</p>' : this.programas.map(p => `
+                            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; cursor: pointer;">
+                                <input type="checkbox" name="preRequisitosIds" value="${p.id}"> ${this.escapeHtml(p.especialidade)}
+                            </label>
+                        `).join('')}
+                    </div>
                 </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar Proposta</button>`);
 
-        // Logica para exibir/ocultar seletor de pre-requisito baseado no checkbox
-        const checkbox = document.querySelector('input[name="acessoDireto"]');
+        // Logica para exibir/ocultar seletor de pre-requisito baseado no tipo escolhido
+        const radios = document.querySelectorAll('input[name="tipoPrograma"]');
         const preReqGroup = document.getElementById('pre-req-group');
-        checkbox?.addEventListener('change', () => {
-            preReqGroup.style.display = checkbox.checked ? 'none' : 'block';
+        const preReqSingle = document.getElementById('pre-req-single');
+        const preReqMultiple = document.getElementById('pre-req-multiple');
+
+        radios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (radio.value === 'acesso-direto') {
+                    preReqGroup.style.display = 'none';
+                } else if (radio.value === 'pre-requisito') {
+                    preReqGroup.style.display = 'block';
+                    preReqSingle.style.display = 'block';
+                    preReqMultiple.style.display = 'none';
+                } else {
+                    preReqGroup.style.display = 'block';
+                    preReqSingle.style.display = 'none';
+                    preReqMultiple.style.display = 'block';
+                }
+            });
         });
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
@@ -242,8 +285,12 @@ export class ProgramasPage {
         const form = document.getElementById('form-programa');
         const formData = new FormData(form);
         const especialidade = formData.get('especialidade')?.trim();
-        const acessoDireto = formData.get('acessoDireto') === 'on';
-        const preRequisitoId = formData.get('preRequisitoId') || null;
+        const tipoPrograma = formData.get('tipoPrograma');
+        const acessoDireto = tipoPrograma === 'acesso-direto';
+        const preRequisitoId = tipoPrograma === 'pre-requisito' ? (formData.get('preRequisitoId') || null) : null;
+
+        let preRequisitosIds = tipoPrograma === 'area-atuacao' ? formData.getAll('preRequisitosIds') : null;
+        if (preRequisitosIds && preRequisitosIds.length === 0) preRequisitosIds = null;
 
         // Regras de validacao
         if (!especialidade) {
@@ -251,8 +298,13 @@ export class ProgramasPage {
             return;
         }
 
-        if (!acessoDireto && !preRequisitoId) {
-            Toast.error('Programas que não são de acesso direto obrigatóriamente devem ter pré-requisito');
+        if (tipoPrograma === 'pre-requisito' && !preRequisitoId) {
+            Toast.error('Programas do tipo Pré-requisito exigem a escolha de uma especialidade base.');
+            return;
+        }
+
+        if (tipoPrograma === 'area-atuacao' && !preRequisitosIds) {
+            Toast.error('Áreas de Atuação exigem a seleção de pelo menos uma especialidade base.');
             return;
         }
 
@@ -281,7 +333,9 @@ export class ProgramasPage {
             await VotacaoService.propor('programas', 'criar', {
                 especialidade,
                 acessoDireto,
-                preRequisitoId: acessoDireto ? null : preRequisitoId
+                tipo: tipoPrograma,
+                preRequisitoId: preRequisitoId,
+                preRequisitosIds: preRequisitosIds
             }, null, usuarioId);
 
             Toast.success('Criação registrada! Aguardando consenso da rede.');
@@ -299,6 +353,9 @@ export class ProgramasPage {
         const programa = this.programas.find(p => p.id === id || p.id == id);
         if (!programa) return;
 
+        // Recupera o tipo: se nao existir legado, determina baseado no acessoDireto legado
+        const tipoAtual = programa.tipo || (programa.acessoDireto ? 'acesso-direto' : 'pre-requisito');
+
         modal.open('Editar Programa', `
             <form id="form-programa-edit">
                 <div class="form-group">
@@ -306,28 +363,64 @@ export class ProgramasPage {
                     <input type="text" class="form-input" name="especialidade" value="${this.escapeHtml(programa.especialidade)}" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">
-                        <input type="checkbox" name="acessoDireto" ${programa.acessoDireto ? 'checked' : ''}> Acesso Direto
-                    </label>
+                    <label class="form-label">Tipo de Programa *</label>
+                    <div style="display: flex; gap: 1rem; align-items: center; margin-top: 0.5rem; flex-wrap: wrap;">
+                        <label style="display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="tipoPrograma" value="acesso-direto" ${tipoAtual === 'acesso-direto' ? 'checked' : ''}> Acesso Direto
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="tipoPrograma" value="pre-requisito" ${tipoAtual === 'pre-requisito' ? 'checked' : ''}> Pré-requisito
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="tipoPrograma" value="area-atuacao" ${tipoAtual === 'area-atuacao' ? 'checked' : ''}> Área de Atuação / Ano Adicional
+                        </label>
+                    </div>
                 </div>
-                <div class="form-group" id="pre-req-group-edit" style="display: ${programa.acessoDireto ? 'none' : 'block'};">
+                <div class="form-group" id="pre-req-group-edit" style="display: ${tipoAtual === 'acesso-direto' ? 'none' : 'block'};">
                     <label class="form-label">Pré-requisito</label>
-                    <select class="form-select" name="preRequisitoId">
-                        <option value="">Selecione...</option>
-                        ${this.programas.filter(p => p.id !== id).map(p => `
-                            <option value="${p.id}" ${p.id === programa.preRequisitoId ? 'selected' : ''}>
-                                ${this.escapeHtml(p.especialidade)}
-                            </option>
-                        `).join('')}
-                    </select>
+                    <div id="pre-req-single-edit" style="display: ${tipoAtual === 'pre-requisito' ? 'block' : 'none'};">
+                        <select class="form-select" name="preRequisitoId">
+                            <option value="">Selecione...</option>
+                            ${this.programas.filter(p => p.id !== id).map(p => `
+                                <option value="${p.id}" ${p.id == programa.preRequisitoId ? 'selected' : ''}>
+                                    ${this.escapeHtml(p.especialidade)}
+                                </option>
+                            `).join('')}
+                        </select>
+                    </div>
+                    <div id="pre-req-multiple-edit" style="display: ${tipoAtual === 'area-atuacao' ? 'block' : 'none'}; max-height: 12rem; overflow-y: auto; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 0.5rem;">
+                        ${this.programas.filter(p => p.id !== id).map(p => {
+            const isChecked = programa.preRequisitosIds && (programa.preRequisitosIds.includes(String(p.id)) || programa.preRequisitosIds.includes(Number(p.id)));
+            return `
+                            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; cursor: pointer;">
+                                <input type="checkbox" name="preRequisitosIds" value="${p.id}" ${isChecked ? 'checked' : ''}> ${this.escapeHtml(p.especialidade)}
+                            </label>
+                        `;
+        }).join('')}
+                    </div>
                 </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar Alterações</button>`);
 
-        const checkbox = document.querySelector('input[name="acessoDireto"]');
+        const radios = document.querySelectorAll('input[name="tipoPrograma"]');
         const preReqGroup = document.getElementById('pre-req-group-edit');
-        checkbox?.addEventListener('change', () => {
-            preReqGroup.style.display = checkbox.checked ? 'none' : 'block';
+        const preReqSingle = document.getElementById('pre-req-single-edit');
+        const preReqMultiple = document.getElementById('pre-req-multiple-edit');
+
+        radios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (radio.value === 'acesso-direto') {
+                    preReqGroup.style.display = 'none';
+                } else if (radio.value === 'pre-requisito') {
+                    preReqGroup.style.display = 'block';
+                    preReqSingle.style.display = 'block';
+                    preReqMultiple.style.display = 'none';
+                } else {
+                    preReqGroup.style.display = 'block';
+                    preReqSingle.style.display = 'none';
+                    preReqMultiple.style.display = 'block';
+                }
+            });
         });
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
@@ -343,11 +436,24 @@ export class ProgramasPage {
         const form = document.getElementById('form-programa-edit');
         const formData = new FormData(form);
         const especialidade = formData.get('especialidade')?.trim();
-        const acessoDireto = formData.get('acessoDireto') === 'on';
-        const preRequisitoId = formData.get('preRequisitoId') || null;
+        const tipoPrograma = formData.get('tipoPrograma');
+        const acessoDireto = tipoPrograma === 'acesso-direto';
+        const preRequisitoId = tipoPrograma === 'pre-requisito' ? (formData.get('preRequisitoId') || null) : null;
+        let preRequisitosIds = tipoPrograma === 'area-atuacao' ? formData.getAll('preRequisitosIds') : null;
+        if (preRequisitosIds && preRequisitosIds.length === 0) preRequisitosIds = null;
 
         if (!especialidade) {
             Toast.error('Especialidade é obrigatória');
+            return;
+        }
+
+        if (tipoPrograma === 'pre-requisito' && !preRequisitoId) {
+            Toast.error('Programas do tipo Pré-requisito exigem a escolha de uma especialidade base.');
+            return;
+        }
+
+        if (tipoPrograma === 'area-atuacao' && !preRequisitosIds) {
+            Toast.error('Áreas de Atuação exigem a seleção de pelo menos uma especialidade base.');
             return;
         }
 
@@ -377,7 +483,9 @@ export class ProgramasPage {
             await VotacaoService.propor('programas', 'editar', {
                 especialidade,
                 acessoDireto,
-                preRequisitoId: acessoDireto ? null : preRequisitoId
+                tipo: tipoPrograma,
+                preRequisitoId: preRequisitoId,
+                preRequisitosIds: preRequisitosIds
             }, id, usuarioId);
 
             Toast.success('Edição registrada para votação!');

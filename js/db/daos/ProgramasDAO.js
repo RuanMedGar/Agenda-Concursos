@@ -5,9 +5,9 @@
  * pre-requisito e classificacao de acesso direto.
  */
 
-import { db } from './ResidenciaDB.js';
+import { db } from '../ResidenciaDB.js';
 import { CertameProgramasDAO } from './CertameProgramasDAO.js';
-import { verificarCiclo } from '../utils/validators.js';
+import { verificarCiclo } from '../../utils/validators.js';
 
 export const ProgramasDAO = {
     /**
@@ -81,7 +81,7 @@ export const ProgramasDAO = {
      */
     async listarComPreRequisito() {
         const todos = await this.listarTodos();
-        return todos.filter(p => !p.acessoDireto && p.preRequisitoId);
+        return todos.filter(p => !p.acessoDireto && (p.preRequisitoId || (p.preRequisitosIds && p.preRequisitosIds.length > 0)));
     },
 
     /**
@@ -110,7 +110,7 @@ export const ProgramasDAO = {
      */
     async buscarDependentes(programaId) {
         const todos = await this.listarTodos();
-        return todos.filter(p => p.preRequisitoId === programaId);
+        return todos.filter(p => p.preRequisitoId == programaId || (p.preRequisitosIds && (p.preRequisitosIds.includes(String(programaId)) || p.preRequisitosIds.includes(Number(programaId)))));
     },
 
     /**

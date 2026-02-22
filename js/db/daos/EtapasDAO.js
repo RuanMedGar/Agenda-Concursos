@@ -5,7 +5,7 @@
  * de um certame. Suporta operacoes de arvore para representar dependencias temporais.
  */
 
-import { db } from './ResidenciaDB.js';
+import { db } from '../ResidenciaDB.js';
 
 export const EtapasDAO = {
     /**

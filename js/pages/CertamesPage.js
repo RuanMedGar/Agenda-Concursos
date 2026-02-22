@@ -1,8 +1,8 @@
-import { CertamesDAO } from '../db/CertamesDAO.js';
-import { InstituicoesDAO } from '../db/InstituicoesDAO.js';
-import { EtapasDAO } from '../db/EtapasDAO.js';
-import { ProgramasDAO } from '../db/ProgramasDAO.js';
-import { CertameProgramasDAO } from '../db/CertameProgramasDAO.js';
+import { CertamesDAO } from '../db/daos/CertamesDAO.js';
+import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
+import { EtapasDAO } from '../db/daos/EtapasDAO.js';
+import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
+import { CertameProgramasDAO } from '../db/daos/CertameProgramasDAO.js';
 import { VotacaoService } from '../db/VotacaoService.js';
 import { EtapaTree } from '../components/EtapaTree.js';
 import { modal } from '../components/Modal.js';

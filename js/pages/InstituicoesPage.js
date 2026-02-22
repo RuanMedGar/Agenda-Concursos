@@ -6,7 +6,7 @@
  * registrar alteracoes de forma distribuida.
  */
 
-import { InstituicoesDAO } from '../db/InstituicoesDAO.js';
+import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
 import { VotacaoService } from '../db/VotacaoService.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';

@@ -14,32 +14,43 @@
  * @returns {boolean} True se houver ciclo (invalido), False caso contrario (valido).
  */
 export function verificarCiclo(programaId, candidatoPreReqId, todosProgramas) {
-    // Se nao houver pre-requisito, nao ha possibilidade de ciclo
     if (!candidatoPreReqId) return false;
 
-    // Auto-referencia eh um ciclo imediato
-    if (programaId === candidatoPreReqId) return true;
+    // Suporte para múltiplos pre-requisitos ou único
+    const candidatos = Array.isArray(candidatoPreReqId) ? candidatoPreReqId : [candidatoPreReqId];
 
-    const visited = new Set();
-    let currentId = candidatoPreReqId;
+    for (const candidatoId of candidatos) {
+        if (!candidatoId) continue;
+        // Auto-referencia eh um ciclo imediato
+        if (programaId == candidatoId) return true;
 
-    /**
-     * Algoritmo de percurso de lista ligada (pre-requisitos).
-     * Sobe a arvore de dependencias a partir do novo pre-requisito proposto.
-     */
-    while (currentId) {
-        // Se encontrarmos o proprio programaId na subida, detectamos o ciclo
-        if (currentId === programaId) return true;
+        const visited = new Set();
+        let queue = [candidatoId];
 
-        // Protecao contra ciclos pre-existentes ou inconsistencias no array
-        if (visited.has(currentId)) return false;
-        visited.add(currentId);
+        /**
+         * Algoritmo de percurso em largura (BFS).
+         * Sobe a arvore de dependencias do pre-requisito
+         */
+        while (queue.length > 0) {
+            const currentId = queue.shift();
 
-        // Busca o objeto do programa para encontrar o proximo elo da corrente
-        const programa = todosProgramas.find(p => p.id === currentId);
-        if (!programa) break;
+            // Se encontrarmos o proprio programaId na subida, detectamos o ciclo
+            if (currentId == programaId) return true;
 
-        currentId = programa.preRequisitoId;
+            // Protecao contra ciclos pre-existentes ou inconsistencias
+            if (visited.has(currentId)) continue;
+            visited.add(currentId);
+
+            // Busca o objeto do programa para encontrar o proximo elo da corrente
+            const programa = todosProgramas.find(p => p.id == currentId);
+            if (!programa) continue;
+
+            if (programa.preRequisitosIds && programa.preRequisitosIds.length > 0) {
+                queue.push(...programa.preRequisitosIds);
+            } else if (programa.preRequisitoId) {
+                queue.push(programa.preRequisitoId);
+            }
+        }
     }
 
     return false;

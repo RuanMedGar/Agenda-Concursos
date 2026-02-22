@@ -1,6 +1,6 @@
 /**
  * @file main.js
- * @description Ponto de entrada (Entry Point) da aplicacao ResidênciaCerta.
+ * @description Ponto de entrada (Entry Point) da aplicacao Agenda Residência.
  * Responsavel por orquestrar a inicializacao de componentes core, banco de dados,
  * rede P2P, roteamento e gerenciamento global de estado da interface.
  */
@@ -28,6 +28,9 @@ class App {
     async init() {
         console.log('🏗️ Iniciando aplicação...');
         try {
+            // Inicializa modulo visual de logs do sistema
+            this.setupLogs();
+
             // Configura informacoes do usuario local (apelido)
             this.setupUsuario();
 
@@ -52,6 +55,62 @@ class App {
             console.error('❌ Erro fatídico ao inicializar:', error);
             Toast.error('Erro crítico ao carregar a aplicação. Tente recarregar a página.');
         }
+    }
+
+    /**
+     * Intercepta os consoles nativos do navegador e os apresenta também no Modal de Logs.
+     */
+    setupLogs() {
+        const logsContent = document.getElementById('logs-content');
+        const overlay = document.getElementById('logs-modal-overlay');
+        const btnOpenLogs = document.getElementById('btn-open-logs');
+        const btnCloseLogs = document.getElementById('logs-modal-close');
+        const btnClearLogs = document.getElementById('btn-clear-logs');
+
+        const appendLog = (msg, type = 'INFO') => {
+            if (!logsContent) return;
+            const time = new Date().toLocaleTimeString();
+            let color = '#a3e635'; // verde info
+            if (type === 'WARN') color = '#fbbf24'; // amarelo warning
+            if (type === 'ERROR') color = '#f87171'; // vermelho erro
+
+            const line = document.createElement('div');
+            line.style.color = color;
+            line.textContent = `[${time}] [${type}] ${typeof msg === 'object' ? JSON.stringify(msg) : msg}`;
+            logsContent.appendChild(line);
+            logsContent.scrollTop = logsContent.scrollHeight;
+        };
+
+        const originalLog = console.log;
+        const originalWarn = console.warn;
+        const originalError = console.error;
+
+        console.log = (...args) => {
+            originalLog(...args);
+            appendLog(args.join(' '), 'INFO');
+        };
+
+        console.warn = (...args) => {
+            originalWarn(...args);
+            appendLog(args.join(' '), 'WARN');
+        };
+
+        console.error = (...args) => {
+            originalError(...args);
+            appendLog(args.join(' '), 'ERROR');
+        };
+
+        btnOpenLogs?.addEventListener('click', () => overlay.classList.add('active'));
+        btnCloseLogs?.addEventListener('click', () => overlay.classList.remove('active'));
+
+        // Fechar ao clicar fora da modal
+        overlay?.addEventListener('click', (e) => {
+            if (e.target === overlay) overlay.classList.remove('active');
+        });
+
+        btnClearLogs?.addEventListener('click', () => {
+            if (logsContent) logsContent.innerHTML = '';
+        });
     }
 
     /**
@@ -90,10 +149,10 @@ class App {
         const body = document.getElementById('modal-body');
         const footer = document.getElementById('modal-footer');
 
-        title.textContent = 'Bem-vindo ao ResidênciaCerta!';
+        title.textContent = 'Bem-vindo ao Agenda Residência!';
         body.innerHTML = `
             <p class="mb-4">Este é um sistema colaborativo descentralizado. Para começar, informe seu apelido público:</p>
-            <input type="text" id="input-usuario" class="form-input" placeholder="Ex: Dr. Silva" autofocus>
+            <input type="text" id="input-usuario" class="form-input" placeholder="Ex: Dr. Fulano" autofocus>
             <p class="mt-4 text-sm text-gray-500">Seu apelido será usado para identificar suas propostas e votos na rede.</p>
         `;
         footer.innerHTML = `<button class="btn btn-primary" id="btn-iniciar">Começar Agora</button>`;
@@ -254,7 +313,7 @@ class App {
          */
         const atualizarBadges = async () => {
             try {
-                const { VotacoesDAO } = await import('./db/VotacoesDAO.js');
+                const { VotacoesDAO } = await import('./db/daos/VotacoesDAO.js');
                 const pendentes = await VotacoesDAO.listarPorStatus('pendente');
 
                 // Limpa/Esconde badges atuais para evitar dados obsoletos

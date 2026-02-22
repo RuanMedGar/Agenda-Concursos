@@ -6,7 +6,7 @@
  * como o numero de vagas e valores de taxas.
  */
 
-import { db } from './ResidenciaDB.js';
+import { db } from '../ResidenciaDB.js';
 
 export const CertameProgramasDAO = {
     /**

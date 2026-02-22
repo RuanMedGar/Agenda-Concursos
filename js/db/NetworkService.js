@@ -1,75 +1,53 @@
 /**
  * @file NetworkService.js
- * @description Motor de rede Peer-to-Peer (P2P) para a aplicacao Agenda Residencia.
- * Este servico implementa uma arquitetura de rede hibrida, tentando sucessivamente 
- * diferentes estrategias de descoberta e transporte (Nostr, Torrent, MQTT, Supabase)
- * para garantir conectividade em diversos ambientes de rede.
- * Baseado no framework Trystero e em implementacoes personalizadas de relay.
+ * @description Motor de rede P2P para o Agenda Residência.
+ * Usa o pacote base do Trystero (via unpkg) com uma única conexão estável,
+ * seguindo a mesma abordagem comprovada do medchat.html.
+ * 
+ * Interface pública consumida pelo VotacaoService:
+ *   - setupHandlers({ onProposal, onVote, onSyncReq, onSyncRes })
+ *   - init()
+ *   - broadcastProposal(data)
+ *   - broadcastVote(data)
+ *   - sendSyncData(data, peerId)
+ * 
+ * Exports consumidos por main.js:
+ *   - peersMap
  */
 
-/** @type {Object|null} Instancia da sala (room) ativa do Trystero ou Mock personalizado */
+// ── Estado global ──────────────────────────────────────────────────────────
+
+/** @type {Object|null} Sala ativa do Trystero */
 export let room = null;
 
-/** @type {string} Identificador da estrategia de rede em uso ('nostr', 'torrent', etc) */
-export let activeStrategy = 'none';
-
-/** @type {Object} Mapa de peers conectados, indexados por seu ID unico de sessao */
+/** @type {Object} Mapa de peers conectados: { [peerId]: { nick } } */
 export let peersMap = {};
 
-/** @type {number} Contador de peers ativos na sala */
+/** @type {number} Quantidade de peers conectados */
 export let peerCount = 0;
 
-// Callbacks internos configurados pelo VotacaoService
+/** @type {string|null} selfId extraído do Trystero */
+let selfId = null;
+
+/** @type {Function} joinRoom do Trystero (carregado dinamicamente) */
+let joinRoom = null;
+
+// Callbacks configurados pelo VotacaoService
 let onProposalReceived = () => { };
 let onVoteReceived = () => { };
 let onSyncRequest = () => { };
 let onSyncResponse = () => { };
 
-/** @constant {string} Identificador unico do aplicativo para isolamento nas redes publicas */
-const APP_ID = 'agenda-residencia-p2p';
-
-/** @constant {string} Nome da sala padrao onde todos os clientes se encontram */
+// Identificadores de sala — fixos e consistentes
+const APP_ID = 'agenda-residencia';
 const ROOM_NAME = 'main-room';
 
-/** @constant {string[]} Lista de servidores relay Nostr publicos para descoberta inicial */
-const DEFAULT_NOSTR_RELAYS = [
-    'wss://nos.lol',
-    'wss://relay.nostr.band',
-    'wss://relay.snort.social',
-    'wss://relay.primal.net',
-    'wss://nostr.mom',
-    'wss://nostr.bitcoiner.social',
-    'wss://relay.current.fyi'
-];
+// ── NetworkService ─────────────────────────────────────────────────────────
 
-/** @constant {string[]} Lista de corretores MQTT publicos que suportam WebSockets */
-const DEFAULT_MQTT_BROKERS = [
-    'wss://test.mosquitto.org:8081',
-    'wss://broker.hivemq.com:8000/mqtt',
-    'wss://broker.emqx.io:8084/mqtt',
-    'wss://mqtt.eclipseprojects.io/mqtt'
-];
-
-/** @type {number|null} ID do timeout para trocar de estrategia de rede */
-let peerDiscoveryTimeout = null;
-
-/** @type {number|null} ID do intervalo para atualizacao do cronometro na IU */
-let countdownInterval = null;
-
-/** 
- * Tempos de espera progressivos para cada tentativa de rede.
- * Se nao encontrar ninguem em 30s no Nostr, tenta Torrent por 60s, etc.
- */
-const PROGRESSIVE_TIMEOUTS = [30000, 60000, 120000, 300000]; // 30s, 60s, 2min, 5min
-
-/**
- * @namespace NetworkService
- * @description Objeto central de gestao da camada de rede descentralizada.
- */
 export const NetworkService = {
+
     /**
-     * Define os handlers que serao disparados ao receber mensagens da rede.
-     * @param {Object} handlers - Callbacks de aplicacao.
+     * Registra os callbacks de rede usados pelo VotacaoService.
      */
     setupHandlers({ onProposal, onVote, onSyncReq, onSyncRes }) {
         onProposalReceived = onProposal;
@@ -79,442 +57,148 @@ export const NetworkService = {
     },
 
     /**
-     * Atualiza o estado visual de um item de status na interface.
-     * @param {string} targetId - ID do elemento DOM.
-     * @param {string} text - Texto a ser exibido.
-     * @param {string} [type='active'] - Classe de estilo ('active', 'warning', 'error').
-     */
-    setStatus(targetId, text, type = 'active') {
-        const el = document.getElementById(targetId);
-        if (el) {
-            const span = el.querySelector('span:last-child');
-            if (span) span.textContent = text;
-
-            el.classList.remove('active', 'warning', 'error');
-            if (type) el.classList.add(type);
-        }
-    },
-
-    /**
-     * Atualiza o contador de peers na barra de status e gerencia o cronometro de conexao.
-     * @param {number} count - Numero de pares conectados.
-     */
-    updatePeerCountUI(count) {
-        const el = document.getElementById('st-peers');
-        if (el) el.textContent = count;
-
-        const parent = el.closest('.status-item');
-        if (parent) {
-            if (count > 0) parent.classList.add('active');
-            else parent.classList.remove('active');
-        }
-
-        // Se encontramos pelo menos um par, interrompemos a busca exaustiva por outras estrategias
-        if (count > 0) {
-            this.pararCountdown();
-            console.log('👥 Pares encontrados! Estabilizando conexão.');
-        }
-    },
-
-    /**
-     * Interrompe qualquer cronometro de troca de rede em execucao.
-     */
-    pararCountdown() {
-        if (peerDiscoveryTimeout) {
-            clearTimeout(peerDiscoveryTimeout);
-            peerDiscoveryTimeout = null;
-        }
-        if (countdownInterval) {
-            clearInterval(countdownInterval);
-            countdownInterval = null;
-        }
-        document.getElementById('p2p-countdown')?.classList.add('hidden');
-    },
-
-    /**
-     * Inicia um cronometro visual informando quanto tempo resta para tentar outra via de rede.
-     * @param {number} segundos - Tempo total.
-     * @param {Function} onFinish - Callback executado ao zerar o tempo.
-     */
-    iniciarCountdown(segundos, onFinish) {
-        this.pararCountdown();
-
-        let restante = segundos;
-        const countdownEl = document.getElementById('p2p-countdown');
-        const timerEl = document.getElementById('p2p-timer');
-
-        if (countdownEl) countdownEl.classList.remove('hidden');
-        if (timerEl) timerEl.textContent = restante;
-
-        countdownInterval = setInterval(() => {
-            restante--;
-            if (timerEl) timerEl.textContent = restante;
-
-            if (restante <= 0) {
-                this.pararCountdown();
-                onFinish();
-            }
-        }, 1000);
-    },
-
-    /**
-     * Ponto de entrada para inicializacao da rede.
-     * @async
+     * Carrega o Trystero e conecta na sala principal.
+     * Abordagem simples: um único import, um único joinRoom, sem cycling.
      */
     async init() {
-        console.log('🌐 Inicializando rede P2P...');
-        this.setStatus('st-item-trystero', 'Iniciando...', 'warning');
-        // Comeca o ciclo de tentativas pela primeira estrategia disponivel
-        await this.connectMethods(0);
-    },
+        console.log('[NetworkService] 🌐 Inicializando...');
+        this.setStatus('st-item-trystero', 'Carregando...', 'warning');
 
-    /**
-     * Orquestrador de estrategias de conexao. Tenta conectar via Nostr, Torrent, MQTT ou Supabase.
-     * @async
-     * @param {number} [strategyIndex=0] - Indice da estrategia a ser tentada.
-     */
-    async connectMethods(strategyIndex = 0) {
-        /** @type {Array<{name: string, method: Function}>} Lista de metodos de transporte */
-        const strategies = [
-            { name: 'Nostr', method: () => this.tryNostr() },
-            { name: 'Torrent', method: () => this.tryTorrent() },
-            { name: 'MQTT', method: () => this.tryMQTT() },
-            { name: 'Supabase', method: () => this.trySupabase() }
-        ];
-
-        // Se passarmos do limite da lista, recomecamos do inicio (loop infinito de busca)
-        if (strategyIndex >= strategies.length) {
-            console.log('🔄 Ciclo de estratégias completo. Reiniciando busca...');
-            strategyIndex = 0;
-        }
-
-        const strategy = strategies[strategyIndex];
-        const timeoutMs = PROGRESSIVE_TIMEOUTS[strategyIndex] || PROGRESSIVE_TIMEOUTS[0];
-
+        // 1. Carrega Trystero (mesma abordagem do medchat que funciona)
         try {
-            console.log(`📡 Tentando estratégia: ${strategy.name}...`);
-            this.pararRede(); // Garante que nao haja residuos de conexoes anteriores
-            await strategy.method();
-
-            // Se a conexao foi "bem sucedida" mas nao tem ninguem na sala, aguardamos o timeout
-            if (peerCount === 0) {
-                this.iniciarCountdown(timeoutMs / 1000, () => {
-                    // Se apos o tempo ainda nao houver peers, pula para a proxima estrategia
-                    if (peerCount === 0) {
-                        console.log(`⏳ Nenhum par via ${strategy.name}. Próxima...`);
-                        this.connectMethods(strategyIndex + 1);
-                    }
-                });
-            }
+            const mod = await this._loadTrystero();
+            joinRoom = mod.joinRoom;
+            const maybeSelf = mod.selfId;
+            selfId = typeof maybeSelf === 'function' ? maybeSelf() : maybeSelf;
+            console.log('[NetworkService] ✅ Trystero carregado. selfId:', selfId);
         } catch (e) {
-            console.warn(`⚠️ Falha técnica em ${strategy.name}:`, e.message);
-            this.setStatus('st-item-strategy', `${strategy.name}: Erro`, 'error');
+            console.error('[NetworkService] ❌ Falha ao carregar Trystero:', e);
+            this.setStatus('st-item-trystero', 'Indisponível', 'error');
+            this.setStatus('st-item-strategy', 'Erro ao carregar lib', 'error');
+            return;
+        }
 
-            // Pausa breve para o usuario perceber o erro na tela antes de trocar automaticamente
-            await new Promise(r => setTimeout(r, 3000));
-            this.connectMethods(strategyIndex + 1);
+        // 2. Entra na sala
+        try {
+            const r = joinRoom({ appId: APP_ID, relayRedundancy: 1 }, ROOM_NAME);
+            this._setupRoom(r);
+            this.setStatus('st-item-trystero', 'Conectado', 'active');
+            this.setStatus('st-item-strategy', 'P2P: Escutando', 'warning');
+            console.log(`[NetworkService] 📡 Conectado na sala "${ROOM_NAME}" (appId: "${APP_ID}")`);
+        } catch (e) {
+            console.error('[NetworkService] ❌ Falha ao entrar na sala:', e);
+            this.setStatus('st-item-trystero', 'Erro', 'error');
+            this.setStatus('st-item-strategy', 'Falha na conexão', 'error');
         }
     },
 
     /**
-     * Desconecta o cliente de qualquer rede ativa e limpa dados de peers.
+     * Carrega o módulo Trystero com fallback de CDN (mesma abordagem do medchat).
+     * @private
      */
-    pararRede() {
-        this.pararCountdown();
-
-        if (room) {
+    async _loadTrystero() {
+        const sources = [
+            'https://unpkg.com/trystero?module',
+            'https://cdn.skypack.dev/trystero'
+        ];
+        let lastErr;
+        for (const src of sources) {
             try {
-                // Tenta sair da sala Trystero (Nostr/Torrent liberam recursos WebRTC)
-                if (typeof room.leave === 'function') room.leave();
+                return await import(src);
             } catch (e) {
-                console.warn('Erro ao sair da sala Trystero:', e);
+                console.warn(`[NetworkService] CDN ${src} falhou:`, e.message);
+                lastErr = e;
             }
-            room = null;
         }
-
-        if (this._mqttClient) {
-            try {
-                // Encerra conexao MQTT de forma imediata (true = force)
-                this._mqttClient.end(true);
-                console.log('🛑 Conexão MQTT encerrada.');
-            } catch (e) {
-                console.warn('Erro ao encerrar MQTT:', e);
-            }
-            this._mqttClient = null;
-        }
-
-        // Reseta estado local
-        peersMap = {};
-        peerCount = 0;
-        this.updatePeerCountUI(0);
+        throw lastErr;
     },
 
     /**
-     * Tenta estabelecer conexao P2P usando relays Nostr como camada de sinalizacao WebRTC.
-     * @async
+     * Configura os canais de comunicação e handlers de peer join/leave.
+     * @private
      */
-    async tryNostr() {
-        this.setStatus('st-item-strategy', 'Nostr: Conectando...', 'warning');
-        // Importacao dinamica do bundle Nostr do Trystero
-        const { joinRoom } = await import('https://esm.sh/trystero/nostr');
-        const r = joinRoom({ appId: APP_ID, relayUrls: DEFAULT_NOSTR_RELAYS }, ROOM_NAME);
-        this.setupRoom(r, 'nostr');
-    },
-
-    /**
-     * Tenta estabelecer conexao P2P usando BitTorrent (trackers publicos) para sinalizacao WebRTC.
-     * @async
-     */
-    async tryTorrent() {
-        this.setStatus('st-item-strategy', 'Torrent: Conectando...', 'warning');
-        const { joinRoom } = await import('https://esm.sh/trystero/torrent');
-        const r = joinRoom({ appId: APP_ID }, ROOM_NAME);
-        this.setupRoom(r, 'torrent');
-    },
-
-    /**
-     * Tenta estabelecer conexao simulada P2P usando um Broker MQTT central.
-     * Nao eh P2P real (WebRTC), mas funciona como um Fallback eficaz para redes com NAT restritivo.
-     * @async
-     */
-    async tryMQTT() {
-        this.setStatus('st-item-strategy', 'MQTT: Conectando...', 'warning');
-
-        // Importacao dinâmica do cliente MQTT
-        const mqttModule = await import('https://esm.sh/mqtt');
-        const connect = mqttModule.connect || mqttModule.default?.connect || mqttModule.default;
-
-        if (typeof connect !== 'function') {
-            throw new Error('MQTT connect is not a function');
-        }
-
-        // Seleciona um broker aleatorio da lista para balanceamento de carga
-        const url = DEFAULT_MQTT_BROKERS[Math.floor(Math.random() * DEFAULT_MQTT_BROKERS.length)];
-        const client = connect(url, { connectTimeout: 5000 });
-        this._mqttClient = client;
-
-        return new Promise((resolve, reject) => {
-            const timeout = setTimeout(() => {
-                if (client.end) client.end(true);
-                reject(new Error('MQTT Timeout'));
-            }, 8000);
-
-            client.once('connect', () => {
-                clearTimeout(timeout);
-                // Cria um objeto que imita a API do Trystero usando canais do MQTT
-                const roomMock = this.createMqttRoomMock(client);
-                this.setupRoom(roomMock, 'mqtt');
-                resolve();
-            });
-
-            client.once('error', (err) => {
-                clearTimeout(timeout);
-                if (client.end) client.end(true);
-                reject(err);
-            });
-        });
-    },
-
-    /**
-     * Tenta estabelecer conexao usando Supabase Realtime (Canais).
-     * Outro metodo de Fallback centralizado mas resiliente.
-     * @async
-     */
-    async trySupabase() {
-        this.setStatus('st-item-strategy', 'Supabase: Verificando...', 'warning');
-
-        // Configuracao publica e restrita (Read-only por schema se necessario)
-        const supabaseConfig = {
-            url: 'https://tuzpoqtfqikbifpwhedv.supabase.co',
-            key: 'sb_publishable_bojeb6wrsacZ3UlHlyT4ZA_BozBY-7T'
-        };
-
-        const { createClient } = await import('https://esm.sh/@supabase/supabase-js');
-        const supabase = createClient(supabaseConfig.url, supabaseConfig.key);
-
-        // Imita API Trystero sobre as tabelas e canais do Supabase
-        const roomMock = this.createSupabaseRoomMock(supabase);
-        this.setupRoom(roomMock, 'supabase');
-    },
-
-    /**
-     * Configura as acoes (canais) e handlers de eventos para uma sala de rede conectada.
-     * Padroniza as chamadas indedependente se a rede eh P2P real ou Mock.
-     * @param {Object} r - Instancia da sala.
-     * @param {string} strategy - Nome da estrategia para exibicao.
-     */
-    setupRoom(r, strategy) {
+    _setupRoom(r) {
         room = r;
-        activeStrategy = strategy;
 
-        const labels = { nostr: 'Nostr', torrent: 'Torrent', mqtt: 'MQTT', supabase: 'Supabase' };
-        this.setStatus('st-item-strategy', labels[strategy] || strategy, 'active');
-        this.setStatus('st-item-trystero', 'Iniciado', 'active');
-
-        console.log(`✅ Conectado via ${strategy.toUpperCase()}`);
-
-        /**
-         * Definicao de acoes disponiveis na rede.
-         * 'makeAction' retorna um [sendFunc, receiveFunc].
-         */
+        // Registra canais (actions)
         const [sendProposal, receiveProposal] = r.makeAction('proposal');
         const [sendVote, receiveVote] = r.makeAction('vote');
         const [sendSyncReq, receiveSyncReq] = r.makeAction('sync_req');
         const [sendSyncRes, receiveSyncRes] = r.makeAction('sync_res');
         const [sendNick, receiveNick] = r.makeAction('nick_sync');
 
-        // Encapsulamento de funcoes de broadcast
+        // Funções de broadcast expostas publicamente
         this.broadcastProposal = (data) => sendProposal(data);
         this.broadcastVote = (data) => sendVote(data);
         this.requestSync = () => sendSyncReq({ ts: Date.now() });
-        this.sendSyncData = (data, targetPeerId) => sendSyncRes(data, [targetPeerId]);
+        this.sendSyncData = (data, targetId) => sendSyncRes(data, targetId);
 
-        // Vinculo dos handlers de recepcao com o VotacaoService
-        receiveProposal((data, peerId) => onProposalReceived(data, peerId));
+        // Handlers de recebimento → delegam para o VotacaoService
+        receiveProposal((data, peerId) => {
+            console.log(`[P2P] 📥 Proposal de ${peerId}`);
+            onProposalReceived(data, peerId);
+        });
         receiveVote((data, peerId) => onVoteReceived(data, peerId));
         receiveSyncReq((data, peerId) => onSyncRequest(data, peerId));
         receiveSyncRes((data, peerId) => onSyncResponse(data, peerId));
 
-        // Sistema simples de troca de apelidos entre os peers
+        // Troca de nicks entre peers
         receiveNick((nick, peerId) => {
-            console.log(`👤 Apelido recebido de ${peerId.slice(0, 8)}: ${nick}`);
-            peersMap[peerId] = { ...(peersMap[peerId] || {}), nick };
-            this.salvarUsuarioRecente(nick, peerId);
+            peersMap[peerId] = { ...peersMap[peerId], nick };
+            this.updatePeerCountUI(Object.keys(peersMap).length);
         });
 
-        // Evento disparado quando alguem entra na rede
+        // Peer entrou
         r.onPeerJoin((peerId) => {
-            console.log(`🟢 Novo peer conectado: ${peerId}`);
-            peerCount++;
-            peersMap[peerId] = peersMap[peerId] || { nick: 'Conectando...' };
-            this.updatePeerCountUI(peerCount);
+            console.log(`[P2P] 🟢 Peer conectado: ${peerId}`);
+            peersMap[peerId] = peersMap[peerId] || { nick: '...' };
+            this.updatePeerCountUI(Object.keys(peersMap).length);
 
-            // Assim que alguem entra, enviamos nosso proprio nome para ele
+            // Envia nosso nick para o novo peer
             const meuNick = localStorage.getItem('usuarioId') || 'Anon';
-            sendNick(meuNick, [peerId]);
+            sendNick(meuNick, peerId);
 
-            // Forca uma tentativa de sincronizacao com o novo membro
+            // Solicita sincronização
             onSyncRequest({}, peerId);
         });
 
-        // Evento disparado quando alguem sai ou perde conexao
+        // Peer saiu
         r.onPeerLeave((peerId) => {
-            console.log(`🔴 Peer saiu: ${peerId}`);
-            peerCount--;
+            console.log(`[P2P] 🔴 Peer desconectou: ${peerId}`);
             delete peersMap[peerId];
-            this.updatePeerCountUI(peerCount);
+            this.updatePeerCountUI(Object.keys(peersMap).length);
         });
     },
 
+    // ── Helpers de UI ──────────────────────────────────────────────────────
+
     /**
-     * Armazena nicks de usuarios vistos recentemente no localStorage.
-     * @param {string} nick - Apelido do peer.
-     * @param {string} peerId - ID da sessao do peer.
+     * Atualiza um item de status na sidebar.
      */
-    salvarUsuarioRecente(nick, peerId) {
-        try {
-            const data = localStorage.getItem('recent_peers');
-            let recent = data ? JSON.parse(data) : [];
+    setStatus(id, text, type) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = `status-item ${type || ''}`;
+        const span = el.querySelector('span:last-child');
+        if (span) span.textContent = text;
+    },
 
-            // Remove duplicatas (atualizacao de posicao)
-            recent = recent.filter(u => u.peerId !== peerId && u.nick !== nick);
+    /**
+     * Atualiza contador de peers na UI.
+     */
+    updatePeerCountUI(count) {
+        peerCount = count;
+        const el = document.getElementById('st-peers');
+        if (el) el.textContent = count;
 
-            // Insere no topo da lista (mais recente)
-            recent.unshift({ nick, peerId, lastSeen: new Date().toISOString() });
-
-            // Limita aos 5 contatos mais recentes
-            recent = recent.slice(0, 5);
-
-            localStorage.setItem('recent_peers', JSON.stringify(recent));
-        } catch (e) {
-            console.error('Erro ao salvar usuário recente:', e);
+        if (count > 0) {
+            this.setStatus('st-item-strategy', 'P2P: Conectado', 'active');
         }
     },
 
-    // Placeholders que serao sobrescritos dinamicamente no setupRoom dependendo da rede ativa
+    // Placeholders (sobrescritos em _setupRoom)
     broadcastProposal: () => { },
     broadcastVote: () => { },
     requestSync: () => { },
-    sendSyncData: () => { },
-
-    /**
-     * Cria um adaptador que emula as funcoes do Trystero sobre o protocolo MQTT.
-     * @param {Object} client - Instancia do cliente MQTT.
-     * @returns {Object} Mock da sala.
-     */
-    createMqttRoomMock(client) {
-        const topicBase = `agenda-residencia/${ROOM_NAME}`;
-        return {
-            makeAction(action) {
-                const topic = `${topicBase}/${action}`;
-                client.subscribe(topic);
-                return [
-                    // Função de Envio: publica no tópico MQTT
-                    (data, targets) => client.publish(topic, JSON.stringify({ data, from: 'me' })),
-                    // Função de Recebimento: escuta o tópico MQTT
-                    (cb) => client.on('message', (t, m) => {
-                        if (t === topic) {
-                            const msg = JSON.parse(m.toString());
-                            // Ignora as próprias mensagens enviadas no canal global
-                            if (msg.from !== 'me') cb(msg.data, 'mqtt-peer');
-                        }
-                    })
-                ];
-            },
-            onPeerJoin: () => { }, // MQTT Publico nao tem evento de Join nativo facil
-            onPeerLeave: () => { }
-        };
-    },
-
-    /**
-     * Cria um adaptador que emula as funcoes do Trystero sobre Supabase Realtime.
-     * @param {Object} supabase - Instancia do cliente Supabase.
-     * @returns {Object} Mock da sala.
-     */
-    createSupabaseRoomMock(supabase) {
-        return {
-            makeAction(actionName) {
-                const table = 'p2p_events'; // Supoe uma tabela para troca de mensagens
-
-                /**
-                 * Envia dados persistindo temporariamente no banco ou disparando evento.
-                 */
-                const send = async (payload, targets) => {
-                    await supabase.from(table).insert([{
-                        room: ROOM_NAME,
-                        action: actionName,
-                        payload: payload,
-                        sender: 'me',
-                        created_at: new Date().toISOString()
-                    }]);
-                };
-
-                /**
-                 * Escuta alteracoes na tabela via canal de Realtime.
-                 */
-                const receive = (cb) => {
-                    supabase
-                        .channel(`room-${ROOM_NAME}-${actionName}`)
-                        .on('postgres_changes', {
-                            event: 'INSERT',
-                            schema: 'public',
-                            table: table,
-                            filter: `action=eq.${actionName}`
-                        }, (payload) => {
-                            if (payload.new.sender !== 'me') {
-                                cb(payload.new.payload, payload.new.sender);
-                            }
-                        })
-                        .subscribe();
-                };
-
-                return [send, receive];
-            },
-            onPeerJoin: (cb) => {
-                console.log('Supabase Presence ativado (emula descoberta)');
-            },
-            onPeerLeave: () => { }
-        };
-    }
+    sendSyncData: () => { }
 };
-
