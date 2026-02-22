@@ -1,0 +1,653 @@
+import { CertamesDAO } from '../db/CertamesDAO.js';
+import { InstituicoesDAO } from '../db/InstituicoesDAO.js';
+import { EtapasDAO } from '../db/EtapasDAO.js';
+import { ProgramasDAO } from '../db/ProgramasDAO.js';
+import { CertameProgramasDAO } from '../db/CertameProgramasDAO.js';
+import { VotacaoService } from '../db/VotacaoService.js';
+import { EtapaTree } from '../components/EtapaTree.js';
+import { modal } from '../components/Modal.js';
+import { Toast } from '../components/Toast.js';
+import { formatarSemestre, formatarData, formatarDataHora, formatarCadeiaPreRequisito } from '../utils/formatters.js';
+
+export class CertamesPage {
+    constructor() {
+        this.certames = [];
+        this.instituicoes = [];
+        this.programas = [];
+        this.filtros = { instituicaoId: '', ano: '', semestre: '' };
+    }
+
+    async mount(container) {
+        container.innerHTML = '<div class="text-center">Carregando...</div>';
+
+        try {
+            [this.certames, this.instituicoes, this.programas] = await Promise.all([
+                CertamesDAO.listarTodos(),
+                InstituicoesDAO.listarTodas(),
+                ProgramasDAO.listarTodos()
+            ]);
+
+            await this.render(container);
+            this.bindEvents();
+        } catch (error) {
+            container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro: ${error.message}</p></div>`;
+        }
+    }
+
+    unmount() {
+        modal.close();
+    }
+
+    async render(container) {
+        const certamesFiltrados = this.filtrarCertames();
+        const cardsHTML = await Promise.all(certamesFiltrados.map(certame => this.renderCertameCard(certame)));
+
+        container.innerHTML = `
+            <div class="page-header">
+                <h1 class="page-title">📅 Certames</h1>
+                <button class="btn btn-primary" id="btn-novo-certame">+ Novo Certame</button>
+            </div>
+            
+            <div class="filters">
+                <div class="filter-group">
+                    <label class="filter-label">Instituição</label>
+                    <select class="filter-input" id="filtro-instituicao">
+                        <option value="">Todas</option>
+                        ${this.instituicoes.map(i => `<option value="${i.id}" ${this.filtros.instituicaoId == i.id ? 'selected' : ''}>${this.escapeHtml(i.nome)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Ano</label>
+                    <input type="number" class="filter-input" id="filtro-ano" placeholder="Ex: 2025" value="${this.filtros.ano}" min="2020" max="2030">
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Semestre</label>
+                    <select class="filter-input" id="filtro-semestre">
+                        <option value="">Todos</option>
+                        <option value="1" ${this.filtros.semestre === '1' ? 'selected' : ''}>1º Semestre</option>
+                        <option value="2" ${this.filtros.semestre === '2' ? 'selected' : ''}>2º Semestre</option>
+                    </select>
+                </div>
+            </div>
+
+            ${certamesFiltrados.length === 0
+                ? '<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Nenhum certame encontrado</div></div>'
+                : cardsHTML.join('')
+            }
+        `;
+    }
+
+    filtrarCertames() {
+        return this.certames.filter(c => {
+            if (this.filtros.instituicaoId && c.instituicaoId != this.filtros.instituicaoId) return false;
+            if (this.filtros.ano && c.ano != this.filtros.ano) return false;
+            if (this.filtros.semestre && c.semestre != this.filtros.semestre) return false;
+            return true;
+        });
+    }
+
+    async renderCertameCard(certame) {
+        const instituicao = this.instituicoes.find(i => i.id === certame.instituicaoId);
+        const etapas = await EtapasDAO.montarArvore(certame.id);
+        const ofertas = await CertameProgramasDAO.buscarPorCertame(certame.id);
+        const totalVagas = await CertameProgramasDAO.calcularTotalVagas(certame.id);
+
+        return `
+            <div class="card" data-id="${certame.id}">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">${instituicao ? this.escapeHtml(instituicao.nome) : 'Instituição desconhecida'}</h3>
+                        <p class="text-muted">${formatarSemestre(certame.ano, certame.semestre)}</p>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn btn-sm btn-secondary btn-editar-certame">✏️ Editar</button>
+                        <button class="btn btn-sm btn-danger btn-excluir-certame">🗑️ Excluir</button>
+                    </div>
+                </div>
+                
+                ${certame.editalUrl ? `<p><strong>Edital:</strong> <a href="${this.escapeHtml(certame.editalUrl)}" target="_blank" class="text-primary">Link</a></p>` : ''}
+                ${certame.taxaInscricao != null ? `<p><strong>Taxa:</strong> ${this.formatarMoeda(certame.taxaInscricao)}</p>` : ''}
+                ${certame.observacoes ? `<p><strong>Obs:</strong> ${this.escapeHtml(certame.observacoes)}</p>` : ''}
+
+                <div class="card-section">
+                    <div class="card-section-title">
+                        <span>📋 Etapas</span>
+                        <button class="btn btn-sm btn-primary btn-nova-etapa" data-certame-id="${certame.id}">+ Nova Etapa</button>
+                    </div>
+                    <div class="etapa-tree-container" data-certame-id="${certame.id}">
+                        ${new EtapaTree(
+            (id) => this.abrirModalEdicaoEtapa(certame.id, id),
+            (id) => this.proporExclusaoEtapa(certame.id, id)
+        ).render(etapas)}
+                    </div>
+                </div>
+
+                <div class="card-section">
+                    <div class="card-section-title">
+                        <span>🩺 Programas Ofertados</span>
+                        <button class="btn btn-sm btn-primary btn-ofertar-programa" data-certame-id="${certame.id}">+ Ofertar Programa</button>
+                    </div>
+                    ${ofertas.length === 0
+                ? '<p class="text-muted text-sm">Nenhum programa ofertado.</p>'
+                : `<ul class="program-list">
+                            ${ofertas.map(oferta => {
+                    const programa = this.programas.find(p => p.id === oferta.programaId);
+                    const cadeia = programa ? formatarCadeiaPreRequisito(programa.id, this.programas) : '';
+                    return `
+                                    <li class="program-list-item">
+                                        <div class="program-info">
+                                            <div class="program-name">${programa ? this.escapeHtml(programa.especialidade) : 'Programa removido'}</div>
+                                            ${cadeia && cadeia !== programa.especialidade ? `<div class="program-prereq">${this.escapeHtml(cadeia)}</div>` : ''}
+                                        </div>
+                                        <div class="program-vagas">${oferta.vagas != null ? `${oferta.vagas} vaga(s)` : '—'}</div>
+                                        <div class="card-actions">
+                                            <button class="btn btn-sm btn-secondary btn-editar-oferta" data-oferta-id="${oferta.id}">✏️</button>
+                                            <button class="btn btn-sm btn-danger btn-remover-oferta" data-oferta-id="${oferta.id}">🗑️</button>
+                                        </div>
+                                    </li>
+                                `;
+                }).join('')}
+                        </ul>`
+            }
+                    ${totalVagas > 0 ? `<p class="mt-2 font-semibold">Total de vagas: ${totalVagas}</p>` : ''}
+                </div>
+            </div>
+        `;
+    }
+
+    bindEvents() {
+        document.getElementById('btn-novo-certame')?.addEventListener('click', () => this.abrirModalCriacaoCertame());
+
+        ['filtro-instituicao', 'filtro-ano', 'filtro-semestre'].forEach(id => {
+            document.getElementById(id)?.addEventListener('change', async (e) => {
+                if (id === 'filtro-instituicao') this.filtros.instituicaoId = e.target.value || '';
+                else if (id === 'filtro-ano') this.filtros.ano = e.target.value;
+                else this.filtros.semestre = e.target.value;
+                await this.render(document.getElementById('app-content'));
+                this.bindEvents();
+            });
+        });
+
+        document.querySelectorAll('.btn-editar-certame').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const card = e.target.closest('.card');
+                const id = card.dataset.id;
+                this.abrirModalEdicaoCertame(id);
+            });
+        });
+
+        document.querySelectorAll('.btn-excluir-certame').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const card = e.target.closest('.card');
+                const id = card.dataset.id;
+                this.proporExclusaoCertame(id);
+            });
+        });
+
+        document.querySelectorAll('.btn-nova-etapa').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const certameId = btn.dataset.certameId;
+                this.abrirModalCriacaoEtapa(certameId);
+            });
+        });
+
+        document.querySelectorAll('.btn-ofertar-programa').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const certameId = btn.dataset.certameId;
+                this.abrirModalOfertarPrograma(certameId);
+            });
+        });
+
+        document.querySelectorAll('.btn-editar-oferta').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const ofertaId = btn.dataset.ofertaId;
+                this.abrirModalEditarOferta(ofertaId);
+            });
+        });
+
+        document.querySelectorAll('.btn-remover-oferta').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const ofertaId = btn.dataset.ofertaId;
+                this.proporExclusaoOferta(ofertaId);
+            });
+        });
+
+        document.querySelectorAll('.etapa-tree-container').forEach(container => {
+            const tree = new EtapaTree(
+                (id) => {
+                    const certameId = container.dataset.certameId;
+                    this.abrirModalEdicaoEtapa(certameId, id);
+                },
+                (id) => {
+                    const certameId = container.dataset.certameId;
+                    this.proporExclusaoEtapa(certameId, id);
+                }
+            );
+            tree.bindEvents(container);
+        });
+    }
+
+    async abrirModalCriacaoCertame() {
+        modal.open('Novo Certame', `
+            <form id="form-certame">
+                <div class="form-group">
+                    <label class="form-label">Instituição *</label>
+                    <select class="form-select" name="instituicaoId" required>
+                        <option value="">Selecione...</option>
+                        ${this.instituicoes.map(i => `<option value="${i.id}">${this.escapeHtml(i.nome)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Ano *</label>
+                        <input type="number" class="form-input" name="ano" required min="2020" max="2030" value="2025">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Semestre *</label>
+                        <select class="form-select" name="semestre" required>
+                            <option value="1">1º Semestre</option>
+                            <option value="2">2º Semestre</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Taxa de Inscrição (opcional)</label>
+                        <input type="number" class="form-input" name="taxaInscricao" step="0.01" min="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">URL do Edital (opcional)</label>
+                    <input type="url" class="form-input" name="editalUrl">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Observações (opcional)</label>
+                    <textarea class="form-textarea" name="observacoes"></textarea>
+                </div>
+            </form>
+        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+
+        document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
+        document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarCriacaoCertame());
+    }
+
+    async salvarCriacaoCertame() {
+        const form = document.getElementById('form-certame');
+        const formData = new FormData(form);
+        const dados = Object.fromEntries(formData.entries());
+
+        if (!dados.instituicaoId || !dados.ano || !dados.semestre) {
+            Toast.error('Instituição, ano e semestre são obrigatórios');
+            return;
+        }
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('certames', 'criar', {
+                instituicaoId: dados.instituicaoId,
+                ano: parseInt(dados.ano),
+                semestre: parseInt(dados.semestre),
+                taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
+                editalUrl: dados.editalUrl || null,
+                observacoes: dados.observacoes || null
+            }, null, usuarioId);
+
+            Toast.success('Ação registrada! Aguardando votação.');
+            modal.close();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    async abrirModalEdicaoCertame(id) {
+        const certame = this.certames.find(c => c.id === id);
+        if (!certame) return;
+
+        modal.open('Editar Certame', `
+            <form id="form-certame-edit">
+                <div class="form-group">
+                    <label class="form-label">Instituição *</label>
+                    <select class="form-select" name="instituicaoId" required>
+                        <option value="">Selecione...</option>
+                        ${this.instituicoes.map(i => `<option value="${i.id}" ${i.id === certame.instituicaoId ? 'selected' : ''}>${this.escapeHtml(i.nome)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Ano *</label>
+                        <input type="number" class="form-input" name="ano" required min="2020" max="2030" value="${certame.ano}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Semestre *</label>
+                        <select class="form-select" name="semestre" required>
+                            <option value="1" ${certame.semestre === 1 ? 'selected' : ''}>1º Semestre</option>
+                            <option value="2" ${certame.semestre === 2 ? 'selected' : ''}>2º Semestre</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Taxa de Inscrição (opcional)</label>
+                        <input type="number" class="form-input" name="taxaInscricao" step="0.01" min="0" value="${certame.taxaInscricao || ''}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">URL do Edital (opcional)</label>
+                    <input type="url" class="form-input" name="editalUrl" value="${this.escapeHtml(certame.editalUrl || '')}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Observações (opcional)</label>
+                    <textarea class="form-textarea" name="observacoes">${this.escapeHtml(certame.observacoes || '')}</textarea>
+                </div>
+            </form>
+        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+
+        document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
+        document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarEdicaoCertame(id));
+    }
+
+    async salvarEdicaoCertame(id) {
+        const form = document.getElementById('form-certame-edit');
+        const formData = new FormData(form);
+        const dados = Object.fromEntries(formData.entries());
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('certames', 'editar', {
+                instituicaoId: dados.instituicaoId,
+                ano: parseInt(dados.ano),
+                semestre: parseInt(dados.semestre),
+                taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
+                editalUrl: dados.editalUrl || null,
+                observacoes: dados.observacoes || null
+            }, id, usuarioId);
+
+            Toast.success('Ação registrada! Aguardando votação.');
+            modal.close();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    async proporExclusaoCertame(id) {
+        if (!confirm('Tem certeza que deseja propor a exclusão deste certame?')) return;
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('certames', 'deletar', null, id, usuarioId);
+            Toast.success('Proposta de exclusão enviada! Aguardando votação.');
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    async abrirModalCriacaoEtapa(certameId, etapaPaiId = null) {
+        modal.open('Nova Etapa', `
+            <form id="form-etapa">
+                <div class="form-group">
+                    <label class="form-label">Nome *</label>
+                    <input type="text" class="form-input" name="nome" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Descrição (opcional)</label>
+                    <textarea class="form-textarea" name="descricao"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Etapa Pai (opcional)</label>
+                    <select class="form-select" name="etapaPaiId">
+                        <option value="">Nenhuma (etapa raiz)</option>
+                        ${await this.renderOpcoesEtapas(certameId)}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ordem (opcional)</label>
+                    <input type="number" class="form-input" name="ordem" value="0" min="0">
+                </div>
+                <hr class="my-4">
+                <p class="font-semibold mb-2">Tempo (preencha o que for aplicável)</p>
+                <div class="form-group">
+                    <label class="form-label">Data de Início (período)</label>
+                    <input type="date" class="form-input" name="dataInicio">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Data de Fim (período)</label>
+                    <input type="date" class="form-input" name="dataFim">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Data e Hora Única (evento pontual)</label>
+                    <input type="datetime-local" class="form-input" name="dataHoraUnica">
+                </div>
+            </form>
+        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+
+        document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
+        document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarCriacaoEtapa(certameId));
+    }
+
+    async renderOpcoesEtapas(certameId) {
+        const etapas = await EtapasDAO.buscarPorCertame(certameId);
+        return etapas.map(e => `<option value="${e.id}">${this.escapeHtml(e.nome)}</option>`).join('');
+    }
+
+    async salvarCriacaoEtapa(certameId) {
+        const form = document.getElementById('form-etapa');
+        const formData = new FormData(form);
+        const dados = Object.fromEntries(formData.entries());
+
+        if (!dados.nome?.trim()) {
+            Toast.error('Nome é obrigatório');
+            return;
+        }
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('etapas', 'criar', {
+                certameId,
+                nome: dados.nome.trim(),
+                descricao: dados.descricao || null,
+                etapaPaiId: dados.etapaPaiId || null,
+                ordem: dados.ordem ? parseInt(dados.ordem) : 0,
+                dataInicio: dados.dataInicio || null,
+                dataFim: dados.dataFim || null,
+                dataHoraUnica: dados.dataHoraUnica || null
+            }, null, usuarioId);
+
+            Toast.success('Ação registrada! Aguardando votação.');
+            modal.close();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    async abrirModalEdicaoEtapa(certameId, etapaId) {
+        const etapa = await EtapasDAO.buscarPorId(etapaId);
+        if (!etapa) return;
+
+        const formatDateTimeLocal = (date) => {
+            if (!date) return '';
+            const d = new Date(date);
+            return d.toISOString().slice(0, 16);
+        };
+
+        modal.open('Editar Etapa', `
+            <form id="form-etapa-edit">
+                <div class="form-group">
+                    <label class="form-label">Nome *</label>
+                    <input type="text" class="form-input" name="nome" value="${this.escapeHtml(etapa.nome)}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Descrição (opcional)</label>
+                    <textarea class="form-textarea" name="descricao">${this.escapeHtml(etapa.descricao || '')}</textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ordem (opcional)</label>
+                    <input type="number" class="form-input" name="ordem" value="${etapa.ordem || 0}" min="0">
+                </div>
+                <hr class="my-4">
+                <p class="font-semibold mb-2">Tempo</p>
+                <div class="form-group">
+                    <label class="form-label">Data de Início</label>
+                    <input type="date" class="form-input" name="dataInicio" value="${etapa.dataInicio ? new Date(etapa.dataInicio).toISOString().slice(0, 10) : ''}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Data de Fim</label>
+                    <input type="date" class="form-input" name="dataFim" value="${etapa.dataFim ? new Date(etapa.dataFim).toISOString().slice(0, 10) : ''}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Data e Hora Única</label>
+                    <input type="datetime-local" class="form-input" name="dataHoraUnica" value="${formatDateTimeLocal(etapa.dataHoraUnica)}">
+                </div>
+            </form>
+        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+
+        document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
+        document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarEdicaoEtapa(certameId, etapaId));
+    }
+
+    async salvarEdicaoEtapa(certameId, etapaId) {
+        const form = document.getElementById('form-etapa-edit');
+        const formData = new FormData(form);
+        const dados = Object.fromEntries(formData.entries());
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('etapas', 'editar', {
+                nome: dados.nome.trim(),
+                descricao: dados.descricao || null,
+                ordem: dados.ordem ? parseInt(dados.ordem) : 0,
+                dataInicio: dados.dataInicio || null,
+                dataFim: dados.dataFim || null,
+                dataHoraUnica: dados.dataHoraUnica || null
+            }, etapaId, usuarioId);
+
+            Toast.success('Ação registrada! Aguardando votação.');
+            modal.close();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    async proporExclusaoEtapa(certameId, etapaId) {
+        const etapa = await EtapasDAO.buscarPorId(etapaId);
+        if (!etapa) return;
+
+        const descendentes = await EtapasDAO.buscarDescendentes(etapaId, certameId);
+        const aviso = descendentes.length > 0
+            ? `⚠️ Esta ação deletará também ${descendentes.length} subetapa(s).\n\n`
+            : '';
+
+        if (!confirm(`${aviso}Tem certeza que deseja propor a exclusão desta etapa?`)) return;
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('etapas', 'deletar', { certameId }, etapaId, usuarioId);
+            Toast.success('Proposta de exclusão enviada! Aguardando votação.');
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    async abrirModalOfertarPrograma(certameId) {
+        modal.open('Ofertar Programa', `
+            <form id="form-oferta">
+                <div class="form-group">
+                    <label class="form-label">Programa *</label>
+                    <select class="form-select" name="programaId" required>
+                        <option value="">Selecione...</option>
+                        ${this.programas.map(p => `<option value="${p.id}">${this.escapeHtml(p.especialidade)}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Vagas (opcional)</label>
+                    <input type="number" class="form-input" name="vagas" min="1">
+                </div>
+            </form>
+        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+
+        document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
+        document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarOferta(certameId));
+    }
+
+    async salvarOferta(certameId) {
+        const form = document.getElementById('form-oferta');
+        const formData = new FormData(form);
+        const programaId = formData.get('programaId');
+        const vagas = formData.get('vagas') ? parseInt(formData.get('vagas')) : null;
+
+        if (!programaId) {
+            Toast.error('Programa é obrigatório');
+            return;
+        }
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('certame_programas', 'criar', {
+                certameId,
+                programaId,
+                vagas
+            }, null, usuarioId);
+
+            Toast.success('Ação registrada! Aguardando votação.');
+            modal.close();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    async abrirModalEditarOferta(ofertaId) {
+        const oferta = await CertameProgramasDAO.buscarPorId(ofertaId);
+        if (!oferta) return;
+
+        modal.open('Editar Vagas', `
+            <form id="form-oferta-edit">
+                <div class="form-group">
+                    <label class="form-label">Vagas (opcional)</label>
+                    <input type="number" class="form-input" name="vagas" min="1" value="${oferta.vagas || ''}">
+                </div>
+            </form>
+        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+
+        document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
+        document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarEdicaoOferta(ofertaId));
+    }
+
+    async salvarEdicaoOferta(ofertaId) {
+        const form = document.getElementById('form-oferta-edit');
+        const formData = new FormData(form);
+        const vagas = formData.get('vagas') ? parseInt(formData.get('vagas')) : null;
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('certame_programas', 'editar', { vagas }, ofertaId, usuarioId);
+
+            Toast.success('Ação registrada! Aguardando votação.');
+            modal.close();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    async proporExclusaoOferta(ofertaId) {
+        if (!confirm('Tem certeza que deseja remover esta oferta?')) return;
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('certame_programas', 'deletar', null, ofertaId, usuarioId);
+            Toast.success('Proposta de remoção enviada! Aguardando votação.');
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    formatarMoeda(valor) {
+        if (valor === null || valor === undefined || isNaN(valor)) return '—';
+        return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+}

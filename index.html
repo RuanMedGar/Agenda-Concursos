@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResidênciaCerta - Cronograma de Residência Médica</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">🏥 ResidênciaCerta</div>
+            </div>
+            <nav>
+                <ul class="nav-menu" id="nav-menu">
+                    <li class="nav-item">
+                        <a href="#/instituicoes" class="nav-link" data-page="instituicoes">
+                            <span class="nav-icon">🏢</span>
+                            <span>Instituições</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#/certames" class="nav-link" data-page="certames">
+                            <span class="nav-icon">📅</span>
+                            <span>Certames</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#/programas" class="nav-link" data-page="programas">
+                            <span class="nav-icon">🩺</span>
+                            <span>Programas</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#/votacoes" class="nav-link" data-page="votacoes">
+                            <span class="nav-icon">🗳️</span>
+                            <span>Votações</span>
+                            <span class="pending-badge hidden" id="badge-votacoes">0</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="status-panel">
+                    <div class="status-item" id="st-item-trystero">
+                        <span class="status-dot"></span>
+                        Trystero: <span id="st-trystero">Standby</span>
+                    </div>
+                    <div class="status-item" id="st-item-strategy">
+                        <span class="status-dot"></span>
+                        Rede: <span id="st-strategy">Desconectado</span>
+                    </div>
+                    <div class="status-item cursor-pointer" id="st-item-peers">
+                        <span class="status-dot"></span>
+                        Peers: <span id="st-peers">0</span>
+                    </div>
+                </div>
+                <div id="p2p-countdown" class="p2p-countdown hidden">
+                    Próxima tentativa em: <span id="p2p-timer">0</span>s
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <button class="menu-toggle" id="menu-toggle">☰</button>
+                </div>
+                <div class="user-info">
+                    <span id="user-display">Olá, Visitante</span>
+                    <button class="btn-change-user" id="btn-change-user">Trocar</button>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <div class="content-area" id="app-content">
+                <!-- Dynamic content will be rendered here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Container -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modal-title">Título</h3>
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Modal content -->
+            </div>
+            <div class="modal-footer" id="modal-footer">
+                <!-- Modal actions -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Main Application Script -->
+    <script type="module" src="js/main.js"></script>
+</body>
+
+</html>
