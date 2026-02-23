@@ -620,6 +620,23 @@ export class CertamesPage {
                 this.proporExclusaoCertame(btn.dataset.id);
             });
         });
+
+        // Toggle kebab menus na lista
+        document.querySelectorAll('.kebab-trigger').forEach(trigger => {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const menu = trigger.parentElement;
+                document.querySelectorAll('.kebab-menu.active').forEach(m => {
+                    if (m !== menu) m.classList.remove('active');
+                });
+                menu.classList.toggle('active');
+            });
+        });
+
+        // Fecha kebabs ao clicar fora
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
+        }, { once: true });
     }
 
     bindDetailEvents(certameId) {

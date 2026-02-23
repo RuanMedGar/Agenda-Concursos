@@ -1750,6 +1750,17 @@ tr:hover {
     padding: 0.25rem;
 }
 
+.kebab-content.horizontal {
+    display: none;
+    flex-direction: row;
+    min-width: auto;
+    width: max-content;
+}
+
+.kebab-menu.active .kebab-content.horizontal {
+    display: flex;
+}
+
 .kebab-menu.active .kebab-content {
     display: block;
     animation: fadeInScale 0.15s ease-out;
