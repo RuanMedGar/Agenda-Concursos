@@ -396,7 +396,7 @@ class App {
             const shareData = {
                 title: 'Agenda Residência',
                 text: 'Acompanhe as provas de residência médica de forma colaborativa e descentralizada!',
-                url: window.location.origin
+                url: 'https://agenda-residencia.netlify.app'
             };
 
             try {

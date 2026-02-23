@@ -163,27 +163,58 @@ body {
 }
 
 .nav-icon i {
-    background: linear-gradient(135deg, #4f46e5, #818cf8);
-    -webkit-background-clip: text;
     background-clip: text;
+    -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 2px 4px rgba(79, 70, 229, 0.2));
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+}
+
+/* Cores específicas para cada ícone */
+[data-page="agenda"] i {
+    background-image: linear-gradient(135deg, #3b82f6, #2dd4bf);
+}
+
+[data-page="certames"] i {
+    background-image: linear-gradient(135deg, #10b981, #34d399);
+}
+
+[data-page="votacoes"] i {
+    background-image: linear-gradient(135deg, #f59e0b, #fbbf24);
+}
+
+[data-page="instituicoes"] i {
+    background-image: linear-gradient(135deg, #6366f1, #a5b4fc);
+}
+
+[data-page="programas"] i {
+    background-image: linear-gradient(135deg, #ec4899, #f472b6);
+}
+
+[data-page="perfil"] i {
+    background-image: linear-gradient(135deg, #8b5cf6, #c084fc);
+}
+
+[data-page="sobre"] i {
+    background-image: linear-gradient(135deg, #64748b, #94a3b8);
+}
+
+#btn-share-app-float i {
+    background: linear-gradient(135deg, #f43f5e, #fb7185);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.nav-link.active .nav-icon {
+    background: var(--primary);
 }
 
 .nav-link.active .nav-icon i {
     background: white;
-    -webkit-background-clip: text;
     background-clip: text;
+    -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     filter: none;
-}
-
-.logo i {
-    background: linear-gradient(135deg, #4f46e5, #a855f7);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-right: 0.5rem;
 }
 
 .pending-badge {
