@@ -62,7 +62,7 @@ export class AboutPage {
                     <span class="badge badge-info px-3 py-1 font-mono text-sm shadow-sm" style="background: var(--primary); color: white;">
                         Versão 1.1.0 (PWA Release)
                     </span>
-                    <p class="text-muted text-xs mt-2">✨ Agenda Residência • 2026</p>
+                    <p class="text-muted text-xs mt-2">✨ MedCollab • 2026</p>
                 </div>
             </div>
         `;
