@@ -7,7 +7,6 @@
  * para garantir o consenso distribuido entre os peers.
  */
 
-import { db } from './ResidenciaDB.js';
 import { VotacoesDAO } from './daos/VotacoesDAO.js';
 import { InstituicoesDAO } from './daos/InstituicoesDAO.js';
 import { CertamesDAO } from './daos/CertamesDAO.js';
@@ -407,16 +406,9 @@ export const VotacaoService = {
             return (profundidadeMap.get(b.id) || 0) - (profundidadeMap.get(a.id) || 0);
         });
 
-        // Executa as delecoes em uma unica transacao para manter atomocidade
-        const tx = await db.transaction(['etapas'], 'readwrite');
-        const store = tx.objectStore('etapas');
-
+        // Executa as delecoes
         for (const etapa of ordenados) {
-            await new Promise((resolve, reject) => {
-                const req = store.delete(etapa.id);
-                req.onsuccess = resolve;
-                req.onerror = reject;
-            });
+            await EtapasDAO.deletar(etapa.id);
         }
     },
 

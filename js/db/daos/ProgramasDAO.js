@@ -5,7 +5,7 @@
  * pre-requisito e classificacao de acesso direto.
  */
 
-import { db } from '../ResidenciaDB.js';
+import { FireproofService } from '../FireproofService.js';
 import { CertameProgramasDAO } from './CertameProgramasDAO.js';
 import { verificarCiclo } from '../../utils/validators.js';
 
@@ -13,40 +13,33 @@ export const ProgramasDAO = {
     /**
      * Registra um novo programa de especialidade.
      * @async
-     * @param {Object} dados - Atributos do programa (especialidade, acessoDireto, preRequisitoId).
-     * @returns {Promise<number>} ID do programa criado.
+     * @param {Object} dados - Atributos do programa.
+     * @returns {Promise<string>}
      */
     async criar(dados) {
-        const tx = await db.transaction(['programas'], 'readwrite');
-        const store = tx.objectStore('programas');
         const programa = {
             ...dados,
-            // Normaliza o acesso direto para true se nao especificado explicitamente como false
+            type: 'programas',
             acessoDireto: dados.acessoDireto !== false,
-            createdAt: new Date(),
-            updatedAt: new Date()
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
         };
-        return new Promise((resolve, reject) => {
-            const request = store.add(programa);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+        const res = await FireproofService.put(programa);
+        return res.id;
     },
 
     /**
      * Busca um programa pelo seu ID.
      * @async
-     * @param {number} id 
+     * @param {string} id 
      * @returns {Promise<Object>}
      */
     async buscarPorId(id) {
-        const tx = await db.transaction(['programas'], 'readonly');
-        const store = tx.objectStore('programas');
-        return new Promise((resolve, reject) => {
-            const request = store.get(id);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+        try {
+            return await FireproofService.get(id);
+        } catch (e) {
+            return undefined;
+        }
     },
 
     /**
@@ -55,19 +48,12 @@ export const ProgramasDAO = {
      * @returns {Promise<Array>}
      */
     async listarTodos() {
-        const tx = await db.transaction(['programas'], 'readonly');
-        const store = tx.objectStore('programas');
-        return new Promise((resolve, reject) => {
-            const request = store.getAll();
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+        const result = await FireproofService.query('type', { key: 'programas' });
+        return result.rows.map(r => r.doc);
     },
 
     /**
      * Filtra e retorna apenas programas de Acesso Direto.
-     * @async
-     * @returns {Promise<Array>}
      */
     async listarAcessoDireto() {
         const todos = await this.listarTodos();
@@ -76,8 +62,6 @@ export const ProgramasDAO = {
 
     /**
      * Filtra e retorna apenas programas que exigem um Pre-Requisito.
-     * @async
-     * @returns {Promise<Array>}
      */
     async listarComPreRequisito() {
         const todos = await this.listarTodos();
@@ -85,28 +69,15 @@ export const ProgramasDAO = {
     },
 
     /**
-     * Busca um programa pelo nome exato da especialidade usando indice.
-     * @async
-     * @param {string} especialidade 
-     * @returns {Promise<Object|undefined>}
+     * Busca um programa pelo nome exato da especialidade.
      */
     async buscarPorEspecialidade(especialidade) {
-        const tx = await db.transaction(['programas'], 'readonly');
-        const store = tx.objectStore('programas');
-        const index = store.index('idx_especialidade');
-        return new Promise((resolve, reject) => {
-            const request = index.get(especialidade);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+        const result = await FireproofService.query('especialidade', { key: especialidade });
+        return result.rows[0]?.doc;
     },
 
     /**
      * Identifica programas que possuem o programa atual como pre-requisito.
-     * Util para impedir a delecao de um programa "pai".
-     * @async
-     * @param {number} programaId 
-     * @returns {Promise<Array>} Lista de dependentes.
      */
     async buscarDependentes(programaId) {
         const todos = await this.listarTodos();
@@ -115,9 +86,6 @@ export const ProgramasDAO = {
 
     /**
      * Verifica se o programa esta sendo ofertado em algum certame.
-     * @async
-     * @param {number} programaId 
-     * @returns {Promise<boolean>}
      */
     async buscarEmUsoEmCertames(programaId) {
         const certameProgramas = await CertameProgramasDAO.buscarPorPrograma(programaId);
@@ -125,11 +93,7 @@ export const ProgramasDAO = {
     },
 
     /**
-     * Wrapper para o utilitario de verificacao de ciclos, injetando o estado atual do banco.
-     * @async
-     * @param {number} programaId 
-     * @param {number} candidatoPreReqId 
-     * @returns {Promise<boolean>}
+     * Wrapper para o utilitario de verificacao de ciclos.
      */
     async verificarCiclo(programaId, candidatoPreReqId) {
         const todos = await this.listarTodos();
@@ -138,48 +102,26 @@ export const ProgramasDAO = {
 
     /**
      * Atualiza dados de um programa.
-     * @async
-     * @param {number} id 
-     * @param {Object} dados 
      */
     async atualizar(id, dados) {
-        const tx = await db.transaction(['programas'], 'readwrite');
-        const store = tx.objectStore('programas');
-        return new Promise((resolve, reject) => {
-            const getRequest = store.get(id);
-            getRequest.onsuccess = async () => {
-                const programa = getRequest.result;
-                if (!programa) {
-                    reject(new Error('Programa não encontrado'));
-                    return;
-                }
-                const atualizado = {
-                    ...programa,
-                    ...dados,
-                    id, // Mantém o ID original
-                    updatedAt: new Date()
-                };
-                const putRequest = store.put(atualizado);
-                putRequest.onsuccess = () => resolve(putRequest.result);
-                putRequest.onerror = () => reject(putRequest.error);
-            };
-            getRequest.onerror = () => reject(getRequest.error);
-        });
+        const atual = await FireproofService.get(id);
+        if (!atual) throw new Error('Programa não encontrado');
+
+        const atualizado = {
+            ...atual,
+            ...dados,
+            id,
+            updatedAt: new Date().toISOString()
+        };
+        const res = await FireproofService.put(atualizado);
+        return res.id;
     },
 
     /**
      * Remove um programa do cadastro base.
-     * @async
-     * @param {number} id 
      */
     async deletar(id) {
-        const tx = await db.transaction(['programas'], 'readwrite');
-        const store = tx.objectStore('programas');
-        return new Promise((resolve, reject) => {
-            const request = store.delete(id);
-            request.onsuccess = () => resolve();
-            request.onerror = () => reject(request.error);
-        });
+        await FireproofService.del(id);
     }
 };
 

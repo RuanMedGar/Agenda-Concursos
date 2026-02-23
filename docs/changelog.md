@@ -6,7 +6,17 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ---
 
-## [2026-02-23 10:05] - Correções de UX e Melhorias de Rede
+## [2026-02-23 10:10] - Consolidação Fireproof e Remoção IndexedDB
+
+### [Removido]
+- **IndexedDB Legado:** O motor de banco de dados original (`ResidenciaDB.js`) foi completamente removido do projeto.
+- **Lógica de Migração:** Removida a rotina de shadow migration no `FireproofService.js` que movia dados do IndexedDB legado, uma vez que o sistema agora opera exclusivamente sobre Fireproof.
+
+### [Alterado]
+- **Documentação:** Atualizado `documentacao_do_app.md` para refletir o Fireproof como único motor de persistência e sincronização.
+
+### [Corrigido]
+- **Inicialização do Fireproof:** Corrigido erro `fireproof is not a function` ao carregar a biblioteca via IIFE. O script agora utiliza o jsDelivr para maior confiabilidade e o serviço foi adaptado para encontrar o objeto global corretamente tanto em `window.fireproof` quanto em `window.Fireproof.fireproof`.
 
 ### [Corrigido]
 - **Foco nos Filtros:** Resolvido bug onde a digitação nos campos de busca (Instituições e Programas) era interrompida após cada letra devido à re-renderização total do container. Agora, apenas os resultados são atualizados, preservando o foco e a posição do cursor.

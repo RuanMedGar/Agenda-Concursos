@@ -6,219 +6,139 @@
  * expiracao e manutencao periodica.
  */
 
-import { db } from '../ResidenciaDB.js';
+/**
+ * @namespace VotacoesDAO
+ * @description Fornece metodos para persistencia e consulta de votacoes usando Fireproof.
+ */
+import { FireproofService } from '../FireproofService.js';
 
 /**
  * @namespace VotacoesDAO
- * @description Fornece metodos para persistencia e consulta de votacoes no sistema local.
+ * @description Fornece metodos para persistencia e consulta de votacoes usando Fireproof.
  */
 export const VotacoesDAO = {
     /**
-     * Adiciona uma nova proposta de votacao ao banco de dados.
+     * Adiciona uma nova proposta de votacao.
      * @async
-     * @param {Object} votacao - Objeto completo da votacao a ser persistido.
-     * @returns {Promise<string|number>} O ID do registro inserido.
+     * @param {Object} votacao - Objeto completo da votacao.
+     * @returns {Promise<string>} O ID do registro inserido.
      */
     async criar(votacao) {
-        const tx = await db.transaction(['votacoes'], 'readwrite');
-        const store = tx.objectStore('votacoes');
-        return new Promise((resolve, reject) => {
-            const request = store.add(votacao);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+        const doc = {
+            ...votacao,
+            type: 'votacoes',
+            createdAt: votacao.createdAt || new Date().toISOString(),
+            updatedAt: votacao.updatedAt || new Date().toISOString()
+        };
+        const res = await FireproofService.put(doc);
+        return res.id;
     },
 
     /**
-     * Busca uma votacao pelo seu ID interno (chave primaria do IndexedDB).
-     * @async
-     * @param {string|number} id - Chave primaria.
-     * @returns {Promise<Object|undefined>}
+     * Busca uma votacao pelo seu ID interno.
      */
     async buscarPorId(id) {
-        const tx = await db.transaction(['votacoes'], 'readonly');
-        const store = tx.objectStore('votacoes');
-        return new Promise((resolve, reject) => {
-            const request = store.get(id);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+        try {
+            return await FireproofService.get(id);
+        } catch (e) {
+            return undefined;
+        }
     },
 
     /**
-     * Busca uma votacao pelo seu UID (Unique Identifier usado na rede P2P).
-     * @async
-     * @param {string} uid - Identificador unico global.
-     * @returns {Promise<Object|undefined>}
+     * Busca uma votacao pelo seu UID (rede P2P).
      */
     async buscarPorUid(uid) {
-        const tx = await db.transaction(['votacoes'], 'readonly');
-        const store = tx.objectStore('votacoes');
-        const index = store.index('idx_uid');
-        return new Promise((resolve, reject) => {
-            const request = index.get(uid);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+        if (!uid) return null;
+        const result = await FireproofService.query('uid', { key: uid });
+        return result.rows[0]?.doc;
     },
 
     /**
      * Lista todas as votacoes que possuem um determinado status.
-     * @async
-     * @param {string} status - Ex: 'pendente', 'aprovada', 'rejeitada', 'expirada'.
-     * @returns {Promise<Array<Object>>}
      */
     async listarPorStatus(status) {
-        const tx = await db.transaction(['votacoes'], 'readonly');
-        const store = tx.objectStore('votacoes');
-        const index = store.index('idx_status');
-        return new Promise((resolve, reject) => {
-            const request = index.getAll(status);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+        const result = await FireproofService.query('status', { key: status });
+        return result.rows.map(r => r.doc).filter(d => d.type === 'votacoes');
     },
 
     /**
-     * Retorna todas as votacoes registradas no banco local.
-     * @async
-     * @returns {Promise<Array<Object>>}
+     * Retorna todas as votacoes registradas.
      */
     async listarTodas() {
-        const tx = await db.transaction(['votacoes'], 'readonly');
-        const store = tx.objectStore('votacoes');
-        return new Promise((resolve, reject) => {
-            const request = store.getAll();
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+        const result = await FireproofService.query('type', { key: 'votacoes' });
+        return result.rows.map(r => r.doc);
     },
 
     /**
-     * Atualiza um registro de votacao existente (usando UPSERT via put).
-     * @async
-     * @param {Object} votacao - O objeto atualizado com o mesmo ID original.
-     * @returns {Promise<string|number>}
+     * Atualiza um registro de votacao.
      */
     async atualizar(votacao) {
-        const tx = await db.transaction(['votacoes'], 'readwrite');
-        const store = tx.objectStore('votacoes');
-        return new Promise((resolve, reject) => {
-            const request = store.put(votacao);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
+        const res = await FireproofService.put({
+            ...votacao,
+            updatedAt: new Date().toISOString()
         });
+        return res.id;
     },
 
     /**
-     * Varre todas as votacoes pendentes e marca como 'expirada' aquelas que 
-     * ultrapassaram a data limite (expiresAt).
-     * @async
-     * @returns {Promise<number>} Quantidade de votacoes expiradas nesta execucao.
+     * Marca como 'expirada' aquelas que ultrapassaram a data limite.
      */
     async expirarVencidas() {
-        const tx = await db.transaction(['votacoes'], 'readwrite');
-        const store = tx.objectStore('votacoes');
+        const pendentes = await this.listarPorStatus('pendente');
         const now = new Date();
+        let count = 0;
 
-        return new Promise((resolve, reject) => {
-            const request = store.getAll();
-            request.onsuccess = async () => {
-                const votacoes = request.result;
-                // Filtra apenas propostas que ainda estao em aberto mas ja venceram o prazo
-                const vencidas = votacoes.filter(v =>
-                    v.status === 'pendente' && new Date(v.expiresAt) < now
-                );
-
-                for (const votacao of vencidas) {
-                    votacao.status = 'expirada';
-                    votacao.updatedAt = new Date();
-                    // Atualiza cada uma individualmente
-                    await new Promise((res, rej) => {
-                        const updateReq = store.put(votacao);
-                        updateReq.onsuccess = res;
-                        updateReq.onerror = rej;
-                    });
-                }
-                resolve(vencidas.length);
-            };
-            request.onerror = () => reject(request.error);
-        });
+        for (const v of pendentes) {
+            if (new Date(v.expiresAt) < now) {
+                await this.atualizar({ ...v, status: 'expirada' });
+                count++;
+            }
+        }
+        return count;
     },
 
     /**
-     * Conta quantas votacoes estao atualmente com status 'pendente'.
-     * Util para exibicao de badges na interface.
-     * @async
-     * @returns {Promise<number>}
+     * Conta quantas votacoes estao 'pendente'.
      */
     async contarPendentes() {
-        const tx = await db.transaction(['votacoes'], 'readonly');
-        const store = tx.objectStore('votacoes');
-        const index = store.index('idx_status');
-        return new Promise((resolve, reject) => {
-            const request = index.count('pendente');
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
+        const pendentes = await this.listarPorStatus('pendente');
+        return pendentes.length;
     },
 
     /**
-     * Realiza a faxina (garbage collection) de registros antigos para evitar
-     * que o IndexedDB cresca indefinidamente.
-     * Regras:
-     * - Expiradas ha mais de 7 dias sao removidas.
-     * - Aprovadas/Rejeitadas ha mais de 1 mes sao removidas.
-     * @async
-     * @returns {Promise<number>} Numero de registros deletados.
+     * Realiza a faxina (garbage collection) de registros antigos.
      */
     async limparAntigas() {
-        const tx = await db.transaction(['votacoes'], 'readwrite');
-        const store = tx.objectStore('votacoes');
-
+        const todas = await this.listarTodas();
         const agora = new Date();
         const limiteExpiradas = new Date(agora);
-        limiteExpiradas.setDate(agora.getDate() - 7); // 7 dias para expiradas
+        limiteExpiradas.setDate(agora.getDate() - 7);
 
         const limiteConcluidas = new Date(agora);
-        limiteConcluidas.setMonth(agora.getMonth() - 1); // 1 mês para decididas (Aprovadas/Rejeitadas)
+        limiteConcluidas.setMonth(agora.getMonth() - 1);
 
-        return new Promise((resolve, reject) => {
-            const request = store.getAll();
-            request.onsuccess = async () => {
-                const votacoes = request.result;
-                const paraExcluir = votacoes.filter(v => {
-                    const dataRef = new Date(v.updatedAt || v.createdAt);
+        let count = 0;
+        for (const v of todas) {
+            const dataRef = new Date(v.updatedAt || v.createdAt);
+            let deveExcluir = false;
 
-                    // Se expirou a muito tempo
-                    if (v.status === 'expirada') {
-                        return new Date(v.expiresAt) < limiteExpiradas;
-                    }
+            if (v.status === 'expirada') {
+                deveExcluir = new Date(v.expiresAt) < limiteExpiradas;
+            } else if (v.status === 'aprovada' || v.status === 'rejeitada') {
+                deveExcluir = dataRef < limiteConcluidas;
+            }
 
-                    // Se ja foi decidida a muito tempo
-                    if (v.status === 'aprovada' || v.status === 'rejeitada') {
-                        return dataRef < limiteConcluidas;
-                    }
+            if (deveExcluir) {
+                await FireproofService.del(v._id || v.id);
+                count++;
+            }
+        }
 
-                    return false;
-                });
-
-                // Deleta os registros identificados
-                for (const v of paraExcluir) {
-                    await new Promise((res, rej) => {
-                        const delReq = store.delete(v.id);
-                        delReq.onsuccess = res;
-                        delReq.onerror = rej;
-                    });
-                }
-
-                if (paraExcluir.length > 0) {
-                    console.log(`🧹 Manutenção de Banco: ${paraExcluir.length} registros antigos removidos.`);
-                }
-                resolve(paraExcluir.length);
-            };
-            request.onerror = () => reject(request.error);
-        });
+        if (count > 0) {
+            console.log(`🧹 Manutenção de Banco: ${count} registros antigos removidos.`);
+        }
+        return count;
     }
 };
 

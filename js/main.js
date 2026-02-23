@@ -37,9 +37,12 @@ class App {
             // Configura comportamento da barra lateral e menu responsivo
             this.setupSidebar();
 
+            // Inicializa persistência via Fireproof
+            const { FireproofService } = await import('./db/FireproofService.js');
+            await FireproofService.init();
+
             /**
              * Carregamento sob demanda (Lazy Loading) do servico de votacao.
-             * Isso garante que a UI basica carregue mesmo se houver demora na rede.
              */
             const { VotacaoService } = await import('./db/VotacaoService.js');
             await VotacaoService.init();
