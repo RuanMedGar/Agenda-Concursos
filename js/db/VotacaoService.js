@@ -13,6 +13,7 @@ import { CertamesDAO } from './daos/CertamesDAO.js';
 import { EtapasDAO } from './daos/EtapasDAO.js';
 import { ProgramasDAO } from './daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from './daos/CertameProgramasDAO.js';
+import { PerfisDAO } from './daos/PerfisDAO.js';
 import { NetworkService } from './NetworkService.js';
 import { Toast } from '../components/Toast.js';
 
@@ -164,6 +165,7 @@ export const VotacaoService = {
             case 'etapas': return await EtapasDAO.buscarPorId(id);
             case 'programas': return await ProgramasDAO.buscarPorId(id);
             case 'certame_programas': return await CertameProgramasDAO.buscarPorId(id);
+            case 'perfis': return await PerfisDAO.buscarPorId(id);
             default: throw new Error(`Entidade desconhecida: ${entidade}`);
         }
     },
@@ -353,6 +355,11 @@ export const VotacaoService = {
                 if (operacao === 'criar') await CertameProgramasDAO.criar(dadosNovos);
                 else if (operacao === 'editar') await CertameProgramasDAO.atualizar(entidadeId, dadosNovos);
                 else if (operacao === 'deletar') await CertameProgramasDAO.deletar(entidadeId);
+                break;
+            case 'perfis':
+                if (operacao === 'criar') await PerfisDAO.criar(dadosNovos);
+                else if (operacao === 'editar') await PerfisDAO.atualizar(entidadeId, dadosNovos);
+                else if (operacao === 'deletar') await PerfisDAO.deletar(entidadeId);
                 break;
         }
     },

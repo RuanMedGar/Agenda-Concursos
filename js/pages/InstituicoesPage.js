@@ -145,14 +145,10 @@ export class InstituicoesPage {
                                 <td>${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
                                 <td style="text-align: right;">
                                     <div class="kebab-menu">
-                                        <button class="btn-kebab">⋮</button>
-                                        <div class="kebab-dropdown">
-                                            <button class="kebab-item btn-editar">
-                                                <span>✏️</span> Editar
-                                            </button>
-                                            <button class="kebab-item text-danger btn-excluir">
-                                                <span>🗑️</span> Excluir
-                                            </button>
+                                        <button class="kebab-trigger">⋮</button>
+                                        <div class="kebab-content">
+                                            <button class="kebab-item btn-editar" data-id="${inst.id}">✏️ Editar</button>
+                                            <button class="kebab-item text-danger btn-excluir" data-id="${inst.id}">🗑️ Excluir</button>
                                         </div>
                                     </div>
                                 </td>
@@ -190,23 +186,40 @@ export class InstituicoesPage {
      * Vincula eventos que dependem da renderização da lista.
      */
     bindActionEvents() {
+        // Kebab menus
+        document.querySelectorAll('.kebab-trigger').forEach(trigger => {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const menu = trigger.parentElement;
+
+                document.querySelectorAll('.kebab-menu.active').forEach(m => {
+                    if (m !== menu) m.classList.remove('active');
+                });
+
+                menu.classList.toggle('active');
+            });
+        });
+
         // Delega eventos de edição para cada linha da tabela
         document.querySelectorAll('.btn-editar').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const tr = e.target.closest('tr');
-                const id = tr.dataset.id;
-                this.abrirModalEdicao(id);
+                const id = btn.dataset.id || e.target.closest('tr')?.dataset.id;
+                if (id) this.abrirModalEdicao(id);
             });
         });
 
         // Delega eventos de exclusão (proposta)
         document.querySelectorAll('.btn-excluir').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const tr = e.target.closest('tr');
-                const id = tr.dataset.id;
-                this.proporExclusao(id);
+                const id = btn.dataset.id || e.target.closest('tr')?.dataset.id;
+                if (id) this.proporExclusao(id);
             });
         });
+
+        // Fecha kebabs ao clicar fora
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
+        }, { once: true });
     }
 
     /**

@@ -46,13 +46,9 @@ export class EtapaTree {
         return `<div class="etapa-tree">${raizes.map(raiz => this.renderNo(raiz, 0)).join('')}</div>`;
     }
 
-    /**
-     * Metodo recursivo para renderizar um no (etapa) e seus descendentes.
-     * @param {Object} no - O objeto da etapa contendo dados e array de filhos.
-     * @param {number} profundidade - Nivel de indentacao visual.
-     * @returns {string} HTML do no e seus filhos.
-     */
     renderNo(no, profundidade) {
+        // Detecta se a etapa já foi concluída
+        const isConcluida = this.isNoConcluido(no);
         // Obtem a representacao textual do tempo (datas/prazos)
         const tempoHTML = this.renderTempo(no);
 
@@ -65,29 +61,28 @@ export class EtapaTree {
          * Retorna a estrutura do no com classes para CSS e indentacao baseada na profundidade.
          */
         return `
-            <div class="etapa-node" style="margin-left: ${profundidade * 1.5}rem;">
+            <div class="etapa-node ${isConcluida ? 'completed' : ''}" style="margin-left: ${profundidade * 1.5}rem;">
                 <div class="etapa-item">
                     <div class="etapa-content">
-                        <div class="etapa-name">${this.escapeHtml(no.nome)}</div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            <div class="etapa-name">${this.escapeHtml(no.nome)}</div>
+                            ${no.perfil ? (Array.isArray(no.perfil) ? no.perfil.map(p => `<span class="etapa-badge-perfil">${this.escapeHtml(p)}</span>`).join('') : `<span class="etapa-badge-perfil">${this.escapeHtml(no.perfil)}</span>`) : ''}
+                        </div>
                         ${no.descricao ? `<div class="etapa-desc">${this.escapeHtml(no.descricao)}</div>` : ''}
                         ${tempoHTML}
                     </div>
                     <div class="etapa-actions">
+                        ${isConcluida ? '' : `
                         <div class="kebab-menu">
-                            <button class="btn-kebab">⋮</button>
-                            <div class="kebab-dropdown">
-                                <button class="kebab-item btn-add-subetapa" data-id="${no.id}">
-                                    <span>➕</span> Adicionar Subetapa
-                                </button>
-                                <div class="kebab-divider"></div>
-                                <button class="kebab-item" data-action="edit" data-id="${no.id}">
-                                    <span>✏️</span> Editar
-                                </button>
-                                <button class="kebab-item text-danger" data-action="delete" data-id="${no.id}">
-                                    <span>🗑️</span> Excluir
-                                </button>
+                            <button class="kebab-trigger">⋮</button>
+                            <div class="kebab-content" style="min-width: 180px;">
+                                <button class="kebab-item btn-add-subetapa" data-id="${no.id}">➕ Adicionar Subetapa</button>
+                                <hr class="border-gray-100 my-1">
+                                <button class="kebab-item" data-action="edit" data-id="${no.id}">✏️ Editar</button>
+                                <button class="kebab-item text-danger" data-action="delete" data-id="${no.id}">🗑️ Excluir</button>
                             </div>
                         </div>
+                        `}
                     </div>
                 </div>
                 ${filhosHTML}
@@ -123,6 +118,21 @@ export class EtapaTree {
         return `<div class="etapa-time">${partes.join(' | ')}</div>`;
     }
 
+    isNoConcluido(no) {
+        const agora = new Date();
+        agora.setHours(0, 0, 0, 0);
+
+        if (no.dataHoraUnica) {
+            return new Date(no.dataHoraUnica) < agora;
+        }
+
+        if (no.dataFim) {
+            return new Date(no.dataFim) < agora;
+        }
+
+        return false;
+    }
+
     /**
      * Sanitiza texto para evitar injecao de HTML.
      * @param {string} text 
@@ -140,6 +150,20 @@ export class EtapaTree {
      * @param {HTMLElement} container - O elemento pai que contem o HTML da arvore.
      */
     bindEvents(container) {
+        // Kebab menus
+        container.querySelectorAll('.kebab-trigger').forEach(trigger => {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const menu = trigger.parentElement;
+
+                container.querySelectorAll('.kebab-menu.active').forEach(m => {
+                    if (m !== menu) m.classList.remove('active');
+                });
+
+                menu.classList.toggle('active');
+            });
+        });
+
         // Eventos de Edicao
         container.querySelectorAll('[data-action="edit"]').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -166,6 +190,11 @@ export class EtapaTree {
                 if (this.onCreateSubstage) this.onCreateSubstage(id);
             });
         });
+
+        // Fecha kebabs ao clicar fora
+        document.addEventListener('click', () => {
+            container.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
+        }, { once: true });
     }
 }
 

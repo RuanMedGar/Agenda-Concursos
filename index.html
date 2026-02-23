@@ -20,8 +20,14 @@
             <nav>
                 <ul class="nav-menu" id="nav-menu">
                     <li class="nav-item">
-                        <a href="#/certames" class="nav-link" data-page="certames">
+                        <a href="#/agenda" class="nav-link" data-page="agenda">
                             <span class="nav-icon">📅</span>
+                            <span>Minha Agenda</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#/certames" class="nav-link" data-page="certames">
+                            <span class="nav-icon">🏠</span>
                             <span>Certames</span>
                         </a>
                     </li>
@@ -45,6 +51,12 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a href="#/perfil" class="nav-link" data-page="perfil">
+                            <span class="nav-icon">👤</span>
+                            <span>Minhas Informações</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a href="#/sobre" class="nav-link" data-page="sobre">
                             <span class="nav-icon">ℹ️</span>
                             <span>Sobre</span>
@@ -60,11 +72,12 @@
             <header class="header">
                 <div class="header-left">
                     <button class="menu-toggle" id="menu-toggle">☰</button>
-                    <div class="logo">🏥 Agenda Residência</div>
+                    <div id="page-header-title" class="header-title">Certames</div>
                 </div>
                 <div class="user-info">
+                    <img id="user-avatar" src=""
+                        style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: none;">
                     <span id="user-display">Olá, Visitante</span>
-                    <button class="btn-change-user" id="btn-change-user">Trocar</button>
                 </div>
             </header>
 

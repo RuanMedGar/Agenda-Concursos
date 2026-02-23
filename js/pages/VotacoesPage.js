@@ -10,6 +10,7 @@ import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
 import { CertamesDAO } from '../db/daos/CertamesDAO.js';
 import { EtapasDAO } from '../db/daos/EtapasDAO.js';
 import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
+import { PerfisDAO } from '../db/daos/PerfisDAO.js';
 import { VotacaoService } from '../db/VotacaoService.js';
 import { FireproofService } from '../db/FireproofService.js';
 import { Toast } from '../components/Toast.js';
@@ -29,6 +30,8 @@ export class VotacoesPage {
         this.certames = [];
         /** @type {Array<Object>} Cache de programas */
         this.programas = [];
+        /** @type {Array<Object>} Cache de perfis */
+        this.perfis = [];
 
         /** @type {Array<string>} Categorias de status para as abas */
         this.abas = ['pendente', 'aprovada', 'rejeitada', 'expirada'];
@@ -68,12 +71,21 @@ export class VotacoesPage {
         await VotacoesDAO.expirarVencidas();
 
         // Carregamento paralelo de todas as dependencias de exibicao
+        const resPerfis = await FireproofService.query('type', { key: 'perfis' });
+        const perfisDocs = resPerfis.rows.map(r => {
+            const d = r.doc;
+            if (!d.id) d.id = d._id;
+            return d;
+        });
+
         [this.votacoes, this.instituicoes, this.certames, this.programas] = await Promise.all([
             VotacoesDAO.listarTodas(),
             InstituicoesDAO.listarTodas(),
             CertamesDAO.listarTodos(),
             ProgramasDAO.listarTodos()
         ]);
+
+        this.perfis = perfisDocs;
     }
 
     /**
@@ -207,6 +219,9 @@ export class VotacoesPage {
                             <p class="text-sm italic text-gray-400 mt-1">"${this.escapeHtml(votacao.justificativa)}"</p>
                         </div>
                     ` : ''}
+                    
+                    ${this.renderContextoRegistro(votacao)}
+
                     ${diffHTML}
                     ${votacao.operacao === 'deletar' && votacao.entidade === 'etapas'
                 ? '<p class="text-warning mt-2">⚠️ Atenção: Esta exclusão é em cascata (afetará subetapas).</p>'
@@ -327,6 +342,9 @@ export class VotacoesPage {
             const antigo = antigos[campo];
             const novo = novos[campo];
 
+            // Se o campo não está nos novos dados, significa que ele não está sendo alterado (edição parcial)
+            if (novo === undefined) return;
+
             if (JSON.stringify(antigo) !== JSON.stringify(novo)) {
                 diffs.push({
                     campo,
@@ -399,6 +417,20 @@ export class VotacoesPage {
                 return valor ? 'Habilitado' : 'Não Habilitado';
             case 'vagas':
                 return `${valor} vaga(s)`;
+            case 'distribuicaoVagas':
+                if (typeof valor !== 'object') return String(valor);
+                return `
+                    <div class="text-xs space-y-1 bg-black/20 p-2 rounded mt-1">
+                        ${Object.entries(valor).map(([id, qtd]) => {
+                    if (id === 'ampla') return `<div><strong>Ampla Concorrência:</strong> ${qtd}</div>`;
+                    const perf = this.perfis.find(p => p.id === id);
+                    return `<div><strong>${perf ? perf.nome : `ID ${id}`}:</strong> ${qtd}</div>`;
+                }).join('')}
+                    </div>
+                `;
+            case 'perfil':
+                if (Array.isArray(valor)) return valor.join(', ');
+                return String(valor);
             default:
                 return String(valor);
         }
@@ -513,8 +545,41 @@ export class VotacoesPage {
     }
 
     /**
+     * Renderiza o contexto (qual item está sendo alterado) para dar sentido ao diff.
+     */
+    renderContextoRegistro(votacao) {
+        const dados = votacao.dadosAntigos || votacao.dadosNovos;
+        if (!dados) return '';
+
+        let html = '';
+
+        // Contexto de Certame (Instituição + Ano/Semestre)
+        if (dados.certameId) {
+            const cert = this.certames.find(c => c.id === dados.certameId);
+            if (cert) {
+                const inst = this.instituicoes.find(i => i.id === cert.instituicaoId);
+                html += `<div class="mt-2 text-xs text-muted"><strong>📍 Pertence ao Certame:</strong> ${inst ? inst.nome : '???'} (${formatarSemestre(cert.ano, cert.semestre)})</div>`;
+            }
+        }
+
+        // Contexto de Programa/Especialidade
+        if (dados.programaId) {
+            const prog = this.programas.find(p => p.id === dados.programaId);
+            if (prog) {
+                html += `<div class="mt-1 text-xs text-muted"><strong>🩺 Especialidade:</strong> ${prog.especialidade}</div>`;
+            }
+        }
+
+        // Contexto de Nome (para Etapas e Perfis)
+        if (votacao.operacao === 'editar' && (votacao.entidade === 'etapas' || votacao.entidade === 'perfis')) {
+            html += `<div class="mt-1 text-xs text-muted"><strong>🏷️ Registro:</strong> ${this.escapeHtml(dados.nome || 'Sem nome')}</div>`;
+        }
+
+        return html ? `<div class="context-box border-l-2 border-primary/30 pl-3 py-1 bg-white/5 rounded-r mt-3">${html}</div>` : '';
+    }
+
+    /**
      * Escapa caracteres especiais para evitar XSS.
-     * @param {string} text 
      */
     escapeHtml(text) {
         if (!text) return '';

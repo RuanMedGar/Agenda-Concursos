@@ -10,7 +10,7 @@
  */
 
 const DB_NAME = 'AgendaResidencia_Private';
-const DB_VERSION = 1;
+const DB_VERSION = 4;
 
 /**
  * @class StorageService
@@ -40,6 +40,22 @@ export const StorageService = {
                 // Tabela de configuracoes gerais (chave-valor)
                 if (!db.objectStoreNames.contains('config')) {
                     db.createObjectStore('config', { keyPath: 'key' });
+                }
+
+                // Tabela de etapas concluídas (Nova na V2)
+                if (!db.objectStoreNames.contains('etapas_concluidas')) {
+                    db.createObjectStore('etapas_concluidas', { keyPath: 'id' });
+                }
+
+                // Tabela de perfis do usuário por certame (Nova na V3)
+                // Armazena { certameId: string, perfis: string[] }
+                if (!db.objectStoreNames.contains('perfis_usuario')) {
+                    db.createObjectStore('perfis_usuario', { keyPath: 'certameId' });
+                }
+
+                // Tabela de programa do usuário por certame (Nova na V4)
+                if (!db.objectStoreNames.contains('programas_usuario')) {
+                    db.createObjectStore('programas_usuario', { keyPath: 'certameId' });
                 }
             };
 
@@ -114,6 +130,109 @@ export const StorageService = {
         await this.init();
         const result = await this._perform('config', 'get', key);
         return result ? result.value : null;
+    },
+
+    /**
+     * Marca uma etapa como concluída pelo usuário.
+     * @param {string} etapaId 
+     */
+    async marcarEtapaConcluida(etapaId) {
+        await this.init();
+        return this._perform('etapas_concluidas', 'put', { id: etapaId, updatedAt: Date.now() });
+    },
+
+    /**
+     * Desmarca uma etapa concluída.
+     * @param {string} etapaId 
+     */
+    async desmarcarEtapaConcluida(etapaId) {
+        await this.init();
+        return this._perform('etapas_concluidas', 'delete', etapaId);
+    },
+
+    /**
+     * Lista todos os IDs de etapas concluídas.
+     * @returns {Promise<string[]>}
+     */
+    async listarEtapasConcluidas() {
+        await this.init();
+        const todos = await this._perform('etapas_concluidas', 'getAll');
+        return todos.map(item => item.id);
+    },
+
+    /**
+     * Salva a lista de perfis (tags) que se aplicam ao usuário em um certame específico.
+     * @param {string} certameId 
+     * @param {string[]} perfis 
+     */
+    async salvarPerfisUsuario(certameId, perfis) {
+        await this.init();
+        return this._perform('perfis_usuario', 'put', { certameId, perfis, updatedAt: Date.now() });
+    },
+
+    /**
+     * Recupera os perfis selecionados pelo usuário para um certame.
+     * @param {string} certameId 
+     * @returns {Promise<string[]>}
+     */
+    async listarPerfisUsuario(certameId) {
+        await this.init();
+        const result = await this._perform('perfis_usuario', 'get', certameId);
+        return result ? result.perfis : [];
+    },
+
+    /**
+     * Salva qual programa/vaga o usuário se candidatou em um certame.
+     * @param {string} certameId 
+     * @param {string} programaId 
+     */
+    async salvarProgramaUsuario(certameId, programaId) {
+        await this.init();
+        if (!programaId) {
+            return this._perform('programas_usuario', 'delete', certameId);
+        }
+        return this._perform('programas_usuario', 'put', { certameId, programaId, updatedAt: Date.now() });
+    },
+
+    /**
+     * Recupera a vaga selecionada pelo usuário em um certame.
+     * @param {string} certameId 
+     * @returns {Promise<string|null>}
+     */
+    async buscarProgramaUsuario(certameId) {
+        await this.init();
+        const result = await this._perform('programas_usuario', 'get', certameId);
+        return result ? result.programaId : null;
+    },
+
+    /**
+     * Exporta todo o banco de dados privado.
+     * @returns {Promise<Object>}
+     */
+    async exportarDados() {
+        await this.init();
+        const objectStoreNames = Array.from(this.db.objectStoreNames);
+        const data = {};
+        for (const storeName of objectStoreNames) {
+            data[storeName] = await this._perform(storeName, 'getAll');
+        }
+        return data;
+    },
+
+    /**
+     * Importa dados para o banco de dados privado.
+     * @param {Object} data 
+     */
+    async importarDados(data) {
+        await this.init();
+        for (const storeName of Object.keys(data)) {
+            if (this.db.objectStoreNames.contains(storeName)) {
+                const registros = data[storeName];
+                for (const reg of registros) {
+                    await this._perform(storeName, 'put', reg);
+                }
+            }
+        }
     },
 
     /**

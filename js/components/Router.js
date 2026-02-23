@@ -7,8 +7,10 @@
 
 import { InstituicoesPage } from '../pages/InstituicoesPage.js';
 import { CertamesPage } from '../pages/CertamesPage.js';
+import { AgendaPage } from '../pages/AgendaPage.js';
 import { ProgramasPage } from '../pages/ProgramasPage.js';
 import { VotacoesPage } from '../pages/VotacoesPage.js';
+import { PerfilPage } from '../pages/PerfilPage.js';
 import { AboutPage } from '../pages/AboutPage.js';
 
 /**
@@ -42,8 +44,8 @@ export class Router {
      * @param {boolean} force - Se verdadeiro, recarrega a pagina mesmo se for a mesma rota.
      */
     handleRoute(force = false) {
-        // Rota padrao eh instituicoes se o hash estiver vazio
-        const hash = window.location.hash || '#/instituicoes';
+        // Rota padrao eh agenda se o hash estiver vazio
+        const hash = window.location.hash || '#/agenda';
         const route = hash.replace('#/', '');
 
         // Se nao for forçado e a rota for a mesma, nao faz nada
@@ -64,7 +66,25 @@ export class Router {
          * Selecao da classe de pagina baseada na string de rota.
          * Cada rota instancia uma nova classe de controlador de visualizacao.
          */
+        const titles = {
+            'agenda': 'Minha Agenda',
+            'instituicoes': 'Instituições',
+            'certames': 'Certames',
+            'programas': 'Programas',
+            'votacoes': 'Votações',
+            'perfil': 'Minhas Informações',
+            'sobre': 'Sobre'
+        };
+
+        const headerTitle = document.getElementById('page-header-title');
+        if (headerTitle) {
+            headerTitle.textContent = titles[route] || 'Agenda Residência';
+        }
+
         switch (route) {
+            case 'agenda':
+                this.currentPage = new AgendaPage();
+                break;
             case 'instituicoes':
                 this.currentPage = new InstituicoesPage();
                 break;
@@ -77,13 +97,16 @@ export class Router {
             case 'votacoes':
                 this.currentPage = new VotacoesPage();
                 break;
+            case 'perfil':
+                this.currentPage = new PerfilPage();
+                break;
             case 'sobre':
                 this.currentPage = new AboutPage();
                 break;
             default:
                 // Fallback para rota desconhecida
-                this.currentPage = new InstituicoesPage();
-                window.location.hash = '#/instituicoes';
+                this.currentPage = new AgendaPage();
+                window.location.hash = '#/agenda';
         }
 
         // Montagem: Injeta o conteudo da nova pagina no container principal

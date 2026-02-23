@@ -1,24 +1,15 @@
-# 🐞 Bugs Conhecidos
+# 🐞 Bugs e Melhorias da Agenda Residência
 
-Este documento registra falhas identificadas no sistema e o status de sua resolução.
+- hover do kebab-menu só funciona adequadamente na página de certames
+- "Seu perfil neste certame" poderia fazer parte do card de perfis, ficando logo abaixo dos perfis de candidatos
+- Semelhante a "Seu perfil neste certame", o usuário poderia informar a qual vaga ele se candidatou. Essa informação é privada também. 
+- Acho que está na hora de criar a página "minhas informações" - permite mudar o nome de exibição e o avatar. Além de importar e exportar as informações do indexedDB auxiliar. Nessa pagina a gente pode listar tudo o que sabemos sobre o usuário e que salvamos no indexedDB auxiliar de forma estruturada. A exportação e importação gera um JSON que pode ser baixado. 
 
----
-
-### [Em Aberto]
-- 
-
-### [Resolvidos]
-- **Filtro por Programa:** Adicionada busca por especialidade/programa na lista de certames. (Resolvido em 2026-02-23)
-- **Datas na Tabela:** Incluídas colunas para Último e Próximo evento relevante de cada certame. (Resolvido em 2026-02-23)
-- **Kebab Menus Compactos:** Removido texto dos menus, mantendo apenas ícones transversais na tabela. (Resolvido em 2026-02-23)
-- **Simplificação de UI:** Removido botão redundante de voltar e estilização de link no nome da instituição. (Resolvido em 2026-02-23)
-- **Validação de Vagas:** Campo de vagas agora exige valor > 0 se preenchido. (Resolvido em 2026-02-23)
-- **Listagem de Certames:** Convertido de cards para tabela para melhor visualização de grandes volumes de dados. (Resolvido em 2026-02-23)
-- **Detalhamento do Certame:** Criada página individual para visualização completa de cronograma e ofertas. (Resolvido em 2026-02-23)
-- **Subetapas:** Corrigido o botão "Adicionar Subetapa" que agora pré-seleciona corretamente a etapa pai no modal. (Resolvido em 2026-02-23)
-- **Menu Kebab em Tabelas:** Corrigido overflow e z-index que cortavam o menu nas linhas das tabelas. (Resolvido em 2026-02-23)
-- **Filtros de Certame:** Implementado dropdown para favoritos e estilização consistente para semestres. (Resolvido em 2026-02-23)
-- **Estrela de Favorito:** Reposicionada para após o nome da instituição (ENAMED ⭐). (Resolvido em 2026-02-23)
-- **Ordenação:** Tabela de certames agora prioriza favoritos no topo. (Resolvido em 2026-02-23)
-- **Ordem das Etapas:** O campo `Ordem` permite definir a sequência manual (ex: 1 para Inscrições, 2 para Prova, 3 para Resultado). (Corrigido em 2026-02-23)
-- **Campo Ordem:** Esclarecido que o campo `Ordem` define a sequência de exibição de uma etapa em relação aos seus irmãos (etapas com o mesmo pai ou raízes). (Explicado em 2026-02-23)
+## 🟢 Resolvidos
+- **Padronização Visual**: O visual do Kebab Menu foi padronizado em todas as tabelas (Instituições, Programas, Certames, Perfis e Etapas).
+- **Glitch de Navegação**: Removida redundância no Router que causava colisões de carregamento de página.
+- **Menu Kebab nos Perfis**: Lixeira substituída por menu de ações mais moderno e expansível, incluindo edição de perfil.
+- **Sincronização de Perfis**: Implementado fallback via Torrent (após 90s sem pares) para garantir que propostas de perfil alcancem todos os usuários mesmo em condições de rede difíceis.
+- **Perfil Obrigatório e Múltiplo**: Agora é obrigatório escolher a visibilidade (Todos ou específicos múltiplos) ao criar novas etapas no cronograma.
+- **Entidade 'perfis' no Consenso**: Corrigido erro de "Entidade desconhecida" ao aprovar perfis.
+- **Object Object nas Votações**: Corrigida a exibição de distribuição de vagas na página de governança.

@@ -263,41 +263,6 @@ class App {
             // Se ja tem nome, atualiza o texto na interface
             this.atualizarDisplayUsuario(usuarioId);
         }
-
-        // Evento para o usuario trocar seu apelido a qualquer momento
-        document.getElementById('btn-change-user')?.addEventListener('click', () => {
-            const current = localStorage.getItem('usuarioId') || '';
-            const { modal } = import('./components/Modal.js').then(({ modal }) => {
-                modal.open('Alterar Identidade', `
-                    <div class="form-group">
-                        <label class="form-label">Novo Apelido</label>
-                        <input type="text" id="input-new-nick" class="form-input" value="${current}" autofocus>
-                    </div>
-                `, `
-                    <button class="btn btn-secondary" id="btn-cancel-nick">Cancelar</button>
-                    <button class="btn btn-primary" id="btn-save-nick">Salvar</button>
-                `);
-
-                const input = document.getElementById('input-new-nick');
-                const btnSave = document.getElementById('btn-save-nick');
-                const btnCancel = document.getElementById('btn-cancel-nick');
-
-                const save = () => {
-                    const val = input.value.trim();
-                    if (val) {
-                        this.salvarUsuario(val);
-                        modal.close();
-                        Toast.success(`Identidade atualizada: ${val}!`);
-                    } else {
-                        Toast.error('Apelido inválido');
-                    }
-                };
-
-                btnSave.addEventListener('click', save);
-                btnCancel.addEventListener('click', () => modal.close());
-                input.addEventListener('keypress', (e) => { if (e.key === 'Enter') save(); });
-            });
-        });
     }
 
     /**
@@ -354,8 +319,21 @@ class App {
      */
     atualizarDisplayUsuario(usuarioId) {
         const display = document.getElementById('user-display');
+        const avatarEl = document.getElementById('user-avatar');
+
         if (display) {
             display.textContent = `Olá, ${usuarioId}`;
+        }
+
+        if (avatarEl) {
+            const avatarBase64 = localStorage.getItem('userAvatar');
+            if (avatarBase64) {
+                avatarEl.src = avatarBase64;
+                avatarEl.style.display = 'block';
+            } else {
+                avatarEl.style.display = 'none';
+                avatarEl.src = '';
+            }
         }
     }
 
@@ -376,11 +354,6 @@ class App {
         // Fecha sidebar automaticamente ao clicar em um link no mobile
         document.querySelectorAll('.nav-link').forEach(link => {
             link.addEventListener('click', () => {
-                // Força o roteador a recarregar a visualização, mesmo que seja a mesma aba
-                if (this.router) {
-                    this.router.handleRoute(true);
-                }
-
                 if (window.innerWidth <= 768) {
                     sidebar.classList.remove('open');
                     mainContent.classList.add('expanded');

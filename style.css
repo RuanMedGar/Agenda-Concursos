@@ -1149,98 +1149,7 @@ body {
     color: var(--neutral);
 }
 
-/* Kebab Menu & Actions */
-.kebab-menu {
-    position: relative;
-    display: inline-block;
-}
-
-.btn-kebab {
-    background: transparent;
-    border: none;
-    color: var(--neutral);
-    font-size: 1.25rem;
-    cursor: pointer;
-    padding: 0.25rem 0.5rem;
-    border-radius: 0.25rem;
-    line-height: 1;
-    transition: background 0.2s, color 0.2s;
-    opacity: 0;
-    /* Hidden by default */
-}
-
-/* Visibility on hover of the parent card or item */
-.card:hover .btn-kebab,
-.etapa-item:hover .btn-kebab,
-tr:hover .btn-kebab,
-.kebab-menu:hover .btn-kebab {
-    opacity: 1;
-}
-
-.btn-kebab:hover {
-    background: var(--bg-light);
-    color: var(--primary);
-}
-
-.kebab-dropdown {
-    position: absolute;
-    right: 0;
-    top: 100%;
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-    z-index: 2000;
-    min-width: auto;
-    display: none;
-    padding: 0.25rem;
-    overflow: visible;
-}
-
-.kebab-dropdown.horizontal {
-    flex-direction: row;
-}
-
-.kebab-dropdown.vertical {
-    flex-direction: column;
-}
-
-.kebab-menu:hover .kebab-dropdown {
-    display: flex;
-}
-
-.kebab-item {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.5rem;
-    border-radius: 0.375rem;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-
-.kebab-item:hover {
-    background: #f3f4f6;
-}
-
-.kebab-item span {
-    font-size: 1.1rem;
-}
-
-.kebab-item.text-danger {
-    color: var(--danger);
-}
-
-.kebab-item.text-danger:hover {
-    background: #fee2e2;
-}
-
-.kebab-divider {
-    height: 1px;
-    background: var(--border);
-}
+/* Kebab Menu removido desta seção (unificado no final do arquivo) */
 
 /* Specific adjustments for Certame Card to host Kebab */
 .certame-header {
@@ -1354,7 +1263,58 @@ tr:hover {
     font-weight: 500;
 }
 
-/* Detalhamento Page Style */
+.header-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+/* Page titles should not have redundat logo icon if logo is in sidebar */
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Etapas Concluídas (Grayed out) */
+.etapa-node.completed .etapa-item {
+    background: #f3f4f6;
+    border-color: #e5e7eb;
+    opacity: 0.7;
+}
+
+.etapa-node.completed .etapa-name {
+    color: #9ca3af;
+    text-decoration: line-through;
+}
+
+.etapa-node.completed .etapa-time {
+    color: #9ca3af;
+    background: #e5e7eb;
+}
+
+.etapa-node.completed .etapa-actions {
+    display: none;
+    /* Hide actions for completed stages */
+}
+
+.btn-toggle-completed {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--neutral);
+    padding: 0.4rem 0.8rem;
+    border-radius: 0.5rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-toggle-completed:hover {
+    background: white;
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
 .detail-header {
     display: flex;
     justify-content: space-between;
@@ -1397,4 +1357,369 @@ tr:hover {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
     outline: none;
+}
+
+/* Agenda Page */
+.agenda-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+.agenda-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .agenda-items {
+        grid-template-columns: 1fr;
+    }
+}
+
+.agenda-card {
+    background: white;
+    border-radius: 1rem;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+}
+
+.agenda-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+    border-color: var(--primary);
+}
+
+.agenda-card.removing {
+    transform: scale(0.9);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.agenda-card-header {
+    background: #f8fafc;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.inst-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.inst-nome {
+    font-weight: 700;
+    color: #1e293b;
+    font-size: 0.95rem;
+}
+
+.inst-sigla {
+    font-size: 0.75rem;
+    color: var(--neutral);
+}
+
+.certame-ano {
+    font-size: 0.75rem;
+    background: rgba(79, 70, 229, 0.08);
+    color: var(--primary);
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-weight: 600;
+}
+
+.agenda-card-body {
+    padding: 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex: 1;
+}
+
+.etapa-nome {
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.25rem;
+    font-size: 1.05rem;
+}
+
+.etapa-data {
+    font-size: 0.85rem;
+    color: var(--neutral);
+}
+
+.agenda-status {
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-align: center;
+    min-width: 100px;
+    white-space: nowrap;
+}
+
+.agenda-status.hoje {
+    background: #fefce8;
+    color: #854d0e;
+    border: 1px solid #fde047;
+    animation: agenda-pulse 2s infinite;
+}
+
+.agenda-status.perigo {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.agenda-status.tranquilo {
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+@keyframes agenda-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.4);
+    }
+
+    70% {
+        box-shadow: 0 0 0 8px rgba(234, 179, 8, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0);
+    }
+}
+
+.agenda-card-actions {
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.btn-check-etapa {
+    background: white;
+    border: 1px solid var(--border);
+    color: var(--success);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-check-etapa:hover {
+    background: var(--success);
+    color: white;
+    border-color: var(--success);
+}
+
+.btn-ver-detalhes {
+    font-size: 0.85rem;
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.btn-ver-detalhes:hover {
+    text-decoration: underline;
+}
+
+/* Perfis Badges */
+.badge-perfil-local {
+    font-size: 0.7rem;
+    background: #e2e8f0;
+    color: #475569;
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.4rem;
+    font-weight: 600;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+}
+
+.etapa-badge-perfil {
+    font-size: 0.65rem;
+    background: rgba(79, 70, 229, 0.1);
+    color: var(--primary);
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.3rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+/* User Profile Config Box */
+.profile-card {
+    border-left: 4px solid var(--primary) !important;
+}
+
+.profile-checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    background: #f8fafc;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    border: 1px dashed var(--border);
+}
+
+.profile-label {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #475569;
+    transition: color 0.2s;
+}
+
+.profile-label:hover {
+    color: var(--primary);
+}
+
+.profile-checkbox {
+    width: 1.1rem;
+    height: 1.1rem;
+    cursor: pointer;
+}
+
+/* Listas simples para o card de perfis */
+.simple-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.simple-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.simple-list li:last-child {
+    border-bottom: none;
+}
+
+/* Distribuição de Vagas */
+.vagas-breakdown {
+    background: #f1f5f9;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    margin-top: 0.25rem;
+}
+
+.vagas-breakdown table td {
+    color: #475569;
+    padding: 1px 0;
+}
+
+.vagas-breakdown table tr:last-child td {
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.vacancy-input {
+    text-align: right;
+    font-family: monospace;
+    font-weight: bold;
+    color: var(--primary);
+}
+
+/* Kebab Menu Styles */
+.kebab-menu {
+    position: relative;
+    display: inline-block;
+}
+
+.kebab-trigger {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.2rem;
+    padding: 0.1rem 0.4rem;
+    color: var(--text-muted);
+    border-radius: 0.25rem;
+    transition: all 0.2s;
+    line-height: 1;
+}
+
+.kebab-trigger:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: var(--primary);
+}
+
+.kebab-content {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background: white;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    border-radius: 0.5rem;
+    z-index: 100;
+    min-width: 150px;
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    padding: 0.25rem;
+}
+
+.kebab-menu.active .kebab-content {
+    display: block;
+    animation: fadeInScale 0.15s ease-out;
+}
+
+.kebab-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-color);
+    background: none;
+    border: none;
+    border-radius: 0.4rem;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.kebab-item:hover {
+    background: #f1f5f9;
+}
+
+.kebab-item.text-danger {
+    color: #ef4444;
+}
+
+.kebab-item.text-danger:hover {
+    background: #fef2f2;
+}
+
+@keyframes fadeInScale {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
 }

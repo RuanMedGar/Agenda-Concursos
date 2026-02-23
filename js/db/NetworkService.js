@@ -27,9 +27,14 @@ export let peerCount = 0;
 
 /** @type {string|null} selfId extraído do Trystero */
 export let selfId = null;
+/** @type {Object|null} Sala P2P via Torrent */
+export let roomTorrent = null;
+/** @type {number|null} ID do timer de fallback */
+let fallbackTimer = null;
 
 /** @type {Function} joinRoom do Trystero (carregado dinamicamente) */
 let joinRoom = null;
+let joinRoomTorrent = null;
 
 // Callbacks configurados pelo VotacaoService
 let onProposalReceived = () => { };
@@ -80,15 +85,53 @@ export const NetworkService = {
         // 2. Entra na sala
         try {
             const r = joinRoom({ appId: APP_ID, relayRedundancy: 1 }, ROOM_NAME);
-            this._setupRoom(r);
+            this._setupRoom(r, 'primary');
             this.setStatus('st-item-trystero', 'Conectado', 'active');
             this.setStatus('st-item-strategy', 'P2P: Escutando', 'warning');
             console.log(`[NetworkService] 📡 Conectado na sala "${ROOM_NAME}" (appId: "${APP_ID}")`);
+
+            // 3. Inicia timer de fallback (90 segundos)
+            this.startFallbackTimer();
         } catch (e) {
             console.error('[NetworkService] ❌ Falha ao entrar na sala:', e);
-            this.setStatus('st-item-trystero', 'Erro', 'error');
-            this.setStatus('st-item-strategy', 'Falha na conexão', 'error');
+            this.statusFallback();
         }
+    },
+
+    /**
+     * Inicia o cronômetro para fallback via Bittorrent.
+     */
+    startFallbackTimer() {
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        fallbackTimer = setTimeout(() => {
+            if (peerCount === 0) {
+                console.log('[NetworkService] ⏳ 90s sem pares. Iniciando fallback Torrent...');
+                this.initTorrentFallback();
+            }
+        }, 90000);
+    },
+
+    /**
+     * Inicializa a estratégia concomitante via Torrent.
+     */
+    async initTorrentFallback() {
+        try {
+            this.setStatus('st-item-strategy', 'Fallback: Torrent', 'warning');
+            const mod = await import('https://unpkg.com/trystero/dist/trystero-torrent.min.js');
+            joinRoomTorrent = mod.joinRoom;
+
+            const r = joinRoomTorrent({ appId: APP_ID }, ROOM_NAME);
+            this._setupRoom(r, 'torrent');
+            console.log('[NetworkService] 🧲 Fallback via Torrent Ativo');
+        } catch (e) {
+            console.error('[NetworkService] ❌ Falha ao carregar Fallback Torrent:', e);
+            this.setStatus('st-item-strategy', 'Erro no Fallback', 'error');
+        }
+    },
+
+    statusFallback() {
+        this.setStatus('st-item-trystero', 'Erro', 'error');
+        this.setStatus('st-item-strategy', 'Falha na conexão', 'error');
     },
 
     /**
@@ -116,8 +159,9 @@ export const NetworkService = {
      * Configura os canais de comunicação e handlers de peer join/leave.
      * @private
      */
-    _setupRoom(r) {
-        room = r;
+    _setupRoom(r, type) {
+        if (type === 'primary') room = r;
+        else roomTorrent = r;
 
         // Registra canais (actions)
         const [sendProposal, receiveProposal] = r.makeAction('proposal');
@@ -126,11 +170,29 @@ export const NetworkService = {
         const [sendSyncRes, receiveSyncRes] = r.makeAction('sync_res');
         const [sendNick, receiveNick] = r.makeAction('nick_sync');
 
-        // Funções de broadcast expostas publicamente
-        this.broadcastProposal = (data) => sendProposal(data);
-        this.broadcastVote = (data) => sendVote(data);
-        this.requestSync = () => sendSyncReq({ ts: Date.now() });
-        this.sendSyncData = (data, targetId) => sendSyncRes(data, targetId);
+        // Define broadcasts combinados se as duas salas existirem
+        const originalProposal = this.broadcastProposal;
+        this.broadcastProposal = (data) => {
+            if (originalProposal && type === 'torrent') originalProposal(data);
+            sendProposal(data);
+        };
+
+        const originalVote = this.broadcastVote;
+        this.broadcastVote = (data) => {
+            if (originalVote && type === 'torrent') originalVote(data);
+            sendVote(data);
+        };
+
+        const originalSync = this.requestSync;
+        this.requestSync = () => {
+            if (originalSync && type === 'torrent') originalSync();
+            sendSyncReq({ ts: Date.now() });
+        };
+
+        this.sendSyncData = (data, targetId) => {
+            // Tenta enviar para o peer específico na sala onde ele está
+            try { sendSyncRes(data, targetId); } catch (e) { }
+        };
 
         // Handlers de recebimento → delegam para o VotacaoService
         receiveProposal((data, peerId) => {

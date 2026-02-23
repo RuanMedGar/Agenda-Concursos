@@ -3,6 +3,7 @@ import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
 import { EtapasDAO } from '../db/daos/EtapasDAO.js';
 import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from '../db/daos/CertameProgramasDAO.js';
+import { PerfisDAO } from '../db/daos/PerfisDAO.js';
 import { VotacaoService } from '../db/VotacaoService.js';
 import { FireproofService } from '../db/FireproofService.js';
 import { EtapaTree } from '../components/EtapaTree.js';
@@ -19,11 +20,13 @@ export class CertamesPage {
         this.filtros = { instituicaoSearch: '', programaSearch: '', ano: '', semestre: '', seguidosStatus: 'todos' };
         this.seguidos = new Set();
         this.selectedCertameId = null;
+        this.mostrarConcluidas = false;
 
         // Maps para otimização de renderização (Bulk Fetch)
         this.etapasPorCertame = new Map();
         this.ofertasPorCertame = new Map();
         this.totalVagasPorCertame = new Map();
+        this.perfisPorCertame = new Map();
 
         this.renderLock = false;
         this.pendingRender = false;
@@ -45,12 +48,13 @@ export class CertamesPage {
     }
 
     async _carregarDados() {
-        const [certames, instituicoes, programas, todasEtapas, todasOfertas, listaSeguidos] = await Promise.all([
+        const [certames, instituicoes, programas, todasEtapas, todasOfertas, todasPerfis, listaSeguidos] = await Promise.all([
             CertamesDAO.listarTodos(),
             InstituicoesDAO.listarTodas(),
             ProgramasDAO.listarTodos(),
             FireproofService.query('type', { key: 'etapas' }),
             FireproofService.query('type', { key: 'rel_certame_programa' }),
+            FireproofService.query('type', { key: 'perfis' }),
             StorageService.listarSeguidos()
         ]);
 
@@ -84,6 +88,29 @@ export class CertamesPage {
             this.etapasPorCertame.set(certameId, this._montarArvoreLocal(lista));
         }
 
+        // Agrupa Perfis
+        this.perfisPorCertame.clear();
+
+        // Inicializa todos com Ampla Concorrência (Perfil Padrão)
+        this.certames.forEach(c => {
+            this.perfisPorCertame.set(c.id, [
+                { id: 'ampla', nome: 'Ampla Concorrência', certameId: c.id, virtual: true }
+            ]);
+        });
+
+        let perfisDocs = todasPerfis.rows.map(r => r.doc);
+        if (perfisDocs.length === 0) {
+            const all = await FireproofService.query('_id');
+            perfisDocs = all.rows.map(r => r.doc).filter(d => d.type === 'perfis');
+        }
+        perfisDocs.forEach(p => {
+            if (!p.id) p.id = p._id;
+            if (!this.perfisPorCertame.has(p.certameId)) {
+                this.perfisPorCertame.set(p.certameId, [{ id: 'ampla', nome: 'Ampla Concorrência', certameId: p.certameId, virtual: true }]);
+            }
+            this.perfisPorCertame.get(p.certameId).push(p);
+        });
+
         // Processa Ofertas e Total de Vagas por Certame (In-Memory)
         this.ofertasPorCertame.clear();
         this.totalVagasPorCertame.clear();
@@ -104,8 +131,14 @@ export class CertamesPage {
             if (!this.ofertasPorCertame.has(o.certameId)) this.ofertasPorCertame.set(o.certameId, []);
             this.ofertasPorCertame.get(o.certameId).push(o);
 
-            const v = Number(o.vagas || 0);
-            this.totalVagasPorCertame.set(o.certameId, (this.totalVagasPorCertame.get(o.certameId) || 0) + v);
+            // Soma vagas (pode ser breakdown agora)
+            let qtd = 0;
+            if (o.distribuicaoVagas && typeof o.distribuicaoVagas === 'object') {
+                qtd = Object.values(o.distribuicaoVagas).reduce((a, b) => a + Number(b), 0);
+            } else {
+                qtd = Number(o.vagas || 0);
+            }
+            this.totalVagasPorCertame.set(o.certameId, (this.totalVagasPorCertame.get(o.certameId) || 0) + qtd);
         });
     }
 
@@ -302,13 +335,13 @@ export class CertamesPage {
                     </td>
                     <td style="text-align: right;" onclick="event.stopPropagation()">
                         <div class="kebab-menu">
-                            <button class="btn-kebab">⋮</button>
-                            <div class="kebab-dropdown horizontal">
+                            <button class="kebab-trigger">⋮</button>
+                            <div class="kebab-content horizontal" style="min-width: 100px;">
                                 <button class="kebab-item btn-editar-certame" data-id="${c.id}" title="Editar">
-                                    <span>✏️</span>
+                                    <span>✏️</span> Editar
                                 </button>
                                 <button class="kebab-item text-danger btn-excluir-certame" data-id="${c.id}" title="Excluir">
-                                    <span>🗑️</span>
+                                    <span>🗑️</span> Excluir
                                 </button>
                             </div>
                         </div>
@@ -373,14 +406,19 @@ export class CertamesPage {
         const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
         const etapas = this.etapasPorCertame.get(certame.id) || [];
         const ofertas = this.ofertasPorCertame.get(certame.id) || [];
+        const perfis = this.perfisPorCertame.get(certame.id) || [];
         const totalVagas = this.totalVagasPorCertame.get(certame.id) || 0;
         const isSeguindo = this.seguidos.has(certame.id);
+
+        // Prepara perfis para renderizacao sync da configuracao
+        this._perfisAtuais = await StorageService.listarPerfisUsuario(certame.id);
+        this._programaAtivo = await StorageService.buscarProgramaUsuario(certame.id);
 
         this.container.innerHTML = `
             <div class="detail-header">
                 <div style="display: flex; align-items: center; gap: 1rem;">
                     <h1 class="page-title" style="margin: 0;">
-                        ${inst ? this.escapeHtml(inst.nome) : 'Certame'} 
+                        Certame ${inst ? this.escapeHtml(inst.nome) : ''} 
                         <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${certame.id}" style="font-size: 1.5rem; margin-left: 0.5rem;">
                             ${isSeguindo ? '⭐' : '☆'}
                         </button>
@@ -388,13 +426,13 @@ export class CertamesPage {
                 </div>
                 <div class="card-actions">
                     <div class="kebab-menu">
-                        <button class="btn-kebab" style="font-size: 1.5rem; opacity: 1;">⋮</button>
-                        <div class="kebab-dropdown">
+                        <button class="kebab-trigger" style="font-size: 1.5rem; opacity: 1;">⋮</button>
+                        <div class="kebab-content">
                             <button class="kebab-item btn-editar-certame-detail" title="Editar Dados Gerais">
-                                <span>✏️</span>
+                                <span>✏️</span> Editar Dados Gerais
                             </button>
                             <button class="kebab-item text-danger btn-excluir-certame-detail" title="Excluir Processo">
-                                <span>🗑️</span>
+                                <span>🗑️</span> Excluir Processo
                             </button>
                         </div>
                     </div>
@@ -404,6 +442,7 @@ export class CertamesPage {
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Coluna de Informações e Cronograma (2/3) -->
                 <div class="lg:col-span-2 space-y-6">
+
                     <div class="card">
                         <div class="card-header">
                             <h3 class="card-title">📌 Informações do Processo</h3>
@@ -417,22 +456,62 @@ export class CertamesPage {
                     </div>
 
                     <div class="card">
-                        <div class="card-header" style="justify-content: space-between;">
+                        <div class="card-header" style="justify-content: space-between; align-items: center;">
                             <h3 class="card-title">📅 Cronograma de Etapas</h3>
-                            <button class="btn btn-sm btn-primary" id="btn-detail-nova-etapa">+ Nova Etapa</button>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button class="btn-toggle-completed" id="btn-toggle-completed">
+                                    ${this.mostrarConcluidas ? '🙈 Ocultar concluídas' : '👁️ Mostrar concluídas'}
+                                </button>
+                                <button class="btn btn-sm btn-primary" id="btn-detail-nova-etapa">+ Nova Etapa</button>
+                            </div>
                         </div>
                         <div class="p-4 etapa-tree-container" data-certame-id="${certame.id}">
                             ${new EtapaTree(
             (etapaId) => this.abrirModalEdicaoEtapa(certame.id, etapaId),
             (etapaId) => this.proporExclusaoEtapa(certame.id, etapaId),
             (etapaId) => this.abrirModalCriacaoEtapa(certame.id, etapaId)
-        ).render(etapas)}
+        ).render(await this._filtrarEtapasPorPerfil(etapas, certame.id))}
                         </div>
                     </div>
                 </div>
 
                 <!-- Coluna de Programas Ofertados (1/3) -->
                 <div class="space-y-6">
+                    <!-- Perfis Públicos do Certame -->
+                    <div class="card">
+                        <div class="card-header" style="justify-content: space-between;">
+                            <h3 class="card-title">👥 Perfis de Candidato</h3>
+                            <button class="btn btn-sm btn-primary" id="btn-detail-novo-perfil">+ Novo</button>
+                        </div>
+                        <div class="p-4">
+                            ${perfis.length === 0
+                ? '<p class="text-muted text-center py-2 text-xs">Nenhum perfil específico.</p>'
+                : `
+                                <ul class="simple-list">
+                                    ${perfis.map(p => `
+                                        <li class="flex items-center justify-between py-1 border-b border-gray-100 last:border-0">
+                                            <span class="text-sm font-medium" title="${p.descricao || ''}">${this.escapeHtml(p.nome)}</span>
+                                            <div class="kebab-menu">
+                                                <button class="kebab-trigger">⋮</button>
+                                                <div class="kebab-content">
+                                                    ${p.id === 'ampla' ? `
+                                                        <div class="p-2 text-xs text-muted italic">Perfil padrão (insuficiente para exclusão)</div>
+                                                    ` : `
+                                                        <button class="kebab-item btn-editar-perfil" data-id="${p.id}">✏️ Editar</button>
+                                                        <button class="kebab-item text-danger btn-remover-perfil" data-id="${p.id}">🗑️ Excluir</button>
+                                                    `}
+                                                </div>
+                                            </div>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                                `
+            }
+                        </div>
+                        ${this._renderConfiguracaoPerfilLocal(certame, perfis)}
+                    </div>
+
+                    <!-- Vagas Ofertadas (Breakdown) -->
                     <div class="card">
                         <div class="card-header" style="justify-content: space-between;">
                             <h3 class="card-title">🩺 Vagas Ofertadas</h3>
@@ -445,31 +524,33 @@ export class CertamesPage {
                                 <ul class="program-list">
                                     ${ofertas.map(o => {
                     const p = this.programas.find(prog => prog.id === o.programaId);
-                    const cadeia = p ? formatarCadeiaPreRequisito(p.id, this.programas) : '';
                     return `
-                                            <li class="program-list-item">
-                                                <div class="program-info">
-                                                    <div class="program-name">${p ? this.escapeHtml(p.especialidade) : 'Removido'}</div>
-                                                    <div class="program-vagas" style="font-size: 0.8rem; color: var(--primary); font-weight: 600;">${o.vagas || 0} vagas</div>
-                                                </div>
-                                                <div class="kebab-menu">
-                                                    <button class="btn-kebab">⋮</button>
-                                                    <div class="kebab-dropdown">
-                                                        <button class="kebab-item btn-editar-oferta" data-oferta-id="${o.id}" title="Editar"><span>✏️</span></button>
-                                                        <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${o.id}" title="Remover"><span>🗑️</span></button>
+                                            <li class="program-list-item" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
+                                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                                    <div class="program-name" style="font-weight: 700;">${p ? this.escapeHtml(p.especialidade) : 'Removido'}</div>
+                                                    <div class="kebab-menu">
+                                                        <button class="kebab-trigger">⋮</button>
+                                                        <div class="kebab-content">
+                                                            <button class="kebab-item btn-editar-oferta" data-oferta-id="${o.id}"><span>✏️</span> Editar</button>
+                                                            <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${o.id}"><span>🗑️</span> Remover</button>
+                                                        </div>
                                                     </div>
+                                                </div>
+                                                <div class="vagas-breakdown">
+                                                    ${this._renderVagasBreakdown(o, perfis)}
                                                 </div>
                                             </li>
                                         `;
                 }).join('')}
                                 </ul>
                                 <div class="mt-4 pt-4 border-t border-dashed border-gray-200 text-right">
-                                    <span class="text-muted text-sm">Total de Vagas:</span>
+                                    <span class="text-muted text-sm">Total Geral:</span>
                                     <span class="bg-primary text-white px-2 py-1 rounded-full text-xs font-bold ml-2">${totalVagas}</span>
                                 </div>
                                 `
             }
                         </div>
+                        ${this._renderConfiguracaoVagaLocal(certame, ofertas)}
                     </div>
                 </div>
             </div>
@@ -558,6 +639,34 @@ export class CertamesPage {
             this.proporExclusaoCertame(certameId);
         });
 
+        // Toggle etapas concluidas
+        document.getElementById('btn-toggle-completed')?.addEventListener('click', () => {
+            this.mostrarConcluidas = !this.mostrarConcluidas;
+            this.renderCertameDetails(certameId);
+        });
+
+        // Seleção de vaga inscrita
+        document.getElementById('select-vaga-usuario')?.addEventListener('change', async (e) => {
+            const programaId = e.target.value;
+            try {
+                await StorageService.salvarProgramaUsuario(certameId, programaId);
+                this._programaAtivo = programaId || null;
+                Toast.success('Informação salva localmente (privado).');
+            } catch (error) {
+                Toast.error('Erro ao salvar opção.');
+                console.error(error);
+            }
+        });
+
+        // Configuração Local do Perfil
+        document.querySelectorAll('.profile-checkbox').forEach(cb => {
+            cb.addEventListener('change', async () => {
+                const perfisSelecionados = Array.from(document.querySelectorAll('.profile-checkbox:checked')).map(c => c.value);
+                await StorageService.salvarPerfisUsuario(certameId, perfisSelecionados);
+                this.renderCertameDetails(certameId);
+            });
+        });
+
         // Estrela detalhe
         document.querySelector('.btn-star')?.addEventListener('click', async (e) => {
             if (this.seguidos.has(certameId)) {
@@ -568,6 +677,43 @@ export class CertamesPage {
                 this.seguidos.add(certameId);
             }
             this.renderCertameDetails(certameId);
+        });
+
+        // Eventos de Perfis
+        document.getElementById('btn-detail-novo-perfil')?.addEventListener('click', () => {
+            this.abrirModalCriarPerfil(certameId);
+        });
+
+        // Kebab menus
+        document.querySelectorAll('.kebab-trigger').forEach(trigger => {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const menu = trigger.parentElement;
+                // Fecha outros kebabs abertos
+                document.querySelectorAll('.kebab-menu.active').forEach(m => {
+                    if (m !== menu) m.classList.remove('active');
+                });
+                menu.classList.toggle('active');
+            });
+        });
+
+        // Fecha kebabs ao clicar fora
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
+        });
+
+        document.querySelectorAll('.btn-remover-perfil').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const perfilId = btn.dataset.id;
+                this.proporExclusaoPerfil(certameId, perfilId);
+            });
+        });
+
+        document.querySelectorAll('.btn-editar-perfil').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const perfilId = btn.dataset.id;
+                this.abrirModalEditarPerfil(certameId, perfilId);
+            });
         });
 
         // Eventos de ofertas
@@ -679,8 +825,8 @@ export class CertamesPage {
                 ano: parseInt(dados.ano),
                 semestre: parseInt(dados.semestre),
                 taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
-                editalUrl: dados.editalUrl || null,
-                certameUrl: dados.certameUrl || null
+                editalUrl: dados.editalUrl.trim() || null,
+                certameUrl: dados.certameUrl.trim() || null
             }, null, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
@@ -783,8 +929,8 @@ export class CertamesPage {
                 ano: parseInt(dados.ano),
                 semestre: parseInt(dados.semestre),
                 taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
-                editalUrl: dados.editalUrl || null,
-                certameUrl: dados.certameUrl || null
+                editalUrl: dados.editalUrl.trim() || null,
+                certameUrl: dados.certameUrl.trim() || null
             }, id, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
@@ -901,6 +1047,18 @@ export class CertamesPage {
                     <label class="form-label">Data e Hora Única (evento pontual)</label>
                     <input type="datetime-local" class="form-input" name="dataHoraUnica">
                 </div>
+                <div class="form-group p-3 bg-white/5 border border-white/10 rounded">
+                    <label class="form-label mb-2">Perfil Aplicável <span class="text-danger">*</span></label>
+                    <div class="space-y-1 mt-2">
+                        <label class="flex items-center gap-2 mb-2 pb-2 border-b border-white/10 p-1 hover:bg-white/5 rounded cursor-pointer">
+                            <input type="checkbox" name="perfil" value="GERAL" id="cb-perfil-geral">
+                            <span class="text-sm font-bold">Geral (Todos os Perfis)</span>
+                        </label>
+                        <div id="grupo-perfis-especificos" class="space-y-1">
+                            ${this._renderPerfisCheckboxes(certameId, null)}
+                        </div>
+                    </div>
+                </div>
                 <div class="form-group border-t border-white/5 pt-3 mt-3">
                     <label class="form-label">Justificativa <span class="text-danger">*</span></label>
                     <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo deste marco..." required maxlength="140"></textarea>
@@ -910,6 +1068,8 @@ export class CertamesPage {
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarCriacaoEtapa(certameId));
+
+        this._bindPerfilCheckboxes();
     }
 
     async renderOpcoesEtapas(certameId, selectedId = null) {
@@ -926,6 +1086,15 @@ export class CertamesPage {
             Toast.error('Nome é obrigatório');
             return;
         }
+
+        const perfisSelecionados = formData.getAll('perfil');
+
+        if (perfisSelecionados.length === 0) {
+            Toast.error('Selecione pelo menos um Perfil Aplicável (Geral ou específicos).');
+            return;
+        }
+
+        const perfilParaSalvar = perfisSelecionados.includes('GERAL') ? null : perfisSelecionados;
 
         const trintaDiasAtras = new Date();
         trintaDiasAtras.setDate(trintaDiasAtras.getDate() - 30);
@@ -955,7 +1124,8 @@ export class CertamesPage {
                 ordem: dados.ordem ? parseInt(dados.ordem) : 0,
                 dataInicio: dados.dataInicio || null,
                 dataFim: dados.dataFim || null,
-                dataHoraUnica: dados.dataHoraUnica || null
+                dataHoraUnica: dados.dataHoraUnica || null,
+                perfil: perfilParaSalvar
             }, null, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
@@ -1003,6 +1173,18 @@ export class CertamesPage {
                     <label class="form-label">Data e Hora Única</label>
                     <input type="datetime-local" class="form-input" name="dataHoraUnica" value="${formatDateTimeLocal(etapa.dataHoraUnica)}">
                 </div>
+                <div class="form-group p-3 bg-white/5 border border-white/10 rounded">
+                    <label class="form-label mb-2">Perfil Aplicável <span class="text-danger">*</span></label>
+                    <div class="space-y-1 mt-2">
+                        <label class="flex items-center gap-2 mb-2 pb-2 border-b border-white/10 p-1 hover:bg-white/5 rounded cursor-pointer">
+                            <input type="checkbox" name="perfil" value="GERAL" id="cb-perfil-geral" ${!etapa.perfil || (Array.isArray(etapa.perfil) && etapa.perfil.length === 0) ? 'checked' : ''}>
+                            <span class="text-sm font-bold">Geral (Todos os Perfis)</span>
+                        </label>
+                        <div id="grupo-perfis-especificos" class="space-y-1">
+                            ${this._renderPerfisCheckboxes(certameId, etapa.perfil)}
+                        </div>
+                    </div>
+                </div>
                 <div class="form-group border-t border-white/5 pt-3 mt-3">
                     <label class="form-label">Justificativa <span class="text-danger">*</span></label>
                     <textarea class="form-textarea" name="justificativa" placeholder="Motivo da alteração..." required maxlength="140"></textarea>
@@ -1012,12 +1194,23 @@ export class CertamesPage {
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarEdicaoEtapa(certameId, etapaId));
+
+        this._bindPerfilCheckboxes();
     }
 
     async salvarEdicaoEtapa(certameId, etapaId) {
         const form = document.getElementById('form-etapa-edit');
         const formData = new FormData(form);
         const dados = Object.fromEntries(formData.entries());
+
+        const perfisSelecionados = formData.getAll('perfil');
+
+        if (perfisSelecionados.length === 0) {
+            Toast.error('Selecione pelo menos um Perfil Aplicável (Geral ou específicos).');
+            return;
+        }
+
+        const perfilParaSalvar = perfisSelecionados.includes('GERAL') ? null : perfisSelecionados;
 
         if (!dados.justificativa?.trim() || dados.justificativa.trim().length < 5) {
             Toast.error('A justificativa é obrigatória e deve ter pelo menos 5 caracteres.');
@@ -1032,7 +1225,8 @@ export class CertamesPage {
                 ordem: dados.ordem ? parseInt(dados.ordem) : 0,
                 dataInicio: dados.dataInicio || null,
                 dataFim: dados.dataFim || null,
-                dataHoraUnica: dados.dataHoraUnica || null
+                dataHoraUnica: dados.dataHoraUnica || null,
+                perfil: perfilParaSalvar
             }, etapaId, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
@@ -1068,22 +1262,33 @@ export class CertamesPage {
     }
 
     async abrirModalOfertarPrograma(certameId) {
+        const perfis = this.perfisPorCertame.get(certameId) || [];
+
+        const htmlPerfis = perfis.map(p => `
+            <div class="form-group">
+                <label class="form-label">${this.escapeHtml(p.nome)}</label>
+                <input type="number" class="form-input vacancy-input" name="perfil_${p.id}" min="0" value="0">
+            </div>
+        `).join('');
+
         modal.open('Ofertar Programa', `
             <form id="form-oferta">
                 <div class="form-group">
                     <label class="form-label">Programa *</label>
-                    <select class="form-select" name="programaId" required>
+                    <select class="form-select" name="programaId" required style="font-weight: bold;">
                         <option value="">Selecione...</option>
                         ${this.programas.map(p => `<option value="${p.id}">${this.escapeHtml(p.especialidade)}</option>`).join('')}
                     </select>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Vagas (opcional)</label>
-                    <input type="number" class="form-input" name="vagas" min="1">
+                
+                <div class="space-y-2 mt-4 p-4 bg-gray-50 rounded-lg">
+                    <p class="text-sm font-bold text-muted uppercase">Distribuição de Vagas</p>
+                    ${htmlPerfis}
                 </div>
+
                 <div class="form-group border-t border-white/5 pt-3 mt-3">
                     <label class="form-label">Justificativa <span class="text-danger">*</span></label>
-                    <textarea class="form-textarea" name="justificativa" placeholder="Por que adicionar este programa?" required maxlength="140"></textarea>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Referência no edital..." required maxlength="140"></textarea>
                 </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
@@ -1095,54 +1300,68 @@ export class CertamesPage {
     async salvarOferta(certameId) {
         const form = document.getElementById('form-oferta');
         const formData = new FormData(form);
-        const programaId = formData.get('programaId');
-        const vagasRaw = formData.get('vagas');
-        const vagas = vagasRaw ? parseInt(vagasRaw) : null;
-        const justificativa = formData.get('justificativa');
+        const data = Object.fromEntries(formData.entries());
 
-        if (vagas !== null && vagas <= 0) {
-            Toast.error('O número de vagas deve ser maior que 0.');
-            return;
-        }
+        const programaId = data.programaId;
+        const justificativa = data.justificativa;
 
-        if (!programaId) {
-            Toast.error('Programa é obrigatório');
-            return;
-        }
+        // Coleta distribuição
+        const distribuicaoVagas = {};
+        let total = 0;
 
-        if (!justificativa?.trim() || justificativa.trim().length < 5) {
-            Toast.error('Justificativa é obrigatória (mínimo 5 caracteres)');
-            return;
-        }
+        Object.keys(data).forEach(key => {
+            if (key.startsWith('perfil_')) {
+                const id = key.replace('perfil_', '');
+                const val = parseInt(data[key]) || 0;
+                distribuicaoVagas[id] = val;
+                total += val;
+            } else if (key === 'vagas_ampla') {
+                const val = parseInt(data[key]) || 0;
+                distribuicaoVagas['ampla'] = val;
+                total += val;
+            }
+        });
+
+        if (!programaId) { Toast.error('Programa obrigatório'); return; }
+        if (total <= 0) { Toast.error('Informe pelo menos uma vaga'); return; }
+        if (!justificativa || justificativa.length < 5) { Toast.error('Justificativa curta'); return; }
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
             await VotacaoService.propor('certame_programas', 'criar', {
                 certameId,
                 programaId,
-                vagas
+                vagas: total,
+                distribuicaoVagas
             }, null, usuarioId, justificativa.trim());
 
-            Toast.success('Ação registrada! Aguardando votação.');
+            Toast.success('Oferta proposta!');
             modal.close();
-        } catch (error) {
-            Toast.error(error.message);
-        }
+        } catch (error) { Toast.error(error.message); }
     }
 
     async abrirModalEditarOferta(ofertaId) {
         const oferta = await CertameProgramasDAO.buscarPorId(ofertaId);
         if (!oferta) return;
 
+        const perfis = this.perfisPorCertame.get(oferta.certameId) || [];
+        const dist = oferta.distribuicaoVagas || {};
+
+        const htmlPerfis = perfis.map(p => `
+            <div class="form-group">
+                <label class="form-label">${this.escapeHtml(p.nome)}</label>
+                <input type="number" class="form-input vacancy-input" name="perfil_${p.id}" min="0" value="${dist[p.id] || 0}">
+            </div>
+        `).join('');
+
         modal.open('Editar Vagas', `
             <form id="form-oferta-edit">
-                <div class="form-group">
-                    <label class="form-label">Vagas (opcional)</label>
-                    <input type="number" class="form-input" name="vagas" min="1" value="${oferta.vagas || ''}">
+                <div class="space-y-2 p-4 bg-gray-50 rounded-lg">
+                    ${htmlPerfis}
                 </div>
                 <div class="form-group border-t border-white/5 pt-3 mt-3">
                     <label class="form-label">Justificativa <span class="text-danger">*</span></label>
-                    <textarea class="form-textarea" name="justificativa" placeholder="Motivo da alteração nas vagas..." required maxlength="140"></textarea>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Motivo da alteração..." required maxlength="140"></textarea>
                 </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
@@ -1154,29 +1373,38 @@ export class CertamesPage {
     async salvarEdicaoOferta(ofertaId) {
         const form = document.getElementById('form-oferta-edit');
         const formData = new FormData(form);
-        const vagasRaw = formData.get('vagas');
-        const vagas = vagasRaw ? parseInt(vagasRaw) : null;
+        const data = Object.fromEntries(formData.entries());
+        const justificativa = data.justificativa;
 
-        if (vagas !== null && vagas <= 0) {
-            Toast.error('O número de vagas deve ser maior que 0.');
-            return;
-        }
-        const justificativa = formData.get('justificativa');
+        const distribuicaoVagas = {};
+        let total = 0;
 
-        if (!justificativa?.trim() || justificativa.trim().length < 5) {
-            Toast.error('A justificativa é obrigatória (mínimo 5 caracteres).');
-            return;
-        }
+        Object.keys(data).forEach(key => {
+            if (key.startsWith('perfil_')) {
+                const id = key.replace('perfil_', '');
+                const val = parseInt(data[key]) || 0;
+                distribuicaoVagas[id] = val;
+                total += val;
+            } else if (key === 'vagas_ampla') {
+                const val = parseInt(data[key]) || 0;
+                distribuicaoVagas['ampla'] = val;
+                total += val;
+            }
+        });
+
+        if (total <= 0) { Toast.error('Informe pelo menos uma vaga'); return; }
+        if (!justificativa || justificativa.length < 5) { Toast.error('Justificativa é obrigatória.'); return; }
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            await VotacaoService.propor('certame_programas', 'editar', { vagas }, ofertaId, usuarioId, justificativa.trim());
+            await VotacaoService.propor('certame_programas', 'editar', {
+                vagas: total,
+                distribuicaoVagas
+            }, ofertaId, usuarioId, justificativa.trim());
 
-            Toast.success('Ação registrada! Aguardando votação.');
+            Toast.success('Alteração registrada!');
             modal.close();
-        } catch (error) {
-            Toast.error(error.message);
-        }
+        } catch (error) { Toast.error(error.message); }
     }
 
     async proporExclusaoOferta(ofertaId) {
@@ -1196,9 +1424,259 @@ export class CertamesPage {
         }
     }
 
+    /**
+     * Auxiliares de Perfil e Vagas
+     */
+    _renderConfiguracaoPerfilLocal(certame, perfis) {
+        if (!perfis || perfis.length === 0) return '';
+        const perfisUsuario = this._perfisAtuais || [];
+
+        return `
+            <div class="p-4 bg-gray-50 border-t border-gray-100 mt-2" style="border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem;">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-muted mb-3">🎯 Seu Perfil neste Certame</h3>
+                <p class="text-xs text-muted mb-4">Selecione quais grupos se aplicam a você para filtrar o cronograma (privado):</p>
+                <div class="profile-checkbox-group">
+                    ${perfis.map(p => `
+                        <label class="profile-label">
+                            <input type="checkbox" class="profile-checkbox" value="${this.escapeHtml(p.nome)}" ${perfisUsuario.includes(p.nome) ? 'checked' : ''}>
+                            <span>${this.escapeHtml(p.nome)}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    _renderConfiguracaoVagaLocal(certame, ofertas) {
+        if (!ofertas || ofertas.length === 0) return '';
+        const ativa = this._programaAtivo || '';
+
+        return `
+            <div class="p-4 bg-gray-50 border-t border-gray-100 mt-2" style="border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem;">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-muted mb-3">🎓 Vaga que me candidatei</h3>
+                <p class="text-xs text-muted mb-3">Sinalize a vaga que você irá concorrer para acompanhamento futuro (privado):</p>
+                <select id="select-vaga-usuario" class="form-select text-sm">
+                    <option value="">Ainda não me candidatei...</option>
+                    ${ofertas.map(o => {
+            const p = this.programas.find(prog => prog.id === o.programaId);
+            const isSelected = ativa == String(o.programaId) || ativa == String(o.id);
+            return `<option value="${o.programaId || o.id}" ${isSelected ? 'selected' : ''}>${p ? this.escapeHtml(p.especialidade) : 'Programa Desconhecido'}</option>`;
+        }).join('')}
+                </select>
+            </div>
+        `;
+    }
+
+    _renderVagasBreakdown(oferta, perfis) {
+        const dist = oferta.distribuicaoVagas || {};
+
+        return `
+            <table style="width: 100%; font-size: 0.75rem; border-collapse: collapse;">
+                <tbody>
+                    ${perfis.map(p => `
+                        <tr>
+                            <td style="color: #64748b; padding: 2px 0;">${this.escapeHtml(p.nome)}:</td>
+                            <td style="text-align: right; font-weight: 600; padding: 2px 0;">${dist[p.id] || 0}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+    }
+
+    abrirModalCriarPerfil(certameId) {
+        modal.open('Propor Novo Perfil', `
+            <form id="form-perfil-create" class="space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Nome do Perfil <span class="text-danger">*</span></label>
+                    <input type="text" class="form-input" name="nome" placeholder="Ex: Cotas Indígenas, Bônus PROV..." required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Descrição</label>
+                    <textarea class="form-textarea" name="descricao" placeholder="Breve explicação sobre quem se enquadra..."></textarea>
+                </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Referência no edital..." required maxlength="140"></textarea>
+                </div>
+            </form>
+        `, `
+            <button class="btn btn-secondary" id="modal-cancelar">Cancelar</button>
+            <button class="btn btn-primary" id="modal-salvar">Propor</button>
+        `);
+
+        document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
+        document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarCriacaoPerfil(certameId));
+    }
+
+    async salvarCriacaoPerfil(certameId) {
+        const form = document.getElementById('form-perfil-create');
+        const formData = new FormData(form);
+        const dados = Object.fromEntries(formData.entries());
+
+        if (!dados.nome.trim() || !dados.justificativa.trim()) {
+            Toast.error('Nome e justificativa são obrigatórios.');
+            return;
+        }
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('perfis', 'criar', {
+                certameId,
+                nome: dados.nome.trim(),
+                descricao: dados.descricao || null
+            }, null, usuarioId, dados.justificativa.trim());
+
+            Toast.success('Proposta de perfil registrada!');
+            modal.close();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    async abrirModalEditarPerfil(certameId, perfilId) {
+        const perfis = this.perfisPorCertame.get(certameId) || [];
+        const perfil = perfis.find(p => p.id === perfilId);
+        if (!perfil) return;
+
+        modal.open('Editar Perfil', `
+            <form id="form-perfil-edit" class="space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Nome do Perfil <span class="text-danger">*</span></label>
+                    <input type="text" class="form-input" name="nome" value="${this.escapeHtml(perfil.nome)}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Descrição</label>
+                    <textarea class="form-textarea" name="descricao" placeholder="Breve explicação...">${this.escapeHtml(perfil.descricao || '')}</textarea>
+                </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Por que alterar?" required maxlength="140"></textarea>
+                </div>
+            </form>
+        `, `
+            <button class="btn btn-secondary" id="modal-cancelar">Cancelar</button>
+            <button class="btn btn-primary" id="modal-salvar">Propor Mudança</button>
+        `);
+
+        document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
+        document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarEdicaoPerfil(certameId, perfilId));
+    }
+
+    async salvarEdicaoPerfil(certameId, perfilId) {
+        const form = document.getElementById('form-perfil-edit');
+        const formData = new FormData(form);
+        const dados = Object.fromEntries(formData.entries());
+
+        if (!dados.nome.trim() || !dados.justificativa.trim()) {
+            Toast.error('Nome e justificativa são obrigatórios.');
+            return;
+        }
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('perfis', 'editar', {
+                certameId,
+                nome: dados.nome.trim(),
+                descricao: dados.descricao || null
+            }, perfilId, usuarioId, dados.justificativa.trim());
+
+            Toast.success('Proposta de alteração registrada!');
+            modal.close();
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    async proporExclusaoPerfil(certameId, perfilId) {
+        if (!confirm('Deseja realmente propor a exclusão deste perfil? Isso pode afetar etapas e vagas vinculadas.')) return;
+
+        const justificativa = prompt('Justificativa para a exclusão (obrigatória):');
+        if (!justificativa || justificativa.trim().length < 5) {
+            Toast.error('A justificativa é obrigatória.');
+            return;
+        }
+
+        try {
+            const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+            await VotacaoService.propor('perfis', 'deletar', {}, perfilId, usuarioId, justificativa.trim());
+            Toast.success('Proposta de exclusão registrada!');
+        } catch (error) {
+            Toast.error(error.message);
+        }
+    }
+
+    _renderOpcoesPerfis(certameId, selected = '') {
+        const perfis = this.perfisPorCertame.get(certameId) || [];
+        return perfis.map(p => `
+            <option value="${this.escapeHtml(p.nome)}" ${p.nome === selected ? 'selected' : ''}>${this.escapeHtml(p.nome)}</option>
+        `).join('');
+    }
+
+    _renderPerfisCheckboxes(certameId, selectedPerfis) {
+        const perfis = this.perfisPorCertame.get(certameId) || [];
+
+        let selected = [];
+        if (selectedPerfis) {
+            selected = Array.isArray(selectedPerfis) ? selectedPerfis : [selectedPerfis];
+        }
+
+        return perfis.map(p => `
+            <label class="flex items-center gap-2 p-1 hover:bg-white/5 rounded cursor-pointer">
+                <input type="checkbox" name="perfil" value="${this.escapeHtml(p.nome)}" class="cb-perfil-especifico" ${selected.includes(p.nome) ? 'checked' : ''}>
+                <span class="text-sm">${this.escapeHtml(p.nome)}</span>
+            </label>
+        `).join('');
+    }
+
+    _bindPerfilCheckboxes() {
+        const cbGeral = document.getElementById('cb-perfil-geral');
+        const cbsEspecificos = document.querySelectorAll('.cb-perfil-especifico');
+
+        cbGeral?.addEventListener('change', () => {
+            if (cbGeral.checked) cbsEspecificos.forEach(cb => cb.checked = false);
+        });
+
+        cbsEspecificos.forEach(cb => {
+            cb.addEventListener('change', () => {
+                if (cb.checked && cbGeral) cbGeral.checked = false;
+            });
+        });
+    }
+
+    async _filtrarEtapasPorPerfil(etapas, certameId) {
+        let filtradas = this._filtrarEtapas(etapas);
+
+        this._perfisAtuais = await StorageService.listarPerfisUsuario(certameId);
+        const setPerfis = new Set(this._perfisAtuais);
+
+        return filtradas.filter(e => {
+            if (!e.perfil || (Array.isArray(e.perfil) && e.perfil.length === 0)) return true; // Etapa geral
+
+            if (Array.isArray(e.perfil)) {
+                return e.perfil.some(p => setPerfis.has(p));
+            }
+
+            return setPerfis.has(e.perfil); // Backward compatibility
+        });
+    }
+
     formatarMoeda(valor) {
         if (valor === null || valor === undefined || isNaN(valor)) return '—';
         return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    _filtrarEtapas(etapas) {
+        if (this.mostrarConcluidas) return etapas;
+
+        const tree = new EtapaTree();
+        const filtrar = (lista) => {
+            return lista
+                .map(e => ({ ...e, filhos: e.filhos ? filtrar(e.filhos) : [] }))
+                .filter(e => !tree.isNoConcluido(e) || (e.filhos && e.filhos.length > 0));
+        };
+
+        return filtrar(etapas);
     }
 
     escapeHtml(text) {
