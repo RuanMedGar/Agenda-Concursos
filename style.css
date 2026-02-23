@@ -222,17 +222,21 @@ body {
     }
 }
 
-/* Floating Status Button */
-.floating-status {
+/* Floating Action Buttons */
+.floating-actions {
     position: fixed;
     bottom: 1.5rem;
     left: 1.5rem;
     z-index: 900;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.floating-btn {
     background: white;
-    width: auto;
-    padding: 0 10px;
-    height: 40px;
-    border-radius: 50%;
+    height: 48px;
+    border-radius: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -240,27 +244,46 @@ body {
     cursor: pointer;
     border: 1px solid var(--border);
     transition: all 0.2s;
-    font-size: 1.2rem;
+    font-size: 1.25rem;
+    padding: 0 12px;
 }
 
-.floating-status:hover {
-    transform: scale(1.1);
+.floating-btn:hover {
+    transform: scale(1.05);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
 }
 
+#btn-share-app-float {
+    width: 48px;
+    padding: 0;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+    padding-left: 8px;
+    border-left: 1px solid var(--border);
+}
+
 .status-badge {
-    position: absolute;
-    top: -2px;
-    right: -2px;
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
     background: #cbd5e1;
-    border: 2px solid white;
+}
+
+#floating-peers-count {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--neutral);
+    min-width: 1ch;
 }
 
 .status-badge.online {
     background: var(--success);
+    box-shadow: 0 0 8px var(--success);
 }
 
 .status-badge.offline {

@@ -111,13 +111,17 @@
         </main>
     </div>
 
-    <!-- Floating Status Indicator -->
-    <div class="floating-status" id="btn-show-status" title="Status da Rede P2P">
-        🌐
-        <div style="display: flex; align-items: center; gap: 4px; margin-left: 4px;">
-            <span class="status-badge" id="status-badge"
-                style="position: static; width: 10px; height: 10px; border: none;"></span>
-            <span id="floating-peers-count" style="font-size: 0.7rem; font-weight: 700; color: var(--neutral);">0</span>
+    <!-- Floating Action Buttons -->
+    <div class="floating-actions">
+        <div class="floating-btn" id="btn-show-status" title="Status da Rede P2P">
+            🌐
+            <div class="status-indicator">
+                <span class="status-badge" id="status-badge"></span>
+                <span id="floating-peers-count">0</span>
+            </div>
+        </div>
+        <div class="floating-btn" id="btn-share-app-float" title="Compartilhar App">
+            🌐
         </div>
     </div>
 
