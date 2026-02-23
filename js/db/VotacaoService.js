@@ -129,16 +129,16 @@ export const VotacaoService = {
             status: 'pendente',
             justificativa,
             // O proponente ja inicia votando 'sim' automaticamente
-            votos: [{ usuarioId: criadoPor, voto: 'sim', justificativa: 'Proponente', data: new Date() }],
+            votos: [{ usuarioId: criadoPor, voto: 'sim', justificativa: 'Proponente', data: new Date().toISOString() }],
             totalSim: 1,
             totalNao: 0,
             minimoVotos: opcoes.minimoVotos ?? CONFIG_VOTACAO.minimoVotos,
             percentualAprovacao: opcoes.percentualAprovacao ?? CONFIG_VOTACAO.percentualAprovacao,
             criadoPor,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
             // Calcula o momento em que a votacao deixara de ser valida
-            expiresAt: new Date(Date.now() + (opcoes.segundosExpiracao ?? CONFIG_VOTACAO.segundosExpiracao) * 1000)
+            expiresAt: new Date(Date.now() + (opcoes.segundosExpiracao ?? CONFIG_VOTACAO.segundosExpiracao) * 1000).toISOString()
         };
 
         // Salva a proposta no banco de dados local
@@ -215,13 +215,13 @@ export const VotacaoService = {
      */
     async _registrarVotoLocal(votacao, usuarioId, voto) {
         // Adiciona à lista de votos
-        votacao.votos.push({ usuarioId, voto, data: new Date() });
+        votacao.votos.push({ usuarioId, voto, data: new Date().toISOString() });
 
         // Atualiza contadores
         if (voto === 'sim') votacao.totalSim++;
         else votacao.totalNao++;
 
-        votacao.updatedAt = new Date();
+        votacao.updatedAt = new Date().toISOString();
 
         // Verifica se a votacao deve mudar para 'aprovada' ou 'rejeitada'
         const resultado = this._avaliarResultado(votacao);

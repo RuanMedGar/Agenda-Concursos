@@ -16,7 +16,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - **Documentação:** Atualizado `documentacao_do_app.md` para refletir o Fireproof como único motor de persistência e sincronização.
 
 ### [Corrigido]
-- **Inicialização do Fireproof:** Corrigido erro `fireproof is not a function`. O problema era um link de CDN incompleto e a necessidade de acessar a função através do namespace `window.Fireproof.fireproof`. Agora utiliza o link robusto do jsDelivr com o caminho `/browser/`.
+- **Erro de Codificação CBOR:** Resolvido o erro `unsupported type: Date` ao criar propostas. Todos os campos de data no `VotacaoService` e nos DAOs agora utilizam explicitamente o formato `.toISOString()` para garantir compatibilidade com o motor de persistência do Fireproof.
 
 ### [Corrigido]
 - **Foco nos Filtros:** Resolvido bug onde a digitação nos campos de busca (Instituições e Programas) era interrompida após cada letra devido à re-renderização total do container. Agora, apenas os resultados são atualizados, preservando o foco e a posição do cursor.

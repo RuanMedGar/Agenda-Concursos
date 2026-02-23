@@ -27,9 +27,22 @@ export const VotacoesDAO = {
         const doc = {
             ...votacao,
             type: 'votacoes',
-            createdAt: votacao.createdAt || new Date().toISOString(),
-            updatedAt: votacao.updatedAt || new Date().toISOString()
+            createdAt: (votacao.createdAt instanceof Date ? votacao.createdAt.toISOString() : votacao.createdAt) || new Date().toISOString(),
+            updatedAt: (votacao.updatedAt instanceof Date ? votacao.updatedAt.toISOString() : votacao.updatedAt) || new Date().toISOString()
         };
+
+        // Garante que as datas nos votos também sejam strings se por acaso passarem como Date
+        if (doc.votos && Array.isArray(doc.votos)) {
+            doc.votos = doc.votos.map(v => ({
+                ...v,
+                data: v.data instanceof Date ? v.data.toISOString() : v.data
+            }));
+        }
+
+        // Garante que expiresAt seja string
+        if (doc.expiresAt instanceof Date) {
+            doc.expiresAt = doc.expiresAt.toISOString();
+        }
         const res = await FireproofService.put(doc);
         return res.id;
     },
