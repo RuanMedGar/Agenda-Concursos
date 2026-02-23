@@ -83,7 +83,21 @@ class App {
 
             const line = document.createElement('div');
             line.style.color = color;
-            line.textContent = `[${time}] [${type}] ${typeof msg === 'object' ? JSON.stringify(msg) : msg}`;
+
+            // Tratamento melhorado para objetos e erros
+            let text = msg;
+            if (msg instanceof Error) {
+                text = `${msg.message}\n${msg.stack}`;
+            } else if (typeof msg === 'object') {
+                try {
+                    text = JSON.stringify(msg, (key, value) =>
+                        typeof value === 'bigint' ? value.toString() : value, 2);
+                } catch (e) {
+                    text = String(msg);
+                }
+            }
+
+            line.textContent = `[${time}] [${type}] ${text}`;
             logsContent.appendChild(line);
             logsContent.scrollTop = logsContent.scrollHeight;
         };
@@ -104,8 +118,17 @@ class App {
 
         console.error = (...args) => {
             originalError(...args);
-            appendLog(args.join(' '), 'ERROR');
+            appendLog(args.map(arg => arg instanceof Error ? `${arg.message}\n${arg.stack}` : arg).join(' '), 'ERROR');
         };
+
+        // Captura erros globais não tratados
+        window.addEventListener('error', (event) => {
+            appendLog(`Erro não capturado: ${event.message} em ${event.filename}:${event.lineno}`, 'ERROR');
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            appendLog(`Promessa rejeitada sem tratamento: ${event.reason}`, 'ERROR');
+        });
 
         // Status Modal
         btnShowStatus?.addEventListener('click', async () => {

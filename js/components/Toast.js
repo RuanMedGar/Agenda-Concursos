@@ -18,6 +18,11 @@ export class Toast {
      * @param {number} [duracao=3000] - Tempo em milissegundos antes da mensagem desaparecer.
      */
     static show(mensagem, tipo = 'info', duracao = 3000) {
+        // Registra no console para que o sistema de logs capture
+        if (tipo === 'error') console.error(`[Toast] ${mensagem}`);
+        else if (tipo === 'warning') console.warn(`[Toast] ${mensagem}`);
+        else console.log(`[Toast] ${mensagem}`);
+
         // Busca o container fixo definido no index.html
         const container = document.getElementById('toast-container');
         if (!container) return;
