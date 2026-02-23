@@ -45,11 +45,33 @@ export class AboutPage {
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">ℹ️ O que é a Agenda Residência?</h2>
                     <p class="mb-4">
-                        Uma ferramenta descentralizada e colaborativa projetada para centralizar informações sobre os processos seletivos de residência médica no Brasil.
+                        A <strong>Agenda Residência</strong> é uma ferramenta descentralizada e colaborativa projetada para centralizar informações sobre os processos seletivos de residência médica no Brasil.
                     </p>
                     <p>
                         Diferente de sistemas tradicionais, aqui não há servidor central. Os dados residem nos navegadores dos usuários via <strong>P2P</strong> e sincronização em tempo real.
                     </p>
+                </div>
+
+                <div class="card mb-6">
+                    <h2 class="card-title mb-4">🚀 Principais Funcionalidades</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <h3 class="font-bold text-primary text-sm mb-1">📅 Minha Agenda</h3>
+                            <p class="text-sm text-muted">Acompanhe apenas os certames que você marcou interesse. Tenha uma linha do tempo clara de provas, inscrições e resultados personalizada para você.</p>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-primary text-sm mb-1">🏠 Certames</h3>
+                            <p class="text-sm text-muted">Explore todos os editais disponíveis no ecossistema. Veja detalhes de instituições, programas oferecidos e datas críticas.</p>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-primary text-sm mb-1">🗳️ Votações</h3>
+                            <p class="text-sm text-muted">O coração do app. Aqui você aprova ou rejeita propostas da comunidade. Participe ativamente da manutenção da qualidade dos dados.</p>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-primary text-sm mb-1">👤 Minhas Informações</h3>
+                            <p class="text-sm text-muted">Gerencie sua identidade na rede (apelido e avatar) e controle seus dados locais. No futuro, você poderá exportar e importar seu histórico completo aqui.</p>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="card mb-6">

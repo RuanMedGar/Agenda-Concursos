@@ -380,6 +380,38 @@ class App {
             const { peersMap } = await import('./db/NetworkService.js');
             this.mostrarListaPeers(peersMap);
         });
+
+        // Configura o compartilhamento do app
+        this.setupShare();
+    }
+
+    /**
+     * Configura o botão de compartilhamento no menu lateral.
+     */
+    setupShare() {
+        const btnShare = document.getElementById('btn-share-app');
+        if (!btnShare) return;
+
+        btnShare.addEventListener('click', async () => {
+            const shareData = {
+                title: 'Agenda Residência',
+                text: 'Acompanhe as provas de residência médica de forma colaborativa e descentralizada!',
+                url: window.location.origin
+            };
+
+            try {
+                if (navigator.share) {
+                    await navigator.share(shareData);
+                    console.log('[App] Compartilhamento realizado com sucesso');
+                } else {
+                    // Fallback para cópia de link
+                    await navigator.clipboard.writeText(shareData.url);
+                    Toast.success('Link do app copiado para a área de transferência!');
+                }
+            } catch (err) {
+                console.error('[App] Erro ao compartilhar:', err);
+            }
+        });
     }
 
     /**
