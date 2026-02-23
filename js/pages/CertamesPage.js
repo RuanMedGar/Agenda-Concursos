@@ -8,6 +8,7 @@ import { FireproofService } from '../db/FireproofService.js';
 import { EtapaTree } from '../components/EtapaTree.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
+import { StorageService } from '../db/StorageService.js';
 import { formatarSemestre, formatarData, formatarDataHora, formatarCadeiaPreRequisito } from '../utils/formatters.js';
 
 export class CertamesPage {
@@ -15,8 +16,9 @@ export class CertamesPage {
         this.certames = [];
         this.instituicoes = [];
         this.programas = [];
-        this.filtros = { instituicaoSearch: '', ano: '', semestre: '' };
-        this.cardCache = new Map();
+        this.filtros = { instituicaoSearch: '', programaSearch: '', ano: '', semestre: '', seguidosStatus: 'todos' };
+        this.seguidos = new Set();
+        this.selectedCertameId = null;
 
         // Maps para otimização de renderização (Bulk Fetch)
         this.etapasPorCertame = new Map();
@@ -43,37 +45,37 @@ export class CertamesPage {
     }
 
     async _carregarDados() {
-        const [certames, instituicoes, programas, todasEtapas, todasOfertas] = await Promise.all([
+        const [certames, instituicoes, programas, todasEtapas, todasOfertas, listaSeguidos] = await Promise.all([
             CertamesDAO.listarTodos(),
             InstituicoesDAO.listarTodas(),
             ProgramasDAO.listarTodos(),
             FireproofService.query('type', { key: 'etapas' }),
-            FireproofService.query('type', { key: 'rel_certame_programa' })
+            FireproofService.query('type', { key: 'rel_certame_programa' }),
+            StorageService.listarSeguidos()
         ]);
+
+        this.todasEtapasFlat = todasEtapas.rows.map(r => {
+            const doc = r.doc;
+            if (!doc.id) doc.id = doc._id;
+            return doc;
+        });
+
+        // Fallback para Etapas se o índice 'type' estiver vazio
+        if (this.todasEtapasFlat.length === 0) {
+            const all = await FireproofService.query('_id');
+            this.todasEtapasFlat = all.rows.map(r => r.doc).filter(d => d.type === 'etapas');
+            this.todasEtapasFlat.forEach(d => { if (!d.id) d.id = d._id; });
+        }
 
         console.log(`[CertamesPage] Dados carregados: ${certames.length} certames, ${instituicoes.length} instituições, ${programas.length} programas`);
 
         this.certames = certames;
         this.instituicoes = instituicoes;
         this.programas = programas;
-
-        // Processa Etapas em Árvores por Certame (In-Memory)
-        this.etapasPorCertame.clear();
-        let etapasDocs = todasEtapas.rows.map(r => r.doc);
-
-        // Fallback para Etapas se o índice 'type' estiver vazio
-        if (etapasDocs.length === 0) {
-            const all = await FireproofService.query('_id');
-            etapasDocs = all.rows.map(r => r.doc).filter(d => d.type === 'etapas');
-        }
-
-        etapasDocs = etapasDocs.map(d => {
-            if (!d.id) d.id = d._id;
-            return d;
-        });
+        this.seguidos = new Set(listaSeguidos);
 
         const etapasAgrupadas = new Map();
-        etapasDocs.forEach(e => {
+        this.todasEtapasFlat.forEach(e => {
             if (!etapasAgrupadas.has(e.certameId)) etapasAgrupadas.set(e.certameId, []);
             etapasAgrupadas.get(e.certameId).push(e);
         });
@@ -150,24 +152,17 @@ export class CertamesPage {
     async refresh() {
         if (!this.container) return;
         try {
-            this.cardCache.clear();
             await this._carregarDados();
-            // Se já estamos rendenrizados, atualizamos apenas a lista para evitar piscar filtros
-            if (this.container.querySelector('.filters')) {
-                await this.renderList();
-            } else {
-                await this.render(this.container);
-                this.bindEvents();
-            }
+            await this.render(this.container);
+            this.bindEvents();
         } catch (e) {
             console.warn('Erro ao atualizar certames em background:', e);
         }
     }
 
     async render(container) {
-        // Se a estrutura base ja existe, so atualizamos a lista
-        if (container.querySelector('.filters')) {
-            await this.renderList();
+        if (this.selectedCertameId) {
+            await this.renderCertameDetails(this.selectedCertameId);
             return;
         }
 
@@ -188,53 +183,144 @@ export class CertamesPage {
                 </div>
                 <div class="filter-group">
                     <label class="filter-label">Semestre</label>
-                    <select class="filter-input" id="filtro-semestre">
+                    <select class="form-select" id="filtro-semestre">
                         <option value="">Todos</option>
                         <option value="1" ${this.filtros.semestre === '1' ? 'selected' : ''}>1º Semestre</option>
                         <option value="2" ${this.filtros.semestre === '2' ? 'selected' : ''}>2º Semestre</option>
                     </select>
                 </div>
+                <div class="filter-group">
+                    <label class="filter-label">Especialidade (Busca)</label>
+                    <input type="text" class="filter-input" id="filtro-programa-busca" placeholder="Filtrar por programa..." value="${this.escapeHtml(this.filtros.programaSearch)}">
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Seguindo</label>
+                    <select class="form-select" id="filtro-seguidos">
+                        <option value="todos" ${this.filtros.seguidosStatus === 'todos' ? 'selected' : ''}>Todos</option>
+                        <option value="seguidos" ${this.filtros.seguidosStatus === 'seguidos' ? 'selected' : ''}>⭐ Seguidos</option>
+                        <option value="nao-seguidos" ${this.filtros.seguidosStatus === 'nao-seguidos' ? 'selected' : ''}>Não Seguidos</option>
+                    </select>
+                </div>
             </div>
 
             <div id="certames-list-container">
-                <div class="text-center p-10">Carregando lista...</div>
+                <div class="table-container">
+                    <table id="certames-table">
+                        <thead>
+                            <tr>
+                                <th>Instituição</th>
+                                <th>Ano/S</th>
+                                <th>Último Evento</th>
+                                <th>Próximo Evento</th>
+                                <th style="text-align: right;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="certames-tbody">
+                            <tr><td colspan="5" class="text-center">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         `;
 
         await this.renderList();
     }
 
-    async renderList() {
-        const listContainer = document.getElementById('certames-list-container');
-        if (!listContainer) return;
+    _calcularDatas(certameId) {
+        const etapas = this.todasEtapasFlat.filter(e => e.certameId === certameId);
+        if (!etapas.length) return { ultimo: null, proximo: null };
 
-        // Evita re-renderizações simultâneas que travam o processamento
-        if (this.renderLock) {
-            this.pendingRender = true;
-            return;
-        }
-        this.renderLock = true;
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
 
-        const certamesFiltrados = this.filtrarCertames();
-        // Agora o renderCard é síncrono para os dados, facilitando muito o processamento
-        const cardsHTML = certamesFiltrados.map(certame => this.renderCertameCard(certame));
+        let ultimo = null;
+        let proximo = null;
 
-        listContainer.innerHTML = certamesFiltrados.length === 0
-            ? '<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Nenhum certame encontrado</div></div>'
-            : cardsHTML.join('');
+        etapas.forEach(e => {
+            const datas = [e.dataInicio, e.dataFim, e.dataHoraUnica]
+                .filter(d => d)
+                .map(d => new Date(d));
 
-        this.bindCardEvents();
+            datas.forEach(d => {
+                const dt = new Date(d);
+                dt.setHours(0, 0, 0, 0);
 
-        // Libera o lock e verifica se há renderizações pendentes
-        this.renderLock = false;
-        if (this.pendingRender) {
-            this.pendingRender = false;
-            this.renderList();
-        }
+                if (dt <= hoje) {
+                    if (!ultimo || dt > ultimo.data) {
+                        ultimo = { data: dt, nome: e.nome };
+                    }
+                } else {
+                    if (!proximo || dt < proximo.data) {
+                        proximo = { data: dt, nome: e.nome };
+                    }
+                }
+            });
+        });
+
+        return { ultimo, proximo };
     }
 
-    filtrarCertames() {
-        // Mapeia IDs de instituições que batem com o termo de busca
+    async renderList() {
+        const tbody = document.getElementById('certames-tbody');
+        if (!tbody) return;
+
+        const certamesFiltrados = this.filtrarESortearCertames();
+
+        if (certamesFiltrados.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center p-10"><div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Nenhum certame encontrado</div></div></td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = certamesFiltrados.map(c => {
+            const inst = this.instituicoes.find(i => i.id === c.instituicaoId);
+            const isSeguindo = this.seguidos.has(c.id);
+            const { ultimo, proximo } = this._calcularDatas(c.id);
+
+            return `
+                <tr class="clickable-row" data-id="${c.id}">
+                    <td>
+                        <div class="certame-nome-cell" style="color: inherit; font-weight: 500; display: flex; align-items: center; gap: 0.5rem;">
+                            <span>${inst ? this.escapeHtml(inst.nome) : 'Desconhecida'}</span>
+                            ${inst?.sigla ? `<span class="text-muted text-xs" style="font-weight: 400;">(${this.escapeHtml(inst.sigla)})</span>` : ''}
+                            <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}" style="font-size: 1.1rem; padding: 0; margin-left: 0.25rem;">
+                                ${isSeguindo ? '⭐' : '☆'}
+                            </button>
+                        </div>
+                    </td>
+                    <td>${c.ano}/${c.semestre}º</td>
+                    <td>
+                        ${ultimo ? `
+                            <div class="text-xs font-medium">${this.escapeHtml(ultimo.nome)}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">${formatarData(ultimo.data.toISOString())}</div>
+                        ` : '<span class="text-muted">—</span>'}
+                    </td>
+                    <td>
+                        ${proximo ? `
+                            <div class="text-xs font-medium text-primary">${this.escapeHtml(proximo.nome)}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">${formatarData(proximo.data.toISOString())}</div>
+                        ` : '<span class="text-muted">—</span>'}
+                    </td>
+                    <td style="text-align: right;" onclick="event.stopPropagation()">
+                        <div class="kebab-menu">
+                            <button class="btn-kebab">⋮</button>
+                            <div class="kebab-dropdown horizontal">
+                                <button class="kebab-item btn-editar-certame" data-id="${c.id}" title="Editar">
+                                    <span>✏️</span>
+                                </button>
+                                <button class="kebab-item text-danger btn-excluir-certame" data-id="${c.id}" title="Excluir">
+                                    <span>🗑️</span>
+                                </button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        this.bindListEvents();
+    }
+
+    filtrarESortearCertames() {
         const idsInstituicoesCompativeis = this.filtros.instituicaoSearch.length >= 2
             ? this.instituicoes
                 .filter(i => {
@@ -244,108 +330,152 @@ export class CertamesPage {
                 .map(i => i.id)
             : null;
 
-        return this.certames.filter(c => {
+        let filtrados = this.certames.filter(c => {
             if (idsInstituicoesCompativeis !== null && !idsInstituicoesCompativeis.includes(c.instituicaoId)) return false;
+
+            if (this.filtros.programaSearch.length >= 2) {
+                const ofertas = this.ofertasPorCertame.get(c.id) || [];
+                const temPrograma = ofertas.some(o => {
+                    const prog = this.programas.find(p => p.id === o.programaId);
+                    return prog && prog.especialidade.toLowerCase().includes(this.filtros.programaSearch.toLowerCase());
+                });
+                if (!temPrograma) return false;
+            }
+
             if (this.filtros.ano && c.ano != this.filtros.ano) return false;
             if (this.filtros.semestre && c.semestre != this.filtros.semestre) return false;
+
+            if (this.filtros.seguidosStatus === 'seguidos' && !this.seguidos.has(c.id)) return false;
+            if (this.filtros.seguidosStatus === 'nao-seguidos' && this.seguidos.has(c.id)) return false;
+
             return true;
+        });
+
+        // Ordenação: Favoritos primeiro, depois por Ano/Semestre (mais recente)
+        return filtrados.sort((a, b) => {
+            const aSeg = this.seguidos.has(a.id) ? 0 : 1;
+            const bSeg = this.seguidos.has(b.id) ? 0 : 1;
+            if (aSeg !== bSeg) return aSeg - bSeg;
+
+            if (a.ano !== b.ano) return b.ano - a.ano;
+            return b.semestre - a.semestre;
         });
     }
 
-    renderCertameCard(certame) {
-        // Tenta buscar do cache primeiro
-        if (this.cardCache.has(certame.id)) {
-            return this.cardCache.get(certame.id);
+    async renderCertameDetails(id) {
+        const certame = this.certames.find(c => c.id === id);
+        if (!certame) {
+            this.selectedCertameId = null;
+            this.render(this.container);
+            return;
         }
 
-        const instituicao = this.instituicoes.find(i => i.id === certame.instituicaoId);
+        const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
         const etapas = this.etapasPorCertame.get(certame.id) || [];
         const ofertas = this.ofertasPorCertame.get(certame.id) || [];
         const totalVagas = this.totalVagasPorCertame.get(certame.id) || 0;
+        const isSeguindo = this.seguidos.has(certame.id);
 
-        const html = `
-            <div class="card" data-id="${certame.id}">
-                <div class="card-header">
-                    <div>
-                        <h3 class="card-title">${instituicao ? this.escapeHtml(instituicao.nome) : 'Instituição desconhecida'}</h3>
-                        <p class="text-muted">${formatarSemestre(certame.ano, certame.semestre)}</p>
-                    </div>
-                    <div class="card-actions">
-                        <div class="kebab-menu">
-                            <button class="btn-kebab">⋮</button>
-                            <div class="kebab-dropdown">
-                                <button class="kebab-item btn-editar-certame">
-                                    <span>✏️</span> Editar Certame
-                                </button>
-                                <button class="kebab-item text-danger btn-excluir-certame">
-                                    <span>🗑️</span> Excluir Certame
-                                </button>
-                            </div>
+        this.container.innerHTML = `
+            <div class="detail-header">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <h1 class="page-title" style="margin: 0;">
+                        ${inst ? this.escapeHtml(inst.nome) : 'Certame'} 
+                        <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${certame.id}" style="font-size: 1.5rem; margin-left: 0.5rem;">
+                            ${isSeguindo ? '⭐' : '☆'}
+                        </button>
+                    </h1>
+                </div>
+                <div class="card-actions">
+                    <div class="kebab-menu">
+                        <button class="btn-kebab" style="font-size: 1.5rem; opacity: 1;">⋮</button>
+                        <div class="kebab-dropdown">
+                            <button class="kebab-item btn-editar-certame-detail" title="Editar Dados Gerais">
+                                <span>✏️</span>
+                            </button>
+                            <button class="kebab-item text-danger btn-excluir-certame-detail" title="Excluir Processo">
+                                <span>🗑️</span>
+                            </button>
                         </div>
                     </div>
                 </div>
-                
-                ${certame.editalUrl ? `<p><strong>Link do Edital:</strong> <a href="${this.escapeHtml(certame.editalUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar</a></p>` : ''}
-                ${certame.certameUrl ? `<p><strong>Link do Certame:</strong> <a href="${this.escapeHtml(certame.certameUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar</a></p>` : ''}
-                ${certame.taxaInscricao != null ? `<p><strong>Taxa:</strong> ${this.formatarMoeda(certame.taxaInscricao)}</p>` : ''}
+            </div>
 
-                <div class="card-section">
-                    <div class="card-section-title">
-                        <span>📋 Etapas</span>
-                        <button class="btn btn-sm btn-primary btn-nova-etapa" data-certame-id="${certame.id}">+ Nova Etapa</button>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Coluna de Informações e Cronograma (2/3) -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">📌 Informações do Processo</h3>
+                            <div class="text-muted">${formatarSemestre(certame.ano, certame.semestre)}</div>
+                        </div>
+                        <div class="p-4 space-y-3">
+                            ${certame.editalUrl ? `<p><strong>Link do Edital:</strong> <a href="${this.escapeHtml(certame.editalUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar</a></p>` : ''}
+                            ${certame.certameUrl ? `<p><strong>Link do Certame:</strong> <a href="${this.escapeHtml(certame.certameUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar Banca</a></p>` : ''}
+                            ${certame.taxaInscricao != null ? `<p><strong>Taxa de Inscrição:</strong> ${this.formatarMoeda(certame.taxaInscricao)}</p>` : ''}
+                        </div>
                     </div>
-                    <div class="etapa-tree-container" data-certame-id="${certame.id}">
-                        ${new EtapaTree(
-            (id) => this.abrirModalEdicaoEtapa(certame.id, id),
-            (id) => this.proporExclusaoEtapa(certame.id, id),
-            (id) => this.abrirModalCriacaoEtapa(certame.id, id)
+
+                    <div class="card">
+                        <div class="card-header" style="justify-content: space-between;">
+                            <h3 class="card-title">📅 Cronograma de Etapas</h3>
+                            <button class="btn btn-sm btn-primary" id="btn-detail-nova-etapa">+ Nova Etapa</button>
+                        </div>
+                        <div class="p-4 etapa-tree-container" data-certame-id="${certame.id}">
+                            ${new EtapaTree(
+            (etapaId) => this.abrirModalEdicaoEtapa(certame.id, etapaId),
+            (etapaId) => this.proporExclusaoEtapa(certame.id, etapaId),
+            (etapaId) => this.abrirModalCriacaoEtapa(certame.id, etapaId)
         ).render(etapas)}
+                        </div>
                     </div>
                 </div>
 
-                <div class="card-section">
-                    <div class="card-section-title">
-                        <span>🩺 Programas Ofertados</span>
-                        <button class="btn btn-sm btn-primary btn-ofertar-programa" data-certame-id="${certame.id}">+ Ofertar Programa</button>
-                    </div>
-                    ${ofertas.length === 0
-                ? '<p class="text-muted text-sm">Nenhum programa ofertado.</p>'
-                : `<ul class="program-list">
-                            ${ofertas.map(oferta => {
-                    const programa = this.programas.find(p => p.id === oferta.programaId);
-                    const cadeia = programa ? formatarCadeiaPreRequisito(programa.id, this.programas) : '';
+                <!-- Coluna de Programas Ofertados (1/3) -->
+                <div class="space-y-6">
+                    <div class="card">
+                        <div class="card-header" style="justify-content: space-between;">
+                            <h3 class="card-title">🩺 Vagas Ofertadas</h3>
+                            <button class="btn btn-sm btn-primary" id="btn-detail-ofertar">+ Ofertar</button>
+                        </div>
+                        <div class="p-4">
+                            ${ofertas.length === 0
+                ? '<p class="text-muted text-center py-4">Nenhum programa cadastrado.</p>'
+                : `
+                                <ul class="program-list">
+                                    ${ofertas.map(o => {
+                    const p = this.programas.find(prog => prog.id === o.programaId);
+                    const cadeia = p ? formatarCadeiaPreRequisito(p.id, this.programas) : '';
                     return `
-                                    <li class="program-list-item">
-                                        <div class="program-info">
-                                            <div class="program-name">${programa ? this.escapeHtml(programa.especialidade) : 'Programa removido'}</div>
-                                            ${cadeia && cadeia !== programa.especialidade ? `<div class="program-prereq">${this.escapeHtml(cadeia)}</div>` : ''}
-                                        </div>
-                                        <div class="program-vagas">${oferta.vagas != null ? `${oferta.vagas} vaga(s)` : '—'}</div>
-                                        <div class="card-actions">
-                                            <div class="kebab-menu">
-                                                <button class="btn-kebab">⋮</button>
-                                                <div class="kebab-dropdown">
-                                                    <button class="kebab-item btn-editar-oferta" data-oferta-id="${oferta.id}">
-                                                        <span>✏️</span> Editar Vagas
-                                                    </button>
-                                                    <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${oferta.id}">
-                                                        <span>🗑️</span> Remover Oferta
-                                                    </button>
+                                            <li class="program-list-item">
+                                                <div class="program-info">
+                                                    <div class="program-name">${p ? this.escapeHtml(p.especialidade) : 'Removido'}</div>
+                                                    <div class="program-vagas" style="font-size: 0.8rem; color: var(--primary); font-weight: 600;">${o.vagas || 0} vagas</div>
                                                 </div>
-                                            </div>
-                                        </div>
-                                    </li>
-                                `;
+                                                <div class="kebab-menu">
+                                                    <button class="btn-kebab">⋮</button>
+                                                    <div class="kebab-dropdown">
+                                                        <button class="kebab-item btn-editar-oferta" data-oferta-id="${o.id}" title="Editar"><span>✏️</span></button>
+                                                        <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${o.id}" title="Remover"><span>🗑️</span></button>
+                                                    </div>
+                                                </div>
+                                            </li>
+                                        `;
                 }).join('')}
-                        </ul>`
+                                </ul>
+                                <div class="mt-4 pt-4 border-t border-dashed border-gray-200 text-right">
+                                    <span class="text-muted text-sm">Total de Vagas:</span>
+                                    <span class="bg-primary text-white px-2 py-1 rounded-full text-xs font-bold ml-2">${totalVagas}</span>
+                                </div>
+                                `
             }
-                    ${totalVagas > 0 ? `<p class="mt-2 font-semibold">Total de vagas: ${totalVagas}</p>` : ''}
+                        </div>
+                    </div>
                 </div>
             </div>
         `;
 
-        this.cardCache.set(certame.id, html);
-        return html;
+        this.bindDetailEvents(certame.id);
     }
 
     bindEvents() {
@@ -356,79 +486,109 @@ export class CertamesPage {
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(async () => {
                 this.filtros.instituicaoSearch = document.getElementById('filtro-instituicao-busca')?.value || '';
+                this.filtros.programaSearch = document.getElementById('filtro-programa-busca')?.value || '';
                 this.filtros.ano = document.getElementById('filtro-ano')?.value || '';
                 this.filtros.semestre = document.getElementById('filtro-semestre')?.value || '';
+                this.filtros.seguidosStatus = document.getElementById('filtro-seguidos')?.value || 'todos';
                 await this.renderList();
             }, 150);
         };
 
-        ['filtro-instituicao-busca', 'filtro-ano', 'filtro-semestre'].forEach(id => {
+        ['filtro-instituicao-busca', 'filtro-programa-busca', 'filtro-ano', 'filtro-semestre', 'filtro-seguidos'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', updateFilters);
             document.getElementById(id)?.addEventListener('change', updateFilters);
         });
 
-        this.bindCardEvents();
+        this.bindListEvents(); // Update to new list events
     }
 
-    bindCardEvents() {
+    bindListEvents() {
+        // Toggle Estrela na lista
+        document.querySelectorAll('.btn-star').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const id = btn.dataset.id;
+                if (this.seguidos.has(id)) {
+                    await StorageService.deixarDeSeguirCertame(id);
+                    this.seguidos.delete(id);
+                } else {
+                    await StorageService.seguirCertame(id);
+                    this.seguidos.add(id);
+                }
+                this.renderList();
+            });
+        });
 
+        // Click na linha para abrir detalhamento
+        document.querySelectorAll('.clickable-row').forEach(row => {
+            row.addEventListener('click', () => {
+                this.selectedCertameId = row.dataset.id;
+                this.render(this.container);
+            });
+        });
+
+        // Ações de Editar/Excluir via kebab na tabela
         document.querySelectorAll('.btn-editar-certame').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const card = e.target.closest('.card');
-                const id = card.dataset.id;
-                this.abrirModalEdicaoCertame(id);
+                this.abrirModalEdicaoCertame(btn.dataset.id);
             });
         });
 
         document.querySelectorAll('.btn-excluir-certame').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const card = e.target.closest('.card');
-                const id = card.dataset.id;
-                this.proporExclusaoCertame(id);
+                this.proporExclusaoCertame(btn.dataset.id);
             });
         });
+    }
 
-        document.querySelectorAll('.btn-nova-etapa').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const certameId = btn.dataset.certameId;
-                this.abrirModalCriacaoEtapa(certameId);
-            });
+    bindDetailEvents(certameId) {
+        document.getElementById('btn-detail-nova-etapa')?.addEventListener('click', () => {
+            this.abrirModalCriacaoEtapa(certameId);
         });
 
-        document.querySelectorAll('.btn-ofertar-programa').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const certameId = btn.dataset.certameId;
-                this.abrirModalOfertarPrograma(certameId);
-            });
+        document.getElementById('btn-detail-ofertar')?.addEventListener('click', () => {
+            this.abrirModalOfertarPrograma(certameId);
         });
 
+        document.querySelector('.btn-editar-certame-detail')?.addEventListener('click', () => {
+            this.abrirModalEdicaoCertame(certameId);
+        });
+
+        document.querySelector('.btn-excluir-certame-detail')?.addEventListener('click', () => {
+            this.proporExclusaoCertame(certameId);
+        });
+
+        // Estrela detalhe
+        document.querySelector('.btn-star')?.addEventListener('click', async (e) => {
+            if (this.seguidos.has(certameId)) {
+                await StorageService.deixarDeSeguirCertame(certameId);
+                this.seguidos.delete(certameId);
+            } else {
+                await StorageService.seguirCertame(certameId);
+                this.seguidos.add(certameId);
+            }
+            this.renderCertameDetails(certameId);
+        });
+
+        // Eventos de ofertas
         document.querySelectorAll('.btn-editar-oferta').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const ofertaId = btn.dataset.ofertaId;
-                this.abrirModalEditarOferta(ofertaId);
-            });
+            btn.addEventListener('click', () => this.abrirModalEditarOferta(btn.dataset.ofertaId));
         });
 
         document.querySelectorAll('.btn-remover-oferta').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const ofertaId = btn.dataset.ofertaId;
-                this.proporExclusaoOferta(ofertaId);
-            });
+            btn.addEventListener('click', () => this.proporExclusaoOferta(btn.dataset.ofertaId));
         });
 
-        document.querySelectorAll('.etapa-tree-container').forEach(container => {
+        // Arvore de etapas (Cronograma)
+        const treeContainer = document.querySelector('.etapa-tree-container');
+        if (treeContainer) {
             const tree = new EtapaTree(
-                (id) => {
-                    const certameId = container.dataset.certameId;
-                    this.abrirModalEdicaoEtapa(certameId, id);
-                },
-                (id) => {
-                    const certameId = container.dataset.certameId;
-                    this.proporExclusaoEtapa(certameId, id);
-                }
+                (etapaId) => this.abrirModalEdicaoEtapa(certameId, etapaId),
+                (etapaId) => this.proporExclusaoEtapa(certameId, etapaId),
+                (etapaId) => this.abrirModalCriacaoEtapa(certameId, etapaId)
             );
-            tree.bindEvents(container);
-        });
+            tree.bindEvents(treeContainer);
+        }
     }
 
     async abrirModalCriacaoCertame() {
@@ -720,7 +880,7 @@ export class CertamesPage {
                     <label class="form-label">Etapa Pai</label>
                     <select class="form-select" name="etapaPaiId">
                         <option value="">Nenhuma (etapa raiz)</option>
-                        ${await this.renderOpcoesEtapas(certameId)}
+                        ${await this.renderOpcoesEtapas(certameId, etapaPaiId)}
                     </select>
                 </div>
                 <div class="form-group">
@@ -936,8 +1096,14 @@ export class CertamesPage {
         const form = document.getElementById('form-oferta');
         const formData = new FormData(form);
         const programaId = formData.get('programaId');
-        const vagas = formData.get('vagas') ? parseInt(formData.get('vagas')) : null;
+        const vagasRaw = formData.get('vagas');
+        const vagas = vagasRaw ? parseInt(vagasRaw) : null;
         const justificativa = formData.get('justificativa');
+
+        if (vagas !== null && vagas <= 0) {
+            Toast.error('O número de vagas deve ser maior que 0.');
+            return;
+        }
 
         if (!programaId) {
             Toast.error('Programa é obrigatório');
@@ -988,7 +1154,13 @@ export class CertamesPage {
     async salvarEdicaoOferta(ofertaId) {
         const form = document.getElementById('form-oferta-edit');
         const formData = new FormData(form);
-        const vagas = formData.get('vagas') ? parseInt(formData.get('vagas')) : null;
+        const vagasRaw = formData.get('vagas');
+        const vagas = vagasRaw ? parseInt(vagasRaw) : null;
+
+        if (vagas !== null && vagas <= 0) {
+            Toast.error('O número de vagas deve ser maior que 0.');
+            return;
+        }
         const justificativa = formData.get('justificativa');
 
         if (!justificativa?.trim() || justificativa.trim().length < 5) {

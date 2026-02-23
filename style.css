@@ -258,9 +258,17 @@ body {
     border: 2px solid white;
 }
 
-.status-badge.online { background: var(--success); }
-.status-badge.offline { background: var(--danger); }
-.status-badge.connecting { background: var(--warning); }
+.status-badge.online {
+    background: var(--success);
+}
+
+.status-badge.offline {
+    background: var(--danger);
+}
+
+.status-badge.connecting {
+    background: var(--warning);
+}
 
 .hidden {
     display: none !important;
@@ -1091,6 +1099,7 @@ body {
 .text-muted {
     color: var(--neutral);
 }
+
 /* Autocomplete Custom UI */
 .relative {
     position: relative;
@@ -1104,7 +1113,8 @@ body {
     background: white;
     border: 1px solid var(--border);
     border-radius: 0 0 0.5rem 0.5rem;
-    z-index: 1050; /* Above modal content */
+    z-index: 1050;
+    /* Above modal content */
     max-height: 250px;
     overflow-y: auto;
     display: none;
@@ -1155,7 +1165,8 @@ body {
     border-radius: 0.25rem;
     line-height: 1;
     transition: background 0.2s, color 0.2s;
-    opacity: 0; /* Hidden by default */
+    opacity: 0;
+    /* Hidden by default */
 }
 
 /* Visibility on hover of the parent card or item */
@@ -1179,33 +1190,43 @@ tr:hover .btn-kebab,
     border: 1px solid var(--border);
     border-radius: 0.5rem;
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-    z-index: 1000;
-    min-width: 160px;
+    z-index: 2000;
+    min-width: auto;
     display: none;
-    overflow: hidden;
+    padding: 0.25rem;
+    overflow: visible;
+}
+
+.kebab-dropdown.horizontal {
+    flex-direction: row;
+}
+
+.kebab-dropdown.vertical {
+    flex-direction: column;
 }
 
 .kebab-menu:hover .kebab-dropdown {
-    display: block;
+    display: flex;
 }
 
 .kebab-item {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    width: 100%;
-    text-align: left;
+    justify-content: center;
+    padding: 0.5rem;
+    border-radius: 0.375rem;
     background: transparent;
     border: none;
-    font-size: 0.875rem;
-    color: #4b5563;
     cursor: pointer;
     transition: background 0.2s;
 }
 
 .kebab-item:hover {
-    background: var(--bg-light);
+    background: #f3f4f6;
+}
+
+.kebab-item span {
+    font-size: 1.1rem;
 }
 
 .kebab-item.text-danger {
@@ -1213,7 +1234,7 @@ tr:hover .btn-kebab,
 }
 
 .kebab-item.text-danger:hover {
-    background: #fef2f2;
+    background: #fee2e2;
 }
 
 .kebab-divider {
@@ -1244,4 +1265,136 @@ tr:hover .btn-kebab,
 
 .btn-icon-only:hover {
     opacity: 1;
+}
+
+/* Star Button Style */
+.btn-star {
+    background: transparent;
+    border: none;
+    font-size: 1.25rem;
+    cursor: pointer;
+    color: var(--neutral);
+    padding: 0;
+    line-height: 1;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.2s;
+    user-select: none;
+}
+
+.btn-star:hover {
+    transform: scale(1.2);
+    color: #f59e0b;
+    /* Amarelo amber */
+}
+
+.btn-star.active {
+    color: #f59e0b;
+}
+
+.btn-star.active:hover {
+    color: #d97706;
+}
+
+.filter-checkbox-label {
+    user-select: none;
+}
+
+.filter-checkbox-label input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    cursor: pointer;
+}
+
+/* Table Style Enhancements for Certames */
+.table-container {
+    background: white;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+    overflow: visible;
+    /* CRITICAL: Allow kebab dropdowns to show */
+    margin-top: 1rem;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+th {
+    background: var(--bg-light);
+    font-weight: 600;
+    color: var(--neutral);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+tr:last-child td {
+    border-bottom: none;
+}
+
+tr:hover {
+    background: #f9fafb;
+}
+
+.clickable-row {
+    cursor: pointer;
+}
+
+.certame-nome-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 500;
+}
+
+/* Detalhamento Page Style */
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.btn-back {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--neutral);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    transition: background 0.2s;
+}
+
+.btn-back:hover {
+    background: var(--bg-light);
+    color: var(--text-color);
+}
+
+/* Match Filter Styles */
+.filter-input,
+.form-select {
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    font-size: 0.875rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    background-color: white;
+}
+
+.filter-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    outline: none;
 }
