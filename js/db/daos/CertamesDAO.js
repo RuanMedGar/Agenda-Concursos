@@ -33,7 +33,9 @@ export const CertamesDAO = {
      */
     async buscarPorId(id) {
         try {
-            return await FireproofService.get(id);
+            const doc = await FireproofService.get(id);
+            if (doc && !doc.id) doc.id = doc._id;
+            return doc;
         } catch (e) {
             return undefined;
         }
@@ -46,7 +48,11 @@ export const CertamesDAO = {
      */
     async listarTodos() {
         const result = await FireproofService.query('type', { key: 'certames' });
-        const certames = result.rows.map(r => r.doc);
+        const certames = result.rows.map(r => {
+            const doc = r.doc;
+            if (!doc.id) doc.id = doc._id;
+            return doc;
+        });
 
         // Ordenacao cronologica reversa: Mais recentes primeiro
         certames.sort((a, b) => {

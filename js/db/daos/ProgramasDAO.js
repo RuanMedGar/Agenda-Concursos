@@ -36,7 +36,9 @@ export const ProgramasDAO = {
      */
     async buscarPorId(id) {
         try {
-            return await FireproofService.get(id);
+            const doc = await FireproofService.get(id);
+            if (doc && !doc.id) doc.id = doc._id;
+            return doc;
         } catch (e) {
             return undefined;
         }
@@ -49,7 +51,11 @@ export const ProgramasDAO = {
      */
     async listarTodos() {
         const result = await FireproofService.query('type', { key: 'programas' });
-        return result.rows.map(r => r.doc);
+        return result.rows.map(r => {
+            const doc = r.doc;
+            if (!doc.id) doc.id = doc._id;
+            return doc;
+        });
     },
 
     /**

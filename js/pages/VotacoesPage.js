@@ -11,6 +11,7 @@ import { CertamesDAO } from '../db/daos/CertamesDAO.js';
 import { EtapasDAO } from '../db/daos/EtapasDAO.js';
 import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
 import { VotacaoService } from '../db/VotacaoService.js';
+import { FireproofService } from '../db/FireproofService.js';
 import { Toast } from '../components/Toast.js';
 import { formatarData, formatarDataHora, formatarCadeiaPreRequisito, formatarSemestre } from '../utils/formatters.js';
 
@@ -45,30 +46,59 @@ export class VotacoesPage {
         container.innerHTML = '<div class="text-center">Sincronizando votações com a rede...</div>';
 
         try {
-            // Garante que votacoes que passaram do tempo limite sejam marcadas como expiradas antes de listar
-            await VotacoesDAO.expirarVencidas();
-
-            // Carregamento paralelo de todas as dependencias de exibicao
-            [this.votacoes, this.instituicoes, this.certames, this.programas] = await Promise.all([
-                VotacoesDAO.listarTodas(),
-                InstituicoesDAO.listarTodas(),
-                CertamesDAO.listarTodos(),
-                ProgramasDAO.listarTodos()
-            ]);
+            await this._carregarDados();
 
             this.render(container);
             this.bindEvents();
             this.iniciarTimers();
+
+            // Auto-refresh reativo nativo
+            this.unsubscribe = FireproofService.subscribe(() => this.refresh());
         } catch (error) {
             container.innerHTML = `<div class="empty-state"><p class="text-danger">Falha na sincronização: ${error.message}</p></div>`;
         }
     }
 
     /**
+     * Carrega dados necessários para a página.
+     * @private
+     */
+    async _carregarDados() {
+        // Garante que votacoes que passaram do tempo limite sejam marcadas como expiradas antes de listar
+        await VotacoesDAO.expirarVencidas();
+
+        // Carregamento paralelo de todas as dependencias de exibicao
+        [this.votacoes, this.instituicoes, this.certames, this.programas] = await Promise.all([
+            VotacoesDAO.listarTodas(),
+            InstituicoesDAO.listarTodas(),
+            CertamesDAO.listarTodos(),
+            ProgramasDAO.listarTodos()
+        ]);
+    }
+
+    /**
      * Ciclo de vida: Finalizacao da pagina.
      */
     unmount() {
+        if (this.unsubscribe) {
+            this.unsubscribe();
+        }
         this.pararTimers(); // Essencial para evitar vazamento de memoria e erros de UI
+    }
+
+    /**
+     * Atualiza a página preservando a aba ativa.
+     */
+    async refresh() {
+        if (!this.container) return;
+        try {
+            await this._carregarDados();
+            this.render(this.container);
+            this.bindEvents();
+            this.iniciarTimers();
+        } catch (e) {
+            console.warn('Erro ao atualizar tela de votações:', e);
+        }
     }
 
     /**
@@ -249,20 +279,32 @@ export class VotacoesPage {
         if (!dados) return '';
 
         // Filtra campos internos que nao fazem sentido para o usuario final
+        const ignore = ['id', '_id', 'type', 'createdAt', 'updatedAt'];
         const campos = Object.entries(dados).filter(([key, v]) =>
-            v !== null && v !== undefined && !['id', 'createdAt', 'updatedAt'].includes(key)
+            v !== null && v !== undefined && !ignore.includes(key)
         );
+
         if (campos.length === 0) return '<p class="text-muted">Sem metadados adicionais.</p>';
 
         return `
-            <div class="diff-view">
-                <p class="font-semibold mb-2">${titulo}:</p>
-                ${campos.map(([campo, valor]) => `
-                    <div class="diff-item">
-                        <span class="field">${campo}:</span>
-                        <span class="new-value">${this.formatarValor(campo, valor)}</span>
-                    </div>
-                `).join('')}
+            <div class="diff-view mt-3">
+                <p class="font-semibold mb-2 text-sm text-gray-400 uppercase letter-spacing-wide">${titulo}:</p>
+                <table class="diff-table w-full text-left border-collapse border border-white/10 rounded-lg overflow-hidden">
+                    <thead class="bg-white/5">
+                        <tr>
+                            <th class="p-2 text-xs font-bold border-b border-white/10">Atributo</th>
+                            <th class="p-2 text-xs font-bold border-b border-white/10 text-success">Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${campos.map(([campo, valor]) => `
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="p-2 text-sm border-b border-white/5 font-medium">${campo}</td>
+                                <td class="p-2 text-sm border-b border-white/5">${this.formatarValor(campo, valor)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
             </div>
         `;
     }
@@ -277,15 +319,14 @@ export class VotacoesPage {
 
         const todasChaves = new Set([...Object.keys(antigos), ...Object.keys(novos)]);
         const diffs = [];
+        const ignore = ['id', '_id', 'type', 'createdAt', 'updatedAt', 'votos', 'totalSim', 'totalNao', 'status'];
 
         todasChaves.forEach(campo => {
-            // Ignora campos de auditoria
-            if (['updatedAt', 'votos', 'totalSim', 'totalNao', 'status'].includes(campo)) return;
+            if (ignore.includes(campo)) return;
 
             const antigo = antigos[campo];
             const novo = novos[campo];
 
-            // Compara valores serializados para lidar com objetos/arrays
             if (JSON.stringify(antigo) !== JSON.stringify(novo)) {
                 diffs.push({
                     campo,
@@ -298,16 +339,26 @@ export class VotacoesPage {
         if (diffs.length === 0) return '<p class="text-muted">Proposta sem alterações efetivas detectadas.</p>';
 
         return `
-            <div class="diff-view">
-                <p class="font-semibold mb-2">Mudanças sugeridas:</p>
-                ${diffs.map(d => `
-                    <div class="diff-item">
-                        <span class="field">${d.campo}:</span>
-                        <span class="old-value">${d.antigo}</span>
-                        <span class="arrow">→</span>
-                        <span class="new-value">${d.novo}</span>
-                    </div>
-                `).join('')}
+            <div class="diff-view mt-3">
+                <p class="font-semibold mb-2 text-sm text-gray-400 uppercase letter-spacing-wide">Mudanças sugeridas:</p>
+                <table class="diff-table w-full text-left border-collapse border border-white/10 rounded-lg overflow-hidden">
+                    <thead class="bg-white/5">
+                        <tr>
+                            <th class="p-2 text-xs font-bold border-b border-white/10">Atributo</th>
+                            <th class="p-2 text-xs font-bold border-b border-white/10 text-gray-400">Anterior</th>
+                            <th class="p-2 text-xs font-bold border-b border-white/10 text-success">Novo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${diffs.map(d => `
+                            <tr class="hover:bg-white/5 transition-colors">
+                                <td class="p-2 text-sm border-b border-white/5 font-medium">${d.campo}</td>
+                                <td class="p-2 text-sm border-b border-white/5 text-gray-500">${d.antigo}</td>
+                                <td class="p-2 text-sm border-b border-white/5 font-bold">${d.novo}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
             </div>
         `;
     }
@@ -318,7 +369,7 @@ export class VotacoesPage {
      * @param {any} valor - Valor bruto do banco.
      */
     formatarValor(campo, valor) {
-        if (valor === null || valor === undefined || valor === '') return '—';
+        if (valor === null || valor === undefined || valor === '') return '<span class="text-xs italic text-gray-500">(vazio)</span>';
 
         switch (campo) {
             case 'dataInicio':

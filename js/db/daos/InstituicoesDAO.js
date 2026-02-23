@@ -39,7 +39,9 @@ export const InstituicoesDAO = {
      */
     async buscarPorId(id) {
         try {
-            return await FireproofService.get(id);
+            const doc = await FireproofService.get(id);
+            if (doc && !doc.id) doc.id = doc._id;
+            return doc;
         } catch (e) {
             return undefined;
         }
@@ -55,7 +57,9 @@ export const InstituicoesDAO = {
         if (!sigla) return null;
         const s = sigla.toUpperCase();
         const result = await FireproofService.query('sigla', { key: s });
-        return result.rows[0]?.doc;
+        const doc = result.rows[0]?.doc;
+        if (doc && !doc.id) doc.id = doc._id;
+        return doc;
     },
 
     /**
@@ -67,12 +71,19 @@ export const InstituicoesDAO = {
         // Fireproof query by type or index
         const result = await FireproofService.query('type', { key: 'instituicao' });
         // Se não houver índice por type, podemos filtrar manualmente ou criar um
+        let docs = [];
         if (result.rows.length === 0) {
             // Tenta busca genérica se o índice type não existir ainda (Fireproof cria sob demanda)
             const all = await FireproofService.query('_id');
-            return all.rows.map(r => r.doc).filter(d => d.type === 'instituicao');
+            docs = all.rows.map(r => r.doc).filter(d => d.type === 'instituicao');
+        } else {
+            docs = result.rows.map(r => r.doc);
         }
-        return result.rows.map(r => r.doc);
+
+        return docs.map(d => {
+            if (!d.id) d.id = d._id;
+            return d;
+        });
     },
 
     /**

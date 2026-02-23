@@ -39,11 +39,16 @@ export class Router {
     /**
      * Analisa a URL e renderiza a pagina correspondente.
      * Cuida do desmonte da pagina anterior e montagem da nova.
+     * @param {boolean} force - Se verdadeiro, recarrega a pagina mesmo se for a mesma rota.
      */
-    handleRoute() {
+    handleRoute(force = false) {
         // Rota padrao eh instituicoes se o hash estiver vazio
         const hash = window.location.hash || '#/instituicoes';
         const route = hash.replace('#/', '');
+
+        // Se nao for forçado e a rota for a mesma, nao faz nada
+        if (!force && this.currentRoute === route) return;
+        this.currentRoute = route;
 
         // Atualiza a classe 'active' visual nos links do menu/sidebar
         this.navLinks.forEach(link => {

@@ -101,6 +101,62 @@ export class Modal {
     setFooter(content) {
         if (this.footerEl) this.footerEl.innerHTML = content;
     }
+
+    /**
+     * Abre um modal de confirmação com campo de justificativa obrigatório.
+     * @param {string} title 
+     * @param {string} message 
+     * @returns {Promise<string|null>} Retorna a justificativa ou null se cancelado.
+     */
+    confirmJustification(title, message) {
+        return new Promise((resolve) => {
+            const content = `
+                <div class="confirm-content">
+                    <p class="mb-4">${message}</p>
+                    <div class="form-group">
+                        <label class="form-label">Justificativa (obrigatória)</label>
+                        <textarea id="justification-text" class="form-textarea" placeholder="Descreva o motivo..." minlength="5" maxlength="140" required></textarea>
+                    </div>
+                </div>
+            `;
+
+            const footer = `
+                <button class="btn btn-secondary" id="confirm-cancel">Cancelar</button>
+                <button class="btn btn-danger" id="confirm-submit">Confirmar Ação</button>
+            `;
+
+            this.open(title, content, footer);
+
+            const textarea = document.getElementById('justification-text');
+            textarea.focus();
+
+            const handleCancel = () => {
+                this.close();
+                resolve(null);
+            };
+
+            const handleSubmit = () => {
+                const value = textarea.value.trim();
+                if (value.length < 5) {
+                    textarea.classList.add('is-invalid');
+                    textarea.focus();
+                    return;
+                }
+                this.close();
+                resolve(value);
+            };
+
+            document.getElementById('confirm-cancel').addEventListener('click', handleCancel);
+            document.getElementById('confirm-submit').addEventListener('click', handleSubmit);
+
+            // Sucesso ao apertar Ctrl+Enter
+            textarea.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    handleSubmit();
+                }
+            });
+        });
+    }
 }
 
 /**

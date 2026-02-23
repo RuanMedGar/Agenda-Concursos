@@ -16,6 +16,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - **Documentação:** Atualizado `documentacao_do_app.md` para refletir o Fireproof como único motor de persistência e sincronização.
 
 ### [Corrigido]
+- **Erro "Votação não encontrada":** Resolvido bug de sincronização onde documentos salvos com `id` mas sem `_id` geravam chaves incompatíveis no Fireproof. Agora o `FireproofService` garante que o `id` da aplicação seja usado como chave primária (`_id`), permitindo que propostas recebidas via rede sejam encontradas instantaneamente para votação em todos os peers.
 - **Erro de Codificação CBOR:** Resolvido o erro `unsupported type: Date` ao criar propostas. Todos os campos de data no `VotacaoService` e nos DAOs agora utilizam explicitamente o formato `.toISOString()` para garantir compatibilidade com o motor de persistência do Fireproof.
 
 ### [Corrigido]

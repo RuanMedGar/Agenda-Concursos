@@ -6,6 +6,7 @@
  */
 
 import { Router } from './components/Router.js';
+import { FireproofService } from './db/FireproofService.js';
 import { Toast } from './components/Toast.js';
 
 /**
@@ -48,7 +49,7 @@ class App {
             await VotacaoService.init();
 
             // Inicializa o roteador para lidar com navegacao via #hash
-            new Router();
+            this.router = new Router();
 
             // Inicia o observador de notificações/badges pendentes
             this.setupBadges();
@@ -245,13 +246,37 @@ class App {
 
         // Evento para o usuario trocar seu apelido a qualquer momento
         document.getElementById('btn-change-user')?.addEventListener('click', () => {
-            const novoUsuario = prompt('Digite seu novo apelido:', usuarioId);
-            if (novoUsuario && novoUsuario.trim()) {
-                usuarioId = novoUsuario.trim();
-                localStorage.setItem('usuarioId', usuarioId);
-                this.atualizarDisplayUsuario(usuarioId);
-                Toast.success(`Identidade atualizada: ${usuarioId}!`);
-            }
+            const current = localStorage.getItem('usuarioId') || '';
+            const { modal } = import('./components/Modal.js').then(({ modal }) => {
+                modal.open('Alterar Identidade', `
+                    <div class="form-group">
+                        <label class="form-label">Novo Apelido</label>
+                        <input type="text" id="input-new-nick" class="form-input" value="${current}" autofocus>
+                    </div>
+                `, `
+                    <button class="btn btn-secondary" id="btn-cancel-nick">Cancelar</button>
+                    <button class="btn btn-primary" id="btn-save-nick">Salvar</button>
+                `);
+
+                const input = document.getElementById('input-new-nick');
+                const btnSave = document.getElementById('btn-save-nick');
+                const btnCancel = document.getElementById('btn-cancel-nick');
+
+                const save = () => {
+                    const val = input.value.trim();
+                    if (val) {
+                        this.salvarUsuario(val);
+                        modal.close();
+                        Toast.success(`Identidade atualizada: ${val}!`);
+                    } else {
+                        Toast.error('Apelido inválido');
+                    }
+                };
+
+                btnSave.addEventListener('click', save);
+                btnCancel.addEventListener('click', () => modal.close());
+                input.addEventListener('keypress', (e) => { if (e.key === 'Enter') save(); });
+            });
         });
     }
 
@@ -331,6 +356,11 @@ class App {
         // Fecha sidebar automaticamente ao clicar em um link no mobile
         document.querySelectorAll('.nav-link').forEach(link => {
             link.addEventListener('click', () => {
+                // Força o roteador a recarregar a visualização, mesmo que seja a mesma aba
+                if (this.router) {
+                    this.router.handleRoute(true);
+                }
+
                 if (window.innerWidth <= 768) {
                     sidebar.classList.remove('open');
                     mainContent.classList.add('expanded');
@@ -460,8 +490,8 @@ class App {
         // Atualizacao periodica em background (Polling de 30s)
         setInterval(atualizarBadges, 30000);
 
-        // Reacao imediata a eventos disparados pelo VotacaoService
-        window.addEventListener('votacaoChanged', atualizarBadges);
+        // Reacao imediata a mudanças no banco via Fireproof Subscriptions
+        FireproofService.subscribe(atualizarBadges);
     }
 }
 

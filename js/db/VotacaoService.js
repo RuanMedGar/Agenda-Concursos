@@ -147,9 +147,6 @@ export const VotacaoService = {
         // Notifica o restante da rede sobre a nova proposta
         NetworkService.broadcastProposal(votacao);
 
-        // Dispara evento para atualizar a interface do usuario (IU)
-        window.dispatchEvent(new CustomEvent('votacaoChanged'));
-
         return { ...votacao, id };
     },
 
@@ -198,9 +195,6 @@ export const VotacaoService = {
 
         // Comunica o voto para os outros peers
         NetworkService.broadcastVote({ uid: votacao.uid, usuarioId, voto });
-
-        // Atualiza a IU local
-        window.dispatchEvent(new CustomEvent('votacaoChanged'));
 
         return votacao;
     },
@@ -265,7 +259,7 @@ export const VotacaoService = {
             // e ainda assim o percentual for menor que o necessario, ja rejeitamos.
             const votosRestantesParaMinimo = minimoVotos - votos.length;
             const maxSimPossivel = totalSim + votosRestantesParaMinimo;
-            if (maxSimPossivel / minimoVotos < percentualAprovacao) return 'rejeitada';
+            if (maxSimPossivel / minimoVotos <= percentualAprovacao) return 'rejeitada';
 
             return 'pendente';
         }
@@ -273,8 +267,8 @@ export const VotacaoService = {
         const total = votos.length;
         const percentual = totalSim / total;
 
-        // Regra padrao de aprovacao
-        if (percentual >= percentualAprovacao) return 'aprovada';
+        // Regra padrao de aprovacao (Maioria Estrita)
+        if (percentual > percentualAprovacao) return 'aprovada';
 
         // Caso contrario, e considerada rejeitada
         return 'rejeitada';
@@ -440,7 +434,6 @@ export const VotacaoService = {
 
         // Feedback visual e atualizacao de IU
         Toast.info(`Nova proposta de ${votacao.criadoPor}: ${votacao.entidade}`);
-        window.dispatchEvent(new CustomEvent('votacaoChanged'));
     },
 
     /**
@@ -463,8 +456,6 @@ export const VotacaoService = {
 
         // Registra o voto e avalia se a votacao concluiu
         await this._registrarVotoLocal(votacao, usuarioId, voto);
-
-        window.dispatchEvent(new CustomEvent('votacaoChanged'));
     },
 
     /**
@@ -513,7 +504,6 @@ export const VotacaoService = {
         // Se houve progresso, notifica o usuario
         if (novas > 0) {
             Toast.success(`${novas} novas votações sincronizadas!`);
-            window.dispatchEvent(new CustomEvent('votacaoChanged'));
         }
     }
 };

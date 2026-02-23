@@ -8,6 +8,7 @@
 
 import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
 import { VotacaoService } from '../db/VotacaoService.js';
+import { FireproofService } from '../db/FireproofService.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
 
@@ -29,17 +30,21 @@ export class InstituicoesPage {
      * @param {HTMLElement} container 
      */
     async mount(container) {
-        container.innerHTML = '<div class="text-center">Carregando instituicoes...</div>';
+        this.container = container;
+        this.container.innerHTML = '<div class="text-center">Carregando instituicoes...</div>';
 
         try {
-            // Busca dados atualizados do IndexedDB
+            // Busca dados atualizados 
             this.instituicoes = await InstituicoesDAO.listarTodas();
 
             // Renderiza o HTML base e vincula eventos de interacao
-            this.render(container);
+            this.render(this.container);
             this.bindEvents();
+
+            // Configura auto-refresh quando houver mudancas na rede ou localmente
+            this.unsubscribe = FireproofService.subscribe(() => this.refresh());
         } catch (error) {
-            container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro ao carregar: ${error.message}</p></div>`;
+            this.container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro ao carregar: ${error.message}</p></div>`;
         }
     }
 
@@ -47,15 +52,37 @@ export class InstituicoesPage {
      * Ciclo de vida: Limpeza ao sair da pagina.
      */
     unmount() {
+        if (this.unsubscribe) {
+            this.unsubscribe();
+        }
         modal.close();
     }
 
     /**
-     * Constroi a estrutura HTML da pagina.
+     * Recarrega os dados e atualiza a interface mantendo filtros se possivel.
+     * @async
+     */
+    async refresh() {
+        if (!this.container) return;
+        try {
+            this.instituicoes = await InstituicoesDAO.listarTodas();
+            if (this.container.querySelector('.filters')) {
+                this.renderList();
+            } else {
+                this.render(this.container);
+                this.bindEvents();
+            }
+        } catch (e) {
+            console.warn('Erro ao atualizar lista de instituições em background:', e);
+        }
+    }
+
+    /**
+     * Constroi a estrutura HTML base da pagina.
      * @param {HTMLElement} container 
      */
     render(container) {
-        // Se o container está vazio ou fomos chamados sem ser pelo filtro, renderizamos a estrutura base
+        // Se a estrutura base não existe, cria
         if (!container.querySelector('.page-header')) {
             container.innerHTML = `
                 <div class="page-header">
@@ -71,11 +98,18 @@ export class InstituicoesPage {
                 </div>
                 
                 <div id="instituicoes-lista-container">
-                    <!-- A lista será injetada aqui -->
+                    <div class="text-center p-10">Carregando lista...</div>
                 </div>
             `;
         }
 
+        this.renderList();
+    }
+
+    /**
+     * Atualiza apenas a tabela de resultados.
+     */
+    renderList() {
         const listaContainer = document.getElementById('instituicoes-lista-container');
         if (!listaContainer) return;
 
@@ -119,6 +153,8 @@ export class InstituicoesPage {
                 </table>
             </div>
         `;
+
+        this.bindActionEvents();
     }
 
     /**
@@ -128,19 +164,23 @@ export class InstituicoesPage {
         // Evento para abrir formulário de criação
         document.getElementById('btn-nova-instituicao')?.addEventListener('click', () => this.abrirModalCriacao());
 
-        // Filtro dinâmico
+        // Filtro dinâmico com debounce de 150ms
+        let debounceTimer;
         document.getElementById('filtro-inst')?.addEventListener('input', (e) => {
             this.filtro = e.target.value;
-            this.render(document.getElementById('app-content'));
-            this.bindEvents();
-            // Restaura o foco e o cursor ao final do texto
-            const input = document.getElementById('filtro-inst');
-            if (input) {
-                input.focus();
-                input.setSelectionRange(input.value.length, input.value.length);
-            }
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                this.renderList();
+            }, 150);
         });
 
+        this.bindActionEvents();
+    }
+
+    /**
+     * Vincula eventos que dependem da renderização da lista.
+     */
+    bindActionEvents() {
         // Delega eventos de edição para cada linha da tabela
         document.querySelectorAll('.btn-editar').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -233,7 +273,6 @@ export class InstituicoesPage {
 
             Toast.success('Proposta enviada! Aguardando votação da rede.');
             modal.close();
-            // A pagina sera atualizada automaticamente quando o consenso for atingido e o evento emitido
         } catch (error) {
             Toast.error(error.message);
         }
@@ -241,7 +280,7 @@ export class InstituicoesPage {
 
     /**
      * Interface: Modal para edicao de instituicao existente.
-     * @param {string|number} id - ID da instituicao no banco local.
+     * @param {string|number} id 
      */
     async abrirModalEdicao(id) {
         const instituicao = this.instituicoes.find(i => i.id === id || i.id == id);
@@ -325,17 +364,16 @@ export class InstituicoesPage {
      * @param {string|number} id 
      */
     async proporExclusao(id) {
-        const justificativa = prompt('Uma justificativa para a exclusão é OBRIGATÓRIA:');
-        if (justificativa === null) return; // Cancelado
+        const justificativa = await modal.confirmJustification(
+            'Confirmar Exclusão',
+            'Você está prestes a propor a exclusão definitiva desta instituição. Esta ação requer aprovação da rede.'
+        );
 
-        if (justificativa.trim().length < 5) {
-            Toast.error('A justificativa deve ter pelo menos 5 caracteres.');
-            return;
-        }
+        if (!justificativa) return;
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            await VotacaoService.propor('instituicoes', 'deletar', null, id, usuarioId, justificativa.trim());
+            await VotacaoService.propor('instituicoes', 'deletar', null, id, usuarioId, justificativa);
             Toast.success('Proposta de exclusão enviada!');
         } catch (error) {
             Toast.error(error.message);
@@ -354,4 +392,3 @@ export class InstituicoesPage {
         return div.innerHTML;
     }
 }
-

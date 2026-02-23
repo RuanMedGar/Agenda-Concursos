@@ -5,9 +5,10 @@ Este documento registra falhas identificadas no sistema e o status de sua resolu
 ---
 
 ### [Em Aberto]
-- 
+- Quando filtro certames noto que quanto mais caracteres digito, mais lento fica o sistema, chegando a travar completamente.
 
 ### [Resolvidos]
+- Refinamento da visualização de propostas de votação (tabelas, ocultar campos técnicos, indicador (vazio)). (Resolvido em 2026-02-23)
 - ~~Contador de peers no ícone flutuante.~~ (Adicionado em 2026-02-23)
 - ~~Perda de foco nos filtros após digitar uma letra.~~ (Corrigido em 2026-02-23)
 - ~~Lista de pares integrada no modal de status de rede.~~ (Refatorado em 2026-02-23)

@@ -34,7 +34,9 @@ export const EtapasDAO = {
      */
     async buscarPorId(id) {
         try {
-            return await FireproofService.get(id);
+            const doc = await FireproofService.get(id);
+            if (doc && !doc.id) doc.id = doc._id;
+            return doc;
         } catch (e) {
             return undefined;
         }
@@ -66,7 +68,11 @@ export const EtapasDAO = {
      */
     async buscarPorCertame(certameId) {
         const result = await FireproofService.query('certameId', { key: certameId });
-        return result.rows.map(r => r.doc).filter(d => d.type === 'etapas');
+        return result.rows.map(r => {
+            const doc = r.doc;
+            if (!doc.id) doc.id = doc._id;
+            return doc;
+        }).filter(d => d.type === 'etapas');
     },
 
     /**

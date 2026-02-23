@@ -94,16 +94,30 @@ export const FireproofService = {
      */
     async put(doc) {
         if (!this.db) await this.init();
-        return await this.db.put(doc);
+
+        // Garante compatibilidade entre 'id' (usado pelo app) e '_id' (usado pelo Fireproof)
+        const document = { ...doc };
+        if (document.id && !document._id) {
+            document._id = document.id;
+        }
+
+        return await this.db.put(document);
     },
 
     /**
      * Atalho para buscar por ID.
+     * No Fireproof, o ID primario e o '_id'.
      * @param {string} id 
      */
     async get(id) {
         if (!this.db) await this.init();
-        return await this.db.get(id);
+        try {
+            return await this.db.get(id);
+        } catch (e) {
+            // Se falhar a busca por _id, tentamos buscar via query se houver indice por 'id'
+            // Mas o ideal e que _id e id sejam iguais.
+            throw e;
+        }
     },
 
     /**
@@ -123,5 +137,19 @@ export const FireproofService = {
     async del(id) {
         if (!this.db) await this.init();
         return await this.db.del(id);
+    },
+
+    /**
+     * Inscreve um callback para ser notificado de mudanças no banco de dados.
+     * @param {Function} callback 
+     * @returns {Function} Função para cancelar a assinatura.
+     */
+    subscribe(callback) {
+        if (!this.db) {
+            // Se o banco ainda não foi inicializado, tentamos inicializar e avisar
+            this.init().then(() => this.db.subscribe(callback));
+            return () => { }; // Retorno dummy no desespero, o ideal é init() rodar antes.
+        }
+        return this.db.subscribe(callback);
     }
 };

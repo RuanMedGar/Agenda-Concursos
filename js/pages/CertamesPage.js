@@ -4,6 +4,7 @@ import { EtapasDAO } from '../db/daos/EtapasDAO.js';
 import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from '../db/daos/CertameProgramasDAO.js';
 import { VotacaoService } from '../db/VotacaoService.js';
+import { FireproofService } from '../db/FireproofService.js';
 import { EtapaTree } from '../components/EtapaTree.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
@@ -15,32 +16,62 @@ export class CertamesPage {
         this.instituicoes = [];
         this.programas = [];
         this.filtros = { instituicaoId: '', ano: '', semestre: '' };
+        this.cardCache = new Map();
     }
 
     async mount(container) {
-        container.innerHTML = '<div class="text-center">Carregando...</div>';
+        this.container = container;
+        this.container.innerHTML = '<div class="text-center">Carregando...</div>';
 
         try {
-            [this.certames, this.instituicoes, this.programas] = await Promise.all([
-                CertamesDAO.listarTodos(),
-                InstituicoesDAO.listarTodas(),
-                ProgramasDAO.listarTodos()
-            ]);
-
-            await this.render(container);
+            await this._carregarDados();
+            await this.render(this.container);
             this.bindEvents();
+
+            this.unsubscribe = FireproofService.subscribe(() => this.refresh());
         } catch (error) {
-            container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro: ${error.message}</p></div>`;
+            this.container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro: ${error.message}</p></div>`;
         }
     }
 
+    async _carregarDados() {
+        [this.certames, this.instituicoes, this.programas] = await Promise.all([
+            CertamesDAO.listarTodos(),
+            InstituicoesDAO.listarTodas(),
+            ProgramasDAO.listarTodos()
+        ]);
+    }
+
     unmount() {
+        if (this.unsubscribe) {
+            this.unsubscribe();
+        }
         modal.close();
     }
 
+    async refresh() {
+        if (!this.container) return;
+        try {
+            this.cardCache.clear();
+            await this._carregarDados();
+            // Se já estamos rendenrizados, atualizamos apenas a lista para evitar piscar filtros
+            if (this.container.querySelector('.filters')) {
+                await this.renderList();
+            } else {
+                await this.render(this.container);
+                this.bindEvents();
+            }
+        } catch (e) {
+            console.warn('Erro ao atualizar certames em background:', e);
+        }
+    }
+
     async render(container) {
-        const certamesFiltrados = this.filtrarCertames();
-        const cardsHTML = await Promise.all(certamesFiltrados.map(certame => this.renderCertameCard(certame)));
+        // Se a estrutura base ja existe, so atualizamos a lista
+        if (container.querySelector('.filters')) {
+            await this.renderList();
+            return;
+        }
 
         container.innerHTML = `
             <div class="page-header">
@@ -70,11 +101,26 @@ export class CertamesPage {
                 </div>
             </div>
 
-            ${certamesFiltrados.length === 0
-                ? '<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Nenhum certame encontrado</div></div>'
-                : cardsHTML.join('')
-            }
+            <div id="certames-list-container">
+                <div class="text-center p-10">Carregando lista...</div>
+            </div>
         `;
+
+        await this.renderList();
+    }
+
+    async renderList() {
+        const listContainer = document.getElementById('certames-list-container');
+        if (!listContainer) return;
+
+        const certamesFiltrados = this.filtrarCertames();
+        const cardsHTML = await Promise.all(certamesFiltrados.map(certame => this.renderCertameCard(certame)));
+
+        listContainer.innerHTML = certamesFiltrados.length === 0
+            ? '<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Nenhum certame encontrado</div></div>'
+            : cardsHTML.join('');
+
+        this.bindCardEvents();
     }
 
     filtrarCertames() {
@@ -87,12 +133,19 @@ export class CertamesPage {
     }
 
     async renderCertameCard(certame) {
-        const instituicao = this.instituicoes.find(i => i.id === certame.instituicaoId);
-        const etapas = await EtapasDAO.montarArvore(certame.id);
-        const ofertas = await CertameProgramasDAO.buscarPorCertame(certame.id);
-        const totalVagas = await CertameProgramasDAO.calcularTotalVagas(certame.id);
+        // Tenta buscar do cache primeiro
+        if (this.cardCache.has(certame.id)) {
+            return this.cardCache.get(certame.id);
+        }
 
-        return `
+        const instituicao = this.instituicoes.find(i => i.id === certame.instituicaoId);
+        const [etapas, ofertas, totalVagas] = await Promise.all([
+            EtapasDAO.montarArvore(certame.id),
+            CertameProgramasDAO.buscarPorCertame(certame.id),
+            CertameProgramasDAO.calcularTotalVagas(certame.id)
+        ]);
+
+        const html = `
             <div class="card" data-id="${certame.id}">
                 <div class="card-header">
                     <div>
@@ -153,20 +206,34 @@ export class CertamesPage {
                 </div>
             </div>
         `;
+
+        this.cardCache.set(certame.id, html);
+        return html;
     }
 
     bindEvents() {
         document.getElementById('btn-novo-certame')?.addEventListener('click', () => this.abrirModalCriacaoCertame());
 
+        let debounceTimer;
+        const updateFilters = () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(async () => {
+                this.filtros.instituicaoId = document.getElementById('filtro-instituicao')?.value || '';
+                this.filtros.ano = document.getElementById('filtro-ano')?.value || '';
+                this.filtros.semestre = document.getElementById('filtro-semestre')?.value || '';
+                await this.renderList();
+            }, 150);
+        };
+
         ['filtro-instituicao', 'filtro-ano', 'filtro-semestre'].forEach(id => {
-            document.getElementById(id)?.addEventListener('change', async (e) => {
-                if (id === 'filtro-instituicao') this.filtros.instituicaoId = e.target.value || '';
-                else if (id === 'filtro-ano') this.filtros.ano = e.target.value;
-                else this.filtros.semestre = e.target.value;
-                await this.render(document.getElementById('app-content'));
-                this.bindEvents();
-            });
+            document.getElementById(id)?.addEventListener('input', updateFilters);
+            document.getElementById(id)?.addEventListener('change', updateFilters);
         });
+
+        this.bindCardEvents();
+    }
+
+    bindCardEvents() {
 
         document.querySelectorAll('.btn-editar-certame').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -591,22 +658,19 @@ export class CertamesPage {
 
         const descendentes = await EtapasDAO.buscarDescendentes(etapaId, certameId);
         const aviso = descendentes.length > 0
-            ? `⚠️ Esta ação deletará também ${descendentes.length} subetapa(s).\n\n`
+            ? `<div class="alert alert-warning mb-4"><i class="fas fa-exclamation-triangle mr-2"></i> Esta ação deletará também <strong>${descendentes.length} subetapa(s)</strong> vinculada(s).</div>`
             : '';
 
-        const justificativa = prompt('Uma justificativa para a exclusão da etapa é OBRIGATÓRIA:');
-        if (justificativa === null) return;
+        const justificativa = await modal.confirmJustification(
+            'Excluir Etapa',
+            `${aviso}Você está propondo a exclusão definitiva desta etapa. Esta ação requer aprovação da rede.`
+        );
 
-        if (justificativa.trim().length < 5) {
-            Toast.error('A justificativa deve ter pelo menos 5 caracteres.');
-            return;
-        }
-
-        if (!confirm(`${aviso}Tem certeza que deseja propor a exclusão desta etapa?`)) return;
+        if (!justificativa) return;
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            await VotacaoService.propor('etapas', 'deletar', { certameId }, etapaId, usuarioId, justificativa.trim());
+            await VotacaoService.propor('etapas', 'deletar', { certameId }, etapaId, usuarioId, justificativa);
             Toast.success('Proposta de exclusão enviada! Aguardando votação.');
         } catch (error) {
             Toast.error(error.message);
@@ -694,11 +758,16 @@ export class CertamesPage {
     }
 
     async proporExclusaoOferta(ofertaId) {
-        if (!confirm('Tem certeza que deseja remover esta oferta?')) return;
+        const justificativa = await modal.confirmJustification(
+            'Remover Oferta de Vagas',
+            'Você está propondo a remoção desta especialidade/vagas deste certame.'
+        );
+
+        if (!justificativa) return;
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            await VotacaoService.propor('certame_programas', 'deletar', null, ofertaId, usuarioId);
+            await VotacaoService.propor('certame_programas', 'deletar', null, ofertaId, usuarioId, justificativa);
             Toast.success('Proposta de remoção enviada! Aguardando votação.');
         } catch (error) {
             Toast.error(error.message);
