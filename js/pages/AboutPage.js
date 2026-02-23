@@ -58,8 +58,11 @@ export class AboutPage {
                     </p>
                 </div>
 
-                <div class="text-center text-muted text-sm mt-8">
-                    <p>Versão 1.0.0-beta • 2026</p>
+                <div class="text-center mt-8">
+                    <span class="badge badge-info px-3 py-1 font-mono text-sm shadow-sm" style="background: var(--primary); color: white;">
+                        Versão 1.1.0 (PWA Release)
+                    </span>
+                    <p class="text-muted text-xs mt-2">✨ Agenda Residência • 2026</p>
                 </div>
             </div>
         `;
