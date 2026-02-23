@@ -336,13 +336,9 @@ export class CertamesPage {
                     <td style="text-align: right;" onclick="event.stopPropagation()">
                         <div class="kebab-menu">
                             <button class="kebab-trigger">⋮</button>
-                            <div class="kebab-content horizontal" style="min-width: 100px;">
-                                <button class="kebab-item btn-editar-certame" data-id="${c.id}" title="Editar">
-                                    <span>✏️</span> Editar
-                                </button>
-                                <button class="kebab-item text-danger btn-excluir-certame" data-id="${c.id}" title="Excluir">
-                                    <span>🗑️</span> Excluir
-                                </button>
+                            <div class="kebab-content horizontal">
+                                <button class="kebab-item btn-editar-certame" data-id="${c.id}" title="Editar">✏️</button>
+                                <button class="kebab-item text-danger btn-excluir-certame" data-id="${c.id}" title="Excluir">🗑️</button>
                             </div>
                         </div>
                     </td>
@@ -428,12 +424,8 @@ export class CertamesPage {
                     <div class="kebab-menu">
                         <button class="kebab-trigger" style="font-size: 1.5rem; opacity: 1;">⋮</button>
                         <div class="kebab-content">
-                            <button class="kebab-item btn-editar-certame-detail" title="Editar Dados Gerais">
-                                <span>✏️</span> Editar Dados Gerais
-                            </button>
-                            <button class="kebab-item text-danger btn-excluir-certame-detail" title="Excluir Processo">
-                                <span>🗑️</span> Excluir Processo
-                            </button>
+                            <button class="kebab-item btn-editar-certame-detail" title="Editar Dados Gerais">✏️</button>
+                            <button class="kebab-item text-danger btn-excluir-certame-detail" title="Excluir Processo">🗑️</button>
                         </div>
                     </div>
                 </div>
@@ -497,8 +489,8 @@ export class CertamesPage {
                                                     ${p.id === 'ampla' ? `
                                                         <div class="p-2 text-xs text-muted italic">Perfil padrão (insuficiente para exclusão)</div>
                                                     ` : `
-                                                        <button class="kebab-item btn-editar-perfil" data-id="${p.id}">✏️ Editar</button>
-                                                        <button class="kebab-item text-danger btn-remover-perfil" data-id="${p.id}">🗑️ Excluir</button>
+                                                        <button class="kebab-item btn-editar-perfil" data-id="${p.id}" title="Editar">✏️</button>
+                                                        <button class="kebab-item text-danger btn-remover-perfil" data-id="${p.id}" title="Excluir">🗑️</button>
                                                     `}
                                                 </div>
                                             </div>
@@ -531,8 +523,8 @@ export class CertamesPage {
                                                     <div class="kebab-menu">
                                                         <button class="kebab-trigger">⋮</button>
                                                         <div class="kebab-content">
-                                                            <button class="kebab-item btn-editar-oferta" data-oferta-id="${o.id}"><span>✏️</span> Editar</button>
-                                                            <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${o.id}"><span>🗑️</span> Remover</button>
+                                                            <button class="kebab-item btn-editar-oferta" data-oferta-id="${o.id}" title="Editar">✏️</button>
+                                                            <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${o.id}" title="Remover">🗑️</button>
                                                         </div>
                                                     </div>
                                                 </div>

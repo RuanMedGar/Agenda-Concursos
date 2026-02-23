@@ -1767,6 +1767,13 @@ tr:hover {
     flex-direction: row;
     min-width: auto;
     width: max-content;
+    padding: 0.15rem;
+}
+
+.kebab-content.horizontal .kebab-item {
+    width: 32px;
+    height: 32px;
+    padding: 0;
 }
 
 .kebab-menu.active .kebab-content,
@@ -1800,11 +1807,12 @@ td {
 .kebab-item {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
     width: 100%;
-    text-align: left;
-    padding: 0.6rem 0.75rem;
-    font-size: 0.8rem;
+    text-align: center;
+    padding: 0.5rem;
+    font-size: 1.1rem;
     font-weight: 500;
     color: var(--text-color);
     background: none;

@@ -147,8 +147,8 @@ export class InstituicoesPage {
                                     <div class="kebab-menu">
                                         <button class="kebab-trigger">⋮</button>
                                         <div class="kebab-content">
-                                            <button class="kebab-item btn-editar" data-id="${inst.id}">✏️ Editar</button>
-                                            <button class="kebab-item text-danger btn-excluir" data-id="${inst.id}">🗑️ Excluir</button>
+                                            <button class="kebab-item btn-editar" data-id="${inst.id}" title="Editar">✏️</button>
+                                            <button class="kebab-item text-danger btn-excluir" data-id="${inst.id}" title="Excluir">🗑️</button>
                                         </div>
                                     </div>
                                 </td>
