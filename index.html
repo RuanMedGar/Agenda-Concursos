@@ -71,8 +71,10 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <button id="btn-share-app" class="nav-link w-full border-none bg-transparent cursor-pointer text-left" style="font-family: inherit;">
-                            <span class="nav-icon">🔗</span>
+                        <button id="btn-share-app"
+                            class="nav-link w-full border-none bg-transparent cursor-pointer text-left"
+                            style="font-family: inherit;">
+                            <span class="nav-icon">🌐</span>
                             <span>Compartilhar App</span>
                         </button>
                     </li>
@@ -111,10 +113,12 @@
 
     <!-- Floating Status Indicator -->
     <div class="floating-status" id="btn-show-status" title="Status da Rede P2P">
-        <span id="floating-peers-count"
-            style="font-size: 0.65rem; font-weight: 700; position: absolute; background: var(--primary); color: white; padding: 2px 5px; border-radius: 10px; top: -5px; right: -5px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">0</span>
         🌐
-        <span class="status-badge" id="status-badge"></span>
+        <div style="display: flex; align-items: center; gap: 4px; margin-left: 4px;">
+            <span class="status-badge" id="status-badge"
+                style="position: static; width: 10px; height: 10px; border: none;"></span>
+            <span id="floating-peers-count" style="font-size: 0.7rem; font-weight: 700; color: var(--neutral);">0</span>
+        </div>
     </div>
 
     <!-- P2P Status Modal -->
