@@ -5,9 +5,15 @@ Este documento registra falhas identificadas no sistema e o status de sua resolu
 ---
 
 ### [Em Aberto]
-- Acho que o campo de observações do cadastro de certame é irrelevante.
-
+- 
 ### [Resolvidos]
+- **Campos do Certame:** Removido o campo "Observações" por ser considerado irrelevante. (Corrigido em 2026-02-23)
+- **Padronização de Modais:** Substituídos todos os prompts de justificativa por modais nativos do sistema. (Corrigido em 2026-02-23)
+- **Identidade de Rede:** Exibição do ID único do usuário no modal de rede P2P. (Corrigido em 2026-02-23)
+- **Integridade de Dados (Ofertas):** Adicionado campo de justificativa obrigatório ao ofertar ou editar vagas de programas. (Corrigido em 2026-02-23)
+- **Regras de Negócio (Etapas):** Implementada validação que impede o cadastro de etapas ou marcos com mais de 30 dias de atraso. (Corrigido em 2026-02-23)
+- **Modernização de UX (Ações):** Botões de ação (editar/excluir) agora agrupados em menus kebab que surgem no hover. (Corrigido em 2026-02-23)
+- **Subetapas:** Adicionada facilidade de cadastrar subetapas diretamente pelo menu kebab de uma etapa pai. (Corrigido em 2026-02-23)
 - **Validação de Ano:** Impedido o cadastro de certames com anos retroativos ao atual (2026). (Corrigido em 2026-02-23)
 - **Melhoria na Nomenclatura:** Páginas renomeadas para melhor distinção (ex: "Lista de Certames"). (Corrigido em 2026-02-23)
 - **Filtros Unificados:** Filtro de instituição na lista de certames agora utiliza busca textual, similar à página de instituições. (Corrigido em 2026-02-23)

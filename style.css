@@ -1138,3 +1138,110 @@ body {
     font-size: 0.75rem;
     color: var(--neutral);
 }
+
+/* Kebab Menu & Actions */
+.kebab-menu {
+    position: relative;
+    display: inline-block;
+}
+
+.btn-kebab {
+    background: transparent;
+    border: none;
+    color: var(--neutral);
+    font-size: 1.25rem;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    line-height: 1;
+    transition: background 0.2s, color 0.2s;
+    opacity: 0; /* Hidden by default */
+}
+
+/* Visibility on hover of the parent card or item */
+.card:hover .btn-kebab,
+.etapa-item:hover .btn-kebab,
+tr:hover .btn-kebab,
+.kebab-menu:hover .btn-kebab {
+    opacity: 1;
+}
+
+.btn-kebab:hover {
+    background: var(--bg-light);
+    color: var(--primary);
+}
+
+.kebab-dropdown {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    min-width: 160px;
+    display: none;
+    overflow: hidden;
+}
+
+.kebab-menu:hover .kebab-dropdown {
+    display: block;
+}
+
+.kebab-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    font-size: 0.875rem;
+    color: #4b5563;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.kebab-item:hover {
+    background: var(--bg-light);
+}
+
+.kebab-item.text-danger {
+    color: var(--danger);
+}
+
+.kebab-item.text-danger:hover {
+    background: #fef2f2;
+}
+
+.kebab-divider {
+    height: 1px;
+    background: var(--border);
+}
+
+/* Specific adjustments for Certame Card to host Kebab */
+.certame-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.certame-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* Hidden by default buttons (legacy style or contextual) */
+.btn-icon-only {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+}
+
+.btn-icon-only:hover {
+    opacity: 1;
+}

@@ -134,8 +134,8 @@ class App {
         // Status Modal
         btnShowStatus?.addEventListener('click', async () => {
             statusOverlay.classList.add('active');
-            const { peersMap } = await import('./db/NetworkService.js');
-            this.atualizarListaPeersNoModal(peersMap);
+            const { peersMap, selfId } = await import('./db/NetworkService.js');
+            this.atualizarListaPeersNoModal(peersMap, selfId);
         });
         btnCloseStatus?.addEventListener('click', () => statusOverlay.classList.remove('active'));
 
@@ -171,8 +171,8 @@ class App {
 
             // Se o modal de status estiver aberto, atualiza a lista se o número de peers mudar
             if (statusOverlay.classList.contains('active')) {
-                import('./db/NetworkService.js').then(({ peersMap }) => {
-                    this.atualizarListaPeersNoModal(peersMap);
+                import('./db/NetworkService.js').then(({ peersMap, selfId }) => {
+                    this.atualizarListaPeersNoModal(peersMap, selfId);
                 });
             }
         });
@@ -191,7 +191,7 @@ class App {
      * Atualiza a lista de peers exibida dentro do modal de status.
      * @param {Object} peers - Mapa de peers ativos.
      */
-    atualizarListaPeersNoModal(peers) {
+    atualizarListaPeersNoModal(peers, selfId) {
         const listEl = document.getElementById('status-peers-list');
         if (!listEl) return;
 
@@ -200,33 +200,53 @@ class App {
         const recentPeers = recentPeersData ? JSON.parse(recentPeersData) : [];
         const offlineRecent = recentPeers.filter(rp => !onlineIds.includes(rp.peerId)).slice(0, 5); // Mostra no máximo 5 offline
 
-        if (onlineIds.length === 0 && offlineRecent.length === 0) {
-            listEl.innerHTML = '<p style="font-size: 0.875rem; color: #6b7280; padding: 0.5rem 0;">Apenas você está na rede no momento.</p>';
-            return;
+        let html = '';
+
+        // Seção "Você"
+        if (selfId) {
+            const meuNick = localStorage.getItem('usuarioId') || 'Você';
+            html += `
+                <div style="margin-bottom: 1rem; padding: 0.75rem; background: var(--bg-light); border-radius: 0.5rem; border: 1px solid var(--border);">
+                    <div style="font-size: 0.65rem; font-weight: 700; color: var(--primary); text-transform: uppercase; margin-bottom: 0.25rem;">Sua Identidade na Rede</div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span class="status-dot active"></span>
+                        <div style="display: flex; flex-direction: column;">
+                            <span style="font-weight: 600; font-size: 0.875rem;">${meuNick}</span>
+                            <span style="font-size: 0.7rem; color: #6b7280; font-family: monospace; word-break: break-all;">ID: ${selfId}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
         }
 
-        listEl.innerHTML = `
-            <ul style="list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto;">
-                ${onlineIds.map(id => `
-                    <li style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
-                        <span class="status-dot active" style="width: 6px; height: 6px;"></span>
-                        <div style="display: flex; flex-direction: column;">
-                            <span style="font-weight: 500; font-size: 0.875rem;">${peers[id].nick || 'Anônimo'}</span>
-                            <span style="font-size: 0.65rem; color: #9ca3af; font-family: monospace;">${id.slice(0, 8)}...</span>
-                        </div>
-                    </li>
-                `).join('')}
-                ${offlineRecent.map(p => `
-                    <li style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(0,0,0,0.05); opacity: 0.5;">
-                        <span class="status-dot" style="width: 6px; height: 6px;"></span>
-                        <div style="display: flex; flex-direction: column;">
-                            <span style="font-weight: 500; font-size: 0.875rem;">${p.nick}</span>
-                            <span style="font-size: 0.65rem; color: #9ca3af;">Visto em ${new Date(p.lastSeen).toLocaleDateString()}</span>
-                        </div>
-                    </li>
-                `).join('')}
-            </ul>
-        `;
+        if (onlineIds.length === 0 && offlineRecent.length === 0) {
+            html += '<p style="font-size: 0.875rem; color: #6b7280; padding: 0.5rem 0;">Apenas você está na rede no momento.</p>';
+        } else {
+            html += `
+                <ul style="list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto;">
+                    ${onlineIds.map(id => `
+                        <li style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
+                            <span class="status-dot active" style="width: 6px; height: 6px;"></span>
+                            <div style="display: flex; flex-direction: column;">
+                                <span style="font-weight: 500; font-size: 0.875rem;">${peers[id].nick || 'Anônimo'}</span>
+                                <span style="font-size: 0.65rem; color: #9ca3af; font-family: monospace;">${id.slice(0, 8)}...</span>
+                            </div>
+                        </li>
+                    `).join('')}
+                    ${offlineRecent.map(p => `
+                        <li style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(0,0,0,0.05); opacity: 0.5;">
+                            <span class="status-dot" style="width: 6px; height: 6px;"></span>
+                            <div style="display: flex; flex-direction: column;">
+                                <span style="font-weight: 500; font-size: 0.875rem;">${p.nick}</span>
+                                <span style="font-size: 0.65rem; color: #9ca3af;">Visto em ${new Date(p.lastSeen).toLocaleDateString()}</span>
+                            </div>
+                        </li>
+                    `).join('')}
+                </ul>
+            `;
+        }
+
+        listEl.innerHTML = html;
     }
 
     /**

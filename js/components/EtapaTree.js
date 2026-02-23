@@ -16,11 +16,13 @@ export class EtapaTree {
      * @param {Function} onEdit - Callback disparado ao clicar no botao de edicao.
      * @param {Function} onDelete - Callback disparado ao clicar no botao de exclusao.
      */
-    constructor(onEdit, onDelete) {
+    constructor(onEdit, onDelete, onCreateSubstage) {
         /** @type {Function} */
         this.onEdit = onEdit;
         /** @type {Function} */
         this.onDelete = onDelete;
+        /** @type {Function} */
+        this.onCreateSubstage = onCreateSubstage;
     }
 
     /**
@@ -71,8 +73,21 @@ export class EtapaTree {
                         ${tempoHTML}
                     </div>
                     <div class="etapa-actions">
-                        <button class="btn btn-sm btn-secondary" data-action="edit" data-id="${no.id}" title="Editar Etapa">✏️</button>
-                        <button class="btn btn-sm btn-danger" data-action="delete" data-id="${no.id}" title="Excluir Etapa">🗑️</button>
+                        <div class="kebab-menu">
+                            <button class="btn-kebab">⋮</button>
+                            <div class="kebab-dropdown">
+                                <button class="kebab-item btn-add-subetapa" data-id="${no.id}">
+                                    <span>➕</span> Adicionar Subetapa
+                                </button>
+                                <div class="kebab-divider"></div>
+                                <button class="kebab-item" data-action="edit" data-id="${no.id}">
+                                    <span>✏️</span> Editar
+                                </button>
+                                <button class="kebab-item text-danger" data-action="delete" data-id="${no.id}">
+                                    <span>🗑️</span> Excluir
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 ${filhosHTML}
@@ -140,6 +155,15 @@ export class EtapaTree {
                 e.stopPropagation();
                 const id = btn.dataset.id;
                 if (this.onDelete) this.onDelete(id);
+            });
+        });
+
+        // Eventos de Criar Subetapa
+        container.querySelectorAll('.btn-add-subetapa').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.dataset.id;
+                if (this.onCreateSubstage) this.onCreateSubstage(id);
             });
         });
     }

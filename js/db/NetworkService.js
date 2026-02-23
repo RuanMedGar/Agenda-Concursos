@@ -26,7 +26,7 @@ export let peersMap = {};
 export let peerCount = 0;
 
 /** @type {string|null} selfId extraído do Trystero */
-let selfId = null;
+export let selfId = null;
 
 /** @type {Function} joinRoom do Trystero (carregado dinamicamente) */
 let joinRoom = null;

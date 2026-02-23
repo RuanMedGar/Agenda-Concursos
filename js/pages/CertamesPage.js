@@ -271,15 +271,23 @@ export class CertamesPage {
                         <p class="text-muted">${formatarSemestre(certame.ano, certame.semestre)}</p>
                     </div>
                     <div class="card-actions">
-                        <button class="btn btn-sm btn-secondary btn-editar-certame">✏️ Editar</button>
-                        <button class="btn btn-sm btn-danger btn-excluir-certame">🗑️ Excluir</button>
+                        <div class="kebab-menu">
+                            <button class="btn-kebab">⋮</button>
+                            <div class="kebab-dropdown">
+                                <button class="kebab-item btn-editar-certame">
+                                    <span>✏️</span> Editar Certame
+                                </button>
+                                <button class="kebab-item text-danger btn-excluir-certame">
+                                    <span>🗑️</span> Excluir Certame
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 
-                ${certame.editalUrl ? `<p><strong>Link do Edital:</strong> <a href="${this.escapeHtml(certame.editalUrl)}" target="_blank" class="text-primary">Acessar</a></p>` : ''}
-                ${certame.certameUrl ? `<p><strong>Link do Certame:</strong> <a href="${this.escapeHtml(certame.certameUrl)}" target="_blank" class="text-primary">Acessar</a></p>` : ''}
+                ${certame.editalUrl ? `<p><strong>Link do Edital:</strong> <a href="${this.escapeHtml(certame.editalUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar</a></p>` : ''}
+                ${certame.certameUrl ? `<p><strong>Link do Certame:</strong> <a href="${this.escapeHtml(certame.certameUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar</a></p>` : ''}
                 ${certame.taxaInscricao != null ? `<p><strong>Taxa:</strong> ${this.formatarMoeda(certame.taxaInscricao)}</p>` : ''}
-                ${certame.observacoes ? `<p><strong>Obs:</strong> ${this.escapeHtml(certame.observacoes)}</p>` : ''}
 
                 <div class="card-section">
                     <div class="card-section-title">
@@ -289,7 +297,8 @@ export class CertamesPage {
                     <div class="etapa-tree-container" data-certame-id="${certame.id}">
                         ${new EtapaTree(
             (id) => this.abrirModalEdicaoEtapa(certame.id, id),
-            (id) => this.proporExclusaoEtapa(certame.id, id)
+            (id) => this.proporExclusaoEtapa(certame.id, id),
+            (id) => this.abrirModalCriacaoEtapa(certame.id, id)
         ).render(etapas)}
                     </div>
                 </div>
@@ -313,8 +322,17 @@ export class CertamesPage {
                                         </div>
                                         <div class="program-vagas">${oferta.vagas != null ? `${oferta.vagas} vaga(s)` : '—'}</div>
                                         <div class="card-actions">
-                                            <button class="btn btn-sm btn-secondary btn-editar-oferta" data-oferta-id="${oferta.id}">✏️</button>
-                                            <button class="btn btn-sm btn-danger btn-remover-oferta" data-oferta-id="${oferta.id}">🗑️</button>
+                                            <div class="kebab-menu">
+                                                <button class="btn-kebab">⋮</button>
+                                                <div class="kebab-dropdown">
+                                                    <button class="kebab-item btn-editar-oferta" data-oferta-id="${oferta.id}">
+                                                        <span>✏️</span> Editar Vagas
+                                                    </button>
+                                                    <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${oferta.id}">
+                                                        <span>🗑️</span> Remover Oferta
+                                                    </button>
+                                                </div>
+                                            </div>
                                         </div>
                                     </li>
                                 `;
@@ -450,10 +468,6 @@ export class CertamesPage {
                     <label class="form-label">Link do Certame (Banca/Página Oficial)</label>
                     <input type="url" class="form-input" name="certameUrl" placeholder="https://...">
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Observações</label>
-                    <textarea class="form-textarea" name="observacoes"></textarea>
-                </div>
                 <div class="form-group border-t border-white/5 pt-3 mt-3">
                     <label class="form-label">Justificativa <span class="text-danger">*</span></label>
                     <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo da criação deste certame..." required maxlength="140"></textarea>
@@ -506,8 +520,7 @@ export class CertamesPage {
                 semestre: parseInt(dados.semestre),
                 taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
                 editalUrl: dados.editalUrl || null,
-                certameUrl: dados.certameUrl || null,
-                observacoes: dados.observacoes || null
+                certameUrl: dados.certameUrl || null
             }, null, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
@@ -558,10 +571,6 @@ export class CertamesPage {
                 <div class="form-group">
                     <label class="form-label">Link do Certame (Banca/Página Oficial)</label>
                     <input type="url" class="form-input" name="certameUrl" value="${this.escapeHtml(certame.certameUrl || '')}">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Observações</label>
-                    <textarea class="form-textarea" name="observacoes">${this.escapeHtml(certame.observacoes || '')}</textarea>
                 </div>
                 <div class="form-group border-t border-white/5 pt-3 mt-3">
                     <label class="form-label">Justificativa <span class="text-danger">*</span></label>
@@ -615,8 +624,7 @@ export class CertamesPage {
                 semestre: parseInt(dados.semestre),
                 taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
                 editalUrl: dados.editalUrl || null,
-                certameUrl: dados.certameUrl || null,
-                observacoes: dados.observacoes || null
+                certameUrl: dados.certameUrl || null
             }, id, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
@@ -681,13 +689,12 @@ export class CertamesPage {
     }
 
     async proporExclusaoCertame(id) {
-        const justificativa = prompt('Uma justificativa para a exclusão do certame é OBRIGATÓRIA:');
-        if (justificativa === null) return;
+        const justificativa = await modal.confirmJustification(
+            'Excluir Certame',
+            'Você está propondo a exclusão definitiva deste certame. Esta ação requer aprovação da rede.'
+        );
 
-        if (justificativa.trim().length < 5) {
-            Toast.error('A justificativa deve ter pelo menos 5 caracteres.');
-            return;
-        }
+        if (!justificativa) return;
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
@@ -745,9 +752,9 @@ export class CertamesPage {
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarCriacaoEtapa(certameId));
     }
 
-    async renderOpcoesEtapas(certameId) {
+    async renderOpcoesEtapas(certameId, selectedId = null) {
         const etapas = await EtapasDAO.buscarPorCertame(certameId);
-        return etapas.map(e => `<option value="${e.id}">${this.escapeHtml(e.nome)}</option>`).join('');
+        return etapas.map(e => `<option value="${e.id}" ${e.id === selectedId ? 'selected' : ''}>${this.escapeHtml(e.nome)}</option>`).join('');
     }
 
     async salvarCriacaoEtapa(certameId) {
@@ -759,6 +766,20 @@ export class CertamesPage {
             Toast.error('Nome é obrigatório');
             return;
         }
+
+        const trintaDiasAtras = new Date();
+        trintaDiasAtras.setDate(trintaDiasAtras.getDate() - 30);
+
+        if (dados.dataInicio && new Date(dados.dataInicio) < trintaDiasAtras) {
+            Toast.error('Não é possível cadastrar etapas iniciadas há mais de 30 dias.');
+            return;
+        }
+
+        if (dados.dataHoraUnica && new Date(dados.dataHoraUnica) < trintaDiasAtras) {
+            Toast.error('Não é possível cadastrar marcos/provas com mais de 30 dias de atraso.');
+            return;
+        }
+
         if (!dados.justificativa?.trim() || dados.justificativa.trim().length < 5) {
             Toast.error('A justificativa é obrigatória e deve ter pelo menos 5 caracteres.');
             return;
@@ -900,6 +921,10 @@ export class CertamesPage {
                     <label class="form-label">Vagas (opcional)</label>
                     <input type="number" class="form-input" name="vagas" min="1">
                 </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Por que adicionar este programa?" required maxlength="140"></textarea>
+                </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
 
@@ -912,9 +937,15 @@ export class CertamesPage {
         const formData = new FormData(form);
         const programaId = formData.get('programaId');
         const vagas = formData.get('vagas') ? parseInt(formData.get('vagas')) : null;
+        const justificativa = formData.get('justificativa');
 
         if (!programaId) {
             Toast.error('Programa é obrigatório');
+            return;
+        }
+
+        if (!justificativa?.trim() || justificativa.trim().length < 5) {
+            Toast.error('Justificativa é obrigatória (mínimo 5 caracteres)');
             return;
         }
 
@@ -924,7 +955,7 @@ export class CertamesPage {
                 certameId,
                 programaId,
                 vagas
-            }, null, usuarioId);
+            }, null, usuarioId, justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
             modal.close();
@@ -943,6 +974,10 @@ export class CertamesPage {
                     <label class="form-label">Vagas (opcional)</label>
                     <input type="number" class="form-input" name="vagas" min="1" value="${oferta.vagas || ''}">
                 </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Motivo da alteração nas vagas..." required maxlength="140"></textarea>
+                </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
 
@@ -954,10 +989,16 @@ export class CertamesPage {
         const form = document.getElementById('form-oferta-edit');
         const formData = new FormData(form);
         const vagas = formData.get('vagas') ? parseInt(formData.get('vagas')) : null;
+        const justificativa = formData.get('justificativa');
+
+        if (!justificativa?.trim() || justificativa.trim().length < 5) {
+            Toast.error('A justificativa é obrigatória (mínimo 5 caracteres).');
+            return;
+        }
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            await VotacaoService.propor('certame_programas', 'editar', { vagas }, ofertaId, usuarioId);
+            await VotacaoService.propor('certame_programas', 'editar', { vagas }, ofertaId, usuarioId, justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
             modal.close();

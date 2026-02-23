@@ -135,8 +135,17 @@ export class ProgramasPage {
                                     <td><strong>${this.escapeHtml(p.especialidade)}</strong></td>
                                     ${opcoes.preReq ? `<td>${this.escapeHtml(resolverPreReq(p))}</td>` : ''}
                                     <td style="text-align: right;">
-                                        <button class="btn btn-sm btn-secondary btn-editar" title="Editar">✏️</button>
-                                        <button class="btn btn-sm btn-danger btn-excluir" title="Excluir">🗑️</button>
+                                        <div class="kebab-menu">
+                                            <button class="btn-kebab">⋮</button>
+                                            <div class="kebab-dropdown">
+                                                <button class="kebab-item btn-editar">
+                                                    <span>✏️</span> Editar
+                                                </button>
+                                                <button class="kebab-item text-danger btn-excluir">
+                                                    <span>🗑️</span> Excluir
+                                                </button>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                             `).join('')}

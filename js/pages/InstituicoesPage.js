@@ -144,8 +144,17 @@ export class InstituicoesPage {
                                 <td>${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : '—'}</td>
                                 <td>${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
                                 <td style="text-align: right;">
-                                    <button class="btn btn-sm btn-secondary btn-editar" title="Editar">✏️</button>
-                                    <button class="btn btn-sm btn-danger btn-excluir" title="Excluir">🗑️</button>
+                                    <div class="kebab-menu">
+                                        <button class="btn-kebab">⋮</button>
+                                        <div class="kebab-dropdown">
+                                            <button class="kebab-item btn-editar">
+                                                <span>✏️</span> Editar
+                                            </button>
+                                            <button class="kebab-item text-danger btn-excluir">
+                                                <span>🗑️</span> Excluir
+                                            </button>
+                                        </div>
+                                    </div>
                                 </td>
                             </tr>
                         `).join('')}
