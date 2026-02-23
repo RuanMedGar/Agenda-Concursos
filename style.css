@@ -1731,20 +1731,15 @@ tr:hover {
 }
 
 .kebab-trigger {
-    background: transparent;
+    background: none;
     border: none;
     cursor: pointer;
-    font-size: 1.5rem;
-    padding: 4px 10px;
-    color: var(--neutral);
-    border-radius: 6px;
+    font-size: 1.2rem;
+    padding: 0.1rem 0.4rem;
+    color: var(--text-muted);
+    border-radius: 0.25rem;
     transition: all 0.2s;
     line-height: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    /* Necessário para elevação de z-index */
 }
 
 .kebab-trigger:hover {
@@ -1761,6 +1756,7 @@ tr:hover {
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
     border-radius: 0.5rem;
     z-index: 500;
+    /* Alto para ficar sobre as linhas */
     min-width: 150px;
     border: 1px solid rgba(0, 0, 0, 0.05);
     padding: 0.25rem;
@@ -1773,12 +1769,7 @@ tr:hover {
     width: max-content;
 }
 
-.kebab-menu.active .kebab-content {
-    display: block;
-    animation: fadeInScale 0.15s ease-out;
-}
-
-/* Suporte a Hover */
+.kebab-menu.active .kebab-content,
 .kebab-menu:hover .kebab-content {
     display: block;
     animation: fadeInScale 0.15s ease-out;

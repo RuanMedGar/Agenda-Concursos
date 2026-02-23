@@ -186,10 +186,9 @@ export class InstituicoesPage {
      * Vincula eventos que dependem da renderização da lista.
      */
     bindActionEvents() {
-        // Kebab menus (Delegado para evitar múltiplos listeners acumulados)
-        this.container.querySelectorAll('.kebab-trigger').forEach(trigger => {
-            trigger.onclick = (e) => {
-                e.preventDefault();
+        // Kebab menus
+        document.querySelectorAll('.kebab-trigger').forEach(trigger => {
+            trigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const menu = trigger.parentElement;
 
@@ -198,32 +197,29 @@ export class InstituicoesPage {
                 });
 
                 menu.classList.toggle('active');
-
-                if (menu.classList.contains('active')) {
-                    const closeMenu = () => {
-                        menu.classList.remove('active');
-                        document.removeEventListener('click', closeMenu);
-                    };
-                    setTimeout(() => document.addEventListener('click', closeMenu), 0);
-                }
-            };
+            });
         });
 
         // Delega eventos de edição para cada linha da tabela
-        this.container.querySelectorAll('.btn-editar').forEach(btn => {
-            btn.onclick = (e) => {
-                const id = btn.dataset.id;
+        document.querySelectorAll('.btn-editar').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = btn.dataset.id || e.target.closest('tr')?.dataset.id;
                 if (id) this.abrirModalEdicao(id);
-            };
+            });
         });
 
         // Delega eventos de exclusão (proposta)
-        this.container.querySelectorAll('.btn-excluir').forEach(btn => {
-            btn.onclick = (e) => {
-                const id = btn.dataset.id;
+        document.querySelectorAll('.btn-excluir').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = btn.dataset.id || e.target.closest('tr')?.dataset.id;
                 if (id) this.proporExclusao(id);
-            };
+            });
         });
+
+        // Fecha kebabs ao clicar fora
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
+        }, { once: true });
     }
 
     /**
