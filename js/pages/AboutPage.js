@@ -28,12 +28,27 @@ export class AboutPage {
                 </div>
 
                 <div class="card mb-6">
-                    <h2 class="card-title mb-4">O que é a Agenda Residência?</h2>
+                    <h2 class="card-title mb-4">👨‍💻 Sobre o Autor</h2>
                     <p class="mb-4">
-                        A <strong>Agenda Residência</strong> é uma ferramenta descentralizada e colaborativa projetada para centralizar informações sobre os processos seletivos de residência médica no Brasil.
+                        Sou <strong>Ruan Garcia de Medeiros</strong>, médico formado pela UFRN e desenvolvedor. No início, essa dualidade trazia certa dificuldade, mas hoje vejo como uma habilidade única que me permite transitar entre esses dois mundos com clareza.
                     </p>
                     <p class="mb-4">
-                        Diferente de sistemas centralizados, esta aplicação opera em uma rede <strong>P2P (Peer-to-Peer)</strong>. Isso significa que não há um servidor central controlando os dados; as informações residem nos navegadores dos próprios usuários e são sincronizadas em tempo real através da rede.
+                        A motivação deste projeto surgiu da minha própria experiência este ano, sentindo na pele a dificuldade de me organizar para estudar e, ao mesmo tempo, acompanhar os editais enquanto ainda busco pela minha vaga de residência.
+                    </p>
+                    <p>
+                        A Agenda Residência faz parte da <strong>MedCollab</strong>: uma iniciativa que busca priorizar a colaboração e o conhecimento compartilhado entre médicos e estudantes, mesmo em um cenário naturalmente competitivo. 
+                    </p>
+                    <p>Caos, soluções e ansiedades? Entre em contato, vai ser um prazer trocar uma ideia. <a href="mailto:medcollab@proton.me" class="text-primary hover:underline">medcollab@proton.me</a>
+                    </p>
+                </div>
+
+                <div class="card mb-6">
+                    <h2 class="card-title mb-4">ℹ️ O que é a Agenda Residência?</h2>
+                    <p class="mb-4">
+                        Uma ferramenta descentralizada e colaborativa projetada para centralizar informações sobre os processos seletivos de residência médica no Brasil.
+                    </p>
+                    <p>
+                        Diferente de sistemas tradicionais, aqui não há servidor central. Os dados residem nos navegadores dos usuários via <strong>P2P</strong> e sincronização em tempo real.
                     </p>
                 </div>
 
@@ -73,14 +88,6 @@ export class AboutPage {
                             <span><strong>Justificativa Técnica:</strong> É obrigatório descrever o motivo da alteração (máx. 140 caracteres) para orientar os pares.</span>
                         </li>
                     </ul>
-                </div>
-
-                <div class="card mb-6">
-                    <h2 class="card-title mb-4">👨‍💻 Sobre o Autor</h2>
-                    <p>
-                        Este projeto foi idealizado para ajudar médicos e estudantes a navegarem na complexidade dos editais de residência. 
-                        Desenvolvido com foco em privacidade, transparência e colaboração comunitária.
-                    </p>
                 </div>
 
                 <div class="text-center mt-8">
