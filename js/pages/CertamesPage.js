@@ -621,22 +621,30 @@ export class CertamesPage {
             });
         });
 
-        // Toggle kebab menus na lista
-        document.querySelectorAll('.kebab-trigger').forEach(trigger => {
-            trigger.addEventListener('click', (e) => {
+        // Toggle kebab menus na lista (Delegado para evitar múltiplos listeners acumulados no document)
+        this.container.querySelectorAll('.kebab-trigger').forEach(trigger => {
+            trigger.onclick = (e) => {
+                e.preventDefault();
                 e.stopPropagation();
                 const menu = trigger.parentElement;
+
+                // Fecha outros kebabs abertos
                 document.querySelectorAll('.kebab-menu.active').forEach(m => {
                     if (m !== menu) m.classList.remove('active');
                 });
-                menu.classList.toggle('active');
-            });
-        });
 
-        // Fecha kebabs ao clicar fora
-        document.addEventListener('click', () => {
-            document.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
-        }, { once: true });
+                menu.classList.toggle('active');
+
+                // Fecha ao clicar fora (apenas uma vez)
+                if (menu.classList.contains('active')) {
+                    const closeMenu = () => {
+                        menu.classList.remove('active');
+                        document.removeEventListener('click', closeMenu);
+                    };
+                    setTimeout(() => document.addEventListener('click', closeMenu), 0);
+                }
+            };
+        });
     }
 
     bindDetailEvents(certameId) {
@@ -701,22 +709,28 @@ export class CertamesPage {
             this.abrirModalCriarPerfil(certameId);
         });
 
-        // Kebab menus
-        document.querySelectorAll('.kebab-trigger').forEach(trigger => {
-            trigger.addEventListener('click', (e) => {
+        // Kebab menus (Delegado para evitar múltiplos listeners acumulados)
+        this.container.querySelectorAll('.kebab-trigger').forEach(trigger => {
+            trigger.onclick = (e) => {
+                e.preventDefault();
                 e.stopPropagation();
                 const menu = trigger.parentElement;
+
                 // Fecha outros kebabs abertos
                 document.querySelectorAll('.kebab-menu.active').forEach(m => {
                     if (m !== menu) m.classList.remove('active');
                 });
-                menu.classList.toggle('active');
-            });
-        });
 
-        // Fecha kebabs ao clicar fora
-        document.addEventListener('click', () => {
-            document.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
+                menu.classList.toggle('active');
+
+                if (menu.classList.contains('active')) {
+                    const closeMenu = () => {
+                        menu.classList.remove('active');
+                        document.removeEventListener('click', closeMenu);
+                    };
+                    setTimeout(() => document.addEventListener('click', closeMenu), 0);
+                }
+            };
         });
 
         document.querySelectorAll('.btn-remover-perfil').forEach(btn => {
