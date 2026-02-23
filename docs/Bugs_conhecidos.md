@@ -6,6 +6,7 @@
 - Acho que está na hora de criar a página "minhas informações" - permite mudar o nome de exibição e o avatar. Além de importar e exportar as informações do indexedDB auxiliar. Nessa pagina a gente pode listar tudo o que sabemos sobre o usuário e que salvamos no indexedDB auxiliar de forma estruturada. A exportação e importação gera um JSON que pode ser baixado. 
 
 ## 🟢 Resolvidos
+- **PWA (Progressive Web App) Nativo**: Convertemos todo o sistema para um instalável "offline-first" que faz o cache da application shell usando Manifest e Service Workers puros (sem dependência de frameworks).
 - **Padronização Visual**: O visual do Kebab Menu foi padronizado em todas as tabelas (Instituições, Programas, Certames, Perfis e Etapas).
 - **Glitch de Navegação**: Removida redundância no Router que causava colisões de carregamento de página.
 - **Menu Kebab nos Perfis**: Lixeira substituída por menu de ações mais moderno e expansível, incluindo edição de perfil.

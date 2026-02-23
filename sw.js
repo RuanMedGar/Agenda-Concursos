@@ -1,0 +1,86 @@
+const CACHE_NAME = 'agenda-residencia-v1';
+
+// Recursos estáticos estruturais importantes para carregamento offline (Shell)
+const ASSETS_TO_CACHE = [
+    './',
+    './index.html',
+    './style.css',
+    './manifest.json',
+    './js/main.js',
+    './js/components/Modal.js',
+    './js/components/Router.js',
+    './js/components/Toast.js',
+    './js/components/EtapaTree.js',
+    './js/db/StorageService.js',
+    './js/db/NetworkService.js',
+    './js/db/FireproofService.js',
+    './js/db/VotacaoService.js',
+    './js/db/daos/CertamesDAO.js',
+    './js/db/daos/CertameProgramasDAO.js',
+    './js/db/daos/EtapasDAO.js',
+    './js/db/daos/InstituicoesDAO.js',
+    './js/db/daos/PerfisDAO.js',
+    './js/db/daos/ProgramasDAO.js',
+    './js/db/daos/VotacoesDAO.js',
+    './js/pages/AgendaPage.js',
+    './js/pages/CertamesPage.js',
+    './js/pages/InstituicoesPage.js',
+    './js/pages/ProgramasPage.js',
+    './js/pages/VotacoesPage.js',
+    './js/pages/PerfilPage.js',
+    './js/pages/AboutPage.js'
+];
+
+// Instalação do Service Worker: Fazemos o pre-cache dos arquivos básicos
+self.addEventListener('install', event => {
+    event.waitUntil(
+        caches.open(CACHE_NAME).then(cache => {
+            console.log('[Service Worker] Fazendo o cache offline dos arquivos da app-shell...');
+            // Utilizamos catch aqui para continuarmos a instalação caso algum recurso falhe
+            return cache.addAll(ASSETS_TO_CACHE).catch(err => console.warn('Erro em alguns recursos do cache:', err));
+        })
+    );
+    self.skipWaiting();
+});
+
+// Ativação: Limpeza de caches antigos quando o CACHE_NAME é modificado ou atualizado
+self.addEventListener('activate', event => {
+    event.waitUntil(
+        caches.keys().then(cacheNames => {
+            return Promise.all(
+                cacheNames.map(cache => {
+                    if (cache !== CACHE_NAME) {
+                        console.log('[Service Worker] Removendo cache antigo:', cache);
+                        return caches.delete(cache);
+                    }
+                })
+            );
+        })
+    );
+    self.clients.claim();
+});
+
+// Interceptação de Requisições: Estratégia Stale-While-Revalidate (Cache primeiro, se tiver carrega logo e atualiza as escondidas)
+self.addEventListener('fetch', event => {
+    // Apenas lidamos com requisições GET (ignorar sockets e ws)
+    if (event.request.method !== 'GET') return;
+
+    event.respondWith(
+        caches.match(event.request).then(cachedResponse => {
+            // Se encontrou no cache, retorna. Em paralelo, disparar request pra baixar a versão mais nova no fundo
+            const fetchPromise = fetch(event.request).then(networkResponse => {
+                if (networkResponse && networkResponse.status === 200) {
+                    caches.open(CACHE_NAME).then(cache => {
+                        cache.put(event.request, networkResponse.clone());
+                    });
+                }
+                return networkResponse;
+            }).catch(() => {
+                // Se a rede falhar, nada acontece, o offline apenas continua rodando com os arquivos existentes em cache
+            });
+
+            // Retorna a versão de cache quase imediata (ou aguarda a rede se não tinha cache)
+            return cachedResponse || fetchPromise;
+        })
+    );
+});

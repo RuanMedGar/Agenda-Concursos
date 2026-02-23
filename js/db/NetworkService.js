@@ -84,7 +84,15 @@ export const NetworkService = {
 
         // 2. Entra na sala
         try {
-            const r = joinRoom({ appId: APP_ID, relayRedundancy: 1 }, ROOM_NAME);
+            const r = joinRoom({
+                appId: APP_ID,
+                relayRedundancy: 2,
+                relayUrls: [
+                    'wss://relay.primal.net',
+                    'wss://relay.snort.social',
+                    'wss://nos.lol' // Fallback (exige pow, mas os outros assumem)
+                ].filter(url => url !== 'wss://nos.lol') // Força a remoção do nos.lol devido ao alto PoW exigido recentemente
+            }, ROOM_NAME);
             this._setupRoom(r, 'primary');
             this.setStatus('st-item-trystero', 'Conectado', 'active');
             this.setStatus('st-item-strategy', 'P2P: Escutando', 'warning');

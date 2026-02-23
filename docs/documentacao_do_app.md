@@ -142,3 +142,24 @@ classDiagram
 - **`/js/db/`**: Motor de persistência (Fireproof) e Serviços de Rede (P2P).
 - **`/js/db/daos/`**: Todas as abstrações e rotinas de acesso às entidades de negócio.
 - **`/js/utils/`**: Funções utilitárias comuns.
+
+## 11. Estrutura de Branches (Git)
+
+O projeto adota um modelo baseado no **GitHub Flow**, focado em simplicidade, estabilidade e entrega contínua. 
+
+### Regras de Ouro
+1. **`main` é sagrada:** A branch `main` sempre deve conter código testado e funcional. O deploy para o Netlify escuta diretamente esta branch para publicar em produção. Nunca faça commits diretos aqui.
+2. **Criação de Branches para tudo:** Toda nova implementação, correção ou mudança de documentação deve ser feita em uma branch dedicada.
+
+### Padrão de Nomenclatura das Branches
+- `feature/nome-da-feature`: Para implementar novas funcionalidades ou telas (Ex: `feature/pwa`, `feature/perfil-usuario`).
+- `bugfix/nome-do-bug`: Para correções de erros e falhas técnicas (Ex: `bugfix/botao-invisivel`).
+- `refactor/nome`: Para refatoração de código e melhoria de arquitetura sem mudar ou criar funcionalidades (Ex: `refactor/otimizacao-dao`).
+- `docs/nome`: Para adições exclusivas aos guias ou arquivos `.md` do projeto.
+
+### Fluxo de Trabalho (Workflow)
+1. Certifique-se de estar na `main` atualizada (`git checkout main` e `git pull`).
+2. Crie sua branch a partir dela (`git checkout -b feature/minha-feature`).
+3. Desenvolva, faça commits curtos e semânticos.
+4. Quando tudo estiver concluído, a branch será mesclada na `main` (idealmente via Pull Request para revisão e histórico).
+5. Após a mesclagem, a branch de trabalho pode (e deve) expirar e ser deletada para manter a listagem limpa.
