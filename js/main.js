@@ -149,14 +149,25 @@ class App {
         });
         btnCloseLogs?.addEventListener('click', () => overlay.classList.remove('active'));
 
+        btnClearLogs?.addEventListener('click', () => {
+            if (logsContent) logsContent.innerHTML = '';
+        });
+
+        // Donate Modal
+        const donateOverlay = document.getElementById('donate-modal-overlay');
+        const btnShowDonate = document.getElementById('btn-show-donate');
+        const btnCloseDonate = document.getElementById('donate-modal-close');
+        const btnFinishDonate = document.getElementById('donate-modal-finish');
+
+        btnShowDonate?.addEventListener('click', () => donateOverlay.classList.add('active'));
+        btnCloseDonate?.addEventListener('click', () => donateOverlay.classList.remove('active'));
+        btnFinishDonate?.addEventListener('click', () => donateOverlay.classList.remove('active'));
+
         // Fechar ao clicar fora
         window.addEventListener('click', (e) => {
             if (e.target === overlay) overlay.classList.remove('active');
             if (e.target === statusOverlay) statusOverlay.classList.remove('active');
-        });
-
-        btnClearLogs?.addEventListener('click', () => {
-            if (logsContent) logsContent.innerHTML = '';
+            if (e.target === donateOverlay) donateOverlay.classList.remove('active');
         });
 
         // Observer para atualizar o badge e contador do botão flutuante
@@ -396,7 +407,7 @@ class App {
             const shareData = {
                 title: 'Agenda Residência',
                 text: 'Acompanhe as provas de residência médica de forma colaborativa e descentralizada!',
-                url: 'https://agenda-residencia.netlify.app'
+                url: 'https://agendaresidencia.netlify.app'
             };
 
             try {

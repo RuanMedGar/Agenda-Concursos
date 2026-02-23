@@ -25,50 +25,51 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
-                <div class="logo"><i class="ph-fill ph-hospital"></i> Agenda Residência</div>
+                <div class="logo"><img src="./icon.svg" alt="Logo"
+                        style="width: 24px; height: 24px; margin-right: 8px;"> Agenda Residência</div>
             </div>
             <nav>
                 <ul class="nav-menu" id="nav-menu">
                     <li class="nav-item">
                         <a href="#/agenda" class="nav-link" data-page="agenda">
-                            <span class="nav-icon"><i class="ph-fill ph-calendar"></i></span>
+                            <span class="nav-icon">📅</span>
                             <span>Minha Agenda</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="#/certames" class="nav-link" data-page="certames">
-                            <span class="nav-icon"><i class="ph-fill ph-buildings"></i></span>
+                            <span class="nav-icon">🏠</span>
                             <span>Certames</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="#/votacoes" class="nav-link" data-page="votacoes">
-                            <span class="nav-icon"><i class="ph-fill ph-check-square"></i></span>
+                            <span class="nav-icon">🗳️</span>
                             <span>Votações</span>
                             <span class="pending-badge hidden" id="badge-votacoes">0</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="#/instituicoes" class="nav-link" data-page="instituicoes">
-                            <span class="nav-icon"><i class="ph-fill ph-bank"></i></span>
+                            <span class="nav-icon">🏢</span>
                             <span>Instituições</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="#/programas" class="nav-link" data-page="programas">
-                            <span class="nav-icon"><i class="ph-fill ph-stethoscope"></i></span>
+                            <span class="nav-icon">🩺</span>
                             <span>Programas</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="#/perfil" class="nav-link" data-page="perfil">
-                            <span class="nav-icon"><i class="ph-fill ph-user-circle"></i></span>
+                            <span class="nav-icon">👤</span>
                             <span>Minhas Informações</span>
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="#/sobre" class="nav-link" data-page="sobre">
-                            <span class="nav-icon"><i class="ph-fill ph-info"></i></span>
+                            <span class="nav-icon">ℹ️</span>
                             <span>Sobre</span>
                         </a>
                     </li>
@@ -117,6 +118,9 @@
         <div class="floating-btn" id="btn-share-app-float" title="Compartilhar App">
             <i class="ph-fill ph-share-network"></i>
         </div>
+        <div class="floating-btn" id="btn-show-donate" title="Apoie o Projeto">
+            <i class="ph-fill ph-heart"></i>
+        </div>
     </div>
 
     <!-- P2P Status Modal -->
@@ -162,6 +166,36 @@
     </div>
 
     <!-- Modal Container -->
+    <!-- Donation Modal -->
+    <div class="modal-overlay" id="donate-modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">💖 Apoie o Projeto</h3>
+                <button class="modal-close" id="donate-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-4 text-center text-lg">A <strong>Agenda Residência</strong> é mantida de forma independente
+                    para ajudar médicos e estudantes.</p>
+                <div class="p-6 bg-primary/5 rounded-xl border border-primary/20 text-center mb-6">
+                    <p class="text-sm text-muted mb-2 font-bold uppercase tracking-wider">Chave PIX (E-mail)</p>
+                    <p class="text-xl font-mono text-primary select-all">medcollab@proton.me</p>
+                    <p class="text-[10px] text-muted mt-2">Toque para copiar o e-mail do Pix</p>
+                </div>
+                <div class="space-y-3 text-sm text-muted">
+                    <p>Qualquer contribuição ajuda a cobrir custos de:</p>
+                    <ul class="list-disc list-inside">
+                        <li>Manutenção do domínio e hospedagem</li>
+                        <li>Desenvolvimento de novas funcionalidades P2P</li>
+                        <li>Tratamento e revisão de dados dos editais</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary w-full" id="donate-modal-finish">Já contribuí / Fechar</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="modal-overlay">
         <div class="modal" id="modal">
             <div class="modal-header">
