@@ -6,9 +6,10 @@
 
 import { room } from './NetworkService.js';
 
-// Como estamos usando o script IIFE no index.html, o objeto 'fireproof' pode estar no namespace 'Fireproof' ou global
-const fireproof = window.fireproof || (window.Fireproof && window.Fireproof.fireproof);
-const index = window.index || (window.Fireproof && window.Fireproof.index);
+// O script IIFE do Fireproof expoem um objeto global 'Fireproof' (maiusculo)
+// que contem a funcao 'fireproof' (minusculo) dentro dele.
+const fireproof = window.Fireproof && window.Fireproof.fireproof;
+const index = window.Fireproof && window.Fireproof.index;
 
 /**
  * @namespace FireproofService
@@ -31,8 +32,11 @@ export const FireproofService = {
 
         // Inicializa o banco de dados
         if (typeof fireproof !== 'function') {
-            console.error('[Fireproof] O objeto "fireproof" não foi carregado corretamente ou não é uma função.', { fireproof, Fireproof: window.Fireproof });
-            throw new Error('Falha ao carregar motor Fireproof. Verifique a conexão com o CDN.');
+            console.error('[Fireproof] O motor "fireproof" não foi encontrado no namespace global window.Fireproof.fireproof.', {
+                Fireproof: window.Fireproof,
+                fireproof
+            });
+            throw new Error('Falha ao carregar motor Fireproof. Verifique a conexão com o CDN e se o script IIFE foi carregado.');
         }
 
         this.db = fireproof('agenda-residencia-operacional');

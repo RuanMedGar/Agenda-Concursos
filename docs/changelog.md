@@ -16,7 +16,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - **Documentação:** Atualizado `documentacao_do_app.md` para refletir o Fireproof como único motor de persistência e sincronização.
 
 ### [Corrigido]
-- **Inicialização do Fireproof:** Corrigido erro `fireproof is not a function` ao carregar a biblioteca via IIFE. O script agora utiliza o jsDelivr para maior confiabilidade e o serviço foi adaptado para encontrar o objeto global corretamente tanto em `window.fireproof` quanto em `window.Fireproof.fireproof`.
+- **Inicialização do Fireproof:** Corrigido erro `fireproof is not a function`. O problema era um link de CDN incompleto e a necessidade de acessar a função através do namespace `window.Fireproof.fireproof`. Agora utiliza o link robusto do jsDelivr com o caminho `/browser/`.
 
 ### [Corrigido]
 - **Foco nos Filtros:** Resolvido bug onde a digitação nos campos de busca (Instituições e Programas) era interrompida após cada letra devido à re-renderização total do container. Agora, apenas os resultados são atualizados, preservando o foco e a posição do cursor.
