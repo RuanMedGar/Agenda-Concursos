@@ -101,7 +101,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Inserção de diretriz exigindo o mínimo de texto possível e estruturação em tópicos para simplificação de documentações geradas pela IA.
 - Inclusão da nova seção **Diretrizes Comportamentais** em `guia_da_ia.md`, onde IAs deverão atualizar as regras de comportamento fornecidas pelo usuário em tempo real.
 - Criação inicial de arquivos padronizados de documentação visando guiar o fluxo das Inteligências Artificiais colaboradoras: `guia_da_ia.md`, `changelog.md` e `discussao_de_projeto.md`.
-- Adição da base documental explicativa referente á arquitetura do projeto e características descentralizadas no novo guia `documentacao_do_app.md`.
+- Adição da base documental explicativa referente à arquitetura do projeto e características descentralizadas no novo guia `documentacao_do_app.md`.
 
 ### [Alterado]
 - Normalização e padronização (layout, hierarquia de títulos, coerência gramatical em português e referenciamento interno) integrando todos os quatro documentos recém-criados em `docs/`.
