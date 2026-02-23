@@ -15,7 +15,7 @@ export class CertamesPage {
         this.certames = [];
         this.instituicoes = [];
         this.programas = [];
-        this.filtros = { instituicaoId: '', ano: '', semestre: '' };
+        this.filtros = { instituicaoSearch: '', ano: '', semestre: '' };
         this.cardCache = new Map();
 
         // Maps para otimização de renderização (Bulk Fetch)
@@ -51,14 +51,23 @@ export class CertamesPage {
             FireproofService.query('type', { key: 'rel_certame_programa' })
         ]);
 
+        console.log(`[CertamesPage] Dados carregados: ${certames.length} certames, ${instituicoes.length} instituições, ${programas.length} programas`);
+
         this.certames = certames;
         this.instituicoes = instituicoes;
         this.programas = programas;
 
         // Processa Etapas em Árvores por Certame (In-Memory)
         this.etapasPorCertame.clear();
-        const etapasDocs = todasEtapas.rows.map(r => {
-            const d = r.doc;
+        let etapasDocs = todasEtapas.rows.map(r => r.doc);
+
+        // Fallback para Etapas se o índice 'type' estiver vazio
+        if (etapasDocs.length === 0) {
+            const all = await FireproofService.query('_id');
+            etapasDocs = all.rows.map(r => r.doc).filter(d => d.type === 'etapas');
+        }
+
+        etapasDocs = etapasDocs.map(d => {
             if (!d.id) d.id = d._id;
             return d;
         });
@@ -76,8 +85,15 @@ export class CertamesPage {
         // Processa Ofertas e Total de Vagas por Certame (In-Memory)
         this.ofertasPorCertame.clear();
         this.totalVagasPorCertame.clear();
-        const ofertasDocs = todasOfertas.rows.map(r => {
-            const d = r.doc;
+        let ofertasDocs = todasOfertas.rows.map(r => r.doc);
+
+        // Fallback para Ofertas se o índice 'type' estiver vazio
+        if (ofertasDocs.length === 0) {
+            const all = await FireproofService.query('_id');
+            ofertasDocs = all.rows.map(r => r.doc).filter(d => d.type === 'rel_certame_programa');
+        }
+
+        ofertasDocs = ofertasDocs.map(d => {
             if (!d.id) d.id = d._id;
             return d;
         });
@@ -157,17 +173,14 @@ export class CertamesPage {
 
         container.innerHTML = `
             <div class="page-header">
-                <h1 class="page-title">📅 Certames</h1>
+                <h1 class="page-title">📅 Lista de Certames</h1>
                 <button class="btn btn-primary" id="btn-novo-certame">+ Novo Certame</button>
             </div>
             
             <div class="filters">
                 <div class="filter-group">
-                    <label class="filter-label">Instituição</label>
-                    <select class="filter-input" id="filtro-instituicao">
-                        <option value="">Todas</option>
-                        ${this.instituicoes.map(i => `<option value="${i.id}" ${this.filtros.instituicaoId == i.id ? 'selected' : ''}>${this.escapeHtml(i.nome)}</option>`).join('')}
-                    </select>
+                    <label class="filter-label">Instituição (Busca)</label>
+                    <input type="text" class="filter-input" id="filtro-instituicao-busca" placeholder="Filtrar por nome ou sigla..." value="${this.escapeHtml(this.filtros.instituicaoSearch)}">
                 </div>
                 <div class="filter-group">
                     <label class="filter-label">Ano</label>
@@ -221,8 +234,18 @@ export class CertamesPage {
     }
 
     filtrarCertames() {
+        // Mapeia IDs de instituições que batem com o termo de busca
+        const idsInstituicoesCompativeis = this.filtros.instituicaoSearch.length >= 2
+            ? this.instituicoes
+                .filter(i => {
+                    const termo = this.filtros.instituicaoSearch.toLowerCase();
+                    return i.nome.toLowerCase().includes(termo) || (i.sigla && i.sigla.toLowerCase().includes(termo));
+                })
+                .map(i => i.id)
+            : null;
+
         return this.certames.filter(c => {
-            if (this.filtros.instituicaoId && c.instituicaoId != this.filtros.instituicaoId) return false;
+            if (idsInstituicoesCompativeis !== null && !idsInstituicoesCompativeis.includes(c.instituicaoId)) return false;
             if (this.filtros.ano && c.ano != this.filtros.ano) return false;
             if (this.filtros.semestre && c.semestre != this.filtros.semestre) return false;
             return true;
@@ -314,14 +337,14 @@ export class CertamesPage {
         const updateFilters = () => {
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(async () => {
-                this.filtros.instituicaoId = document.getElementById('filtro-instituicao')?.value || '';
+                this.filtros.instituicaoSearch = document.getElementById('filtro-instituicao-busca')?.value || '';
                 this.filtros.ano = document.getElementById('filtro-ano')?.value || '';
                 this.filtros.semestre = document.getElementById('filtro-semestre')?.value || '';
                 await this.renderList();
             }, 150);
         };
 
-        ['filtro-instituicao', 'filtro-ano', 'filtro-semestre'].forEach(id => {
+        ['filtro-instituicao-busca', 'filtro-ano', 'filtro-semestre'].forEach(id => {
             document.getElementById(id)?.addEventListener('input', updateFilters);
             document.getElementById(id)?.addEventListener('change', updateFilters);
         });
@@ -393,12 +416,10 @@ export class CertamesPage {
     async abrirModalCriacaoCertame() {
         modal.open('Novo Certame', `
             <form id="form-certame">
-                <div class="form-group">
+                <div class="form-group relative">
                     <label class="form-label">Instituição *</label>
-                    <input type="text" class="form-input" id="inst-search" list="instituicoes-datalist" placeholder="Busque por nome ou sigla..." required autocomplete="off">
-                    <datalist id="instituicoes-datalist">
-                        ${this.instituicoes.map(i => `<option value="${this.escapeHtml(i.nome)}${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}"></option>`).join('')}
-                    </datalist>
+                    <input type="text" class="form-input" id="inst-search" placeholder="Digite pelo menos 3 letras..." required autocomplete="off">
+                    <div id="inst-results" class="autocomplete-results"></div>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -442,20 +463,30 @@ export class CertamesPage {
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarCriacaoCertame());
+
+        this._setupInstituicaoAutocomplete('inst-search', 'inst-results');
     }
 
     async salvarCriacaoCertame() {
         const form = document.getElementById('form-certame');
         const formData = new FormData(form);
         const dados = Object.fromEntries(formData.entries());
-        const nomeBusca = document.getElementById('inst-search')?.value?.trim() || '';
+        const nomeBusca = document.getElementById('inst-search')?.value?.trim().toLowerCase() || '';
 
-        // Resolve o ID da instituição pelo nome ou sigla digitada
+        // Resolve o ID da instituição pelo nome ou sigla digitada (Case-Insensitive)
         const instituicao = this.instituicoes.find(i => {
-            const completo = `${i.nome}${i.sigla ? ` (${i.sigla})` : ''}`;
-            return i.nome === nomeBusca || i.sigla === nomeBusca || completo === nomeBusca;
+            const nome = (i.nome || '').toLowerCase();
+            const sigla = (i.sigla || '').toLowerCase();
+            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''}`;
+            return nome === nomeBusca || sigla === nomeBusca || completo === nomeBusca;
         });
         const instituicaoId = instituicao ? instituicao.id : null;
+        const anoAtual = new Date().getFullYear();
+
+        if (parseInt(dados.ano) < anoAtual) {
+            Toast.error(`Não é possível cadastrar certames de anos anteriores a ${anoAtual}.`);
+            return;
+        }
 
         if (!instituicaoId || !dados.ano || !dados.semestre) {
             Toast.error('Instituição (seleção válida), ano e semestre são obrigatórios');
@@ -494,12 +525,10 @@ export class CertamesPage {
 
         modal.open('Editar Certame', `
             <form id="form-certame-edit">
-                <div class="form-group">
+                <div class="form-group relative">
                     <label class="form-label">Instituição *</label>
-                    <input type="text" class="form-input" id="inst-search-edit" list="instituicoes-datalist" value="${this.escapeHtml(instituicaoAtual?.nome || '')}${instituicaoAtual?.sigla ? ` (${this.escapeHtml(instituicaoAtual.sigla)})` : ''}" placeholder="Busque por nome ou sigla..." required autocomplete="off">
-                    <datalist id="instituicoes-datalist">
-                        ${this.instituicoes.map(i => `<option value="${this.escapeHtml(i.nome)}${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}"></option>`).join('')}
-                    </datalist>
+                    <input type="text" class="form-input" id="inst-search-edit" value="${this.escapeHtml(instituicaoAtual?.nome || '')}${instituicaoAtual?.sigla ? ` (${this.escapeHtml(instituicaoAtual.sigla)})` : ''}" placeholder="Digite pelo menos 3 letras..." required autocomplete="off">
+                    <div id="inst-results-edit" class="autocomplete-results"></div>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -543,20 +572,30 @@ export class CertamesPage {
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarEdicaoCertame(id));
+
+        this._setupInstituicaoAutocomplete('inst-search-edit', 'inst-results-edit');
     }
 
     async salvarEdicaoCertame(id) {
         const form = document.getElementById('form-certame-edit');
         const formData = new FormData(form);
         const dados = Object.fromEntries(formData.entries());
-        const nomeBusca = document.getElementById('inst-search-edit')?.value?.trim() || '';
+        const nomeBusca = document.getElementById('inst-search-edit')?.value?.trim().toLowerCase() || '';
 
-        // Resolve o ID da instituição pelo nome ou sigla digitada
+        // Resolve o ID da instituição pelo nome ou sigla digitada (Case-Insensitive)
         const instituicao = this.instituicoes.find(i => {
-            const completo = `${i.nome}${i.sigla ? ` (${i.sigla})` : ''}`;
-            return i.nome === nomeBusca || i.sigla === nomeBusca || completo === nomeBusca;
+            const nome = (i.nome || '').toLowerCase();
+            const sigla = (i.sigla || '').toLowerCase();
+            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''}`;
+            return nome === nomeBusca || sigla === nomeBusca || completo === nomeBusca;
         });
         const instituicaoId = instituicao ? instituicao.id : null;
+        const anoAtual = new Date().getFullYear();
+
+        if (parseInt(dados.ano) < anoAtual) {
+            Toast.error(`Não é possível retroceder o ano do certame para antes de ${anoAtual}.`);
+            return;
+        }
 
         if (!instituicaoId) {
             Toast.error('Selecione uma instituição válida da lista.');
@@ -585,6 +624,60 @@ export class CertamesPage {
         } catch (error) {
             Toast.error(error.message);
         }
+    }
+
+    /**
+     * Configura a lógica de autocompletar para busca de instituições nos modais.
+     * @private
+     */
+    _setupInstituicaoAutocomplete(inputId, resultsId) {
+        const input = document.getElementById(inputId);
+        const results = document.getElementById(resultsId);
+        if (!input || !results) return;
+
+        input.addEventListener('input', () => {
+            const termo = input.value.trim().toLowerCase();
+            if (termo.length < 3) {
+                results.innerHTML = '';
+                results.style.display = 'none';
+                return;
+            }
+
+            const filtradas = this.instituicoes.filter(i =>
+                i.nome.toLowerCase().includes(termo) ||
+                (i.sigla && i.sigla.toLowerCase().includes(termo))
+            );
+
+            if (filtradas.length === 0) {
+                results.innerHTML = '<div class="p-3 text-neutral text-sm">Nenhuma instituição encontrada</div>';
+                results.style.display = 'block';
+                return;
+            }
+
+            results.innerHTML = filtradas.map(i => `
+                <div class="autocomplete-result" data-valor="${this.escapeHtml(i.nome)}${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}">
+                    <span class="autocomplete-result-nome">${this.escapeHtml(i.nome)}</span>
+                    ${i.sigla ? `<span class="autocomplete-result-sigla">${this.escapeHtml(i.sigla)}</span>` : ''}
+                </div>
+            `).join('');
+
+            results.style.display = 'block';
+
+            results.querySelectorAll('.autocomplete-result').forEach(res => {
+                res.addEventListener('click', () => {
+                    input.value = res.dataset.valor;
+                    results.innerHTML = '';
+                    results.style.display = 'none';
+                });
+            });
+        });
+
+        // Fecha a lista ao clicar fora
+        document.addEventListener('click', (e) => {
+            if (e.target !== input && !results.contains(e.target)) {
+                results.style.display = 'none';
+            }
+        });
     }
 
     async proporExclusaoCertame(id) {

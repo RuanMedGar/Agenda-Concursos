@@ -5,9 +5,13 @@ Este documento registra falhas identificadas no sistema e o status de sua resolu
 ---
 
 ### [Em Aberto]
-> (Nenhum bug em aberto identificado no momento)
+- Acho que o campo de observações do cadastro de certame é irrelevante.
 
 ### [Resolvidos]
+- **Validação de Ano:** Impedido o cadastro de certames com anos retroativos ao atual (2026). (Corrigido em 2026-02-23)
+- **Melhoria na Nomenclatura:** Páginas renomeadas para melhor distinção (ex: "Lista de Certames"). (Corrigido em 2026-02-23)
+- **Filtros Unificados:** Filtro de instituição na lista de certames agora utiliza busca textual, similar à página de instituições. (Corrigido em 2026-02-23)
+- **Busca de Instituições Aprimorada:** Implementado autocompletar customizado nos modais, removendo a dependência do datalist nativo (estilo inconsistente) e adotando a regra de busca mínima de 3 caracteres. (Corrigido em 2026-02-23)
 - **Otimização de Performance:** Resolvida lentidão/travamento ao filtrar certames através de pré-carregamento de dados (Bulk Fetch) em memória e lock de renderização. (Corrigido em 2026-02-23)
 - **Busca de Instituições:** Melhorada a busca de instituições no cadastro de Certames, integrando Nome e Sigla no autocompletar e na lógica de vinculação. (Corrigido em 2026-02-23)
 - **Link do Edital:** Campo renomeado e tornado obrigatório na criação de novos certames. (Corrigido em 2026-02-23)

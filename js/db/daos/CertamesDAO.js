@@ -47,17 +47,26 @@ export const CertamesDAO = {
      * @returns {Promise<Array>}
      */
     async listarTodos() {
-        const result = await FireproofService.query('type', { key: 'certames' });
-        const certames = result.rows.map(r => {
-            const doc = r.doc;
+        let result = await FireproofService.query('type', { key: 'certames' });
+        let docs = [];
+
+        if (result.rows.length === 0) {
+            // Fallback: se o índice por 'type' não estiver pronto, busca geral e filtra
+            const all = await FireproofService.query('_id');
+            docs = all.rows.map(r => r.doc).filter(d => d.type === 'certames');
+        } else {
+            docs = result.rows.map(r => r.doc);
+        }
+
+        const certames = docs.map(doc => {
             if (!doc.id) doc.id = doc._id;
             return doc;
         });
 
         // Ordenacao cronologica reversa: Mais recentes primeiro
         certames.sort((a, b) => {
-            if (b.ano !== a.ano) return b.ano - a.ano;
-            return b.semestre - a.semestre;
+            if (b.ano !== a.ano) return (b.ano || 0) - (a.ano || 0);
+            return (b.semestre || 0) - (a.semestre || 0);
         });
         return certames;
     },

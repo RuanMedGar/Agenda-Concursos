@@ -8,7 +8,8 @@ Este arquivo é destinado para que:
 
 ---
 
-Para o projeto ser de fato funcional, eu preciso que os usuários sejam capazes de indicar certames que querem acompanhar. Esses certames específicos que o usuário quer acompanhar podem constituir um filtro na própria página de certames. No entanto, não quero que essas informações de quais certames eles acompanham sejam salvas no banco de dados compartilhado. Sugiro criar um outro banco menor, local, apenas com esses dados que devem ficar disponíveis somente para esse usuário. Esse banco pode ser util ainda para salvar o id do usuário e informações de perfil, bem como outras informações personalizadas que vierem no futuro. O que acha disso? Não implemente nada. Estamos apenas discutindo. Só implemente quando eu de fato ordenar. 
+Tópico 1 - Para o projeto ser de fato funcional, eu preciso que os usuários sejam capazes de indicar certames que querem acompanhar. Esses certames específicos que o usuário quer acompanhar podem constituir um filtro na própria página de certames. No entanto, não quero que essas informações de quais certames eles acompanham sejam salvas no banco de dados compartilhado. Sugiro criar um outro banco menor, local, apenas com esses dados que devem ficar disponíveis somente para esse usuário. Esse banco pode ser util ainda para salvar o id do usuário e informações de perfil, bem como outras informações personalizadas que vierem no futuro. O que acha disso? Não implemente nada. Estamos apenas discutindo. Só implemente quando eu de fato ordenar. 
+
 
 ---
     
