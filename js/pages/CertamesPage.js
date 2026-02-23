@@ -17,6 +17,14 @@ export class CertamesPage {
         this.programas = [];
         this.filtros = { instituicaoId: '', ano: '', semestre: '' };
         this.cardCache = new Map();
+
+        // Maps para otimização de renderização (Bulk Fetch)
+        this.etapasPorCertame = new Map();
+        this.ofertasPorCertame = new Map();
+        this.totalVagasPorCertame = new Map();
+
+        this.renderLock = false;
+        this.pendingRender = false;
     }
 
     async mount(container) {
@@ -35,11 +43,85 @@ export class CertamesPage {
     }
 
     async _carregarDados() {
-        [this.certames, this.instituicoes, this.programas] = await Promise.all([
+        const [certames, instituicoes, programas, todasEtapas, todasOfertas] = await Promise.all([
             CertamesDAO.listarTodos(),
             InstituicoesDAO.listarTodas(),
-            ProgramasDAO.listarTodos()
+            ProgramasDAO.listarTodos(),
+            FireproofService.query('type', { key: 'etapas' }),
+            FireproofService.query('type', { key: 'rel_certame_programa' })
         ]);
+
+        this.certames = certames;
+        this.instituicoes = instituicoes;
+        this.programas = programas;
+
+        // Processa Etapas em Árvores por Certame (In-Memory)
+        this.etapasPorCertame.clear();
+        const etapasDocs = todasEtapas.rows.map(r => {
+            const d = r.doc;
+            if (!d.id) d.id = d._id;
+            return d;
+        });
+
+        const etapasAgrupadas = new Map();
+        etapasDocs.forEach(e => {
+            if (!etapasAgrupadas.has(e.certameId)) etapasAgrupadas.set(e.certameId, []);
+            etapasAgrupadas.get(e.certameId).push(e);
+        });
+
+        for (const [certameId, lista] of etapasAgrupadas) {
+            this.etapasPorCertame.set(certameId, this._montarArvoreLocal(lista));
+        }
+
+        // Processa Ofertas e Total de Vagas por Certame (In-Memory)
+        this.ofertasPorCertame.clear();
+        this.totalVagasPorCertame.clear();
+        const ofertasDocs = todasOfertas.rows.map(r => {
+            const d = r.doc;
+            if (!d.id) d.id = d._id;
+            return d;
+        });
+
+        ofertasDocs.forEach(o => {
+            if (!this.ofertasPorCertame.has(o.certameId)) this.ofertasPorCertame.set(o.certameId, []);
+            this.ofertasPorCertame.get(o.certameId).push(o);
+
+            const v = Number(o.vagas || 0);
+            this.totalVagasPorCertame.set(o.certameId, (this.totalVagasPorCertame.get(o.certameId) || 0) + v);
+        });
+    }
+
+    /**
+     * Auxiliar síncrono para montar árvore de etapas em memória.
+     * @private
+     */
+    _montarArvoreLocal(etapas) {
+        const mapa = new Map();
+        const raizes = [];
+
+        etapas.forEach(etapa => {
+            mapa.set(etapa.id, { ...etapa, filhos: [] });
+        });
+
+        etapas.forEach(etapa => {
+            const no = mapa.get(etapa.id);
+            if (!etapa.etapaPaiId) {
+                raizes.push(no);
+            } else {
+                const pai = mapa.get(etapa.etapaPaiId);
+                if (pai) pai.filhos.push(no);
+                else raizes.push(no); // Orfão vira raiz
+            }
+        });
+
+        const ordenar = (no) => {
+            no.filhos.sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+            no.filhos.forEach(ordenar);
+        };
+
+        raizes.sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+        raizes.forEach(ordenar);
+        return raizes;
     }
 
     unmount() {
@@ -113,14 +195,29 @@ export class CertamesPage {
         const listContainer = document.getElementById('certames-list-container');
         if (!listContainer) return;
 
+        // Evita re-renderizações simultâneas que travam o processamento
+        if (this.renderLock) {
+            this.pendingRender = true;
+            return;
+        }
+        this.renderLock = true;
+
         const certamesFiltrados = this.filtrarCertames();
-        const cardsHTML = await Promise.all(certamesFiltrados.map(certame => this.renderCertameCard(certame)));
+        // Agora o renderCard é síncrono para os dados, facilitando muito o processamento
+        const cardsHTML = certamesFiltrados.map(certame => this.renderCertameCard(certame));
 
         listContainer.innerHTML = certamesFiltrados.length === 0
             ? '<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Nenhum certame encontrado</div></div>'
             : cardsHTML.join('');
 
         this.bindCardEvents();
+
+        // Libera o lock e verifica se há renderizações pendentes
+        this.renderLock = false;
+        if (this.pendingRender) {
+            this.pendingRender = false;
+            this.renderList();
+        }
     }
 
     filtrarCertames() {
@@ -132,18 +229,16 @@ export class CertamesPage {
         });
     }
 
-    async renderCertameCard(certame) {
+    renderCertameCard(certame) {
         // Tenta buscar do cache primeiro
         if (this.cardCache.has(certame.id)) {
             return this.cardCache.get(certame.id);
         }
 
         const instituicao = this.instituicoes.find(i => i.id === certame.instituicaoId);
-        const [etapas, ofertas, totalVagas] = await Promise.all([
-            EtapasDAO.montarArvore(certame.id),
-            CertameProgramasDAO.buscarPorCertame(certame.id),
-            CertameProgramasDAO.calcularTotalVagas(certame.id)
-        ]);
+        const etapas = this.etapasPorCertame.get(certame.id) || [];
+        const ofertas = this.ofertasPorCertame.get(certame.id) || [];
+        const totalVagas = this.totalVagasPorCertame.get(certame.id) || 0;
 
         const html = `
             <div class="card" data-id="${certame.id}">
@@ -158,7 +253,8 @@ export class CertamesPage {
                     </div>
                 </div>
                 
-                ${certame.editalUrl ? `<p><strong>Edital:</strong> <a href="${this.escapeHtml(certame.editalUrl)}" target="_blank" class="text-primary">Link</a></p>` : ''}
+                ${certame.editalUrl ? `<p><strong>Link do Edital:</strong> <a href="${this.escapeHtml(certame.editalUrl)}" target="_blank" class="text-primary">Acessar</a></p>` : ''}
+                ${certame.certameUrl ? `<p><strong>Link do Certame:</strong> <a href="${this.escapeHtml(certame.certameUrl)}" target="_blank" class="text-primary">Acessar</a></p>` : ''}
                 ${certame.taxaInscricao != null ? `<p><strong>Taxa:</strong> ${this.formatarMoeda(certame.taxaInscricao)}</p>` : ''}
                 ${certame.observacoes ? `<p><strong>Obs:</strong> ${this.escapeHtml(certame.observacoes)}</p>` : ''}
 
@@ -299,9 +395,9 @@ export class CertamesPage {
             <form id="form-certame">
                 <div class="form-group">
                     <label class="form-label">Instituição *</label>
-                    <input type="text" class="form-input" id="inst-search" list="instituicoes-datalist" placeholder="Busque por nome ou sigla..." required>
+                    <input type="text" class="form-input" id="inst-search" list="instituicoes-datalist" placeholder="Busque por nome ou sigla..." required autocomplete="off">
                     <datalist id="instituicoes-datalist">
-                        ${this.instituicoes.map(i => `<option value="${this.escapeHtml(i.nome)}">${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}</option>`).join('')}
+                        ${this.instituicoes.map(i => `<option value="${this.escapeHtml(i.nome)}${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}"></option>`).join('')}
                     </datalist>
                 </div>
                 <div class="form-row">
@@ -323,9 +419,15 @@ export class CertamesPage {
                         <input type="number" class="form-input" name="taxaInscricao" step="0.01" min="0">
                     </div>
                 </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Link do Edital *</label>
+                        <input type="url" class="form-input" name="editalUrl" placeholder="https://..." required>
+                    </div>
+                </div>
                 <div class="form-group">
-                    <label class="form-label">URL do Edital</label>
-                    <input type="url" class="form-input" name="editalUrl">
+                    <label class="form-label">Link do Certame (Banca/Página Oficial)</label>
+                    <input type="url" class="form-input" name="certameUrl" placeholder="https://...">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Observações</label>
@@ -346,10 +448,13 @@ export class CertamesPage {
         const form = document.getElementById('form-certame');
         const formData = new FormData(form);
         const dados = Object.fromEntries(formData.entries());
-        const nomeInstituicao = document.getElementById('inst-search')?.value?.trim();
+        const nomeBusca = document.getElementById('inst-search')?.value?.trim() || '';
 
-        // Resolve o ID da instituição pelo nome digitado
-        const instituicao = this.instituicoes.find(i => i.nome === nomeInstituicao);
+        // Resolve o ID da instituição pelo nome ou sigla digitada
+        const instituicao = this.instituicoes.find(i => {
+            const completo = `${i.nome}${i.sigla ? ` (${i.sigla})` : ''}`;
+            return i.nome === nomeBusca || i.sigla === nomeBusca || completo === nomeBusca;
+        });
         const instituicaoId = instituicao ? instituicao.id : null;
 
         if (!instituicaoId || !dados.ano || !dados.semestre) {
@@ -370,6 +475,7 @@ export class CertamesPage {
                 semestre: parseInt(dados.semestre),
                 taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
                 editalUrl: dados.editalUrl || null,
+                certameUrl: dados.certameUrl || null,
                 observacoes: dados.observacoes || null
             }, null, usuarioId, dados.justificativa.trim());
 
@@ -390,9 +496,9 @@ export class CertamesPage {
             <form id="form-certame-edit">
                 <div class="form-group">
                     <label class="form-label">Instituição *</label>
-                    <input type="text" class="form-input" id="inst-search-edit" list="instituicoes-datalist" value="${this.escapeHtml(instituicaoAtual?.nome || '')}" placeholder="Busque por nome ou sigla..." required>
+                    <input type="text" class="form-input" id="inst-search-edit" list="instituicoes-datalist" value="${this.escapeHtml(instituicaoAtual?.nome || '')}${instituicaoAtual?.sigla ? ` (${this.escapeHtml(instituicaoAtual.sigla)})` : ''}" placeholder="Busque por nome ou sigla..." required autocomplete="off">
                     <datalist id="instituicoes-datalist">
-                        ${this.instituicoes.map(i => `<option value="${this.escapeHtml(i.nome)}">${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}</option>`).join('')}
+                        ${this.instituicoes.map(i => `<option value="${this.escapeHtml(i.nome)}${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}"></option>`).join('')}
                     </datalist>
                 </div>
                 <div class="form-row">
@@ -414,9 +520,15 @@ export class CertamesPage {
                         <input type="number" class="form-input" name="taxaInscricao" step="0.01" min="0" value="${certame.taxaInscricao || ''}">
                     </div>
                 </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Link do Edital *</label>
+                        <input type="url" class="form-input" name="editalUrl" value="${this.escapeHtml(certame.editalUrl || '')}" required>
+                    </div>
+                </div>
                 <div class="form-group">
-                    <label class="form-label">URL do Edital</label>
-                    <input type="url" class="form-input" name="editalUrl" value="${this.escapeHtml(certame.editalUrl || '')}">
+                    <label class="form-label">Link do Certame (Banca/Página Oficial)</label>
+                    <input type="url" class="form-input" name="certameUrl" value="${this.escapeHtml(certame.certameUrl || '')}">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Observações</label>
@@ -437,10 +549,13 @@ export class CertamesPage {
         const form = document.getElementById('form-certame-edit');
         const formData = new FormData(form);
         const dados = Object.fromEntries(formData.entries());
-        const nomeInstituicao = document.getElementById('inst-search-edit')?.value?.trim();
+        const nomeBusca = document.getElementById('inst-search-edit')?.value?.trim() || '';
 
-        // Resolve o ID da instituição pelo nome digitado
-        const instituicao = this.instituicoes.find(i => i.nome === nomeInstituicao);
+        // Resolve o ID da instituição pelo nome ou sigla digitada
+        const instituicao = this.instituicoes.find(i => {
+            const completo = `${i.nome}${i.sigla ? ` (${i.sigla})` : ''}`;
+            return i.nome === nomeBusca || i.sigla === nomeBusca || completo === nomeBusca;
+        });
         const instituicaoId = instituicao ? instituicao.id : null;
 
         if (!instituicaoId) {
@@ -461,6 +576,7 @@ export class CertamesPage {
                 semestre: parseInt(dados.semestre),
                 taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
                 editalUrl: dados.editalUrl || null,
+                certameUrl: dados.certameUrl || null,
                 observacoes: dados.observacoes || null
             }, id, usuarioId, dados.justificativa.trim());
 

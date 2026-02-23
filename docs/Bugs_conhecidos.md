@@ -5,9 +5,13 @@ Este documento registra falhas identificadas no sistema e o status de sua resolu
 ---
 
 ### [Em Aberto]
-- Quando filtro certames noto que quanto mais caracteres digito, mais lento fica o sistema, chegando a travar completamente.
+> (Nenhum bug em aberto identificado no momento)
 
 ### [Resolvidos]
+- **Otimização de Performance:** Resolvida lentidão/travamento ao filtrar certames através de pré-carregamento de dados (Bulk Fetch) em memória e lock de renderização. (Corrigido em 2026-02-23)
+- **Busca de Instituições:** Melhorada a busca de instituições no cadastro de Certames, integrando Nome e Sigla no autocompletar e na lógica de vinculação. (Corrigido em 2026-02-23)
+- **Link do Edital:** Campo renomeado e tornado obrigatório na criação de novos certames. (Corrigido em 2026-02-23)
+- **Link do Certame:** Adicionado campo para link da banca/página oficial do processo seletivo. (Adicionado em 2026-02-23)
 - Refinamento da visualização de propostas de votação (tabelas, ocultar campos técnicos, indicador (vazio)). (Resolvido em 2026-02-23)
 - ~~Contador de peers no ícone flutuante.~~ (Adicionado em 2026-02-23)
 - ~~Perda de foco nos filtros após digitar uma letra.~~ (Corrigido em 2026-02-23)
