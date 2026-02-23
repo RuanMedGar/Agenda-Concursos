@@ -74,6 +74,22 @@ export class AboutPage {
                     </div>
                 </div>
 
+                <div class="card mb-6 border-l-4 border-primary">
+                    <h2 class="card-title mb-4">🔐 Privacidade e Sincronização</h2>
+                    <p class="mb-4">
+                        Por ser uma aplicação focada em privacidade e sem um servidor central, seus dados pessoais (preferências da agenda, apelido e avatar) são armazenados <strong>exclusivamente no seu dispositivo atual</strong>.
+                    </p>
+                    <div class="p-3 bg-white/5 rounded-lg border border-white/10 mb-4">
+                        <h4 class="text-sm font-bold mb-2">⚠️ Limitação de Cross-Device</h4>
+                        <p class="text-xs text-muted leading-relaxed">
+                            Se você acessar a Agenda em outro celular ou computador, suas informações pessoais não aparecerão automaticamente, pois não há uma conta centralizada nas nuvens monitorando você.
+                        </p>
+                    </div>
+                    <p class="text-sm">
+                        Para solucionar isso, utilize a função de <strong>Exportar e Importar</strong> na página "Minhas Informações". Você pode gerar um arquivo com seus dados e carregá-lo em qualquer outro dispositivo para manter sua agenda sempre atualizada.
+                    </p>
+                </div>
+
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">⚖️ Regras de Funcionamento</h2>
                     <p class="mb-4">
