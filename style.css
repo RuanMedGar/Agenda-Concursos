@@ -940,13 +940,22 @@ body {
     overflow-x: auto;
 }
 
+@media (min-width: 768px) {
+
+    .table-responsive,
+    .table-container {
+        overflow: visible !important;
+    }
+}
+
 .table {
     width: 100%;
     border-collapse: collapse;
     background: white;
     border: 1px solid var(--border);
     border-radius: 0.75rem;
-    overflow: hidden;
+    overflow: visible;
+    /* Garante que menus absolutos não sejam cortados */
 }
 
 .table thead {
@@ -1734,6 +1743,8 @@ tr:hover {
     display: flex;
     align-items: center;
     justify-content: center;
+    position: relative;
+    /* Necessário para elevação de z-index */
 }
 
 .kebab-trigger:hover {
@@ -1749,7 +1760,7 @@ tr:hover {
     background: white;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
     border-radius: 0.5rem;
-    z-index: 100;
+    z-index: 500;
     min-width: 150px;
     border: 1px solid rgba(0, 0, 0, 0.05);
     padding: 0.25rem;
@@ -1767,9 +1778,32 @@ tr:hover {
     animation: fadeInScale 0.15s ease-out;
 }
 
-.kebab-menu.active .kebab-content.horizontal {
+/* Suporte a Hover */
+.kebab-menu:hover .kebab-content {
+    display: block;
+    animation: fadeInScale 0.15s ease-out;
+}
+
+.kebab-menu.active .kebab-content.horizontal,
+.kebab-menu:hover .kebab-content.horizontal {
     display: flex !important;
     gap: 0.25rem;
+}
+
+/* Elevação do menu ao abrir para ficar sobre as linhas da tabela */
+.kebab-menu.active,
+.kebab-menu:hover {
+    z-index: 101;
+}
+
+tr:hover {
+    z-index: 5;
+    position: relative;
+}
+
+td {
+    position: relative;
+    /* Base para o z-index do kebab funcionar melhor */
 }
 
 .kebab-item {
