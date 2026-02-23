@@ -25,9 +25,13 @@ import { Toast } from '../components/Toast.js';
  * @property {number} segundosExpiracao - Tempo de vida de uma proposta antes de ser considerada expirada.
  */
 const CONFIG_VOTACAO = {
-    minimoVotos: 2,
-    percentualAprovacao: 0.5,
-    segundosExpiracao: 60 // 1 minuto por padrão (60 segundos)
+    minimoVotos: 5,
+    percentuais: {
+        criar: 0.5,    // 1/2
+        editar: 0.333, // 1/3 (arredondado de 1/3)
+        deletar: 0.666 // 2/3 (arredondado de 2/3)
+    },
+    segundosExpiracao: 24 * 60 * 60 // 24 horas
 };
 
 /**
@@ -117,6 +121,9 @@ export const VotacaoService = {
             entidadeId = uuid;
         }
 
+        // Calcula o percentual necessário baseado na operação
+        const percentualAprovacaoBase = CONFIG_VOTACAO.percentuais[operacao] || 0.5;
+
         // Criacao do objeto de votacao propriamente dito
         const uuidVotacao = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2);
         const votacao = {
@@ -134,7 +141,7 @@ export const VotacaoService = {
             totalSim: 1,
             totalNao: 0,
             minimoVotos: opcoes.minimoVotos ?? CONFIG_VOTACAO.minimoVotos,
-            percentualAprovacao: opcoes.percentualAprovacao ?? CONFIG_VOTACAO.percentualAprovacao,
+            percentualAprovacao: opcoes.percentualAprovacao ?? percentualAprovacaoBase,
             criadoPor,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -253,26 +260,27 @@ export const VotacaoService = {
      */
     _avaliarResultado(votacao) {
         const { votos, totalSim, totalNao, minimoVotos, percentualAprovacao } = votacao;
+        const totalAtual = votos.length;
+        const percentualAtual = totalSim / totalAtual;
 
-        // Se nao atingiu o numero minimo de votos, ainda e pendente
-        if (votos.length < minimoVotos) {
-            // Mas podemos rejeitar antecipadamente se nao houver mais chance de aprovacao?
-            // Sim. Se mesmo que todos os proximos votos ate atingir 'minimoVotos' forem 'sim',
-            // e ainda assim o percentual for menor que o necessario, ja rejeitamos.
-            const votosRestantesParaMinimo = minimoVotos - votos.length;
+        // Regra de encerramento breve: 
+        // Se já atingimos o mínimo de votos E o percentual necessário foi alcançado, aprova imediatamente.
+        if (totalAtual >= minimoVotos && percentualAtual >= percentualAprovacao) {
+            return 'aprovada';
+        }
+
+        // Se ainda não atingiu o mínimo, verificamos se ainda há chance matemática de aprovação
+        if (totalAtual < minimoVotos) {
+            // Se mesmo que todos os votos restantes até o 'minimoVotos' forem 'sim',
+            // o percentual ainda for menor que o necessário, já rejeitamos.
+            const votosRestantesParaMinimo = minimoVotos - totalAtual;
             const maxSimPossivel = totalSim + votosRestantesParaMinimo;
-            if (maxSimPossivel / minimoVotos <= percentualAprovacao) return 'rejeitada';
+            if (maxSimPossivel / minimoVotos < percentualAprovacao) return 'rejeitada';
 
             return 'pendente';
         }
 
-        const total = votos.length;
-        const percentual = totalSim / total;
-
-        // Regra padrao de aprovacao (Maioria Estrita)
-        if (percentual > percentualAprovacao) return 'aprovada';
-
-        // Caso contrario, e considerada rejeitada
+        // Se atingiu o mínimo mas caiu aqui, significa que o percentual não foi atingido
         return 'rejeitada';
     },
 
