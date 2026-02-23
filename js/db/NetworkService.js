@@ -1,8 +1,7 @@
 /**
  * @file NetworkService.js
  * @description Motor de rede P2P para o Agenda Residência.
- * Usa o pacote base do Trystero (via unpkg) com uma única conexão estável,
- * seguindo a mesma abordagem comprovada do medchat.html.
+ * Usa o pacote base do Trystero (via unpkg) com uma única conexão estável.
  * 
  * Interface pública consumida pelo VotacaoService:
  *   - setupHandlers({ onProposal, onVote, onSyncReq, onSyncRes })
@@ -64,7 +63,7 @@ export const NetworkService = {
         console.log('[NetworkService] 🌐 Inicializando...');
         this.setStatus('st-item-trystero', 'Carregando...', 'warning');
 
-        // 1. Carrega Trystero (mesma abordagem do medchat que funciona)
+        // 1. Carrega Trystero
         try {
             const mod = await this._loadTrystero();
             joinRoom = mod.joinRoom;
@@ -93,7 +92,7 @@ export const NetworkService = {
     },
 
     /**
-     * Carrega o módulo Trystero com fallback de CDN (mesma abordagem do medchat).
+     * Carrega o módulo Trystero com fallback de CDN.
      * @private
      */
     async _loadTrystero() {

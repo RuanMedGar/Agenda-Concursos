@@ -4,7 +4,7 @@ Bem-vindo(a)! Este documento foi criado para que você, como uma IA trabalhando 
 
 ---
 
-## 1. Diretrizes Comportamentais (Atualize Sempre)
+## 1. Diretrizes Comportamentais
 
 Sempre que o usuário der uma instrução comportamental no chat, **você deve atualizar imediatamente esta seção** adicionando a nova instrução à lista abaixo.
 - **Linguagem Simplificada:** Use sempre textos curtos e linguagem simples ao interagir. Vá direto ao ponto sempre que possível.
