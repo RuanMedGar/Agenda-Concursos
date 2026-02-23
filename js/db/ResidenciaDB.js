@@ -98,7 +98,7 @@ export class ResidenciaDB {
                 const etapas = recriarStore('etapas');
                 etapas.createIndex('idx_certameId', 'certameId', { unique: false });
                 etapas.createIndex('idx_etapaPaiId', 'etapaPaiId', { unique: false });
-                certames.createIndex('idx_certame_pai', ['certameId', 'etapaPaiId'], { unique: false });
+                etapas.createIndex('idx_certame_pai', ['certameId', 'etapaPaiId'], { unique: false });
 
                 // --- TABELA: programas ---
                 // Armazena as especialidades medicas mapeadas

@@ -9,6 +9,7 @@ import { InstituicoesPage } from '../pages/InstituicoesPage.js';
 import { CertamesPage } from '../pages/CertamesPage.js';
 import { ProgramasPage } from '../pages/ProgramasPage.js';
 import { VotacoesPage } from '../pages/VotacoesPage.js';
+import { AboutPage } from '../pages/AboutPage.js';
 
 /**
  * @class Router
@@ -70,6 +71,9 @@ export class Router {
                 break;
             case 'votacoes':
                 this.currentPage = new VotacoesPage();
+                break;
+            case 'sobre':
+                this.currentPage = new AboutPage();
                 break;
             default:
                 // Fallback para rota desconhecida

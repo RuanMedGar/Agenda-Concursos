@@ -222,15 +222,45 @@ body {
     }
 }
 
-.p2p-countdown {
-    margin-top: 0.75rem;
-    font-size: 0.65rem;
-    color: var(--neutral);
-    font-style: italic;
-    text-align: center;
-    padding-top: 0.5rem;
-    border-top: 1px dashed var(--border);
+/* Floating Status Button */
+.floating-status {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 1.5rem;
+    z-index: 900;
+    background: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+    font-size: 1.2rem;
 }
+
+.floating-status:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.status-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    border: 2px solid white;
+}
+
+.status-badge.online { background: var(--success); }
+.status-badge.offline { background: var(--danger); }
+.status-badge.connecting { background: var(--warning); }
 
 .hidden {
     display: none !important;

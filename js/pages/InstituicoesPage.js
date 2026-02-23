@@ -19,6 +19,8 @@ export class InstituicoesPage {
     constructor() {
         /** @type {Array<Object>} Lista local de instituicoes carregadas do banco. */
         this.instituicoes = [];
+        /** @type {string} Termo de busca para filtragem dinamica. */
+        this.filtro = '';
     }
 
     /**
@@ -53,34 +55,69 @@ export class InstituicoesPage {
      * @param {HTMLElement} container 
      */
     render(container) {
-        container.innerHTML = `
-            <div class="page-header">
-                <h1 class="page-title">🏢 Instituições</h1>
-                <button class="btn btn-primary" id="btn-nova-instituicao">+ Nova Instituição</button>
+        // Se o container está vazio ou fomos chamados sem ser pelo filtro, renderizamos a estrutura base
+        if (!container.querySelector('.page-header')) {
+            container.innerHTML = `
+                <div class="page-header">
+                    <h1 class="page-title">🏢 Instituições</h1>
+                    <button class="btn btn-primary" id="btn-nova-instituicao">+ Nova Instituição</button>
+                </div>
+                
+                <div class="filters">
+                    <div class="filter-group">
+                        <label class="filter-label">Filtrar por nome ou sigla</label>
+                        <input type="text" class="filter-input" id="filtro-inst" placeholder="Ex: USP, Unicamp..." value="${this.escapeHtml(this.filtro)}">
+                    </div>
+                </div>
+                
+                <div id="instituicoes-lista-container">
+                    <!-- A lista será injetada aqui -->
+                </div>
+            `;
+        }
+
+        const listaContainer = document.getElementById('instituicoes-lista-container');
+        if (!listaContainer) return;
+
+        const filtradas = this.instituicoes.filter(i => {
+            if (!this.filtro || this.filtro.length < 3) return true;
+            const f = this.filtro.toLowerCase();
+            return i.nome.toLowerCase().includes(f) || (i.sigla && i.sigla.toLowerCase().includes(f));
+        });
+
+        if (filtradas.length === 0) {
+            listaContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🏢</div><div class="empty-state-title">Nenhuma instituição encontrada</div></div>';
+            return;
+        }
+
+        listaContainer.innerHTML = `
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Instituição</th>
+                            <th>Sigla</th>
+                            <th>Localização</th>
+                            <th>Site</th>
+                            <th style="width: 140px; text-align: right;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filtradas.map(inst => `
+                            <tr data-id="${inst.id}">
+                                <td><strong>${this.escapeHtml(inst.nome)}</strong></td>
+                                <td>${inst.sigla ? this.escapeHtml(inst.sigla) : '—'}</td>
+                                <td>${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : '—'}</td>
+                                <td>${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
+                                <td style="text-align: right;">
+                                    <button class="btn btn-sm btn-secondary btn-editar" title="Editar">✏️</button>
+                                    <button class="btn btn-sm btn-danger btn-excluir" title="Excluir">🗑️</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
             </div>
-            
-            ${this.instituicoes.length === 0
-                ? '<div class="empty-state"><div class="empty-state-icon">🏢</div><div class="empty-state-title">Nenhuma instituição cadastrada</div></div>'
-                : `<div class="grid-2">
-                    ${this.instituicoes.map(inst => `
-                        <div class="card" data-id="${inst.id}">
-                            <div class="card-header">
-                                <h3 class="card-title">${this.escapeHtml(inst.nome)}</h3>
-                            </div>
-                            <div class="card-body">
-                                ${inst.sigla ? `<p><strong>Sigla:</strong> ${this.escapeHtml(inst.sigla)}</p>` : ''}
-                                ${inst.uf ? `<p><strong>UF:</strong> ${this.escapeHtml(inst.uf)}</p>` : ''}
-                                ${inst.cidade ? `<p><strong>Cidade:</strong> ${this.escapeHtml(inst.cidade)}</p>` : ''}
-                                ${inst.site ? `<p><strong>Site:</strong> <a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a></p>` : ''}
-                            </div>
-                            <div class="card-actions mt-4">
-                                <button class="btn btn-sm btn-secondary btn-editar" title="Editar dados">✏️ Editar</button>
-                                <button class="btn btn-sm btn-danger btn-excluir" title="Propor exclusão">🗑️ Excluir</button>
-                            </div>
-                        </div>
-                    `).join('')}
-                </div>`
-            }
         `;
     }
 
@@ -91,11 +128,24 @@ export class InstituicoesPage {
         // Evento para abrir formulário de criação
         document.getElementById('btn-nova-instituicao')?.addEventListener('click', () => this.abrirModalCriacao());
 
-        // Delega eventos de edição para cada card
+        // Filtro dinâmico
+        document.getElementById('filtro-inst')?.addEventListener('input', (e) => {
+            this.filtro = e.target.value;
+            this.render(document.getElementById('app-content'));
+            this.bindEvents();
+            // Restaura o foco e o cursor ao final do texto
+            const input = document.getElementById('filtro-inst');
+            if (input) {
+                input.focus();
+                input.setSelectionRange(input.value.length, input.value.length);
+            }
+        });
+
+        // Delega eventos de edição para cada linha da tabela
         document.querySelectorAll('.btn-editar').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const card = e.target.closest('.card');
-                const id = card.dataset.id;
+                const tr = e.target.closest('tr');
+                const id = tr.dataset.id;
                 this.abrirModalEdicao(id);
             });
         });
@@ -103,8 +153,8 @@ export class InstituicoesPage {
         // Delega eventos de exclusão (proposta)
         document.querySelectorAll('.btn-excluir').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const card = e.target.closest('.card');
-                const id = card.dataset.id;
+                const tr = e.target.closest('tr');
+                const id = tr.dataset.id;
                 this.proporExclusao(id);
             });
         });
@@ -122,21 +172,25 @@ export class InstituicoesPage {
                 </div>
                 <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label">Sigla (opcional)</label>
+                        <label class="form-label">Sigla</label>
                         <input type="text" class="form-input" name="sigla" placeholder="USP">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">UF (opcional)</label>
+                        <label class="form-label">UF</label>
                         <input type="text" class="form-input" name="uf" maxlength="2" placeholder="SP">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Cidade (opcional)</label>
+                    <label class="form-label">Cidade</label>
                     <input type="text" class="form-input" name="cidade" placeholder="São Paulo">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Site (opcional)</label>
+                    <label class="form-label">Site</label>
                     <input type="url" class="form-input" name="site" placeholder="https://...">
+                </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo desta inclusão..." required maxlength="140"></textarea>
                 </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
@@ -160,6 +214,11 @@ export class InstituicoesPage {
             return;
         }
 
+        if (!dados.justificativa?.trim() || dados.justificativa.trim().length < 5) {
+            Toast.error('A justificativa é obrigatória e deve ter pelo menos 5 caracteres.');
+            return;
+        }
+
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
 
@@ -170,7 +229,7 @@ export class InstituicoesPage {
                 uf: dados.uf?.trim().toUpperCase() || null,
                 cidade: dados.cidade?.trim() || null,
                 site: dados.site?.trim() || null
-            }, null, usuarioId);
+            }, null, usuarioId, dados.justificativa.trim());
 
             Toast.success('Proposta enviada! Aguardando votação da rede.');
             modal.close();
@@ -200,17 +259,21 @@ export class InstituicoesPage {
                         <input type="text" class="form-input" name="sigla" value="${this.escapeHtml(instituicao.sigla || '')}">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">UF (opcional)</label>
+                        <label class="form-label">UF</label>
                         <input type="text" class="form-input" name="uf" value="${this.escapeHtml(instituicao.uf || '')}" maxlength="2">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Cidade (opcional)</label>
+                    <label class="form-label">Cidade</label>
                     <input type="text" class="form-input" name="cidade" value="${this.escapeHtml(instituicao.cidade || '')}">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Site (opcional)</label>
+                    <label class="form-label">Site</label>
                     <input type="url" class="form-input" name="site" value="${this.escapeHtml(instituicao.site || '')}">
+                </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo da alteração..." required maxlength="140"></textarea>
                 </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar Alterações</button>`);
@@ -234,6 +297,11 @@ export class InstituicoesPage {
             return;
         }
 
+        if (!dados.justificativa?.trim() || dados.justificativa.trim().length < 5) {
+            Toast.error('A justificativa é obrigatória (mínimo 5 caracteres).');
+            return;
+        }
+
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
             await VotacaoService.propor('instituicoes', 'editar', {
@@ -242,7 +310,7 @@ export class InstituicoesPage {
                 uf: dados.uf?.trim().toUpperCase() || null,
                 cidade: dados.cidade?.trim() || null,
                 site: dados.site?.trim() || null
-            }, id, usuarioId);
+            }, id, usuarioId, dados.justificativa.trim());
 
             Toast.success('Proposta de edição enviada para análise da rede.');
             modal.close();
@@ -257,12 +325,18 @@ export class InstituicoesPage {
      * @param {string|number} id 
      */
     async proporExclusao(id) {
-        if (!confirm('Tem certeza que deseja propor a exclusão desta instituição? Esta ação requer aprovação da rede.')) return;
+        const justificativa = prompt('Uma justificativa para a exclusão é OBRIGATÓRIA:');
+        if (justificativa === null) return; // Cancelado
+
+        if (justificativa.trim().length < 5) {
+            Toast.error('A justificativa deve ter pelo menos 5 caracteres.');
+            return;
+        }
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            await VotacaoService.propor('instituicoes', 'deletar', null, id, usuarioId);
-            Toast.success('Proposta de exclusão enviada! Os dados sumirão após o consenso.');
+            await VotacaoService.propor('instituicoes', 'deletar', null, id, usuarioId, justificativa.trim());
+            Toast.success('Proposta de exclusão enviada!');
         } catch (error) {
             Toast.error(error.message);
         }

@@ -232,10 +232,10 @@ export class CertamesPage {
             <form id="form-certame">
                 <div class="form-group">
                     <label class="form-label">Instituição *</label>
-                    <select class="form-select" name="instituicaoId" required>
-                        <option value="">Selecione...</option>
-                        ${this.instituicoes.map(i => `<option value="${i.id}">${this.escapeHtml(i.nome)}</option>`).join('')}
-                    </select>
+                    <input type="text" class="form-input" id="inst-search" list="instituicoes-datalist" placeholder="Busque por nome ou sigla..." required>
+                    <datalist id="instituicoes-datalist">
+                        ${this.instituicoes.map(i => `<option value="${this.escapeHtml(i.nome)}">${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}</option>`).join('')}
+                    </datalist>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -252,17 +252,21 @@ export class CertamesPage {
                 </div>
                 <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label">Taxa de Inscrição (opcional)</label>
+                        <label class="form-label">Taxa de Inscrição</label>
                         <input type="number" class="form-input" name="taxaInscricao" step="0.01" min="0">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">URL do Edital (opcional)</label>
+                    <label class="form-label">URL do Edital</label>
                     <input type="url" class="form-input" name="editalUrl">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Observações (opcional)</label>
+                    <label class="form-label">Observações</label>
                     <textarea class="form-textarea" name="observacoes"></textarea>
+                </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo da criação deste certame..." required maxlength="140"></textarea>
                 </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
@@ -275,22 +279,32 @@ export class CertamesPage {
         const form = document.getElementById('form-certame');
         const formData = new FormData(form);
         const dados = Object.fromEntries(formData.entries());
+        const nomeInstituicao = document.getElementById('inst-search')?.value?.trim();
 
-        if (!dados.instituicaoId || !dados.ano || !dados.semestre) {
-            Toast.error('Instituição, ano e semestre são obrigatórios');
+        // Resolve o ID da instituição pelo nome digitado
+        const instituicao = this.instituicoes.find(i => i.nome === nomeInstituicao);
+        const instituicaoId = instituicao ? instituicao.id : null;
+
+        if (!instituicaoId || !dados.ano || !dados.semestre) {
+            Toast.error('Instituição (seleção válida), ano e semestre são obrigatórios');
+            return;
+        }
+
+        if (!dados.justificativa?.trim() || dados.justificativa.trim().length < 5) {
+            Toast.error('A justificativa é obrigatória (mínimo 5 caracteres).');
             return;
         }
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
             await VotacaoService.propor('certames', 'criar', {
-                instituicaoId: dados.instituicaoId,
+                instituicaoId,
                 ano: parseInt(dados.ano),
                 semestre: parseInt(dados.semestre),
                 taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
                 editalUrl: dados.editalUrl || null,
                 observacoes: dados.observacoes || null
-            }, null, usuarioId);
+            }, null, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
             modal.close();
@@ -303,14 +317,16 @@ export class CertamesPage {
         const certame = this.certames.find(c => c.id === id);
         if (!certame) return;
 
+        const instituicaoAtual = this.instituicoes.find(i => i.id === certame.instituicaoId);
+
         modal.open('Editar Certame', `
             <form id="form-certame-edit">
                 <div class="form-group">
                     <label class="form-label">Instituição *</label>
-                    <select class="form-select" name="instituicaoId" required>
-                        <option value="">Selecione...</option>
-                        ${this.instituicoes.map(i => `<option value="${i.id}" ${i.id === certame.instituicaoId ? 'selected' : ''}>${this.escapeHtml(i.nome)}</option>`).join('')}
-                    </select>
+                    <input type="text" class="form-input" id="inst-search-edit" list="instituicoes-datalist" value="${this.escapeHtml(instituicaoAtual?.nome || '')}" placeholder="Busque por nome ou sigla..." required>
+                    <datalist id="instituicoes-datalist">
+                        ${this.instituicoes.map(i => `<option value="${this.escapeHtml(i.nome)}">${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}</option>`).join('')}
+                    </datalist>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -327,17 +343,21 @@ export class CertamesPage {
                 </div>
                 <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label">Taxa de Inscrição (opcional)</label>
+                        <label class="form-label">Taxa de Inscrição</label>
                         <input type="number" class="form-input" name="taxaInscricao" step="0.01" min="0" value="${certame.taxaInscricao || ''}">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">URL do Edital (opcional)</label>
+                    <label class="form-label">URL do Edital</label>
                     <input type="url" class="form-input" name="editalUrl" value="${this.escapeHtml(certame.editalUrl || '')}">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Observações (opcional)</label>
+                    <label class="form-label">Observações</label>
                     <textarea class="form-textarea" name="observacoes">${this.escapeHtml(certame.observacoes || '')}</textarea>
+                </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo da alteração..." required maxlength="140"></textarea>
                 </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
@@ -350,17 +370,32 @@ export class CertamesPage {
         const form = document.getElementById('form-certame-edit');
         const formData = new FormData(form);
         const dados = Object.fromEntries(formData.entries());
+        const nomeInstituicao = document.getElementById('inst-search-edit')?.value?.trim();
+
+        // Resolve o ID da instituição pelo nome digitado
+        const instituicao = this.instituicoes.find(i => i.nome === nomeInstituicao);
+        const instituicaoId = instituicao ? instituicao.id : null;
+
+        if (!instituicaoId) {
+            Toast.error('Selecione uma instituição válida da lista.');
+            return;
+        }
+
+        if (!dados.justificativa?.trim() || dados.justificativa.trim().length < 5) {
+            Toast.error('A justificativa é obrigatória (mínimo 5 caracteres).');
+            return;
+        }
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
             await VotacaoService.propor('certames', 'editar', {
-                instituicaoId: dados.instituicaoId,
+                instituicaoId,
                 ano: parseInt(dados.ano),
                 semestre: parseInt(dados.semestre),
                 taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
                 editalUrl: dados.editalUrl || null,
                 observacoes: dados.observacoes || null
-            }, id, usuarioId);
+            }, id, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
             modal.close();
@@ -370,11 +405,17 @@ export class CertamesPage {
     }
 
     async proporExclusaoCertame(id) {
-        if (!confirm('Tem certeza que deseja propor a exclusão deste certame?')) return;
+        const justificativa = prompt('Uma justificativa para a exclusão do certame é OBRIGATÓRIA:');
+        if (justificativa === null) return;
+
+        if (justificativa.trim().length < 5) {
+            Toast.error('A justificativa deve ter pelo menos 5 caracteres.');
+            return;
+        }
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            await VotacaoService.propor('certames', 'deletar', null, id, usuarioId);
+            await VotacaoService.propor('certames', 'deletar', null, id, usuarioId, justificativa.trim());
             Toast.success('Proposta de exclusão enviada! Aguardando votação.');
         } catch (error) {
             Toast.error(error.message);
@@ -389,18 +430,18 @@ export class CertamesPage {
                     <input type="text" class="form-input" name="nome" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Descrição (opcional)</label>
+                    <label class="form-label">Descrição</label>
                     <textarea class="form-textarea" name="descricao"></textarea>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Etapa Pai (opcional)</label>
+                    <label class="form-label">Etapa Pai</label>
                     <select class="form-select" name="etapaPaiId">
                         <option value="">Nenhuma (etapa raiz)</option>
                         ${await this.renderOpcoesEtapas(certameId)}
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Ordem (opcional)</label>
+                    <label class="form-label">Ordem</label>
                     <input type="number" class="form-input" name="ordem" value="0" min="0">
                 </div>
                 <hr class="my-4">
@@ -416,6 +457,10 @@ export class CertamesPage {
                 <div class="form-group">
                     <label class="form-label">Data e Hora Única (evento pontual)</label>
                     <input type="datetime-local" class="form-input" name="dataHoraUnica">
+                </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo deste marco..." required maxlength="140"></textarea>
                 </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
@@ -438,6 +483,10 @@ export class CertamesPage {
             Toast.error('Nome é obrigatório');
             return;
         }
+        if (!dados.justificativa?.trim() || dados.justificativa.trim().length < 5) {
+            Toast.error('A justificativa é obrigatória e deve ter pelo menos 5 caracteres.');
+            return;
+        }
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
@@ -450,7 +499,7 @@ export class CertamesPage {
                 dataInicio: dados.dataInicio || null,
                 dataFim: dados.dataFim || null,
                 dataHoraUnica: dados.dataHoraUnica || null
-            }, null, usuarioId);
+            }, null, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
             modal.close();
@@ -476,11 +525,11 @@ export class CertamesPage {
                     <input type="text" class="form-input" name="nome" value="${this.escapeHtml(etapa.nome)}" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Descrição (opcional)</label>
+                    <label class="form-label">Descrição</label>
                     <textarea class="form-textarea" name="descricao">${this.escapeHtml(etapa.descricao || '')}</textarea>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Ordem (opcional)</label>
+                    <label class="form-label">Ordem</label>
                     <input type="number" class="form-input" name="ordem" value="${etapa.ordem || 0}" min="0">
                 </div>
                 <hr class="my-4">
@@ -497,6 +546,10 @@ export class CertamesPage {
                     <label class="form-label">Data e Hora Única</label>
                     <input type="datetime-local" class="form-input" name="dataHoraUnica" value="${formatDateTimeLocal(etapa.dataHoraUnica)}">
                 </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Motivo da alteração..." required maxlength="140"></textarea>
+                </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
 
@@ -509,6 +562,11 @@ export class CertamesPage {
         const formData = new FormData(form);
         const dados = Object.fromEntries(formData.entries());
 
+        if (!dados.justificativa?.trim() || dados.justificativa.trim().length < 5) {
+            Toast.error('A justificativa é obrigatória e deve ter pelo menos 5 caracteres.');
+            return;
+        }
+
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
             await VotacaoService.propor('etapas', 'editar', {
@@ -518,7 +576,7 @@ export class CertamesPage {
                 dataInicio: dados.dataInicio || null,
                 dataFim: dados.dataFim || null,
                 dataHoraUnica: dados.dataHoraUnica || null
-            }, etapaId, usuarioId);
+            }, etapaId, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
             modal.close();
@@ -536,11 +594,19 @@ export class CertamesPage {
             ? `⚠️ Esta ação deletará também ${descendentes.length} subetapa(s).\n\n`
             : '';
 
+        const justificativa = prompt('Uma justificativa para a exclusão da etapa é OBRIGATÓRIA:');
+        if (justificativa === null) return;
+
+        if (justificativa.trim().length < 5) {
+            Toast.error('A justificativa deve ter pelo menos 5 caracteres.');
+            return;
+        }
+
         if (!confirm(`${aviso}Tem certeza que deseja propor a exclusão desta etapa?`)) return;
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            await VotacaoService.propor('etapas', 'deletar', { certameId }, etapaId, usuarioId);
+            await VotacaoService.propor('etapas', 'deletar', { certameId }, etapaId, usuarioId, justificativa.trim());
             Toast.success('Proposta de exclusão enviada! Aguardando votação.');
         } catch (error) {
             Toast.error(error.message);

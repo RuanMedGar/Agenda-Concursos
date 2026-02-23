@@ -43,32 +43,14 @@
                             <span class="pending-badge hidden" id="badge-votacoes">0</span>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a href="#/sobre" class="nav-link" data-page="sobre">
+                            <span class="nav-icon">ℹ️</span>
+                            <span>Sobre</span>
+                        </a>
+                    </li>
                 </ul>
             </nav>
-
-            <div class="sidebar-footer">
-                <div class="status-panel">
-                    <div class="status-item" id="st-item-trystero">
-                        <span class="status-dot"></span>
-                        Trystero: <span id="st-trystero">Standby</span>
-                    </div>
-                    <div class="status-item" id="st-item-strategy">
-                        <span class="status-dot"></span>
-                        Rede: <span id="st-strategy">Desconectado</span>
-                    </div>
-                    <div class="status-item cursor-pointer" id="st-item-peers">
-                        <span class="status-dot"></span>
-                        Peers: <span id="st-peers">0</span>
-                    </div>
-                </div>
-                <div id="p2p-countdown" class="p2p-countdown hidden">
-                    Próxima tentativa em: <span id="p2p-timer">0</span>s
-                </div>
-                <button id="btn-open-logs" class="btn-logs"
-                    style="margin-top: 15px; width: 100%; padding: 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #9ca3af; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;">
-                    📝 Abrir Logs
-                </button>
-            </div>
         </aside>
 
         <!-- Main Content -->
@@ -77,6 +59,7 @@
             <header class="header">
                 <div class="header-left">
                     <button class="menu-toggle" id="menu-toggle">☰</button>
+                    <div class="logo">🏥 Agenda Residência</div>
                 </div>
                 <div class="user-info">
                     <span id="user-display">Olá, Visitante</span>
@@ -89,6 +72,56 @@
                 <!-- Dynamic content will be rendered here -->
             </div>
         </main>
+    </div>
+
+    <!-- Floating Status Indicator -->
+    <div class="floating-status" id="btn-show-status" title="Status da Rede P2P">
+        <span id="floating-peers-count"
+            style="font-size: 0.65rem; font-weight: 700; position: absolute; background: var(--primary); color: white; padding: 2px 5px; border-radius: 10px; top: -5px; right: -5px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">0</span>
+        🌐
+        <span class="status-badge" id="status-badge"></span>
+    </div>
+
+    <!-- P2P Status Modal -->
+    <div class="modal-overlay" id="status-modal-overlay">
+        <div class="modal" id="status-modal" style="max-width: 450px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Rede P2P</h3>
+                <button class="modal-close" id="status-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="status-panel mb-4">
+                    <div class="status-item" id="st-item-trystero">
+                        <span class="status-dot"></span>
+                        Trystero: <span id="st-trystero">Standby</span>
+                    </div>
+                    <div class="status-item" id="st-item-strategy">
+                        <span class="status-dot"></span>
+                        Rede: <span id="st-strategy">Desconectado</span>
+                    </div>
+                </div>
+
+                <div id="peers-list-container">
+                    <h4
+                        style="font-size: 0.65rem; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem;">
+                        Pares Conectados</h4>
+                    <div id="status-peers-list" style="margin-bottom: 1rem;">
+                        <p style="font-size: 0.875rem; color: #6b7280;">Buscando pares...</p>
+                    </div>
+                </div>
+
+                <div id="p2p-countdown" class="p2p-countdown hidden"
+                    style="margin-top: 1rem; font-size: 0.8rem; opacity: 0.7; border-top: 1px dashed var(--border); padding-top: 0.5rem;">
+                    Próxima tentativa em: <span id="p2p-timer">0</span>s
+                </div>
+
+                <div class="flex flex-col gap-2 mt-4 pt-3 border-t border-gray-100">
+                    <button id="btn-open-logs" class="btn btn-secondary w-full justify-center">
+                        📝 Ver Logs do Sistema
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Modal Container -->

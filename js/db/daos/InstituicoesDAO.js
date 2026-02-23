@@ -118,6 +118,7 @@ export const InstituicoesDAO = {
                 const atualizada = {
                     ...instituicao,
                     ...dados,
+                    id, // Preserva o ID original e evita perda por sobrescrita (ex: dados.id undefined)
                     // Re-aplica normalizacao se o campo foi alterado
                     sigla: dados.sigla !== undefined ? (dados.sigla ? dados.sigla.toUpperCase() : null) : instituicao.sigla,
                     uf: dados.uf !== undefined ? (dados.uf ? dados.uf.toUpperCase() : null) : instituicao.uf,

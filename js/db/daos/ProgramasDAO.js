@@ -156,6 +156,7 @@ export const ProgramasDAO = {
                 const atualizado = {
                     ...programa,
                     ...dados,
+                    id, // Mantém o ID original
                     updatedAt: new Date()
                 };
                 const putRequest = store.put(atualizado);

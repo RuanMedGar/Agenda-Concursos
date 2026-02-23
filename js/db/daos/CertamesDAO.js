@@ -105,6 +105,7 @@ export const CertamesDAO = {
                 const atualizado = {
                     ...certame,
                     ...dados,
+                    id, // Preserva o ID original
                     updatedAt: new Date()
                 };
                 const putRequest = store.put(atualizado);

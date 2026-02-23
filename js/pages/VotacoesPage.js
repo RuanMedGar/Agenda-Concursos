@@ -171,6 +171,12 @@ export class VotacoesPage {
                 <div class="card-body">
                     <p><strong>Entidade:</strong> <span class="text-capitalize">${votacao.entidade}</span></p>
                     <p><strong>Tipo de Operação:</strong> <span class="text-capitalize">${votacao.operacao}</span></p>
+                    ${votacao.justificativa ? `
+                        <div class="justification-box mt-3">
+                            <strong>Motivo da Proposta:</strong>
+                            <p class="text-sm italic text-gray-400 mt-1">"${this.escapeHtml(votacao.justificativa)}"</p>
+                        </div>
+                    ` : ''}
                     ${diffHTML}
                     ${votacao.operacao === 'deletar' && votacao.entidade === 'etapas'
                 ? '<p class="text-warning mt-2">⚠️ Atenção: Esta exclusão é em cascata (afetará subetapas).</p>'
@@ -192,7 +198,7 @@ export class VotacoesPage {
                                 ${this.formatarTempoRestante(votacao.expiresAt)}
                             </span>
                         </div>
-                        <div class="card-actions">
+                        <div class="card-actions mt-2">
                             ${podeVotar ? `
                                 <button class="btn btn-sm btn-success btn-votar-sim" data-voto="sim">Votar Sim</button>
                                 <button class="btn btn-sm btn-danger btn-votar-nao" data-voto="nao">Votar Não</button>

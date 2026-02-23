@@ -125,6 +125,7 @@ export const CertameProgramasDAO = {
                 const atualizado = {
                     ...certamePrograma,
                     ...dados,
+                    id, // Preserva a chave primária
                     updatedAt: new Date()
                 };
                 const putRequest = store.put(atualizado);

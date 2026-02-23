@@ -66,7 +66,8 @@ export class ProgramasPage {
             .sort((a, b) => a.especialidade.localeCompare(b.especialidade, 'pt-BR'));
 
         const filtrar = (lista) => {
-            if (!this.filtro) return lista;
+            // Regra: Filtro so inicia apos 3 letras
+            if (!this.filtro || this.filtro.length < 3) return lista;
             return lista.filter(p => p.especialidade.toLowerCase().includes(this.filtro.toLowerCase()));
         };
 
@@ -115,19 +116,31 @@ export class ProgramasPage {
             `;
         };
 
-        container.innerHTML = `
-            <div class="page-header">
-                <h1 class="page-title">🩺 Programas de Residência</h1>
-                <button class="btn btn-primary" id="btn-novo-programa">+ Novo Programa</button>
-            </div>
-            
-            <div class="filters">
-                <div class="filter-group">
-                    <label class="filter-label">Filtrar por nome da especialidade</label>
-                    <input type="text" class="filter-input" id="filtro-nome" placeholder="Ex: Cardiologia..." value="${this.escapeHtml(this.filtro)}">
+        // Se o container está vazio ou fomos chamados sem ser pelo filtro, renderizamos a estrutura base
+        if (!container.querySelector('.page-header')) {
+            container.innerHTML = `
+                <div class="page-header">
+                    <h1 class="page-title">🩺 Programas de Residência</h1>
+                    <button class="btn btn-primary" id="btn-novo-programa">+ Novo Programa</button>
                 </div>
-            </div>
+                
+                <div class="filters">
+                    <div class="filter-group">
+                        <label class="filter-label">Filtrar por nome da especialidade</label>
+                        <input type="text" class="filter-input" id="filtro-nome" placeholder="Ex: Cardiologia..." value="${this.escapeHtml(this.filtro)}">
+                    </div>
+                </div>
+                
+                <div id="programas-lista-container">
+                    <!-- As tabelas serão injetadas aqui -->
+                </div>
+            `;
+        }
 
+        const listaContainer = document.getElementById('programas-lista-container');
+        if (!listaContainer) return;
+
+        listaContainer.innerHTML = `
             <section class="mb-6">
                 <h2 class="section-title" style="margin-bottom: 0.75rem;">🟢 Acesso Direto <span class="badge badge-success">${filtrar(acessoDireto).length}</span></h2>
                 ${renderizarTabela(filtrar(acessoDireto), { preReq: false })}
@@ -157,6 +170,12 @@ export class ProgramasPage {
             this.filtro = e.target.value;
             this.render(document.getElementById('app-content'));
             this.bindEvents();
+            // Restaura o foco e o cursor ao final do texto
+            const input = document.getElementById('filtro-nome');
+            if (input) {
+                input.focus();
+                input.setSelectionRange(input.value.length, input.value.length);
+            }
         });
 
         // Edição (via linha da tabela)
@@ -218,6 +237,10 @@ export class ProgramasPage {
                         `).join('')}
                     </div>
                 </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo desta especialidade..." required maxlength="140"></textarea>
+                </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar Proposta</button>`);
 
@@ -278,6 +301,12 @@ export class ProgramasPage {
             return;
         }
 
+        const justificativa = formData.get('justificativa')?.trim();
+        if (!justificativa || justificativa.length < 5) {
+            Toast.error('A justificativa é obrigatória e deve ter pelo menos 5 caracteres.');
+            return;
+        }
+
         try {
             // Evita duplicidade local antes de propagar para a rede
             const existeNoBanco = await ProgramasDAO.buscarPorEspecialidade(especialidade);
@@ -306,7 +335,7 @@ export class ProgramasPage {
                 tipo: tipoPrograma,
                 preRequisitoId: preRequisitoId,
                 preRequisitosIds: preRequisitosIds
-            }, null, usuarioId);
+            }, null, usuarioId, justificativa);
 
             Toast.success('Criação registrada! Aguardando consenso da rede.');
             modal.close();
@@ -368,6 +397,10 @@ export class ProgramasPage {
                         `;
         }).join('')}
                     </div>
+                </div>
+                <div class="form-group border-t border-white/5 pt-3 mt-3">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo da alteração..." required maxlength="140"></textarea>
                 </div>
             </form>
         `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar Alterações</button>`);
@@ -456,7 +489,7 @@ export class ProgramasPage {
                 tipo: tipoPrograma,
                 preRequisitoId: preRequisitoId,
                 preRequisitosIds: preRequisitosIds
-            }, id, usuarioId);
+            }, id, usuarioId, justificativa);
 
             Toast.success('Edição registrada para votação!');
             modal.close();
@@ -471,11 +504,17 @@ export class ProgramasPage {
      * @param {string|number} id 
      */
     async proporExclusao(id) {
-        if (!confirm('Tem certeza que deseja propor a exclusão deste programa? Programas vinculados a certames ou que sirvam de pré-requisito impedirão a execução automática.')) return;
+        const justificativa = prompt('Uma justificativa para a exclusão é OBRIGATÓRIA:');
+        if (justificativa === null) return;
+
+        if (justificativa.trim().length < 5) {
+            Toast.error('A justificativa deve ter pelo menos 5 caracteres.');
+            return;
+        }
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            await VotacaoService.propor('programas', 'deletar', null, id, usuarioId);
+            await VotacaoService.propor('programas', 'deletar', null, id, usuarioId, justificativa.trim());
             Toast.success('Proposta de exclusão enviada com sucesso!');
         } catch (error) {
             Toast.error(error.message);

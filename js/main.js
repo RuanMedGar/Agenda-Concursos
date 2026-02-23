@@ -63,9 +63,13 @@ class App {
     setupLogs() {
         const logsContent = document.getElementById('logs-content');
         const overlay = document.getElementById('logs-modal-overlay');
+        const statusOverlay = document.getElementById('status-modal-overlay');
+        const btnShowStatus = document.getElementById('btn-show-status');
+        const btnCloseStatus = document.getElementById('status-modal-close');
         const btnOpenLogs = document.getElementById('btn-open-logs');
         const btnCloseLogs = document.getElementById('logs-modal-close');
         const btnClearLogs = document.getElementById('btn-clear-logs');
+        const badge = document.getElementById('status-badge');
 
         const appendLog = (msg, type = 'INFO') => {
             if (!logsContent) return;
@@ -100,17 +104,102 @@ class App {
             appendLog(args.join(' '), 'ERROR');
         };
 
-        btnOpenLogs?.addEventListener('click', () => overlay.classList.add('active'));
+        // Status Modal
+        btnShowStatus?.addEventListener('click', async () => {
+            statusOverlay.classList.add('active');
+            const { peersMap } = await import('./db/NetworkService.js');
+            this.atualizarListaPeersNoModal(peersMap);
+        });
+        btnCloseStatus?.addEventListener('click', () => statusOverlay.classList.remove('active'));
+
+        // Logs Modal
+        btnOpenLogs?.addEventListener('click', () => {
+            statusOverlay.classList.remove('active');
+            overlay.classList.add('active');
+        });
         btnCloseLogs?.addEventListener('click', () => overlay.classList.remove('active'));
 
-        // Fechar ao clicar fora da modal
-        overlay?.addEventListener('click', (e) => {
+        // Fechar ao clicar fora
+        window.addEventListener('click', (e) => {
             if (e.target === overlay) overlay.classList.remove('active');
+            if (e.target === statusOverlay) statusOverlay.classList.remove('active');
         });
 
         btnClearLogs?.addEventListener('click', () => {
             if (logsContent) logsContent.innerHTML = '';
         });
+
+        // Observer para atualizar o badge e contador do botão flutuante
+        const observer = new MutationObserver(() => {
+            const stTrystero = document.getElementById('st-trystero')?.textContent;
+            const peersCount = document.getElementById('st-peers')?.textContent || '0';
+            const floatingCounter = document.getElementById('floating-peers-count');
+
+            if (floatingCounter) floatingCounter.textContent = peersCount;
+
+            badge.className = 'status-badge';
+            if (stTrystero === 'Conectado') badge.classList.add('online');
+            else if (stTrystero === 'Standby') badge.classList.add('connecting');
+            else badge.classList.add('offline');
+
+            // Se o modal de status estiver aberto, atualiza a lista se o número de peers mudar
+            if (statusOverlay.classList.contains('active')) {
+                import('./db/NetworkService.js').then(({ peersMap }) => {
+                    this.atualizarListaPeersNoModal(peersMap);
+                });
+            }
+        });
+
+        const stLabel = document.getElementById('st-trystero');
+        const peersLabel = document.getElementById('st-peers');
+        if (stLabel) {
+            observer.observe(stLabel, { characterData: true, childList: true, subtree: true });
+        }
+        if (peersLabel) {
+            observer.observe(peersLabel, { characterData: true, childList: true, subtree: true });
+        }
+    }
+
+    /**
+     * Atualiza a lista de peers exibida dentro do modal de status.
+     * @param {Object} peers - Mapa de peers ativos.
+     */
+    atualizarListaPeersNoModal(peers) {
+        const listEl = document.getElementById('status-peers-list');
+        if (!listEl) return;
+
+        const onlineIds = Object.keys(peers);
+        const recentPeersData = localStorage.getItem('recent_peers');
+        const recentPeers = recentPeersData ? JSON.parse(recentPeersData) : [];
+        const offlineRecent = recentPeers.filter(rp => !onlineIds.includes(rp.peerId)).slice(0, 5); // Mostra no máximo 5 offline
+
+        if (onlineIds.length === 0 && offlineRecent.length === 0) {
+            listEl.innerHTML = '<p style="font-size: 0.875rem; color: #6b7280; padding: 0.5rem 0;">Apenas você está na rede no momento.</p>';
+            return;
+        }
+
+        listEl.innerHTML = `
+            <ul style="list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto;">
+                ${onlineIds.map(id => `
+                    <li style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
+                        <span class="status-dot active" style="width: 6px; height: 6px;"></span>
+                        <div style="display: flex; flex-direction: column;">
+                            <span style="font-weight: 500; font-size: 0.875rem;">${peers[id].nick || 'Anônimo'}</span>
+                            <span style="font-size: 0.65rem; color: #9ca3af; font-family: monospace;">${id.slice(0, 8)}...</span>
+                        </div>
+                    </li>
+                `).join('')}
+                ${offlineRecent.map(p => `
+                    <li style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(0,0,0,0.05); opacity: 0.5;">
+                        <span class="status-dot" style="width: 6px; height: 6px;"></span>
+                        <div style="display: flex; flex-direction: column;">
+                            <span style="font-weight: 500; font-size: 0.875rem;">${p.nick}</span>
+                            <span style="font-size: 0.65rem; color: #9ca3af;">Visto em ${new Date(p.lastSeen).toLocaleDateString()}</span>
+                        </div>
+                    </li>
+                `).join('')}
+            </ul>
+        `;
     }
 
     /**

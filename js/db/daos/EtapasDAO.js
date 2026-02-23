@@ -162,6 +162,7 @@ export const EtapasDAO = {
                 const atualizada = {
                     ...etapa,
                     ...dados,
+                    id, // Garante que o ID não seja perdido/sobrescrito
                     updatedAt: new Date()
                 };
                 const putRequest = store.put(atualizada);

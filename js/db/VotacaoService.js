@@ -68,11 +68,22 @@ export const VotacaoService = {
      * @param {Object|null} dadosNovos - Os novos dados para a entidade (relevante para criar/editar).
      * @param {string|null} entidadeId - ID da entidade existente (relevante para editar/deletar).
      * @param {string} criadoPor - Identificador do usuario/peer que criou a proposta.
+     * @param {string|null} justificativa - Motivo da proposta.
      * @param {Object} [opcoes={}] - Configuracoes customizadas para esta votacao (minimoVotos, etc).
      * @throws {Error} Se faltar o ID para edicao/delecao ou se as regras de integridade de programas forem violadas.
      * @returns {Promise<Object>} A proposta de votacao criada e persistida.
      */
-    async propor(entidade, operacao, dadosNovos, entidadeId = null, criadoPor, opcoes = {}) {
+    async propor(entidade, operacao, dadosNovos, entidadeId = null, criadoPor, justificativa = null, opcoes = {}) {
+        // Regra: Justificativa eh obrigatoria para qualquer proposta
+        if (!justificativa || justificativa.trim().length < 5) {
+            throw new Error('Uma justificativa detalhada (mínimo 5 caracteres) é obrigatória para enviar uma proposta.');
+        }
+
+        // Regra: Máximo de 140 caracteres
+        if (justificativa.trim().length > 140) {
+            throw new Error('A justificativa deve ter no máximo 140 caracteres.');
+        }
+
         let dadosAntigos = null;
 
         // Validacoes iniciais baseadas no tipo de operacao
@@ -117,8 +128,9 @@ export const VotacaoService = {
             dadosNovos: operacao === 'criar' || operacao === 'editar' ? dadosNovos : null,
             dadosAntigos: operacao === 'editar' || operacao === 'deletar' ? dadosAntigos : null,
             status: 'pendente',
+            justificativa,
             // O proponente ja inicia votando 'sim' automaticamente
-            votos: [{ usuarioId: criadoPor, voto: 'sim', data: new Date() }],
+            votos: [{ usuarioId: criadoPor, voto: 'sim', justificativa: 'Proponente', data: new Date() }],
             totalSim: 1,
             totalNao: 0,
             minimoVotos: opcoes.minimoVotos ?? CONFIG_VOTACAO.minimoVotos,
@@ -361,7 +373,7 @@ export const VotacaoService = {
      */
     async _deletarEtapaComDescendentes(etapaId, certameId) {
         // Busca todas as etapas do certame para construir a arvore em memoria
-        const todas = await EtapasDAO.listarPorCertame(certameId);
+        const todas = await EtapasDAO.buscarPorCertame(certameId);
         const descendentes = [];
         const profundidadeMap = new Map();
 
@@ -442,7 +454,7 @@ export const VotacaoService = {
     /**
      * Tratamento de um voto vindo de outro peer.
      * @async
-     * @param {Object} payload - Contem uid da votacao, usuarioId e o voto ('sim'/'nao').
+     * @param {Object} payload - Contem uid da votacao, usuarioId, o voto ('sim'/'nao') e a justificativa.
      */
     async receberVotoDaRede({ uid, usuarioId, voto }) {
         // Busca a votacao referenciada
