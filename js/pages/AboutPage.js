@@ -38,15 +38,40 @@ export class AboutPage {
                 </div>
 
                 <div class="card mb-6">
-                    <h2 class="card-title mb-4">⚖️ Regras de Governança e Votação</h2>
+                    <h2 class="card-title mb-4">⚖️ Regras de Funcionamento</h2>
                     <p class="mb-4">
-                        Como o sistema é colaborativo, todas as alterações (criações, edições ou exclusões) passam por um processo de <strong>Consenso Distribuído</strong>:
+                        Toda mudança no ecossistema da Agenda é decidida pela comunidade. O sistema utiliza <strong>Consenso Distribuído</strong> com regras específicas para garantir a integridade dos dados:
                     </p>
-                    <ul style="list-style: disc; margin-left: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;">
-                        <li><strong>Propostas:</strong> Qualquer usuário pode propor uma alteração. Para isso, é <strong>obrigatório</strong> fornecer uma justificativa clara (máximo 140 caracteres).</li>
-                        <li><strong>Votação:</strong> Uma vez enviada, a proposta fica aberta para votação pelos outros membros da rede na página de "Votações".</li>
-                        <li><strong>Aprovação:</strong> Para que uma alteração seja aplicada definitivamente ao banco de dados global, ela precisa de uma maioria simples de votos positivos.</li>
-                        <li><strong>Execução:</strong> Assim que o consenso é atingido, o sistema aplica automaticamente a mudança em todos os nós da rede.</li>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
+                            <span class="block text-xs uppercase text-muted mb-1">Criação</span>
+                            <span class="text-xl font-bold text-primary">50%</span>
+                            <span class="block text-[10px] text-muted mt-1">Metade dos votos</span>
+                        </div>
+                        <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
+                            <span class="block text-xs uppercase text-muted mb-1">Edição</span>
+                            <span class="text-xl font-bold text-primary">33%</span>
+                            <span class="block text-[10px] text-muted mt-1">1/3 dos votos</span>
+                        </div>
+                        <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
+                            <span class="block text-xs uppercase text-muted mb-1">Exclusão</span>
+                            <span class="text-xl font-bold text-primary">66%</span>
+                            <span class="block text-[10px] text-muted mt-1">2/3 dos votos</span>
+                        </div>
+                    </div>
+                    <ul class="space-y-3 text-sm">
+                        <li class="flex items-start gap-2">
+                            <span class="text-primary">●</span>
+                            <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>5 votos</strong>.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-primary">●</span>
+                            <span><strong>Duração e Consenso:</strong> As votações duram até 24h, mas são encerradas <strong>imediatamente</strong> assim que o quórum e o percentual necessário são atingidos.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-primary">●</span>
+                            <span><strong>Justificativa Técnica:</strong> É obrigatório descrever o motivo da alteração (máx. 140 caracteres) para orientar os pares.</span>
+                        </li>
                     </ul>
                 </div>
 
