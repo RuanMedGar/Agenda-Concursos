@@ -25,7 +25,7 @@ import { Toast } from '../components/Toast.js';
  * @property {number} segundosExpiracao - Tempo de vida de uma proposta antes de ser considerada expirada.
  */
 const CONFIG_VOTACAO = {
-    minimoVotos: 3,
+    minimoVotos: 1,
     percentuais: {
         criar: 0.5,    // 1/2
         editar: 0.333, // 1/3 (arredondado de 1/3)
