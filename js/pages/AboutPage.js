@@ -80,6 +80,9 @@ export class AboutPage {
                     <p class="mb-4">
                         Por ser uma aplicação focada em privacidade e sem um servidor central, seus dados pessoais (preferências da agenda, apelido e avatar) são armazenados <strong>exclusivamente no seu dispositivo atual</strong>.
                     </p>
+                    <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg text-sm text-blue-800 mb-4">
+                        <strong>🌐 Natureza Replicativa:</strong> Por ser um sistema sem servidor central, as informações (como novos editais ou votos) se espalham quando os usuários se conectam entre si. Se você está offline ou sozinho na rede, poderá ver apenas os dados que já foram sincronizados anteriormente no seu dispositivo.
+                    </div>
                     <div class="p-3 bg-white/5 rounded-lg border border-white/10 mb-4">
                         <h4 class="text-sm font-bold mb-2">⚠️ Limitação de Cross-Device</h4>
                         <p class="text-xs text-muted leading-relaxed">

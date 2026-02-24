@@ -34,7 +34,7 @@ export class VotacoesPage {
         this.perfis = [];
 
         /** @type {Array<string>} Categorias de status para as abas */
-        this.abas = ['pendente', 'aprovada', 'rejeitada', 'expirada'];
+        this.abas = ['pendente', 'votado', 'aprovada', 'rejeitada', 'expirada'];
         /** @type {string} Aba selecionada atualmente */
         this.abaAtiva = 'pendente';
         /** @type {string} Filtro de certames seguidos */
@@ -142,9 +142,21 @@ export class VotacoesPage {
     }
 
     render(container) {
+        const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+
         // Filtra a lista principal de acordo com o status da aba selecionada e filtro
         let votacoesFiltradas = this.votacoes.filter(v => {
-            if (v.status !== this.abaAtiva) return false;
+            // Lógica customizada para abas de pendentes (não votados vs já votados)
+            if (this.abaAtiva === 'pendente') {
+                const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+                if (v.status !== 'pendente' || jaVotou) return false;
+            } else if (this.abaAtiva === 'votado') {
+                const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+                if (v.status !== 'pendente' || !jaVotou) return false;
+            } else {
+                // Outras abas (aprovada, rejeitada, expirada)
+                if (v.status !== this.abaAtiva) return false;
+            }
 
             if (this.filtroSeguidos !== 'todos') {
                 const idCertame = this._getCertameIdRelacionado(v);
@@ -155,8 +167,8 @@ export class VotacoesPage {
             return true;
         });
 
-        // Se estiver na aba pendente, aplica a ordenação especial
-        if (this.abaAtiva === 'pendente') {
+        // Ordenação
+        if (this.abaAtiva === 'pendente' || this.abaAtiva === 'votado') {
             votacoesFiltradas.sort((a, b) => {
                 const idA = this._getCertameIdRelacionado(a);
                 const idB = this._getCertameIdRelacionado(b);
@@ -171,6 +183,13 @@ export class VotacoesPage {
                 const expB = new Date(b.expiresAt).getTime();
                 return expA - expB;
             });
+        } else {
+            // Abas concluídas: Mais recentes primeiro (pela data de atualização/fechamento)
+            votacoesFiltradas.sort((a, b) => {
+                const d1 = new Date(a.updatedAt || a.expiresAt).getTime();
+                const d2 = new Date(b.updatedAt || b.expiresAt).getTime();
+                return d2 - d1;
+            });
         }
 
         container.innerHTML = `
@@ -184,12 +203,20 @@ export class VotacoesPage {
             </div>
             
             <div class="tabs">
-                ${this.abas.map(aba => `
-                    <button class="tab ${aba === this.abaAtiva ? 'active' : ''}" data-aba="${aba}">
-                        ${aba.charAt(0).toUpperCase() + aba.slice(1)}s
-                        ${aba === 'pendente' ? this.contarPendentes() : ''}
-                    </button>
-                `).join('')}
+                ${this.abas.map(aba => {
+            const count = aba === 'pendente' ? this.contarNaoVotados() : '';
+
+            let label = aba.charAt(0).toUpperCase() + aba.slice(1);
+            if (aba === 'votado') label = 'Aguardando';
+            else label += 's';
+
+            return `
+                        <button class="tab ${aba === this.abaAtiva ? 'active' : ''}" data-aba="${aba}">
+                            ${label}
+                            ${count}
+                        </button>
+                    `;
+        }).join('')}
             </div>
 
             ${votacoesFiltradas.length === 0
@@ -210,12 +237,23 @@ export class VotacoesPage {
     }
 
     /**
-     * Retorna um badge com a contagem de propostas aguardando decisao.
+     * Retorna um badge com a contagem de propostas pendentes onde o usuário ainda NÃO votou.
      * @returns {string} Fragmento HTML.
      */
-    contarPendentes() {
-        const count = this.votacoes.filter(v => v.status === 'pendente').length;
-        return count > 0 ? `<span class="badge badge-warning">${count}</span>` : '';
+    contarNaoVotados() {
+        const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+        const count = this.votacoes.filter(v => v.status === 'pendente' && !v.votos.some(voto => voto.usuarioId === usuarioId)).length;
+        return count > 0 ? `<span class="pending-badge" style="margin-left: 0.5rem; position: static;">${count}</span>` : '';
+    }
+
+    /**
+     * Retorna um badge com a contagem de propostas pendentes onde o usuário JÁ votou.
+     * @returns {string} Fragmento HTML.
+     */
+    contarVotados() {
+        const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+        const count = this.votacoes.filter(v => v.status === 'pendente' && v.votos.some(voto => voto.usuarioId === usuarioId)).length;
+        return count > 0 ? `<span class="badge badge-info">${count}</span>` : '';
     }
 
     /**

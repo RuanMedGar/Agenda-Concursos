@@ -241,8 +241,8 @@ export class CertamesPage {
                     <table id="certames-table">
                         <thead>
                             <tr>
+                                <th>Certame</th>
                                 <th>Instituição</th>
-                                <th>Ano/S</th>
                                 <th>Último Evento</th>
                                 <th>Próximo Evento</th>
                                 <th style="text-align: right;">Ações</th>
@@ -311,16 +311,17 @@ export class CertamesPage {
 
             return `
                 <tr class="clickable-row" data-id="${c.id}">
-                    <td data-label="Instituição">
-                        <div class="certame-nome-cell" style="color: inherit; font-weight: 500; display: flex; align-items: center; gap: 0.5rem;">
-                            <span>${inst ? this.escapeHtml(inst.nome) : 'Desconhecida'}</span>
-                            ${inst?.sigla ? `<span class="text-muted text-xs" style="font-weight: 400;">(${this.escapeHtml(inst.sigla)})</span>` : ''}
+                    <td data-label="Certame">
+                        <div class="certame-nome-cell" style="color: inherit; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                            <span>${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}</span>
                             <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}" style="font-size: 1.1rem; padding: 0; margin-left: 0.25rem;">
                                 ${isSeguindo ? '⭐' : '☆'}
                             </button>
                         </div>
                     </td>
-                    <td data-label="Ano/Semestre">${c.ano}/${c.semestre}º</td>
+                    <td data-label="Instituição">
+                        <span class="text-muted" style="font-size: 0.9rem;">${inst ? this.escapeHtml(inst.nome) : 'Desconhecida'}</span>
+                    </td>
                     <td data-label="Último Evento">
                         ${ultimo ? `
                             <div class="text-xs font-medium">${this.escapeHtml(ultimo.nome)}</div>
@@ -414,7 +415,7 @@ export class CertamesPage {
             <div class="detail-header">
                 <div style="display: flex; align-items: center; gap: 1rem;">
                     <h1 class="page-title" style="margin: 0;">
-                        Certame ${inst ? this.escapeHtml(inst.nome) : ''} 
+                        ${inst?.sigla || 'CONCURSO'} ${certame.ano}.${certame.semestre}
                         <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${certame.id}" style="font-size: 1.5rem; margin-left: 0.5rem;">
                             ${isSeguindo ? '⭐' : '☆'}
                         </button>

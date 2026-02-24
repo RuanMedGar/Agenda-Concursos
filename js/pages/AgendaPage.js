@@ -208,10 +208,8 @@ export class AgendaPage {
             <div class="agenda-card" data-etapa-id="${etapa.id || etapa._id}">
                 <div class="agenda-card-header">
                     <div class="inst-info">
-                        <span class="inst-nome">${this.escapeHtml(instituicao?.nome || 'Instituição')}</span>
-                        ${instituicao?.sigla ? `<span class="inst-sigla">(${this.escapeHtml(instituicao.sigla)})</span>` : ''}
+                        <span class="inst-nome">${instituicao?.sigla || (instituicao ? this.escapeHtml(instituicao.nome) : 'Instituição')} ${certame.ano}.${certame.semestre}</span>
                     </div>
-                    <div class="certame-ano">${certame.ano}/${certame.semestre}º</div>
                 </div>
                 
                 <div class="agenda-card-body">

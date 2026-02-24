@@ -1,0 +1,13 @@
+name: "💡 Mostrar votações de um certame em sua página"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: melhoria
+    attributes:
+      label: Qual a sua sugestão?
+      value: "Integrar a lista de votações (propostas de mudança) pendentes ou recentes de um certame específico dentro da página de detalhes do próprio certame."
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Por que isso seria útil?
+      value: "Contextualiza a governança: quem está interessado no certame consegue ver e participar das mudanças propostas para ele em um só lugar."

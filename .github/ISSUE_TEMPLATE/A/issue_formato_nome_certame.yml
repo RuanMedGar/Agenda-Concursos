@@ -1,0 +1,13 @@
+name: "💡 Formato de nome de Certame na lista"
+labels: ["enhancement", "ui"]
+body:
+  - type: textarea
+    id: melhoria
+    attributes:
+      label: Qual a sua sugestão?
+      value: "Alterar a exibição do nome do certame na lista. Em vez de 'Universidade de São Paulo ⭐', mostrar 'USP 2024.2 ⭐' (Sigla Ano.Semestre). Hoje o padrão é certame + nome. Acho que não é necessário acrecentar a parte de \"certame +\". Sigla annnno semestre é perfeito. "
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Por que isso seria útil?
+      value: "Facilita a leitura rápida e identificação do concurso específico sem nomes truncados ou longos demais."

@@ -606,8 +606,14 @@ class App {
                 // Mostra badge especifico no item "Votações" do menu lateral
                 const badgeVotacoes = document.getElementById('badge-votacoes');
                 if (badgeVotacoes) {
-                    if (pendentes.length > 0) {
-                        badgeVotacoes.textContent = pendentes.length;
+                    const usuarioId = localStorage.getItem('usuarioId');
+                    // Filtra apenas as que o usuário AINDA NÃO VOTOU
+                    const realmentePendentes = pendentes.filter(v =>
+                        !v.votos.some(voto => voto.usuarioId === usuarioId)
+                    );
+
+                    if (realmentePendentes.length > 0) {
+                        badgeVotacoes.textContent = realmentePendentes.length;
                         badgeVotacoes.classList.remove('hidden');
                     } else {
                         badgeVotacoes.classList.add('hidden');

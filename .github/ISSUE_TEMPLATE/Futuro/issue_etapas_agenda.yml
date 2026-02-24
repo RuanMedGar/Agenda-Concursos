@@ -1,0 +1,13 @@
+name: "💡 Mostrar etapas concluídas na agenda"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: melhoria
+    attributes:
+      label: Qual a sua sugestão?
+      value: "Permitir que o usuário visualize as etapas que já foram marcadas como concluídas diretamente na visualização da agenda, possivelmente com um filtro ou estilo diferenciado (tachado/cinza)."
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Por que isso seria útil?
+      value: "Melhora o controle visual do que já foi feito sem precisar sair da página de agenda."

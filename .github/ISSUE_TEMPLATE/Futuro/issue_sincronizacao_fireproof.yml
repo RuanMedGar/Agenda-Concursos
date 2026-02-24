@@ -1,0 +1,18 @@
+name: "🐛 Inconsistência na Sincronização de Dados"
+labels: ["bug", "network", "fireproof"]
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição do Problema
+      value: "Observou-se que os dados sincronizados entre diferentes instâncias não estão consistentes. Alguns pares parecem ter versões diferentes do banco de dados mesmo após a conexão."
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo da Investigação
+      value: "Verificar os mecanismos de sincronização do Fireproof (CRDTs, causal history) e garantir que a reconciliação de dados esteja funcionando conforme esperado para todos os usuários conectados. Investigar se há estados de 'split-brain' ou se as atualizações estão se perdendo."
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Por que isso é crítico?
+      value: "A integridade dos dados em um sistema descentralizado é fundamental. Se as votações ou informações de certames divergirem entre os pares, a governança do sistema fica comprometida."
