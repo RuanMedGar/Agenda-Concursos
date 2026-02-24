@@ -37,6 +37,8 @@ export class VotacoesPage {
         this.abas = ['pendente', 'aprovada', 'rejeitada', 'expirada'];
         /** @type {string} Aba selecionada atualmente */
         this.abaAtiva = 'pendente';
+        /** @type {string} Filtro de certames seguidos */
+        this.filtroSeguidos = 'todos';
     }
 
     /**
@@ -140,8 +142,18 @@ export class VotacoesPage {
     }
 
     render(container) {
-        // Filtra a lista principal de acordo com o status da aba selecionada
-        let votacoesFiltradas = this.votacoes.filter(v => v.status === this.abaAtiva);
+        // Filtra a lista principal de acordo com o status da aba selecionada e filtro
+        let votacoesFiltradas = this.votacoes.filter(v => {
+            if (v.status !== this.abaAtiva) return false;
+
+            if (this.filtroSeguidos !== 'todos') {
+                const idCertame = this._getCertameIdRelacionado(v);
+                const isSeguido = idCertame && this.seguidos.includes(idCertame);
+                if (this.filtroSeguidos === 'seguidos' && !isSeguido) return false;
+                if (this.filtroSeguidos === 'nao-seguidos' && isSeguido) return false;
+            }
+            return true;
+        });
 
         // Se estiver na aba pendente, aplica a ordenação especial
         if (this.abaAtiva === 'pendente') {
@@ -162,8 +174,13 @@ export class VotacoesPage {
         }
 
         container.innerHTML = `
-            <div class="page-header">
+            <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
                 <h1 class="page-title">🗳️ Votações</h1>
+                <select class="form-select" id="filtro-votacoes-seguidos" style="max-width: 250px;">
+                    <option value="todos" ${this.filtroSeguidos === 'todos' ? 'selected' : ''}>Todos os Certames</option>
+                    <option value="seguidos" ${this.filtroSeguidos === 'seguidos' ? 'selected' : ''}>⭐ Seguidos</option>
+                    <option value="nao-seguidos" ${this.filtroSeguidos === 'nao-seguidos' ? 'selected' : ''}>Não Seguidos</option>
+                </select>
             </div>
             
             <div class="tabs">
@@ -515,6 +532,13 @@ export class VotacoesPage {
                 this.render(document.getElementById('app-content'));
                 this.bindEvents();
             });
+        });
+
+        // Filtro de Seguidos
+        document.getElementById('filtro-votacoes-seguidos')?.addEventListener('change', (e) => {
+            this.filtroSeguidos = e.target.value;
+            this.render(document.getElementById('app-content'));
+            this.bindEvents();
         });
 
         // Botoes de voto (Sim/Nao)
