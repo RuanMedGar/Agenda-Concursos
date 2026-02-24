@@ -375,38 +375,7 @@ class App {
      * @param {string} avatarBase64 - Base64 da imagem do avatar.
      */
     _atualizarHeader(nome, avatarBase64) {
-        const avatarEl = document.getElementById('user-avatar-sidebar');
-        const emojiEl = document.getElementById('user-emoji-sidebar');
-        const nameEl = document.getElementById('user-name-sidebar');
-
-        if (nameEl && nome) {
-            const partes = nome.split(' ').filter(Boolean);
-            if (partes.length > 1) {
-                nameEl.textContent = `${partes[0]} ${partes[partes.length - 1]}`;
-            } else {
-                nameEl.textContent = nome;
-            }
-            nameEl.title = nome;
-        }
-
-        if (avatarEl && emojiEl) {
-            if (avatarBase64) {
-                avatarEl.src = avatarBase64;
-                avatarEl.style.display = 'block';
-                emojiEl.style.display = 'none';
-            } else {
-                avatarEl.style.display = 'none';
-                avatarEl.src = '';
-                emojiEl.style.display = 'inline-block';
-                let userEmoji = localStorage.getItem('userEmoji');
-                if (!userEmoji) {
-                    const emojis = ['🐶', '🐱', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🦉', '🦅', '🦆', '🦋', '🐢', '🦖', '🐳', '🐬', '🌲', '🌵', '🌻', '🍄', '🌍', '🌋', '⛺', '🚀'];
-                    userEmoji = emojis[Math.floor(Math.random() * emojis.length)];
-                    localStorage.setItem('userEmoji', userEmoji);
-                }
-                emojiEl.textContent = userEmoji;
-            }
-        }
+        // Apenas manteve a função para compatibilidade, já que o avatar da sidebar foi removido.
     }
 
     /**
@@ -458,7 +427,6 @@ class App {
      * Configura o botão de compartilhamento no menu lateral.
      */
     setupShare() {
-        const btnShareSidebar = document.getElementById('btn-share-app');
         const btnShareFloat = document.getElementById('btn-share-app-float');
 
         const handleShare = async () => {
@@ -473,14 +441,13 @@ class App {
                     await navigator.share(shareData);
                 } else {
                     await navigator.clipboard.writeText(shareData.url);
-                    Toast.success('Link do app copiado para a área de transferência!');
+                    import('../components/Toast.js').then(m => m.Toast.success('Link do app copiado para a área de transferência!'));
                 }
             } catch (err) {
                 console.error('[App] Erro ao compartilhar:', err);
             }
         };
 
-        btnShareSidebar?.addEventListener('click', handleShare);
         btnShareFloat?.addEventListener('click', handleShare);
     }
 
