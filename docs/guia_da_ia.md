@@ -14,7 +14,14 @@ Contexto e diretrizes essenciais do projeto para IAs.
 - **Changelog - Ordem:** Mais recentes no topo (ordem cronológica decrescente).
 - **Consistência de UI:** Replique mudanças visuais/comportamentais de componentes em todas as suas instâncias.
 - **Reuso:** Reaproveite código existente (mesmo com adaptações).
-- **Git / Commits**: **NÃO FAÇA COMMITS**. Deixe que o usuário faça. Somente faça commits se for expressamente orientado a isso e, ainda assim, **peça autorização** antes. Siga sempre as melhores práticas e diretrizes do git. Estruture commits atômicos, claros e com formato de mensagens convencional (feat, fix, refactor, docs, etc).
+- **Fluxo de Trabalho de Bugs**: **Priorize o uso de GitHub Issues**. O usuário irá relatar novos bugs/melhorias **duplicando e preenchendo** um dos templates em `.github/ISSUE_TEMPLATE/` diretamente no sistema de arquivos e pedirá para a IA ler esse novo arquivo para iniciar a correção. **Após concluir a tarefa e enviar para a branch principal, a IA deve apagar esse arquivo temporário.**
+- **Git / Commits**: **NÃO FAÇA COMMITS**. Deixe que o usuário faça. Somente faça commits se for expressamente orientado a isso e, ainda assim, **peça autorização** antes. Siga sempre as melhores práticas e diretrizes do git. Estruture commits atômicos, claros e com formato de mensagens convencional:
+    - `feature`: Funcionalidade nova.
+    - `bugfix`: Correção de erro/comportamento inesperado.
+    - `hotfix`: Correção crítica imediata (incêndio).
+    - `refactor`: Melhoria de código sem alterar funcionamento.
+    - `docs`: Mudanças apenas em documentação.
+    - `chore`: Manutenção de ferramentas ou dependências.
 
 ## 2. Código (Leitura e Escrita)
 

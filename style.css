@@ -623,6 +623,23 @@ body {
     visibility: visible;
 }
 
+/* Modo Boas-vindas: Esconde conteúdo de fundo para focar no registro */
+.welcome-mode .app-container {
+    filter: blur(8px);
+    pointer-events: none;
+    user-select: none;
+}
+
+.welcome-mode .modal-close {
+    display: none !important;
+}
+
+.welcome-mode .modal-overlay {
+    background: rgba(15, 23, 42, 0.9);
+    /* Azul marinho escuro profundo */
+    backdrop-filter: blur(4px);
+}
+
 .modal {
     background: white;
     border-radius: 0.75rem;

@@ -35,13 +35,21 @@ export class Modal {
         // Fecha a modal ao clicar na area cinza (overlay) externa a janela
         if (this.overlay) {
             this.overlay.addEventListener('click', (e) => {
-                if (e.target === this.overlay) this.close();
+                if (e.target === this.overlay) {
+                    // Impede o fechamento se estiver no modo de boas-vindas (obrigatório)
+                    if (document.body.classList.contains('welcome-mode')) return;
+                    this.close();
+                }
             });
         }
 
         // Atalho de teclado: Tecla ESC para fechar
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && this.isOpen()) this.close();
+            if (e.key === 'Escape' && this.isOpen()) {
+                // Impede o fechamento se estiver no modo de boas-vindas (obrigatório)
+                if (document.body.classList.contains('welcome-mode')) return;
+                this.close();
+            }
         });
     }
 

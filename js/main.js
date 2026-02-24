@@ -182,6 +182,9 @@ class App {
 
         // Fechar ao clicar fora
         window.addEventListener('click', (e) => {
+            // Se estiver no modo de boas-vindas, bloqueia o fechamento de qualquer overlay por clique fora
+            if (document.body.classList.contains('welcome-mode')) return;
+
             if (e.target === overlay) overlay.classList.remove('active');
             if (e.target === statusOverlay) statusOverlay.classList.remove('active');
             if (e.target === donateOverlay) donateOverlay.classList.remove('active');
@@ -289,9 +292,12 @@ class App {
 
         if (!usuarioId) {
             // Se for a primeira vez do usuario, mostra o modal de boas-vindas
+            // Adiciona classe ao body para esconder o conteúdo de fundo
+            document.body.classList.add('welcome-mode');
             this.mostrarModalBoasVindas();
         } else {
             // Se ja tem nome, atualiza o texto na interface
+            document.body.classList.remove('welcome-mode');
             this._atualizarHeader(usuarioId, localStorage.getItem('userAvatar'));
         }
     }
@@ -350,8 +356,11 @@ class App {
      */
     salvarUsuario(valor) {
         const usuarioId = valor?.trim();
-        if (!usuarioId) {
-            import('../components/Toast.js').then(m => m.Toast.error('Por favor, informe um nome válido.'));
+        // Validação básica: deve ter pelo menos um espaço (Nome e Sobrenome)
+        const partes = usuarioId ? usuarioId.split(' ').filter(p => p.length > 0) : [];
+
+        if (partes.length < 2) {
+            import('../components/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome para continuar.'));
             return;
         }
 
@@ -365,7 +374,11 @@ class App {
         }
 
         this._atualizarHeader(usuarioId, localStorage.getItem('userAvatar'));
+
+        // Remove modo de boas-vindas e libera a interface
+        document.body.classList.remove('welcome-mode');
         document.getElementById('modal-overlay').classList.remove('active');
+
         import('../components/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${usuarioId}!`));
     }
 
