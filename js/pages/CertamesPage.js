@@ -35,14 +35,21 @@ export class CertamesPage {
         this.pendingRender = false;
     }
 
-    async mount(container) {
+    async mount(container, params = {}) {
         this.container = container;
         this.container.innerHTML = '<div class="text-center">Carregando...</div>';
 
         try {
             await this._carregarDados();
-            await this.render(this.container);
-            this.bindEvents();
+
+            // Se houver um ID nos parametros, abre direto o detalhe
+            if (params.id) {
+                this.selectedCertameId = params.id;
+                await this.renderCertameDetails(params.id);
+            } else {
+                await this.render(this.container);
+                this.bindEvents();
+            }
 
             this.unsubscribe = FireproofService.subscribe(() => this.refresh());
         } catch (error) {
@@ -423,6 +430,9 @@ export class CertamesPage {
         this.container.innerHTML = `
             <div class="detail-header">
                 <div style="display: flex; align-items: center; gap: 1rem;">
+                    <a href="#/certames" class="btn-back" title="Voltar para a lista">
+                        <i class="ph ph-arrow-left"></i>
+                    </a>
                     <h1 class="page-title" style="margin: 0;">
                         ${inst?.sigla || 'CONCURSO'} ${certame.ano}.${certame.semestre}
                         <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${certame.id}" style="font-size: 1.5rem; margin-left: 0.5rem;">
@@ -606,8 +616,7 @@ export class CertamesPage {
         // Click na linha para abrir detalhamento
         document.querySelectorAll('.clickable-row').forEach(row => {
             row.addEventListener('click', () => {
-                this.selectedCertameId = row.dataset.id;
-                this.render(this.container);
+                window.location.hash = `#/certames?id=${row.dataset.id}`;
             });
         });
 

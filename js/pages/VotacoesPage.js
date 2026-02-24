@@ -46,9 +46,13 @@ export class VotacoesPage {
      * @async
      * @param {HTMLElement} container 
      */
-    async mount(container) {
+    async mount(container, params = {}) {
         this.container = container;
         container.innerHTML = '<div class="text-center">Sincronizando votações com a rede...</div>';
+
+        if (params.aba && this.abas.includes(params.aba)) {
+            this.abaAtiva = params.aba;
+        }
 
         try {
             await this._carregarDados();
@@ -567,9 +571,7 @@ export class VotacoesPage {
         // Navegacao entre abas (Simula SPA interno)
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
-                this.abaAtiva = tab.dataset.aba;
-                this.render(document.getElementById('app-content'));
-                this.bindEvents();
+                window.location.hash = `#/votacoes?aba=${tab.dataset.aba}`;
             });
         });
 

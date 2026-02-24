@@ -31,6 +31,9 @@ export class Router {
         /** @type {NodeList} Lista de links de navegacao da sidebar */
         this.navLinks = document.querySelectorAll('.nav-link');
 
+        this.currentRoute = null;
+        this.currentParams = {};
+
         // Escuta o evento global de mudanca de fragmento na URL (Hash Change)
         window.addEventListener('hashchange', () => this.handleRoute());
 
@@ -45,12 +48,27 @@ export class Router {
      */
     handleRoute(force = false) {
         // Rota padrao eh agenda se o hash estiver vazio
-        const hash = window.location.hash || '#/agenda';
-        const route = hash.replace('#/', '');
+        const fullHash = window.location.hash || '#/agenda';
 
-        // Se nao for forçado e a rota for a mesma, nao faz nada
-        if (!force && this.currentRoute === route) return;
+        // Separa rota de possíveis query strings (ex: #/certames?id=123)
+        const [hashPath, queryString] = fullHash.split('?');
+        const route = hashPath.replace('#/', '');
+
+        // Parse da query string
+        const params = {};
+        if (queryString) {
+            queryString.split('&').forEach(pair => {
+                const [key, value] = pair.split('=');
+                if (key) params[key] = decodeURIComponent(value || '');
+            });
+        }
+
+        // Se nao for forçado e a rota e params forem os mesmos, nao faz nada
+        const paramsChanged = JSON.stringify(params) !== JSON.stringify(this.currentParams);
+        if (!force && this.currentRoute === route && !paramsChanged) return;
+
         this.currentRoute = route;
+        this.currentParams = params;
 
         // Atualiza a classe 'active' visual nos links do menu/sidebar
         this.navLinks.forEach(link => {
@@ -61,21 +79,6 @@ export class Router {
         if (this.currentPage && this.currentPage.unmount) {
             this.currentPage.unmount();
         }
-
-        /**
-         * Selecao da classe de pagina baseada na string de rota.
-         * Cada rota instancia uma nova classe de controlador de visualizacao.
-         */
-        const titles = {
-            'agenda': 'Minha Agenda',
-            'instituicoes': 'Instituições',
-            'certames': 'Certames',
-            'programas': 'Programas',
-            'votacoes': 'Votações',
-            'perfil': 'Minhas Informações',
-            'sobre': 'Sobre'
-        };
-
 
         switch (route) {
             case 'agenda':
@@ -107,7 +110,7 @@ export class Router {
 
         // Montagem: Injeta o conteudo da nova pagina no container principal
         if (this.currentPage && this.currentPage.mount) {
-            this.currentPage.mount(this.contentEl);
+            this.currentPage.mount(this.contentEl, params);
         }
     }
 

@@ -26,9 +26,13 @@ export class AgendaPage {
      * Ciclo de vida: Montagem da página.
      * @param {HTMLElement} container 
      */
-    async mount(container) {
+    async mount(container, params = {}) {
         this.container = container;
         this.container.innerHTML = '<div class="text-center">Carregando sua agenda...</div>';
+
+        if (params.aba === 'concluido' || params.aba === 'pendente') {
+            this.abaAtiva = params.aba;
+        }
 
         try {
             await this._carregarDados();
@@ -292,7 +296,7 @@ export class AgendaPage {
                              Concluir
                            </button>`
             }
-                    <a href="#/certames" class="btn-ver-detalhes" onclick="localStorage.setItem('certame_scroll_id', '${certame.id}'); location.hash = '#/certames'; return false;">
+                    <a href="#/certames?id=${certame.id}" class="btn-ver-detalhes">
                         Ver detalhes
                     </a>
                 </div>
@@ -312,8 +316,7 @@ export class AgendaPage {
         // Alternância de abas
         this.container.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
-                this.abaAtiva = tab.dataset.aba;
-                this.render(this.container);
+                window.location.hash = `#/agenda?aba=${tab.dataset.aba}`;
             });
         });
 
