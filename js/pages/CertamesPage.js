@@ -4,6 +4,8 @@ import { EtapasDAO } from '../db/daos/EtapasDAO.js';
 import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from '../db/daos/CertameProgramasDAO.js';
 import { PerfisDAO } from '../db/daos/PerfisDAO.js';
+import { VotacoesDAO } from '../db/daos/VotacoesDAO.js';
+import { VotacoesPage } from './VotacoesPage.js';
 import { VotacaoService } from '../db/VotacaoService.js';
 import { FireproofService } from '../db/FireproofService.js';
 import { EtapaTree } from '../components/EtapaTree.js';
@@ -21,6 +23,7 @@ export class CertamesPage {
         this.seguidos = new Set();
         this.selectedCertameId = null;
         this.mostrarConcluidas = false;
+        this.votacoesRenderer = new VotacoesPage();
 
         // Maps para otimização de renderização (Bulk Fetch)
         this.etapasPorCertame = new Map();
@@ -48,15 +51,21 @@ export class CertamesPage {
     }
 
     async _carregarDados() {
-        const [certames, instituicoes, programas, todasEtapas, todasOfertas, todasPerfis, listaSeguidos] = await Promise.all([
+        const [certames, instituicoes, programas, todasEtapas, todasOfertas, todasPerfis, votacoesPendentes, listaSeguidos] = await Promise.all([
             CertamesDAO.listarTodos(),
             InstituicoesDAO.listarTodas(),
             ProgramasDAO.listarTodos(),
             FireproofService.query('type', { key: 'etapas' }),
             FireproofService.query('type', { key: 'rel_certame_programa' }),
             FireproofService.query('type', { key: 'perfis' }),
+            VotacoesDAO.listarPorStatus('pendente'),
             StorageService.listarSeguidos()
         ]);
+
+        this.votacoesPendentes = votacoesPendentes;
+        this.votacoesRenderer.certames = certames;
+        this.votacoesRenderer.instituicoes = instituicoes;
+        this.votacoesRenderer.programas = programas;
 
         this.todasEtapasFlat = todasEtapas.rows.map(r => {
             const doc = r.doc;
@@ -435,6 +444,7 @@ export class CertamesPage {
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Coluna de Informações e Cronograma (1/2) -->
                 <div class="space-y-6">
+                    ${this.renderVotacoesRelacionadas(certame.id)}
 
                     <div class="card">
                         <div class="card-header">
@@ -751,6 +761,27 @@ export class CertamesPage {
             );
             tree.bindEvents(treeContainer);
         }
+
+        // Botoes de voto (Sim/Nao) nas propostas integradas
+        document.querySelectorAll('.btn-votar-sim, .btn-votar-nao').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                const card = e.target.closest('.card');
+                const votacaoId = card.dataset.id;
+                const voto = btn.dataset.voto;
+
+                try {
+                    const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+                    await VotacaoService.votar(votacaoId, usuarioId, voto);
+                    Toast.success(`Voto por "${voto.toUpperCase()}" computado com sucesso!`);
+
+                    // Recarrega para mostrar o voto computado (e atualizar contador/barra)
+                    await this._carregarDados();
+                    this.renderCertameDetails(certameId);
+                } catch (error) {
+                    Toast.error(error.message);
+                }
+            });
+        });
     }
 
     async abrirModalCriacaoCertame() {
@@ -1704,6 +1735,36 @@ export class CertamesPage {
         };
 
         return filtrar(etapas);
+    }
+
+    /**
+     * Renderiza o secao de propostas de mudanca vinculadas a este certame.
+     * @param {string} certameId 
+     * @returns {string} Fragmento HTML
+     */
+    renderVotacoesRelacionadas(certameId) {
+        if (!this.votacoesPendentes) return '';
+
+        const relacionadas = this.votacoesPendentes.filter(v =>
+            this.votacoesRenderer._getCertameIdRelacionado(v) === certameId
+        );
+
+        if (relacionadas.length === 0) return '';
+
+        return `
+            <div class="votacoes-relacionadas-section">
+                <div class="section-title flex items-center gap-2 mb-4">
+                    <span class="text-xl">🗳️</span>
+                    <div>
+                        <h2 class="text-lg font-bold">Propostas de Mudança</h2>
+                        <p class="text-xs text-muted">Ajustes sugeridos para este certame.</p>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    ${relacionadas.map(v => this.votacoesRenderer.renderVotacaoCard(v)).join('')}
+                </div>
+            </div>
+        `;
     }
 
     escapeHtml(text) {
