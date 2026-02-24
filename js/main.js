@@ -385,31 +385,48 @@ class App {
         const menuToggle = document.getElementById('menu-toggle');
         const sidebar = document.getElementById('sidebar');
         const mainContent = document.getElementById('main-content');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+
+        const toggleSidebar = () => {
+            const isOpen = sidebar.classList.toggle('open');
+            mainContent.classList.toggle('expanded');
+            sidebarOverlay?.classList.toggle('active', isOpen);
+
+            // Impede scroll do body quando menu está aberto no mobile
+            if (window.innerWidth <= 768) {
+                if (isOpen) {
+                    document.documentElement.classList.add('no-scroll');
+                    document.body.classList.add('no-scroll');
+                } else {
+                    document.documentElement.classList.remove('no-scroll');
+                    document.body.classList.remove('no-scroll');
+                }
+            }
+        };
 
         // Alterna abertura da sidebar (Hamburguer Menu)
-        menuToggle?.addEventListener('click', () => {
-            sidebar.classList.toggle('open');
-            mainContent.classList.toggle('expanded');
-        });
+        menuToggle?.addEventListener('click', toggleSidebar);
+
+        // Fecha ao clicar no overlay
+        sidebarOverlay?.addEventListener('click', toggleSidebar);
 
         // Fecha sidebar automaticamente ao clicar em um link no mobile
         document.querySelectorAll('.nav-link').forEach(link => {
             link.addEventListener('click', () => {
-                if (window.innerWidth <= 768) {
-                    sidebar.classList.remove('open');
-                    mainContent.classList.add('expanded');
+                if (window.innerWidth <= 768 && sidebar.classList.contains('open')) {
+                    toggleSidebar();
                 }
             });
         });
 
-        // Fecha sidebar ao clicar fora dela no mobile (Overlay logico)
+        // Fecha sidebar ao clicar fora dela no mobile (Overlay logico via clique no documento)
         document.addEventListener('click', (e) => {
             if (window.innerWidth <= 768 &&
                 !sidebar.contains(e.target) &&
                 !menuToggle.contains(e.target) &&
+                !sidebarOverlay?.contains(e.target) &&
                 sidebar.classList.contains('open')) {
-                sidebar.classList.remove('open');
-                mainContent.classList.add('expanded');
+                toggleSidebar();
             }
         });
 
@@ -421,6 +438,45 @@ class App {
 
         // Configura o compartilhamento do app
         this.setupShare();
+
+        // Adiciona suporte a Swipe para abrir/fechar a sidebar no mobile
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchEndX = 0;
+        let touchEndY = 0;
+
+        document.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].clientX;
+            touchStartY = e.changedTouches[0].clientY;
+        }, { passive: true });
+
+        document.addEventListener('touchend', e => {
+            touchEndX = e.changedTouches[0].clientX;
+            touchEndY = e.changedTouches[0].clientY;
+
+            if (window.innerWidth > 768) return;
+
+            const diffX = touchEndX - touchStartX;
+            const diffY = touchEndY - touchStartY;
+
+            // Confirma se foi um arrasto intencionalmente horizontal (tolerância de ângulo)
+            if (Math.abs(diffX) > Math.abs(diffY) * 0.6) {
+                const SWIPE_THRESHOLD = 40; // Precisa arrastar menos pixels para ativar
+                const EDGE_THRESHOLD = 80; // Margem de 80px a partir do canto esquerdo da tela
+
+                // Swipe para a Direita (Abrir)
+                if (diffX > SWIPE_THRESHOLD && touchStartX < EDGE_THRESHOLD) {
+                    sidebar.classList.add('open');
+                    mainContent.classList.remove('expanded');
+                }
+
+                // Swipe para a Esquerda (Fechar)
+                if (diffX < -SWIPE_THRESHOLD && sidebar.classList.contains('open')) {
+                    sidebar.classList.remove('open');
+                    mainContent.classList.add('expanded');
+                }
+            }
+        }, { passive: true });
     }
 
     /**
@@ -441,7 +497,7 @@ class App {
                     await navigator.share(shareData);
                 } else {
                     await navigator.clipboard.writeText(shareData.url);
-                    import('../components/Toast.js').then(m => m.Toast.success('Link do app copiado para a área de transferência!'));
+                    import('./components/Toast.js').then(m => m.Toast.success('Link copiado para a área de transferência!'));
                 }
             } catch (err) {
                 console.error('[App] Erro ao compartilhar:', err);
