@@ -50,16 +50,39 @@ export class VotacoesPage {
         this.container = container;
         container.innerHTML = '<div class="text-center">Sincronizando votações com a rede...</div>';
 
-        if (params.aba && this.abas.includes(params.aba)) {
-            this.abaAtiva = params.aba;
-        }
-
         try {
             await this._carregarDados();
+
+            // Se houver um ID, tenta localizar a votação para definir a aba inicial
+            if (params.id) {
+                const v = this.votacoes.find(item => item.id === params.id || item._id === params.id);
+                if (v) {
+                    const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+                    const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+
+                    if (v.status === 'pendente') {
+                        this.abaAtiva = jaVotou ? 'votado' : 'pendente';
+                    } else {
+                        this.abaAtiva = v.status;
+                    }
+                }
+            }
 
             this.render(container);
             this.bindEvents();
             this.iniciarTimers();
+
+            // Rola até a votação se o ID estiver presente
+            if (params.id) {
+                setTimeout(() => {
+                    const el = document.querySelector(`[data-id="${params.id}"]`);
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        el.classList.add('highlight-votation');
+                        setTimeout(() => el.classList.remove('highlight-votation'), 3000);
+                    }
+                }, 500);
+            }
 
             // Auto-refresh reativo nativo
             this.unsubscribe = FireproofService.subscribe(() => this.refresh());
@@ -571,7 +594,9 @@ export class VotacoesPage {
         // Navegacao entre abas (Simula SPA interno)
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
-                window.location.hash = `#/votacoes?aba=${tab.dataset.aba}`;
+                this.abaAtiva = tab.dataset.aba;
+                this.render(document.getElementById('app-content'));
+                this.bindEvents();
             });
         });
 

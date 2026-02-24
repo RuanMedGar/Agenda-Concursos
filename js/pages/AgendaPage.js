@@ -30,10 +30,6 @@ export class AgendaPage {
         this.container = container;
         this.container.innerHTML = '<div class="text-center">Carregando sua agenda...</div>';
 
-        if (params.aba === 'concluido' || params.aba === 'pendente') {
-            this.abaAtiva = params.aba;
-        }
-
         try {
             await this._carregarDados();
             this.render(this.container);
@@ -316,7 +312,8 @@ export class AgendaPage {
         // Alternância de abas
         this.container.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
-                window.location.hash = `#/agenda?aba=${tab.dataset.aba}`;
+                this.abaAtiva = tab.dataset.aba;
+                this.render(this.container);
             });
         });
 
