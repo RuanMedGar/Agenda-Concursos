@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#1e293b">
     <meta name="description"
         content="Sistema de acompanhamento de certames e provas de residência de forma colaborativa P2P.">
-    <title>Agenda Residência - Cronograma de Residência Médica</title>
+    <title> Residência - Cronograma de Residência Médica</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://cdn.jsdelivr.net/npm/@fireproof/core/dist/browser/fireproof.iife.js"></script>
     <!-- Phosphor Icons -->
@@ -174,24 +174,50 @@
                 <button class="modal-close" id="donate-modal-close">&times;</button>
             </div>
             <div class="modal-body">
-                <p class="mb-4 text-center text-lg">A <strong>Agenda Residência</strong> é mantida de forma independente
-                    para ajudar médicos e estudantes.</p>
-                <div class="p-6 bg-primary/5 rounded-xl border border-primary/20 text-center mb-6">
-                    <p class="text-sm text-muted mb-2 font-bold uppercase tracking-wider">Chave PIX (E-mail)</p>
-                    <p class="text-xl font-mono text-primary select-all">medcollab@proton.me</p>
-                    <p class="text-[10px] text-muted mt-2">Toque para copiar o e-mail do Pix</p>
+                <p class="mb-4 text-center text-lg">A <strong>Agenda Residência</strong> é mantida de forma
+                    independente, mas não existe nada sem custos. Se o sistema te ajuda, apoie-nos.</p>
+                <div class="mb-6">
+                    <div
+                        class="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-sm border border-gray-100 mb-4 transition-all hover:shadow-md">
+                        <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-primary/60 mb-4">Escaneie para
+                            ajudar</p>
+                        <div class="relative p-3 bg-white border-2 border-primary/10 rounded-2xl mb-4 group">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=00020126580014BR.GOV.BCB.PIX01362cab2fe5-c5c7-4085-a074-9f432d90bf585204000053039865802BR5925MEDCOLLAB SERVICOS MEDICO6009SAO PAULO61080540900062250521PpNbGLoX7KEiMWm1i5t6r6304445B"
+                                alt="QR Code Pix" class="w-[180px] h-[180px] rounded-lg">
+                            <div
+                                class="absolute inset-0 flex items-center justify-center bg-white/80 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl">
+                                <span class="text-xs font-bold text-primary">PIX QR Code</span>
+                            </div>
+                        </div>
+
+                        <div class="w-full space-y-2">
+                            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-muted text-center">Ou use o
+                                Copia e Cola</p>
+                            <div class="relative group">
+                                <div
+                                    class="flex items-center gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl overflow-hidden">
+                                    <span
+                                        class="text-[10px] font-mono text-muted truncate flex-1">00020126580014BR.GOV.BCB.PIX01362cab2fe5-c5c7-4085-a074-9f432d90bf585204000053039865802BR5925MEDCOLLAB
+                                        SERVICOS MEDICO6009SAO
+                                        PAULO61080540900062250521PpNbGLoX7KEiMWm1i5t6r6304445B</span>
+                                    <button id="btn-copy-pix"
+                                        class="btn btn-sm btn-primary shrink-0 flex items-center gap-2"
+                                        title="Copiar código">
+                                        <i class="ph ph-copy"></i> Copiar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="space-y-3 text-sm text-muted">
                     <p>Qualquer contribuição ajuda a cobrir custos de:</p>
                     <ul class="list-disc list-inside">
                         <li>Manutenção do domínio e hospedagem</li>
-                        <li>Desenvolvimento de novas funcionalidades P2P</li>
-                        <li>Tratamento e revisão de dados dos editais</li>
+                        <li>Lutar àrdua e bravamente contra bugs</li>
+                        <li>Desenvolvimento de novas funcionalidades</li>
                     </ul>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-primary w-full" id="donate-modal-finish">Já contribuí / Fechar</button>
             </div>
         </div>
     </div>

@@ -5,6 +5,16 @@ Este arquivo mantém um registro histórico de todas as mudanças relevantes rea
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/). Ele prioriza as últimas alterações sempre adicionadas ao topo, sendo divididas por tags indicativas como `[Adicionado]`, `[Alterado]`, `[Removido]` e `[Corrigido]`.
 
 ---
+## [2026-02-24 00:20] - Upgrade da Interface de Apoio (PIX)
+
+### [Adicionado]
+- **Interface PIX Avançada:** Nova seção de doação com QR Code e Copia e Cola.
+    - Integração com API de geração de QR Code dinâmico.
+    - Botão de cópia rápida com feedback visual direto no botão (interação "wow").
+    - Layout arredondado e minimalista seguindo as novas diretrizes de consistência.
+
+---
+
 ## [2026-02-24 00:05] - Padronização Global e Refinamento de Menus Kebab
 
 ### [Corrigido]

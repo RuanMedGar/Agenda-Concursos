@@ -157,11 +157,28 @@ class App {
         const donateOverlay = document.getElementById('donate-modal-overlay');
         const btnShowDonate = document.getElementById('btn-show-donate');
         const btnCloseDonate = document.getElementById('donate-modal-close');
-        const btnFinishDonate = document.getElementById('donate-modal-finish');
 
         btnShowDonate?.addEventListener('click', () => donateOverlay.classList.add('active'));
         btnCloseDonate?.addEventListener('click', () => donateOverlay.classList.remove('active'));
-        btnFinishDonate?.addEventListener('click', () => donateOverlay.classList.remove('active'));
+
+        // Copy PIX Code
+        document.getElementById('btn-copy-pix')?.addEventListener('click', () => {
+            const pixCode = "00020126580014BR.GOV.BCB.PIX01362cab2fe5-c5c7-4085-a074-9f432d90bf585204000053039865802BR5925MEDCOLLAB SERVICOS MEDICO6009SAO PAULO61080540900062250521PpNbGLoX7KEiMWm1i5t6r6304445B";
+            navigator.clipboard.writeText(pixCode).then(() => {
+                Toast.success('Código PIX copiado com sucesso! 🎉');
+                const btn = document.getElementById('btn-copy-pix');
+                if (btn) {
+                    const originalHtml = btn.innerHTML;
+                    btn.innerHTML = '<i class="ph ph-check"></i> Copiado!';
+                    setTimeout(() => {
+                        btn.innerHTML = originalHtml;
+                    }, 2000);
+                }
+            }).catch(err => {
+                console.error('Erro ao copiar:', err);
+                Toast.error('Erro ao copiar código. Tente selecionar e copiar manualmente.');
+            });
+        });
 
         // Fechar ao clicar fora
         window.addEventListener('click', (e) => {

@@ -1,9 +1,10 @@
 # 🐞 Bugs e Melhorias da Agenda Residência
 
-- hover do kebab-menu só funciona adequadamente na página de certames
-- "Seu perfil neste certame" poderia fazer parte do card de perfis, ficando logo abaixo dos perfis de candidatos
-- Semelhante a "Seu perfil neste certame", o usuário poderia informar a qual vaga ele se candidatou. Essa informação é privada também. 
-- Acho que está na hora de criar a página "minhas informações" - permite mudar o nome de exibição e o avatar. Além de importar e exportar as informações do indexedDB auxiliar. Nessa pagina a gente pode listar tudo o que sabemos sobre o usuário e que salvamos no indexedDB auxiliar de forma estruturada. A exportação e importação gera um JSON que pode ser baixado. 
+- quero que o texto sobre o autor venha antes mesmo de sobre o projeto. Quero que o texto fale sobre a dualidade de ser médico e desenvolvedor, e como isso trouxe dificuldade em um primeiro momento, mas que agora eu entendo como uma habilidade única minha. O texto deve ser conciso e bem-humorado
+- Meu nome é Ruan Garcia de Medeiros e sou médico formado pela UFRN, ainda sem residencia. Este ano fiz várias provas de residencia e minha principal dificuldade foi me organizar para estudar e acompanhar os editais. Essa é a motivação do projeto
+- quero que fale que o projeto faz parte de uma visão maior, que eu chamo de MedCollab, uma tentativa de priorizar a colaboração e o conhecimento compartilhado entre médicos e estudantes de medicina, mesmo em um cenário competitivo.
+- medcollab@proton.me é um email que eu criei para centralizar os emails de todos os projetos que eu venho desenvolvendo, e que eu pretendo desenvolver no futuro. 
+- Acho importante termos um ícone de compartilhamento da agenda residencia para outras pessoas também.
 
 ## 🟢 Resolvidos
 - **PWA (Progressive Web App) Nativo**: Convertemos todo o sistema para um instalável "offline-first" que faz o cache da application shell usando Manifest e Service Workers puros (sem dependência de frameworks).
