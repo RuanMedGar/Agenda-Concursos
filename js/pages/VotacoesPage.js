@@ -253,12 +253,12 @@ export class VotacoesPage {
                 </div>
                 
                 <div class="card-body">
-                    <p><strong>Entidade:</strong> <span class="text-capitalize">${votacao.entidade}</span></p>
-                    <p><strong>Tipo de Operação:</strong> <span class="text-capitalize">${votacao.operacao}</span></p>
                     ${votacao.justificativa ? `
-                        <div class="justification-box mt-3">
-                            <strong>Motivo da Proposta:</strong>
-                            <p class="text-sm italic text-gray-400 mt-1">"${this.escapeHtml(votacao.justificativa)}"</p>
+                        <div class="justification-box mb-4 p-3 rounded" style="background: rgba(var(--primary-rgb, 45, 212, 191), 0.1); border-left: 4px solid var(--primary); margin-top: 0.5rem;">
+                            <strong style="color: var(--primary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 0.4rem;">
+                                💡 Motivo da Proposta
+                            </strong>
+                            <p class="text-sm mt-2 font-medium" style="color: var(--text-color); line-height: 1.5;">"${this.escapeHtml(votacao.justificativa)}"</p>
                         </div>
                     ` : ''}
                     
@@ -493,7 +493,8 @@ export class VotacoesPage {
             'certames': 'Certame',
             'etapas': 'Marco do Cronograma',
             'programas': 'Programa de Residência',
-            'certame_programas': 'Oferta de Vagas'
+            'certame_programas': 'Oferta de Vagas',
+            'perfis': 'Perfil'
         };
 
         const acao = acoes[votacao.operacao] || 'Operação em';
