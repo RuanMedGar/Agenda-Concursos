@@ -28,7 +28,7 @@ export class AboutPage {
                 </div>
 
                 <div class="card mb-6">
-                    <h2 class="card-title mb-4">👨‍⚕️+👨‍💻 Sobre o Autor</h2>
+                    <h2 class="card-title mb-4">(👨‍⚕️&&👨‍💻) Sobre o Autor</h2>
                     <p class="mb-4">
                         Sou <strong>Ruan Garcia de Medeiros</strong>, médico formado pela UFRN e desenvolvedor. No início, essa dualidade trazia certa dificuldade, mas hoje vejo como uma habilidade única que me permite transitar entre esses dois mundos com clareza.
                     </p>

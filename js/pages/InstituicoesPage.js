@@ -143,10 +143,10 @@ export class InstituicoesPage {
                                 <td>${inst.sigla ? this.escapeHtml(inst.sigla) : '—'}</td>
                                 <td>${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : '—'}</td>
                                 <td>${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
-                                <td style="text-align: right;">
+                                <td style="text-align: right;" onclick="event.stopPropagation()">
                                     <div class="kebab-menu">
                                         <button class="kebab-trigger">⋮</button>
-                                        <div class="kebab-content">
+                                        <div class="kebab-content horizontal">
                                             <button class="kebab-item btn-editar" data-id="${inst.id}" title="Editar">✏️</button>
                                             <button class="kebab-item text-danger btn-excluir" data-id="${inst.id}" title="Excluir">🗑️</button>
                                         </div>
@@ -219,7 +219,7 @@ export class InstituicoesPage {
         // Fecha kebabs ao clicar fora
         document.addEventListener('click', () => {
             document.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
-        }, { once: true });
+        });
     }
 
     /**

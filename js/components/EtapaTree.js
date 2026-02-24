@@ -75,11 +75,10 @@ export class EtapaTree {
                         ${isConcluida ? '' : `
                         <div class="kebab-menu">
                             <button class="kebab-trigger">⋮</button>
-                            <div class="kebab-content" style="min-width: 180px;">
-                                <button class="kebab-item btn-add-subetapa" data-id="${no.id}">➕ Adicionar Subetapa</button>
-                                <hr class="border-gray-100 my-1">
-                                <button class="kebab-item" data-action="edit" data-id="${no.id}">✏️ Editar</button>
-                                <button class="kebab-item text-danger" data-action="delete" data-id="${no.id}">🗑️ Excluir</button>
+                            <div class="kebab-content horizontal">
+                                <button class="kebab-item btn-add-subetapa" data-id="${no.id}" title="Adicionar Subetapa">➕</button>
+                                <button class="kebab-item" data-action="edit" data-id="${no.id}" title="Editar">✏️</button>
+                                <button class="kebab-item text-danger" data-action="delete" data-id="${no.id}" title="Excluir">🗑️</button>
                             </div>
                         </div>
                         `}
@@ -194,7 +193,7 @@ export class EtapaTree {
         // Fecha kebabs ao clicar fora
         document.addEventListener('click', () => {
             container.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
-        }, { once: true });
+        });
     }
 }
 

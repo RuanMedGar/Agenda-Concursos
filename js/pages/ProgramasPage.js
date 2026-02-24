@@ -134,12 +134,12 @@ export class ProgramasPage {
                                 <tr data-id="${p.id}">
                                     <td><strong>${this.escapeHtml(p.especialidade)}</strong></td>
                                     ${opcoes.preReq ? `<td>${this.escapeHtml(resolverPreReq(p))}</td>` : ''}
-                                    <td style="text-align: right;">
+                                    <td style="text-align: right;" onclick="event.stopPropagation()">
                                         <div class="kebab-menu">
                                             <button class="kebab-trigger">⋮</button>
-                                            <div class="kebab-content">
-                                                <button class="kebab-item btn-editar" data-id="${p.id}">✏️ Editar</button>
-                                                <button class="kebab-item text-danger btn-excluir" data-id="${p.id}">🗑️ Excluir</button>
+                                            <div class="kebab-content horizontal">
+                                                <button class="kebab-item btn-editar" data-id="${p.id}" title="Editar">✏️</button>
+                                                <button class="kebab-item text-danger btn-excluir" data-id="${p.id}" title="Excluir">🗑️</button>
                                             </div>
                                         </div>
                                     </td>
@@ -218,7 +218,7 @@ export class ProgramasPage {
         // Fecha kebabs ao clicar fora
         document.addEventListener('click', () => {
             document.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
-        }, { once: true });
+        });
     }
 
     abrirModalCriacao() {
