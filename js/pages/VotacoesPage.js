@@ -356,8 +356,8 @@ export class VotacoesPage {
                     <tbody>
                         ${campos.map(([campo, valor]) => `
                             <tr class="hover:bg-white/5 transition-colors">
-                                <td class="p-2 text-sm border-b border-white/5 font-medium">${campo}</td>
-                                <td class="p-2 text-sm border-b border-white/5">${this.formatarValor(campo, valor)}</td>
+                                <td class="p-2 text-sm border-b border-white/5 font-medium" data-label="Atributo">${campo}</td>
+                                <td class="p-2 text-sm border-b border-white/5" data-label="Valor">${this.formatarValor(campo, valor)}</td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -412,9 +412,9 @@ export class VotacoesPage {
                     <tbody>
                         ${diffs.map(d => `
                             <tr class="hover:bg-white/5 transition-colors">
-                                <td class="p-2 text-sm border-b border-white/5 font-medium">${d.campo}</td>
-                                <td class="p-2 text-sm border-b border-white/5 text-gray-500">${d.antigo}</td>
-                                <td class="p-2 text-sm border-b border-white/5 font-bold">${d.novo}</td>
+                                <td class="p-2 text-sm border-b border-white/5 font-medium" data-label="Atributo">${d.campo}</td>
+                                <td class="p-2 text-sm border-b border-white/5 text-gray-500" data-label="Anterior">${d.antigo}</td>
+                                <td class="p-2 text-sm border-b border-white/5 font-bold" data-label="Novo">${d.novo}</td>
                             </tr>
                         `).join('')}
                     </tbody>

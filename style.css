@@ -36,9 +36,16 @@ body {
     border-right: 1px solid var(--border);
     position: fixed;
     height: 100vh;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
     transition: transform 0.3s ease;
-    z-index: 100;
+    z-index: 1500;
+    /* Garante que fique acima de modais e botões flutuantes no mobile */
+}
+
+.sidebar nav {
+    flex: 1;
+    overflow-y: auto;
 }
 
 .sidebar.collapsed {
@@ -60,7 +67,8 @@ body {
     position: fixed;
     top: 1rem;
     left: 1rem;
-    z-index: 99;
+    z-index: 1400;
+    /* Abaixo da sidebar aberta (1500), mas acima do resto */
     background: white;
     border: 1px solid var(--border);
     width: 44px;
@@ -276,15 +284,16 @@ body {
     }
 }
 
-/* Floating Action Buttons */
-.floating-actions {
-    position: fixed;
-    bottom: 1.5rem;
-    left: 1.5rem;
-    z-index: 900;
+/* Sidebar Footer Actions (Former Floating Actions) */
+.sidebar-actions {
+    padding: 1rem;
+    border-top: 1px solid var(--border);
     display: flex;
-    gap: 0.75rem;
+    gap: 0.5rem;
     align-items: center;
+    background: #f8fafc;
+    justify-content: center;
+    flex-wrap: wrap;
 }
 
 .floating-btn {
@@ -487,13 +496,13 @@ body {
 /* Grid Layouts */
 .grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
     gap: 1rem;
 }
 
 .grid-3 {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     gap: 1rem;
 }
 
@@ -1852,5 +1861,150 @@ td {
     to {
         opacity: 1;
         transform: scale(1) translateY(0);
+    }
+}
+
+/* ==========================================================================
+   Responsive / Mobile Fixes
+   ========================================================================== */
+@media (max-width: 768px) {
+
+    /* Esconde a barra lateral por padrão no mobile */
+    .sidebar {
+        transform: translateX(-100%);
+        width: 280px;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Abre a barra lateral quando o toggle-button acionar a classe .open */
+    .sidebar.open {
+        transform: translateX(0);
+    }
+
+    /* Ajusta a área principal para ocupar toda a largura e libera espaço superior para o botão do menu */
+    .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding-top: 4rem;
+        /* Evita que o burger icon sobreponha o conteúdo */
+    }
+
+    /* Exibe o botão sanduíche para alternar menu */
+    .menu-toggle-mobile {
+        display: flex;
+    }
+
+    /* Compacta paddings do conteúdo para poupar tela */
+    .content-area {
+        padding: 1rem;
+        padding-bottom: 5rem;
+    }
+
+
+
+    /* Ajuste para card de agenda em mobile (evitar overlap no "Faltam X dias") */
+    .agenda-card-body {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .agenda-status {
+        width: 100%;
+        text-align: center;
+    }
+
+    /* ==========================================================
+       Tables -> Cards Behavior para evitar Scroll Horizontal
+       (Votações, Instituições, Certames)
+       ========================================================== */
+    .table,
+    .diff-table,
+    #certames-table,
+    .table-container table {
+        display: block;
+        width: 100%;
+        box-shadow: none;
+    }
+
+    .table thead,
+    .diff-table thead,
+    #certames-table thead,
+    .table-container table thead {
+        display: none;
+    }
+
+    .table tbody,
+    .diff-table tbody,
+    #certames-table tbody,
+    .table-container table tbody,
+    .table tr,
+    .diff-table tr,
+    #certames-table tr,
+    .table-container table tr,
+    .table td,
+    .diff-table td,
+    #certames-table td,
+    .table-container table td {
+        display: block;
+        width: 100%;
+    }
+
+    .table tr,
+    .diff-table tr,
+    #certames-table tr,
+    .table-container table tr {
+        margin-bottom: 1rem;
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+        background: white;
+    }
+
+    .table td,
+    .diff-table td,
+    #certames-table td,
+    .table-container table td {
+        text-align: right !important;
+        padding: 0.5rem !important;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--border) !important;
+    }
+
+    .table td:last-child,
+    .diff-table td:last-child,
+    #certames-table td:last-child,
+    .table-container table td:last-child {
+        border-bottom: none !important;
+        justify-content: flex-end;
+        /* Ações no canto direito */
+    }
+
+    .table td::before,
+    .diff-table td::before,
+    #certames-table td::before,
+    .table-container table td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        text-align: left;
+        color: var(--neutral);
+        padding-right: 1rem;
+        flex-shrink: 0;
+    }
+
+    /* Correções específicas para diff-table em Votações */
+    .diff-view .diff-table tr {
+        background: transparent;
+        border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .diff-view .diff-table td {
+        border-color: rgba(255, 255, 255, 0.05) !important;
+    }
+
+    .diff-view .diff-table td::before {
+        color: #9ca3af;
     }
 }

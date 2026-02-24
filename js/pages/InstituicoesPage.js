@@ -139,11 +139,11 @@ export class InstituicoesPage {
                     <tbody>
                         ${filtradas.map(inst => `
                             <tr data-id="${inst.id}">
-                                <td><strong>${this.escapeHtml(inst.nome)}</strong></td>
-                                <td>${inst.sigla ? this.escapeHtml(inst.sigla) : '—'}</td>
-                                <td>${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : '—'}</td>
-                                <td>${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
-                                <td style="text-align: right;" onclick="event.stopPropagation()">
+                                <td data-label="Instituição"><strong>${this.escapeHtml(inst.nome)}</strong></td>
+                                <td data-label="Sigla">${inst.sigla ? this.escapeHtml(inst.sigla) : '—'}</td>
+                                <td data-label="Localização">${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : '—'}</td>
+                                <td data-label="Site">${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
+                                <td data-label="Ações" style="text-align: right;" onclick="event.stopPropagation()">
                                     <div class="kebab-menu">
                                         <button class="kebab-trigger">⋮</button>
                                         <div class="kebab-content horizontal">

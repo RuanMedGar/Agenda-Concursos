@@ -87,6 +87,23 @@
                     </li>
                 </ul>
             </nav>
+            
+            <!-- Sidebar Actions (Anteriormente Floating Actions) -->
+            <div class="sidebar-actions">
+                <div class="floating-btn" id="btn-show-status" title="Status da Rede P2P">
+                    <i class="ph-fill ph-globe"></i>
+                    <div class="status-indicator">
+                        <span class="status-badge" id="status-badge"></span>
+                        <span id="floating-peers-count">0</span>
+                    </div>
+                </div>
+                <div class="floating-btn" id="btn-share-app-float" title="Compartilhar App">
+                    <i class="ph-fill ph-share-network"></i>
+                </div>
+                <div class="floating-btn" id="btn-show-donate" title="Apoie o Projeto">
+                    <i class="ph-fill ph-heart"></i>
+                </div>
+            </div>
         </aside>
 
         <!-- Main Content -->
@@ -99,23 +116,6 @@
                 <!-- Dynamic content will be rendered here -->
             </div>
         </main>
-    </div>
-
-    <!-- Floating Action Buttons -->
-    <div class="floating-actions">
-        <div class="floating-btn" id="btn-show-status" title="Status da Rede P2P">
-            <i class="ph-fill ph-globe"></i>
-            <div class="status-indicator">
-                <span class="status-badge" id="status-badge"></span>
-                <span id="floating-peers-count">0</span>
-            </div>
-        </div>
-        <div class="floating-btn" id="btn-share-app-float" title="Compartilhar App">
-            <i class="ph-fill ph-share-network"></i>
-        </div>
-        <div class="floating-btn" id="btn-show-donate" title="Apoie o Projeto">
-            <i class="ph-fill ph-heart"></i>
-        </div>
     </div>
 
     <!-- P2P Status Modal -->

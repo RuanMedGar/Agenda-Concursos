@@ -311,7 +311,7 @@ export class CertamesPage {
 
             return `
                 <tr class="clickable-row" data-id="${c.id}">
-                    <td>
+                    <td data-label="Instituição">
                         <div class="certame-nome-cell" style="color: inherit; font-weight: 500; display: flex; align-items: center; gap: 0.5rem;">
                             <span>${inst ? this.escapeHtml(inst.nome) : 'Desconhecida'}</span>
                             ${inst?.sigla ? `<span class="text-muted text-xs" style="font-weight: 400;">(${this.escapeHtml(inst.sigla)})</span>` : ''}
@@ -320,20 +320,20 @@ export class CertamesPage {
                             </button>
                         </div>
                     </td>
-                    <td>${c.ano}/${c.semestre}º</td>
-                    <td>
+                    <td data-label="Ano/Semestre">${c.ano}/${c.semestre}º</td>
+                    <td data-label="Último Evento">
                         ${ultimo ? `
                             <div class="text-xs font-medium">${this.escapeHtml(ultimo.nome)}</div>
                             <div class="text-muted" style="font-size: 0.75rem;">${formatarData(ultimo.data.toISOString())}</div>
                         ` : '<span class="text-muted">—</span>'}
                     </td>
-                    <td>
+                    <td data-label="Próximo Evento">
                         ${proximo ? `
                             <div class="text-xs font-medium text-primary">${this.escapeHtml(proximo.nome)}</div>
                             <div class="text-muted" style="font-size: 0.75rem;">${formatarData(proximo.data.toISOString())}</div>
                         ` : '<span class="text-muted">—</span>'}
                     </td>
-                    <td style="text-align: right;" onclick="event.stopPropagation()">
+                    <td data-label="Ações" style="text-align: right;" onclick="event.stopPropagation()">
                         <div class="kebab-menu">
                             <button class="kebab-trigger">⋮</button>
                             <div class="kebab-content horizontal">
