@@ -19,6 +19,7 @@ export class AgendaPage {
         this.etapasConcluidas = [];
         this.todasEtapas = [];
         this.perfisUsuarioPorCertame = new Map(); // certameId -> Set(perfis)
+        this.abaAtiva = 'pendente';
     }
 
     /**
@@ -92,14 +93,23 @@ export class AgendaPage {
             return;
         }
 
-        const agendaItens = this._processarAgenda();
+        const data = this.abaAtiva === 'pendente' ? this._processarAgenda() : this._processarConcluidas();
 
         container.innerHTML = `
+            <div class="tabs">
+                <button class="tab ${this.abaAtiva === 'pendente' ? 'active' : ''}" data-aba="pendente">
+                    Pendentes
+                </button>
+                <button class="tab ${this.abaAtiva === 'concluido' ? 'active' : ''}" data-aba="concluido">
+                    Concluídas
+                </button>
+            </div>
+
             <div class="agenda-container">
                 <div class="agenda-items">
-                    ${agendaItens.length === 0
-                ? '<p class="text-center text-muted">Você não possui etapas pendentes para seus certames favoritos.</p>'
-                : agendaItens.map(item => this.renderAgendaItem(item)).join('')}
+                    ${data.length === 0
+                ? `<p class="text-center text-muted" style="padding: 2rem;">Nenhuma etapa ${this.abaAtiva === 'pendente' ? 'pendente' : 'concluída'} encontrada.</p>`
+                : data.map(item => this.renderAgendaItem(item)).join('')}
                 </div>
             </div>
         `;
@@ -168,6 +178,41 @@ export class AgendaPage {
     }
 
     /**
+     * Identifica as etapas concluídas de cada certame seguido.
+     * @private
+     */
+    _processarConcluidas() {
+        const itens = [];
+
+        this.seguidos.forEach(certameId => {
+            const certame = this.certames.find(c => c.id === certameId);
+            if (!certame) return;
+
+            const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
+
+            const etapas = this.todasEtapas.filter(e => {
+                const id = e.id || e._id;
+                return e.certameId === certameId && this.etapasConcluidas.has(id);
+            });
+
+            etapas.forEach(e => {
+                const info = this._getEtapaDateInfo(e);
+                itens.push({
+                    certame,
+                    instituicao: inst,
+                    etapa: e,
+                    dataRelativa: info.dataRelativa,
+                    tipoData: info.tipoData,
+                    concluida: true
+                });
+            });
+        });
+
+        // Ordena por data (mais recentes primeiro)
+        return itens.sort((a, b) => (b.dataRelativa || 0) - (a.dataRelativa || 0));
+    }
+
+    /**
      * Pega a data mais relevante de uma etapa e o tipo desta data.
      * @private
      */
@@ -190,22 +235,29 @@ export class AgendaPage {
      * Renderiza o HTML para um item da agenda (um certame + sua próxima etapa).
      */
     renderAgendaItem(item) {
-        const { certame, instituicao, etapa, diasFaltando, tipoData } = item;
-        const statusClass = diasFaltando === 0 ? 'hoje' : diasFaltando <= 3 ? 'perigo' : 'tranquilo';
+        const { certame, instituicao, etapa, diasFaltando, tipoData, concluida } = item;
 
+        let statusClass = '';
         let labelDias = '';
-        const sufixo = tipoData === 'inicio' ? ' (Início)' : tipoData === 'fim' ? ' (Fim)' : '';
 
-        if (diasFaltando === 0) {
-            labelDias = `É HOJE!${sufixo}`;
-        } else if (diasFaltando === 1) {
-            labelDias = `Amanhã${sufixo}`;
+        if (concluida) {
+            statusClass = 'concluido';
+            labelDias = 'Concluída';
         } else {
-            labelDias = `Faltam ${diasFaltando} dias${sufixo}`;
+            statusClass = diasFaltando === 0 ? 'hoje' : diasFaltando <= 3 ? 'perigo' : 'tranquilo';
+            const sufixo = tipoData === 'inicio' ? ' (Início)' : tipoData === 'fim' ? ' (Fim)' : '';
+
+            if (diasFaltando === 0) {
+                labelDias = `É HOJE!${sufixo}`;
+            } else if (diasFaltando === 1) {
+                labelDias = `Amanhã${sufixo}`;
+            } else {
+                labelDias = `Faltam ${diasFaltando} dias${sufixo}`;
+            }
         }
 
         return `
-            <div class="agenda-card" data-etapa-id="${etapa.id || etapa._id}">
+            <div class="agenda-card ${concluida ? 'concluida' : ''}" data-etapa-id="${etapa.id || etapa._id}">
                 <div class="agenda-card-header">
                     <div class="inst-info">
                         <span class="inst-nome">${instituicao?.sigla || (instituicao ? this.escapeHtml(instituicao.nome) : 'Instituição')} ${certame.ano}.${certame.semestre}</span>
@@ -226,10 +278,16 @@ export class AgendaPage {
                 </div>
 
                 <div class="agenda-card-actions">
-                    <button class="btn-check-etapa" title="Marcar como realizada">
-                        <span class="icon-check">✓</span>
-                        Concluir Etapa
-                    </button>
+                    ${concluida
+                ? `<button class="btn-uncheck-etapa" title="Reverter conclusão">
+                             <span class="icon-uncheck">↺</span>
+                             Reverter
+                           </button>`
+                : `<button class="btn-check-etapa" title="Marcar como realizada">
+                             <span class="icon-check">✓</span>
+                             Concluir
+                           </button>`
+            }
                     <a href="#/certames" class="btn-ver-detalhes" onclick="localStorage.setItem('certame_scroll_id', '${certame.id}'); location.hash = '#/certames'; return false;">
                         Ver detalhes
                     </a>
@@ -247,6 +305,15 @@ export class AgendaPage {
     }
 
     bindEvents() {
+        // Alternância de abas
+        this.container.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                this.abaAtiva = tab.dataset.aba;
+                this.render(this.container);
+            });
+        });
+
+        // Botão de concluir etapa
         this.container.querySelectorAll('.btn-check-etapa').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 const card = e.target.closest('.agenda-card');
@@ -254,7 +321,7 @@ export class AgendaPage {
 
                 try {
                     btn.disabled = true;
-                    btn.innerHTML = '⌛ Processando...';
+                    btn.innerHTML = '⌛...';
 
                     await StorageService.marcarEtapaConcluida(etapaId);
 
@@ -267,8 +334,35 @@ export class AgendaPage {
 
                 } catch (error) {
                     btn.disabled = false;
-                    btn.innerHTML = '✓ Concluir Etapa';
+                    btn.innerHTML = '✓ Concluir';
                     Toast.error('Erro ao salvar progresso.');
+                }
+            });
+        });
+
+        // Botão de reverter conclusão
+        this.container.querySelectorAll('.btn-uncheck-etapa').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                const card = e.target.closest('.agenda-card');
+                const etapaId = card.dataset.etapaId;
+
+                try {
+                    btn.disabled = true;
+                    btn.innerHTML = '⌛...';
+
+                    await StorageService.desmarcarEtapaConcluida(etapaId);
+
+                    card.classList.add('removing');
+                    setTimeout(async () => {
+                        await this._carregarDados();
+                        this.render(this.container);
+                        Toast.success('Etapa movida para pendentes.');
+                    }, 300);
+
+                } catch (error) {
+                    btn.disabled = false;
+                    btn.innerHTML = '↺ Reverter';
+                    Toast.error('Erro ao reverter status.');
                 }
             });
         });

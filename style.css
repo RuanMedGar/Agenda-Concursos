@@ -1664,6 +1664,16 @@ tr:hover {
     align-items: center;
 }
 
+.agenda-status.concluido {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid var(--border);
+}
+
+.agenda-card.concluida {
+    opacity: 0.85;
+}
+
 .btn-check-etapa {
     background: white;
     border: 1px solid var(--border);
@@ -1680,10 +1690,31 @@ tr:hover {
 }
 
 .btn-check-etapa:hover {
-    background: var(--success);
-    color: white;
+    background: #f0fdf4;
     border-color: var(--success);
 }
+
+.btn-uncheck-etapa {
+    background: white;
+    border: 1px solid var(--border);
+    color: var(--neutral);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-uncheck-etapa:hover {
+    background: #f8fafc;
+    border-color: var(--neutral);
+}
+
+
 
 .btn-ver-detalhes {
     font-size: 0.85rem;

@@ -5,7 +5,7 @@ body:
     id: melhoria
     attributes:
       label: Qual a sua sugestão?
-      value: "Permitir que o usuário visualize as etapas que já foram marcadas como concluídas diretamente na visualização da agenda, possivelmente com um filtro ou estilo diferenciado (tachado/cinza)."
+      value: "Permitir que o usuário visualize as etapas que já foram marcadas como concluídas diretamente na visualização da agenda. Poderia criar duas abas, semelhantes às abas de votações, uma para etapas pendentes e outra para etapas concluídas."
   - type: textarea
     id: motivo
     attributes:
