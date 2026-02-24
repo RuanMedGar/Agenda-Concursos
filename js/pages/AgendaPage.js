@@ -96,6 +96,10 @@ export class AgendaPage {
         const data = this.abaAtiva === 'pendente' ? this._processarAgenda() : this._processarConcluidas();
 
         container.innerHTML = `
+            <div class="page-header">
+                <h1 class="page-title">📅 Minha Agenda</h1>
+            </div>
+
             <div class="tabs">
                 <button class="tab ${this.abaAtiva === 'pendente' ? 'active' : ''}" data-aba="pendente">
                     Pendentes
