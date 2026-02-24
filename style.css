@@ -816,6 +816,28 @@ body {
     text-transform: uppercase;
 }
 
+.btn-share-votation {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--neutral);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 1rem;
+}
+
+.btn-share-votation:hover {
+    background: var(--bg-light);
+    color: var(--primary);
+    border-color: var(--primary);
+    transform: translateY(-2px);
+}
+
 .vote-status.pending {
     background: #fef3c7;
     color: #92400e;

@@ -314,8 +314,13 @@ export class VotacoesPage {
                             Propõe: ${this.escapeHtml(votacao.criadoPor)} • ${this.formatarTempoRelativo(votacao.createdAt)}
                         </p>
                     </div>
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
                     <span class="vote-status ${votacao.status}">${votacao.status.toUpperCase()}</span>
+                    <button class="btn-share-votation" title="Copiar link da proposta" data-id="${votacao.id || votacao._id}">
+                        <i class="ph ph-share-network"></i>
+                    </button>
                 </div>
+            </div>
                 
                 <div class="card-body">
                     ${votacao.justificativa ? `
@@ -627,8 +632,34 @@ export class VotacoesPage {
                 }
             });
         });
-    }
 
+        // Botão de compartilhar votação
+        document.querySelectorAll('.btn-share-votation').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.dataset.id;
+                const url = `${window.location.origin}${window.location.pathname}#/votacoes?id=${id}`;
+
+                navigator.clipboard.writeText(url).then(() => {
+                    Toast.success('Link da proposta copiado! 🔗');
+
+                    // Feedback visual temporário no botão
+                    const icon = btn.querySelector('i');
+                    if (icon) {
+                        icon.className = 'ph ph-check-circle';
+                        icon.style.color = 'var(--success)';
+                        setTimeout(() => {
+                            icon.className = 'ph ph-share-network';
+                            icon.style.color = '';
+                        }, 2000);
+                    }
+                }).catch(err => {
+                    console.error('Erro ao copiar link:', err);
+                    Toast.error('Não foi possível copiar o link.');
+                });
+            });
+        });
+    }
     /**
      * Calcula o texto do cronometro de expiracao.
      * @param {string} expiresAt - ISO Date string.
