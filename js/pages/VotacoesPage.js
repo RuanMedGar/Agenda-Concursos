@@ -78,11 +78,12 @@ export class VotacoesPage {
             return d;
         });
 
-        [this.votacoes, this.instituicoes, this.certames, this.programas] = await Promise.all([
+        [this.votacoes, this.instituicoes, this.certames, this.programas, this.seguidos] = await Promise.all([
             VotacoesDAO.listarTodas(),
             InstituicoesDAO.listarTodas(),
             CertamesDAO.listarTodos(),
-            ProgramasDAO.listarTodos()
+            ProgramasDAO.listarTodos(),
+            import('../db/StorageService.js').then(m => m.StorageService.listarSeguidos())
         ]);
 
         this.perfis = perfisDocs;
@@ -138,13 +139,27 @@ export class VotacoesPage {
         }
     }
 
-    /**
-     * Renderiza o layout da pagina e as abas de navegacao.
-     * @param {HTMLElement} container 
-     */
     render(container) {
         // Filtra a lista principal de acordo com o status da aba selecionada
-        const votacoesFiltradas = this.votacoes.filter(v => v.status === this.abaAtiva);
+        let votacoesFiltradas = this.votacoes.filter(v => v.status === this.abaAtiva);
+
+        // Se estiver na aba pendente, aplica a ordenação especial
+        if (this.abaAtiva === 'pendente') {
+            votacoesFiltradas.sort((a, b) => {
+                const idA = this._getCertameIdRelacionado(a);
+                const idB = this._getCertameIdRelacionado(b);
+                const segueA = idA && this.seguidos.includes(idA) ? 1 : 0;
+                const segueB = idB && this.seguidos.includes(idB) ? 1 : 0;
+
+                // 1. O usuário segue aquele certame
+                if (segueA !== segueB) return segueB - segueA;
+
+                // 2. Menor tempo restante para votar
+                const expA = new Date(a.expiresAt).getTime();
+                const expB = new Date(b.expiresAt).getTime();
+                return expA - expB;
+            });
+        }
 
         container.innerHTML = `
             <div class="page-header">
@@ -165,6 +180,16 @@ export class VotacoesPage {
                 : votacoesFiltradas.map(v => this.renderVotacaoCard(v)).join('')
             }
         `;
+    }
+
+    /**
+     * Helper para identificar o ID do certame relacionado a uma votação.
+     * @private
+     */
+    _getCertameIdRelacionado(votacao) {
+        if (votacao.entidade === 'certames') return votacao.entidadeId;
+        const dados = votacao.dadosAntigos || votacao.dadosNovos;
+        return dados?.certameId || null;
     }
 
     /**

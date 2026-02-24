@@ -307,24 +307,41 @@ class App {
 
         title.textContent = 'Bem-vindo ao Agenda Residência!';
         body.innerHTML = `
-            <p class="mb-4">Este é um sistema colaborativo descentralizado. Para começar, informe seu apelido público:</p>
-            <input type="text" id="input-usuario" class="form-input" placeholder="Ex: Dr. Fulano" autofocus>
-            <p class="mt-4 text-sm text-gray-500">Seu apelido será usado para identificar suas propostas e votos na rede.</p>
+            <p class="mb-4">Este é um sistema colaborativo descentralizado. Para começar, identifique-se:</p>
+            <div class="form-row" style="display: flex; gap: 1rem;">
+                <input type="text" id="input-nome" class="form-input" placeholder="Nome" autofocus>
+                <input type="text" id="input-sobrenome" class="form-input" placeholder="Sobrenome">
+            </div>
+            <p class="mt-4 text-sm text-gray-500">Seu nome será usado para identificar suas propostas e votos na rede.</p>
         `;
         footer.innerHTML = `<button class="btn btn-primary" id="btn-iniciar">Começar Agora</button>`;
 
         overlay.classList.add('active');
 
-        const input = document.getElementById('input-usuario');
+        const inputNome = document.getElementById('input-nome');
+        const inputSobre = document.getElementById('input-sobrenome');
         const btn = document.getElementById('btn-iniciar');
 
+        const save = () => {
+            const n = inputNome.value.trim();
+            const s = inputSobre.value.trim();
+            if (n && s) {
+                this.salvarUsuario(`${n} ${s}`);
+            } else {
+                import('../components/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome.'));
+            }
+        };
+
         // Atalho de teclado para confirmar apelido
-        input?.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') this.salvarUsuario(input.value);
+        inputNome?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') inputSobre.focus();
+        });
+        inputSobre?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') save();
         });
 
         // Clique no botao de confirmar
-        btn?.addEventListener('click', () => this.salvarUsuario(input.value));
+        btn?.addEventListener('click', save);
     }
 
     /**
@@ -334,14 +351,22 @@ class App {
     salvarUsuario(valor) {
         const usuarioId = valor?.trim();
         if (!usuarioId) {
-            Toast.error('Por favor, informe um apelido válido.');
+            import('../components/Toast.js').then(m => m.Toast.error('Por favor, informe um nome válido.'));
             return;
         }
 
         localStorage.setItem('usuarioId', usuarioId);
+
+        let userEmoji = localStorage.getItem('userEmoji');
+        if (!userEmoji) {
+            const emojis = ['🐶', '🐱', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🦉', '🦅', '🦆', '🦋', '🐢', '🦖', '🐳', '🐬', '🌲', '🌵', '🌻', '🍄', '🌍', '🌋', '⛺', '🚀'];
+            userEmoji = emojis[Math.floor(Math.random() * emojis.length)];
+            localStorage.setItem('userEmoji', userEmoji);
+        }
+
         this._atualizarHeader(usuarioId, localStorage.getItem('userAvatar'));
         document.getElementById('modal-overlay').classList.remove('active');
-        Toast.success(`Bem-vindo, ${usuarioId}!`);
+        import('../components/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${usuarioId}!`));
     }
 
     /**
@@ -350,15 +375,36 @@ class App {
      * @param {string} avatarBase64 - Base64 da imagem do avatar.
      */
     _atualizarHeader(nome, avatarBase64) {
-        const avatarEl = document.getElementById('user-avatar');
+        const avatarEl = document.getElementById('user-avatar-sidebar');
+        const emojiEl = document.getElementById('user-emoji-sidebar');
+        const nameEl = document.getElementById('user-name-sidebar');
 
-        if (avatarEl) {
+        if (nameEl && nome) {
+            const partes = nome.split(' ').filter(Boolean);
+            if (partes.length > 1) {
+                nameEl.textContent = `${partes[0]} ${partes[partes.length - 1]}`;
+            } else {
+                nameEl.textContent = nome;
+            }
+            nameEl.title = nome;
+        }
+
+        if (avatarEl && emojiEl) {
             if (avatarBase64) {
                 avatarEl.src = avatarBase64;
                 avatarEl.style.display = 'block';
+                emojiEl.style.display = 'none';
             } else {
                 avatarEl.style.display = 'none';
                 avatarEl.src = '';
+                emojiEl.style.display = 'inline-block';
+                let userEmoji = localStorage.getItem('userEmoji');
+                if (!userEmoji) {
+                    const emojis = ['🐶', '🐱', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🦉', '🦅', '🦆', '🦋', '🐢', '🦖', '🐳', '🐬', '🌲', '🌵', '🌻', '🍄', '🌍', '🌋', '⛺', '🚀'];
+                    userEmoji = emojis[Math.floor(Math.random() * emojis.length)];
+                    localStorage.setItem('userEmoji', userEmoji);
+                }
+                emojiEl.textContent = userEmoji;
             }
         }
     }
@@ -589,10 +635,7 @@ class App {
     }
 }
 
-/**
- * Ponto de ignicao: Aguarda o DOM estar pronto para instanciar o app.
- */
 document.addEventListener('DOMContentLoaded', () => {
-    new App();
+    window.app = new App();
 });
 

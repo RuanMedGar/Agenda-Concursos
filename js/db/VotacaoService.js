@@ -348,11 +348,32 @@ export const VotacaoService = {
             case 'certames':
                 if (operacao === 'criar') await CertamesDAO.criar(dadosNovos);
                 else if (operacao === 'editar') await CertamesDAO.atualizar(entidadeId, dadosNovos);
-                else if (operacao === 'deletar') await CertamesDAO.deletar(entidadeId);
+                else if (operacao === 'deletar') {
+                    // Cascade: Deletar todas as etapas vinculadas a este certame
+                    const etapas = await EtapasDAO.buscarPorCertame(entidadeId);
+                    for (const e of etapas) {
+                        await EtapasDAO.deletar(e.id);
+                    }
+                    // Cascade: Deletar ofertas de programas (vagas)
+                    const ofertas = await CertameProgramasDAO.listarPorCertame(entidadeId);
+                    for (const o of ofertas) {
+                        await CertameProgramasDAO.deletar(o.id);
+                    }
+                    await CertamesDAO.deletar(entidadeId);
+                }
                 break;
             case 'etapas':
                 if (operacao === 'criar') await EtapasDAO.criar(dadosNovos);
                 else if (operacao === 'editar') await EtapasDAO.atualizar(entidadeId, dadosNovos);
+                else if (operacao === 'deletar') {
+                    // Cascade: Deletar a etapa e todos os seus descendentes recursivamente
+                    const dados = votacao.dadosAntigos || (await EtapasDAO.buscarPorId(entidadeId));
+                    if (dados && dados.certameId) {
+                        await this._deletarEtapaComDescendentes(entidadeId, dados.certameId);
+                    } else {
+                        await EtapasDAO.deletar(entidadeId);
+                    }
+                }
                 break;
             case 'programas':
                 if (operacao === 'criar') await ProgramasDAO.criar(dadosNovos);

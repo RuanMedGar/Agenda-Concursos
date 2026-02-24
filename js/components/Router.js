@@ -76,10 +76,6 @@ export class Router {
             'sobre': 'Sobre'
         };
 
-        const headerTitle = document.getElementById('page-header-title');
-        if (headerTitle) {
-            headerTitle.textContent = titles[route] || 'Agenda Residência';
-        }
 
         switch (route) {
             case 'agenda':

@@ -30,15 +30,16 @@ export class AboutPage {
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">(👨‍⚕️&&👨‍💻) Sobre o Autor</h2>
                     <p class="mb-4">
-                        Sou <strong>Ruan Garcia de Medeiros</strong>, médico formado pela UFRN e desenvolvedor. No início, essa dualidade trazia certa dificuldade, mas hoje vejo como uma habilidade única que me permite transitar entre esses dois mundos com clareza.
+                        Meu nome é <strong>Ruan Garcia de Medeiros</strong> e sou médico formado pela UFRN, ainda sem residência. Nas horas vagas atuo como desenvolvedor. No início, essa dualidade trazia certa dificuldade, mas hoje eu entendo como uma habilidade única minha.
                     </p>
                     <p class="mb-4">
-                        A motivação deste projeto surgiu da minha própria experiência este ano, sentindo na pele a dificuldade de me organizar para estudar e, ao mesmo tempo, acompanhar os editais enquanto ainda busco pela minha vaga de residência.
+                        Este ano fiz várias provas de residência e percebi que minha principal dificuldade não era só a matéria, mas me organizar para estudar e acompanhar aquele mar de editais complexos. Essa é a motivação raiz deste projeto!
+                    </p>
+                    <p class="mb-4">
+                        A <strong>Agenda Residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de priorizar a colaboração e o conhecimento compartilhado entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo.
                     </p>
                     <p>
-                        A Agenda Residência faz parte da <strong>MedCollab</strong>: uma iniciativa que busca priorizar a colaboração e o conhecimento compartilhado entre médicos e estudantes, mesmo em um cenário naturalmente competitivo. 
-                    </p>
-                    <p>Caos, soluções e ansiedades? Entre em contato, vai ser um prazer trocar uma ideia. <a href="mailto:medcollab@proton.me" class="text-primary hover:underline">medcollab@proton.me</a>
+                        Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
                     </p>
                 </div>
 

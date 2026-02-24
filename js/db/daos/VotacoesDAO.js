@@ -141,21 +141,28 @@ export const VotacoesDAO = {
     async limparAntigas() {
         const todas = await this.listarTodas();
         const agora = new Date();
-        const limiteExpiradas = new Date(agora);
-        limiteExpiradas.setDate(agora.getDate() - 7);
 
-        const limiteConcluidas = new Date(agora);
-        limiteConcluidas.setMonth(agora.getMonth() - 1);
+        // Regras de Retenção:
+        // - Expiradas/Rejeitadas: 7 dias
+        // - Aprovadas: 3 meses (90 dias)
+        const limiteSemanas = new Date(agora);
+        limiteSemanas.setDate(agora.getDate() - 7);
+
+        const limiteMeses = new Date(agora);
+        limiteMeses.setMonth(agora.getMonth() - 3);
 
         let count = 0;
         for (const v of todas) {
             const dataRef = new Date(v.updatedAt || v.createdAt);
             let deveExcluir = false;
 
-            if (v.status === 'expirada') {
-                deveExcluir = new Date(v.expiresAt) < limiteExpiradas;
-            } else if (v.status === 'aprovada' || v.status === 'rejeitada') {
-                deveExcluir = dataRef < limiteConcluidas;
+            if (v.status === 'expirada' || v.status === 'rejeitada') {
+                // Se expirou por tempo ou foi rejeitada, mantemos apenas por 7 dias
+                const dataExpiracaoEfetiva = v.status === 'expirada' ? new Date(v.expiresAt) : dataRef;
+                deveExcluir = dataExpiracaoEfetiva < limiteSemanas;
+            } else if (v.status === 'aprovada') {
+                // Aprovadas ficam por 3 meses para histórico
+                deveExcluir = dataRef < limiteMeses;
             }
 
             if (deveExcluir) {

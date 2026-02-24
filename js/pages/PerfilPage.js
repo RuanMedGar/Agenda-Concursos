@@ -54,7 +54,7 @@ export class PerfilPage {
                                 <div class="avatar-preview-container" style="width: 80px; height: 80px; border-radius: 50%; overflow: hidden; background: #e2e8f0; display: flex; align-items: center; justify-content: center; border: 2px solid var(--border);">
                                     ${this.avatarAtual
                 ? `<img src="${this.avatarAtual}" style="width: 100%; height: 100%; object-fit: cover;" id="perfil-avatar-preview">`
-                : `<span style="font-size: 2rem; color: #94a3b8;" id="perfil-avatar-placeholder">🥸</span>`}
+                : `<span style="font-size: 2.5rem;" id="perfil-avatar-placeholder">${localStorage.getItem('userEmoji') || '🥸'}</span>`}
                                 </div>
                                 <div class="flex-1">
                                     <label class="btn btn-sm btn-secondary cursor-pointer">
@@ -66,12 +66,18 @@ export class PerfilPage {
                                 </div>
                             </div>
                             <hr class="border-gray-100">
-                            <div class="form-group">
-                                <label class="form-label">Nome de Exibição</label>
-                                <input type="text" id="input-nome" class="form-input" value="${this.escapeHtml(this.nomeAtual)}" placeholder="Como você quer ser chamado?">
-                                <p class="text-xs text-muted mt-1">Este nome será visível para outros usuários ao propor mudanças e votar em consenso.</p>
+                            <div class="form-row" style="display: flex; gap: 1rem;">
+                                <div class="form-group flex-1">
+                                    <label class="form-label">Nome</label>
+                                    <input type="text" id="input-nome" class="form-input" value="${this.escapeHtml(this.nomeAtual.split(' ')[0] || '')}" placeholder="Nome">
+                                </div>
+                                <div class="form-group flex-1">
+                                    <label class="form-label">Sobrenome</label>
+                                    <input type="text" id="input-sobrenome" class="form-input" value="${this.escapeHtml(this.nomeAtual.split(' ').slice(1).join(' ') || '')}" placeholder="Sobrenome">
+                                </div>
                             </div>
-                            <div style="text-align: right;">
+                            <p class="text-xs text-muted mt-1">Este nome será visível para outros usuários ao propor mudanças e votar.</p>
+                            <div style="text-align: right; mt-3">
                                 <button class="btn btn-primary" id="btn-salvar-perfil">Salvar Alterações</button>
                             </div>
                         </div>
@@ -138,11 +144,15 @@ export class PerfilPage {
         // Salvar Nome
         document.getElementById('btn-salvar-perfil')?.addEventListener('click', () => {
             const nomeInput = document.getElementById('input-nome').value.trim();
-            if (nomeInput) {
-                localStorage.setItem('usuarioId', nomeInput);
-                this.nomeAtual = nomeInput;
-                this._atualizarHeader(nomeInput, this.avatarAtual);
+            const sobrenomeInput = document.getElementById('input-sobrenome').value.trim();
+            if (nomeInput && sobrenomeInput) {
+                const fullName = `${nomeInput} ${sobrenomeInput}`;
+                localStorage.setItem('usuarioId', fullName);
+                this.nomeAtual = fullName;
+                window.app._atualizarHeader(fullName, this.avatarAtual);
                 Toast.success('Identificação atualizada com sucesso!');
+            } else {
+                Toast.error('Por favor, informe Nome e Sobrenome.');
             }
         });
 
@@ -162,7 +172,7 @@ export class PerfilPage {
                 const base64 = event.target.result;
                 localStorage.setItem('userAvatar', base64);
                 this.avatarAtual = base64;
-                this._atualizarHeader(this.nomeAtual, base64);
+                window.app._atualizarHeader(this.nomeAtual, base64);
                 Toast.success('Foto de perfil atualizada!');
                 this.render();
                 this.bindEvents(); // Re-bind depois do render
@@ -174,7 +184,7 @@ export class PerfilPage {
         document.getElementById('btn-remover-avatar')?.addEventListener('click', () => {
             localStorage.removeItem('userAvatar');
             this.avatarAtual = '';
-            this._atualizarHeader(this.nomeAtual, '');
+            window.app._atualizarHeader(this.nomeAtual, '');
             Toast.success('Foto de perfil removida.');
             this.render();
             this.bindEvents();
@@ -225,19 +235,6 @@ export class PerfilPage {
         });
     }
 
-    _atualizarHeader(nome, avatarBase64) {
-        const avatarEl = document.getElementById('user-avatar');
-
-        if (avatarEl) {
-            if (avatarBase64) {
-                avatarEl.src = avatarBase64;
-                avatarEl.style.display = 'block';
-            } else {
-                avatarEl.style.display = 'none';
-                avatarEl.src = '';
-            }
-        }
-    }
 
     escapeHtml(text) {
         if (!text) return '';
