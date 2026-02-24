@@ -292,7 +292,7 @@ class App {
             this.mostrarModalBoasVindas();
         } else {
             // Se ja tem nome, atualiza o texto na interface
-            this.atualizarDisplayUsuario(usuarioId);
+            this._atualizarHeader(usuarioId, localStorage.getItem('userAvatar'));
         }
     }
 
