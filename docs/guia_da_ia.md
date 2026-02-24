@@ -13,6 +13,7 @@ Sempre que o usuário der uma instrução comportamental no chat, **você deve a
 - **Ordenação Recente Primeiro:** No changelog, sempre coloque as alterações mais recentes no topo (ordem cronológica decrescente), seja em blocos de datas ou entre as listas de uma mesma categoria.
 - **Consistência de Interface Sempre:** A interface deve ser rigorosamente consistente. Se um componente (como o menu kebab) for refinado ou alterado em uma página, essa mesma mudança deve ser aplicada a todos os outros locais onde o componente é utilizado, mantendo uniformidade de visual e comportamento.
 - **Reaproveitamento de Código:** Reaproveite código já realizado sempre que possível, inclusive com pequenas adaptações.
+- **Diretrizes do Git:** Siga sempre as melhores práticas e diretrizes do git. Estruture commits atômicos, claros e com formato de mensagens convencional (feat, fix, refactor, docs, etc).
 
 ## 2. Regras de Leitura e Escrita de Código
 
