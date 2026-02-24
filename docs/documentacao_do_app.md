@@ -52,6 +52,7 @@ Manutenções na UI devem respeitar e utilizar os padrões estabelecidos:
 - **Tema e Identidade**: Tema escuro, texturas baseadas em _glassmorphism_, tipografia coesa e uso expressivo de emoções gráficas/emojis e mensagens toast para feedback em tela.
 - **Estruturação de Layout**: Uso de Menu Lateral expansível/retrátil.
 - **Badges de Notificação**: O sistema varre constantemente (ex: um Polling ou por eventos reativos da rede) por Votações pendentes para que o usuário seja alertado a olhar as novidades e propostas ativas dos outros *Peers*.
+- **Consistência de Interface**: Toda refinamento ou alteração estética/funcional em um componente compartilhado (como o menu de ações "kebab") deve ser obrigatoriamente replicado em todas as instâncias do sistema para manter a uniformidade visual e de comportamento.
 - **Telemetria de Rede UI**: Informação visível no *footer* da barra lateral indicando o Status real da abstração de rede Trystero e o quantitativo numérico (Nº de *Peers* em si conectados).
 
 ## 7. Mensagem Crítica Para Arquivos e IAs Modificadores

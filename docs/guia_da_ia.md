@@ -11,6 +11,7 @@ Sempre que o usuário der uma instrução comportamental no chat, **você deve a
 - **Mínimo de Texto na Documentação:** Use o mínimo de texto possível, preferencialmente estruturado em tópicos. Seja simples, claro e focado: adicione apenas as palavras na medida exata do que é suficiente, nada faltando e sem nenhuma informação desnecessária.
 - **Timestamp no Changelog:** Os registros no changelog devem sempre incluir timestamp completo (dia, hora e minuto).
 - **Ordenação Recente Primeiro:** No changelog, sempre coloque as alterações mais recentes no topo (ordem cronológica decrescente), seja em blocos de datas ou entre as listas de uma mesma categoria.
+- **Consistência de Interface Sempre:** A interface deve ser rigorosamente consistente. Se um componente (como o menu kebab) for refinado ou alterado em uma página, essa mesma mudança deve ser aplicada a todos os outros locais onde o componente é utilizado, mantendo uniformidade de visual e comportamento.
 
 ## 2. Regras de Leitura e Escrita de Código
 

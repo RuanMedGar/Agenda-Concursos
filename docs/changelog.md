@@ -5,6 +5,21 @@ Este arquivo mantém um registro histórico de todas as mudanças relevantes rea
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/). Ele prioriza as últimas alterações sempre adicionadas ao topo, sendo divididas por tags indicativas como `[Adicionado]`, `[Alterado]`, `[Removido]` e `[Corrigido]`.
 
 ---
+## [2026-02-24 00:05] - Padronização Global e Refinamento de Menus Kebab
+
+### [Corrigido]
+- **Menus Kebab:** Correção da visibilidade e funcionalidade dos menus kebab (⋮) em tabelas. Resolvido o problema de corte (overflow) e sobreposição (z-index), garantindo que os menus flutuem corretamente sobre o conteúdo das linhas.
+
+### [Alterado]
+- **Design Minimalista (Emoji Only):** Os itens dos menus kebab agora exibem apenas emojis (✏️, 🗑️, ➕), removendo o rótulo textual para uma interface mais limpa e moderna. Acessibilidade preservada via atributo `title`.
+- **Padronização e Consistência:** Refatoração completa de `CertamesPage`, `InstituicoesPage`, `ProgramasPage` e `EtapaTree` para garantir que todos utilizem a mesma estrutura HTML, CSS e comportamento de eventos.
+- **Restauração Estética:** Reversão para a estética visual aprovada no commit `ef7be63` (fonte `1.2rem`, cores e transições).
+
+### [Adicionado]
+- **Regra de Consistência:** Inclusão da diretriz "Consistência de Interface Sempre" no `guia_da_ia.md`, formalizando que qualquer refinamento de componente deve ser replicado globalmente.
+
+---
+
 
 ## [2026-02-23 10:10] - Consolidação Fireproof e Remoção IndexedDB
 
