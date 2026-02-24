@@ -226,12 +226,7 @@ export class PerfilPage {
     }
 
     _atualizarHeader(nome, avatarBase64) {
-        const display = document.getElementById('user-display');
         const avatarEl = document.getElementById('user-avatar');
-
-        if (display) {
-            display.textContent = `Olá, ${nome || 'Visitante'}`;
-        }
 
         if (avatarEl) {
             if (avatarBase64) {

@@ -339,25 +339,20 @@ class App {
         }
 
         localStorage.setItem('usuarioId', usuarioId);
-        this.atualizarDisplayUsuario(usuarioId);
+        this._atualizarHeader(usuarioId, localStorage.getItem('userAvatar'));
         document.getElementById('modal-overlay').classList.remove('active');
         Toast.success(`Bem-vindo, ${usuarioId}!`);
     }
 
     /**
      * Atualiza o nome de usuario exibido no topo da tela.
-     * @param {string} usuarioId - Apelido do usuario.
+     * @param {string} nome - Apelido do usuario.
+     * @param {string} avatarBase64 - Base64 da imagem do avatar.
      */
-    atualizarDisplayUsuario(usuarioId) {
-        const display = document.getElementById('user-display');
+    _atualizarHeader(nome, avatarBase64) {
         const avatarEl = document.getElementById('user-avatar');
 
-        if (display) {
-            display.textContent = `Olá, ${usuarioId}`;
-        }
-
         if (avatarEl) {
-            const avatarBase64 = localStorage.getItem('userAvatar');
             if (avatarBase64) {
                 avatarEl.src = avatarBase64;
                 avatarEl.style.display = 'block';
