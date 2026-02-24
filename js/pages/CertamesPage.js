@@ -408,7 +408,7 @@ export class CertamesPage {
 
         // Prepara perfis para renderizacao sync da configuracao
         this._perfisAtuais = await StorageService.listarPerfisUsuario(certame.id);
-        this._programaAtivo = await StorageService.buscarProgramaUsuario(certame.id);
+        this._vagaAtiva = await StorageService.buscarVagaUsuario(certame.id);
 
         this.container.innerHTML = `
             <div class="detail-header">
@@ -431,9 +431,9 @@ export class CertamesPage {
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Coluna de Informações e Cronograma (2/3) -->
-                <div class="lg:col-span-2 space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Coluna de Informações e Cronograma (1/2) -->
+                <div class="space-y-6">
 
                     <div class="card">
                         <div class="card-header">
@@ -467,7 +467,7 @@ export class CertamesPage {
                     </div>
                 </div>
 
-                <!-- Coluna de Programas Ofertados (1/3) -->
+                <!-- Coluna de Programas Ofertados (1/2) -->
                 <div class="space-y-6">
                     <!-- Perfis Públicos do Certame -->
                     <div class="card">
@@ -656,17 +656,22 @@ export class CertamesPage {
         });
 
         // Seleção de vaga inscrita
-        document.getElementById('select-vaga-usuario')?.addEventListener('change', async (e) => {
-            const programaId = e.target.value;
+        const saveVagaAction = async () => {
+            const programaId = document.getElementById('select-vaga-usuario')?.value;
+            const perfilId = document.getElementById('select-vaga-usuario-perfil')?.value;
             try {
-                await StorageService.salvarProgramaUsuario(certameId, programaId);
-                this._programaAtivo = programaId || null;
+                const vaga = programaId ? { programaId, perfilId } : null;
+                await StorageService.salvarVagaUsuario(certameId, vaga);
+                this._vagaAtiva = vaga;
                 Toast.success('Informação salva localmente (privado).');
             } catch (error) {
                 Toast.error('Erro ao salvar opção.');
                 console.error(error);
             }
-        });
+        };
+
+        document.getElementById('select-vaga-usuario')?.addEventListener('change', saveVagaAction);
+        document.getElementById('select-vaga-usuario-perfil')?.addEventListener('change', saveVagaAction);
 
         // Configuração Local do Perfil
         document.querySelectorAll('.profile-checkbox').forEach(cb => {
@@ -1459,20 +1464,31 @@ export class CertamesPage {
 
     _renderConfiguracaoVagaLocal(certame, ofertas) {
         if (!ofertas || ofertas.length === 0) return '';
-        const ativa = this._programaAtivo || '';
+        const ativa = this._vagaAtiva || {};
+        const perfis = this.perfisPorCertame.get(certame.id) || [];
 
         return `
             <div class="p-4 bg-gray-50 border-t border-gray-100 mt-2" style="border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem;">
                 <h3 class="text-sm font-bold uppercase tracking-wider text-muted mb-3">🎓 Vaga que me candidatei</h3>
                 <p class="text-xs text-muted mb-3">Sinalize a vaga que você irá concorrer para acompanhamento futuro (privado):</p>
-                <select id="select-vaga-usuario" class="form-select text-sm">
-                    <option value="">Ainda não me candidatei...</option>
-                    ${ofertas.map(o => {
+                <div class="space-y-2">
+                    <select id="select-vaga-usuario" class="form-select text-sm w-full">
+                        <option value="">Ainda não me candidatei...</option>
+                        ${ofertas.map(o => {
             const p = this.programas.find(prog => prog.id === o.programaId);
-            const isSelected = ativa == String(o.programaId) || ativa == String(o.id);
+            const isSelected = ativa.programaId == String(o.programaId) || ativa.programaId == String(o.id);
             return `<option value="${o.programaId || o.id}" ${isSelected ? 'selected' : ''}>${p ? this.escapeHtml(p.especialidade) : 'Programa Desconhecido'}</option>`;
         }).join('')}
-                </select>
+                    </select>
+                    
+                    <select id="select-vaga-usuario-perfil" class="form-select text-sm w-full mt-2">
+                        <option value="ampla" ${!ativa.perfilId || ativa.perfilId === 'ampla' ? 'selected' : ''}>Ampla Concorrência</option>
+                        ${perfis.map(p => {
+            const isSelected = ativa.perfilId == p.id;
+            return `<option value="${p.id}" ${isSelected ? 'selected' : ''}>${this.escapeHtml(p.nome)}</option>`;
+        }).join('')}
+                    </select>
+                </div>
             </div>
         `;
     }

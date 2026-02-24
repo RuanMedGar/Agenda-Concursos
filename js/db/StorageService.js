@@ -184,25 +184,25 @@ export const StorageService = {
     /**
      * Salva qual programa/vaga o usuário se candidatou em um certame.
      * @param {string} certameId 
-     * @param {string} programaId 
+     * @param {Object} vaga - { programaId, perfilId } 
      */
-    async salvarProgramaUsuario(certameId, programaId) {
+    async salvarVagaUsuario(certameId, vaga) {
         await this.init();
-        if (!programaId) {
+        if (!vaga || !vaga.programaId) {
             return this._perform('programas_usuario', 'delete', certameId);
         }
-        return this._perform('programas_usuario', 'put', { certameId, programaId, updatedAt: Date.now() });
+        return this._perform('programas_usuario', 'put', { certameId, ...vaga, updatedAt: Date.now() });
     },
 
     /**
      * Recupera a vaga selecionada pelo usuário em um certame.
      * @param {string} certameId 
-     * @returns {Promise<string|null>}
+     * @returns {Promise<Object|null>} Retorna { programaId, perfilId }
      */
-    async buscarProgramaUsuario(certameId) {
+    async buscarVagaUsuario(certameId) {
         await this.init();
         const result = await this._perform('programas_usuario', 'get', certameId);
-        return result ? result.programaId : null;
+        return result ? { programaId: result.programaId, perfilId: result.perfilId } : null;
     },
 
     /**
