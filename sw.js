@@ -8,7 +8,7 @@ const ASSETS_TO_CACHE = [
     './manifest.json',
     './icon_192.png',
     './icon_512.png',
-    './icon.svg',
+    './logo.svg',
     './js/main.js',
     './js/components/Modal.js',
     './js/components/Router.js',
