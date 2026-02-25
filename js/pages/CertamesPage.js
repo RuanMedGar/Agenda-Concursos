@@ -1125,14 +1125,14 @@ export class CertamesPage {
                 <hr class="my-4">
                 <div class="form-group">
                     <label class="form-label font-semibold mb-2 block">Tipo de Data</label>
-                    <div style="display: flex; gap: 1rem; margin-bottom: 0.5rem;">
-                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
+                    <div class="button-group">
+                        <label>
                             <input type="radio" name="tipoData" value="periodo" checked onchange="document.getElementById('container-datas-periodo').style.display='block'; document.getElementById('container-data-unica').style.display='none';"> 
-                            Período
+                            <span>Período</span>
                         </label>
-                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
+                        <label>
                             <input type="radio" name="tipoData" value="unica" onchange="document.getElementById('container-datas-periodo').style.display='none'; document.getElementById('container-data-unica').style.display='block';"> 
-                            Evento Pontual
+                            <span>Evento Pontual</span>
                         </label>
                     </div>
                 </div>
@@ -1280,14 +1280,14 @@ export class CertamesPage {
                 <hr class="my-4">
                 <div class="form-group">
                     <label class="form-label font-semibold mb-2 block">Tipo de Data</label>
-                    <div style="display: flex; gap: 1rem; margin-bottom: 0.5rem;">
-                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
+                    <div class="button-group">
+                        <label>
                             <input type="radio" name="tipoData" value="periodo" ${tipoData === 'periodo' ? 'checked' : ''} onchange="document.getElementById('container-datas-periodo-edit').style.display='block'; document.getElementById('container-data-unica-edit').style.display='none';"> 
-                            Período
+                            <span>Período</span>
                         </label>
-                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
+                        <label>
                             <input type="radio" name="tipoData" value="unica" ${tipoData === 'unica' ? 'checked' : ''} onchange="document.getElementById('container-datas-periodo-edit').style.display='none'; document.getElementById('container-data-unica-edit').style.display='block';"> 
-                            Evento Pontual
+                            <span>Evento Pontual</span>
                         </label>
                     </div>
                 </div>
