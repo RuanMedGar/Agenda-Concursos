@@ -19,7 +19,7 @@ export class CertamesPage {
         this.certames = [];
         this.instituicoes = [];
         this.programas = [];
-        this.filtros = { instituicaoSearch: '', programaSearch: '', ano: '', semestre: '', seguidosStatus: 'todos' };
+        this.filtros = { instituicaoSearch: '', programaSearch: '', ano: new Date().getFullYear().toString(), semestre: '', seguidosStatus: 'todos' };
         this.seguidos = new Set();
         this.selectedCertameId = null;
         this.mostrarConcluidas = false;
@@ -228,7 +228,7 @@ export class CertamesPage {
                 </div>
                 <div class="filter-group">
                     <label class="filter-label">Ano</label>
-                    <input type="number" class="filter-input" id="filtro-ano" placeholder="Ex: 2025" value="${this.filtros.ano}" min="2020" max="2030">
+                    <input type="number" class="filter-input" id="filtro-ano" placeholder="Ex: ${new Date().getFullYear()}" value="${this.filtros.ano}" min="${new Date().getFullYear() - 5}" max="${new Date().getFullYear() + 5}">
                 </div>
                 <div class="filter-group">
                     <label class="filter-label">Semestre</label>
@@ -835,7 +835,7 @@ export class CertamesPage {
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label">Ano *</label>
-                        <input type="number" class="form-input" name="ano" required min="2020" max="2030" value="2025">
+                        <input type="number" class="form-input" name="ano" required min="${new Date().getFullYear() - 5}" max="${new Date().getFullYear() + 5}" value="${new Date().getFullYear()}">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Semestre *</label>
@@ -939,7 +939,7 @@ export class CertamesPage {
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label">Ano *</label>
-                        <input type="number" class="form-input" name="ano" required min="2020" max="2030" value="${certame.ano}">
+                        <input type="number" class="form-input" name="ano" required min="${new Date().getFullYear() - 5}" max="${new Date().getFullYear() + 5}" value="${certame.ano}">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Semestre *</label>
