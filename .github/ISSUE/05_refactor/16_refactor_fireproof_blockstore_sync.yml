@@ -18,51 +18,64 @@ body:
         tornando-o um transporte ideal para esse tipo de sync.
 
   - type: textarea
+    id: investigacao
+    attributes:
+      label: "Resultado da Investigação (2026-02-25)"
+      value: |
+        Inspeção direta do bundle IIFE confirmou que o adapter pode ser escrito SEM NPM/Vite.
+
+        APIs disponíveis no bundle CDN:
+        - db.connect(objeto) aceita objeto customizado
+        - db._crdt.blocks.loader.remoteCarStore é o slot para injetar transporte de blocos
+        - db._crdt.blocks.loader.remoteMetaStore é o slot para sincronização de metadados
+        - db._crdt.blocks.loader._connectRemoteStorage é o método de binding
+        - db._crdt.clock.head é o CID atual (substitui lógica de getRootCID)
+        - db._crdt.clock.applyHead aplica novos CIDs de peers
+
+  - type: textarea
     id: proposta
     attributes:
       label: Proposta Técnica
       value: |
-        Criar um **adapter customizado do Fireproof que usa Trystero como transporte**:
+        Criar um TrysteroAdapter que implementa a interface do remoteCarStore/remoteMetaStore.
 
-        1. Ao detectar novos blocos locais (via `db.blockstore` hook), serializar os .car files
-        2. Enviá-los como binário via Trystero (makeAction com ArrayBuffer)
-        3. Ao receber blocos de um peer, inseri-los diretamente no blockstore local via `db.blockstore.put()`
-        4. O Fireproof resolve automaticamente os merges CRDT no nível de blocos
+        Ao receber bloco de peer via Trystero, o adapter injeta no cache e chama
+        db._crdt.blocks.loader._connectRemoteStorage(adapter) para aplicar a mudança.
 
-        Isso eliminaria por completo o NetworkService.js atual, FireproofService.setupTrysteroConnector(),
-        toda a lógica manual de Root CID, e os bugs associados.
+        Isso elimina NetworkService.setupTrysteroConnector(), toda a
+        lógica de Root CID, fp-delta, e os bugs associados.
 
   - type: textarea
     id: bloqueio
     attributes:
-      label: Bloqueio Atual
+      label: Bloqueio Atual (Revisado)
       value: |
-        A API `db.blockstore` não está exposta na versão IIFE do Fireproof (carregada via CDN como bundle global).
-        Ela é interna à versão NPM (`use-fireproof` / `@fireproof/core`).
+        O bloqueio original de "requer NPM/Vite" foi invalidado pela investigação.
 
-        Para implementar esta refatoração, seria necessário:
-        1. Migrar o projeto de HTML+JS puro para um bundler (Vite ou ESBuild)
-        2. Substituir o `<script src="fireproof.iife.js">` pelo import NPM
-        3. Implementar o adapter customizado Fireproof↔Trystero
-        4. Remover NetworkService.js e FireproofService.setupTrysteroConnector()
+        O acesso se dá via db._crdt.blocks.loader, que está acessível no bundle CDN.
+        O único risco restante é usar APIs internas (prefixo _) que podem mudar entre
+        versões do Fireproof. Mitigação: fixar a versão no CDN (já feito via esm.sh @ fixo).
+
+        Próximo passo: PoC experimental em um branch isolado.
 
   - type: textarea
     id: beneficios
     attributes:
       label: Benefícios Esperados
       value: |
-        - **Eficiência**: apenas deltas binários trafegam (vs JSON completo de todos os objetos hoje)
-        - **Confiabilidade**: CRDT automático no nível de blocos, sem lógica manual de merge
-        - **Menos código**: eliminação de ~300 linhas de lógica de sync customizada
-        - **Sem bugs de serialização**: adeus a erros de undefined em payloads IPLD
-        - **Convergência garantida**: dois peers com histórico diferente convergem automaticamente
+        - Eficiência: apenas deltas binários trafegam (vs JSON completo de todos os objetos hoje)
+        - Confiabilidade: CRDT automático no nível de blocos, sem lógica manual de merge
+        - Menos código: eliminação de ~300 linhas de lógica de sync customizada
+        - Sem bugs de serialização: adeus a erros de undefined em payloads IPLD
+        - Convergência garantida: dois peers com histórico diferente convergem automaticamente
 
   - type: textarea
     id: referencias
     attributes:
-      label: Referências
+      label: Referencias
       value: |
-        - Fireproof Connect API: https://use-fireproof.com/docs/connect
-        - Fireproof PartyKit Connector (referência de implementação): https://npmjs.com/package/@fireproof/partykit
-        - Trystero RTCDataChannels: https://github.com/dmotz/trystero
-        - Issue relacionada: 05_issue_fireproof_adapters.yml (fechada — inviável com IIFE, viável com NPM)
+        - Fireproof Connect API https://use-fireproof.com/docs/connect
+        - Fireproof PartyKit Connector (referência de implementação) https://npmjs.com/package/@fireproof/partykit
+        - Trystero RTCDataChannels https://github.com/dmotz/trystero
+        - Issue relacionada 05_issue_fireproof_adapters.yml (investigada e fechada)
+        - Arquivos de debug debug_fireproof_api.html e debug_fireproof_connect.html
