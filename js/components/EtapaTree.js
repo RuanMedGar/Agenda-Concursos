@@ -97,24 +97,29 @@ export class EtapaTree {
     renderTempo(etapa) {
         const partes = [];
 
+        // Proteção contra variação de camelCase no banco
+        const horaUnica = etapa.dataHoraUnica || etapa.datahoraunica || etapa.data_hora_unica || etapa.hora_unica;
+        const dtInicio = etapa.dataInicio || etapa.data_inicio;
+        const dtFim = etapa.dataFim || etapa.data_fim;
+
         // Exibicao para eventos pontuais (Ex: Prova Objetiva)
-        if (etapa.dataHoraUnica) {
-            partes.push(`📅 ${formatarDataHora(etapa.dataHoraUnica)}`);
+        if (horaUnica && horaUnica.trim() !== '') {
+            partes.push(`📅 ${formatarDataHora(horaUnica)}`);
         }
 
         // Exibicao para periodos (Ex: Inscricoes)
-        if (etapa.dataInicio && etapa.dataFim) {
-            partes.push(`📅 ${formatarData(etapa.dataInicio)} → ${formatarData(etapa.dataFim)}`);
-        } else if (etapa.dataInicio) {
-            partes.push(`📅 Início: ${formatarData(etapa.dataInicio)}`);
-        } else if (etapa.dataFim) {
-            partes.push(`📅 Fim: ${formatarData(etapa.dataFim)}`);
+        if (dtInicio && dtFim) {
+            partes.push(`📅 ${formatarData(dtInicio)} → ${formatarData(dtFim)}`);
+        } else if (dtInicio) {
+            partes.push(`📅 Início: ${formatarData(dtInicio)}`);
+        } else if (dtFim) {
+            partes.push(`📅 Fim: ${formatarData(dtFim)}`);
         }
 
-        // Se nao houver nenhuma data definida, nao renderiza o container de tempo
+        // Se nao houver nenhuma data definida ou valida, nao renderiza o container
         if (partes.length === 0) return '';
 
-        return `<div class="etapa-time">${partes.join(' | ')}</div>`;
+        return `<div class="etapa-time" style="font-weight: 500; display: inline-block; margin-top: 0.25rem;">${partes.join(' | ')}</div>`;
     }
 
     isNoConcluido(no) {
