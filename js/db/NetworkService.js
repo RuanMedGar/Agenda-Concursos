@@ -246,7 +246,7 @@ export const NetworkService = {
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
             // Envia nosso nick para o novo peer
-            const meuNick = localStorage.getItem('usuarioId') || 'Anon';
+            const meuNick = localStorage.getItem('userDisplayName') || localStorage.getItem('usuarioId') || 'Anon';
             sendNick(meuNick, peerId);
 
             // Solicita sincronização enviando nosso estado atual (Bootstrapping)

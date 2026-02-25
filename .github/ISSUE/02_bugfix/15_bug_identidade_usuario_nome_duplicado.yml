@@ -1,0 +1,36 @@
+name: "15 - 🐛 Bug: Usuários com mesmo nome tratados como duplicatas"
+description: "O sistema não distingue corretamente usuários que possuem nome e sobrenome idênticos."
+labels: ["bug", "data-integrity", "identity"]
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição do Problema
+      value: |
+        Ao exibir, filtrar ou comparar usuários, o sistema usa o nome completo como critério de identidade em alguns pontos. Isso causa conflitos quando dois usuários distintos têm o mesmo nome e sobrenome — por exemplo, "João da Silva" pode existir duas vezes com IDs diferentes no banco, mas a lógica os trata como a mesma pessoa.
+  - type: textarea
+    id: impacto
+    attributes:
+      label: Impacto e Cenários
+      value: |
+        1. **Votações**: Um voto pode ser indevidamente bloqueado como "duplicado" se verificado por nome em vez de ID.
+        2. **Listagens**: A UI pode colapsar ou omitir um dos usuários em dropdowns/tabelas.
+        3. **Sincronização P2P**: Durante o merge de dados, registros de dois usuários distintos podem ser fundidos incorretamente.
+  - type: textarea
+    id: analise_tecnica
+    attributes:
+      label: Análise Técnica
+      value: |
+        O campo de identidade correto é sempre o `id` (ou `_id`) do documento no Fireproof.
+        Locais prioritários para auditar:
+        - Verificações de voto duplicado em `VotacaoService.js` (verificar se usa `usuarioId` ou nome).
+        - Filtros em DAOs que usem `nome` como chave de busca primária.
+        - Exibição em componentes de UI que usem nome como chave de agrupamento ou de comparação.
+  - type: textarea
+    id: resolucao
+    attributes:
+      label: Sugestão de Resolução
+      value: |
+        1. Garantir que **toda comparação de identidade use `id`**, nunca `nome` ou concatenação de campos textuais.
+        2. Auditar `VotacaoService.js`, `ResidentesDAO.js` e qualquer componente de UI que renderize listas de usuários.
+        3. Na UI, exibir o nome para leitura humana mas usar o ID como valor de seleção em inputs e selects.

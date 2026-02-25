@@ -238,7 +238,7 @@ class App {
 
         // Seção "Você"
         if (selfId) {
-            const meuNick = localStorage.getItem('usuarioId') || 'Você';
+            const meuNick = localStorage.getItem('userDisplayName') || localStorage.getItem('usuarioId') || 'Você';
             html += `
                 <div style="margin-bottom: 1rem; padding: 0.75rem; background: var(--bg-light); border-radius: 0.5rem; border: 1px solid var(--border);">
                     <div style="font-size: 0.65rem; font-weight: 700; color: var(--primary); text-transform: uppercase; margin-bottom: 0.25rem;">Sua Identidade na Rede</div>
@@ -290,15 +290,21 @@ class App {
     setupUsuario() {
         let usuarioId = localStorage.getItem('usuarioId');
 
+        // Gera um UUID persistente se ainda não existir (primeira abertura)
         if (!usuarioId) {
-            // Se for a primeira vez do usuario, mostra o modal de boas-vindas
-            // Adiciona classe ao body para esconder o conteúdo de fundo
             document.body.classList.add('welcome-mode');
             this.mostrarModalBoasVindas();
         } else {
-            // Se ja tem nome, atualiza o texto na interface
+            // UUID já existe. Verifica se também tem nome de exibição.
+            const displayName = localStorage.getItem('userDisplayName');
+            if (!displayName) {
+                // Migração: usuários antigos tênm nome no usuarioId → migrar
+                localStorage.setItem('userDisplayName', usuarioId);
+                const novoId = crypto.randomUUID();
+                localStorage.setItem('usuarioId', novoId);
+            }
             document.body.classList.remove('welcome-mode');
-            this._atualizarHeader(usuarioId, localStorage.getItem('userAvatar'));
+            this._atualizarHeader(localStorage.getItem('userDisplayName'), localStorage.getItem('userAvatar'));
         }
     }
 
@@ -355,16 +361,23 @@ class App {
      * @param {string} valor - O nome digitado pelo usuario.
      */
     salvarUsuario(valor) {
-        const usuarioId = valor?.trim();
-        // Validação básica: deve ter pelo menos um espaço (Nome e Sobrenome)
-        const partes = usuarioId ? usuarioId.split(' ').filter(p => p.length > 0) : [];
+        const displayName = valor?.trim();
+        const partes = displayName ? displayName.split(' ').filter(p => p.length > 0) : [];
 
         if (partes.length < 2) {
             import('../components/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome para continuar.'));
             return;
         }
 
-        localStorage.setItem('usuarioId', usuarioId);
+        // ID único persistente — NUNCA é o nome. Utilizado como chave em votações e na rede P2P.
+        let usuarioId = localStorage.getItem('usuarioId');
+        if (!usuarioId) {
+            usuarioId = crypto.randomUUID();
+            localStorage.setItem('usuarioId', usuarioId);
+        }
+
+        // Nome de exibição — apenas para UI. Não é usado como chave em nenhuma operação.
+        localStorage.setItem('userDisplayName', displayName);
 
         let userEmoji = localStorage.getItem('userEmoji');
         if (!userEmoji) {
@@ -373,13 +386,12 @@ class App {
             localStorage.setItem('userEmoji', userEmoji);
         }
 
-        this._atualizarHeader(usuarioId, localStorage.getItem('userAvatar'));
+        this._atualizarHeader(displayName, localStorage.getItem('userAvatar'));
 
-        // Remove modo de boas-vindas e libera a interface
         document.body.classList.remove('welcome-mode');
         document.getElementById('modal-overlay').classList.remove('active');
 
-        import('../components/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${usuarioId}!`));
+        import('../components/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${displayName}!`));
     }
 
     /**
@@ -403,12 +415,12 @@ class App {
 
         const toggleSidebar = () => {
             const isMobile = window.innerWidth <= 768;
-            
+
             if (isMobile) {
                 const isOpen = sidebar.classList.toggle('open');
                 mainContent.classList.toggle('expanded');
                 sidebarOverlay?.classList.toggle('active', isOpen);
-                
+
                 if (isOpen) {
                     document.documentElement.classList.add('no-scroll');
                     document.body.classList.add('no-scroll');
@@ -425,7 +437,7 @@ class App {
 
         // Alterna abertura da sidebar
         menuToggle?.addEventListener('click', toggleSidebar);
-        
+
         // Botão dedicado de collapse no Desktop
         btnCollapseDesktop?.addEventListener('click', toggleSidebar);
 

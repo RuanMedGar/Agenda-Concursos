@@ -9,7 +9,7 @@ import { Toast } from '../components/Toast.js';
 
 export class PerfilPage {
     constructor() {
-        this.nomeAtual = localStorage.getItem('usuarioId') || '';
+        this.nomeAtual = localStorage.getItem('userDisplayName') || localStorage.getItem('usuarioId') || '';
         this.avatarAtual = localStorage.getItem('userAvatar') || '';
         this.dadosEstruturados = null;
     }
@@ -147,7 +147,8 @@ export class PerfilPage {
             const sobrenomeInput = document.getElementById('input-sobrenome').value.trim();
             if (nomeInput && sobrenomeInput) {
                 const fullName = `${nomeInput} ${sobrenomeInput}`;
-                localStorage.setItem('usuarioId', fullName);
+                // Atualiza apenas o nome de exibição. O UUID (usuarioId) nunca muda.
+                localStorage.setItem('userDisplayName', fullName);
                 this.nomeAtual = fullName;
                 window.app._atualizarHeader(fullName, this.avatarAtual);
                 Toast.success('Identificação atualizada com sucesso!');
