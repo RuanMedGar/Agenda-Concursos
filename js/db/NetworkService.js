@@ -100,6 +100,26 @@ export const NetworkService = {
 
             // 3. Inicia timer de fallback (90 segundos)
             this.startFallbackTimer();
+
+            // 4. Listeners para Mobile Wake-Up e Reconexão
+            if (!this._reconnectListenersAdded) {
+                this._reconnectListenersAdded = true;
+
+                // Dispara requestSync quando o app volta de background (Mobile)
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') {
+                        console.log('[NetworkService] 👁️ App de volta ao foco. Solicitando deltas (sync)...');
+                        this.requestSync();
+                    }
+                });
+
+                // Dispara requestSync quando o sinal da internet volta
+                window.addEventListener('online', () => {
+                    console.log('[NetworkService] 🌐 Conexão restaurada. Solicitando deltas (sync)...');
+                    setTimeout(() => this.requestSync(), 2000); // 2s de delay para Trystero se recuperar
+                });
+            }
+
         } catch (e) {
             console.error('[NetworkService] ❌ Falha ao entrar na sala:', e);
             this.statusFallback();

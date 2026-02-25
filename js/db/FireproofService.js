@@ -86,6 +86,30 @@ export const FireproofService = {
                 console.error('[Fireproof] Erro ao processar update remoto:', e);
             }
         });
+
+        // 4. Conscientização de Mobile e Retorno de Foco (Reconexões)
+        if (!this._reconnectListenersAdded) {
+            this._reconnectListenersAdded = true;
+
+            const sendCurrentRoot = async () => {
+                try {
+                    const root = await this.db.main.cachedRoot();
+                    if (root) sendUpdate({ root: root.toString() });
+                } catch (err) { }
+            };
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    console.log('[Fireproof] 👁️ Banco detectou foco, enviando root para reconciliação...');
+                    sendCurrentRoot();
+                }
+            });
+
+            window.addEventListener('online', () => {
+                console.log('[Fireproof] 🌐 Internet voltou. Sincronizando raiz P2P...');
+                setTimeout(sendCurrentRoot, 2500);
+            });
+        }
     },
 
     /**
