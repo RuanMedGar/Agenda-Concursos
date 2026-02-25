@@ -328,11 +328,11 @@ export class CertamesPage {
             return `
                 <tr class="clickable-row" data-id="${c.id}">
                     <td data-label="Certame">
-                        <div class="certame-nome-cell" style="color: inherit; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
-                            <span>${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}</span>
-                            <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}" style="font-size: 1.1rem; padding: 0; margin-left: 0.25rem;">
-                                ${isSeguindo ? '⭐' : '☆'}
+                        <div class="certame-nome-cell" style="color: inherit; font-weight: 600; display: flex; align-items: center; gap: 0.25rem;">
+                            <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}" style="font-size: 1.25rem; padding: 0; color: ${isSeguindo ? 'var(--primary)' : 'var(--neutral)'}; transition: color 0.2s, transform 0.2s;" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
+                                ${isSeguindo ? '★' : '☆'}
                             </button>
+                            <span>${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}</span>
                         </div>
                     </td>
                     <td data-label="Instituição">
