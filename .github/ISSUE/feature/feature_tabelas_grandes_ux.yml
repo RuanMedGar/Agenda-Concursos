@@ -1,0 +1,18 @@
+name: "💡 Sugestão de Melhoria"
+description: "Melhorar a visibilidade de tabelas imensas"
+labels: ["enhancement", "ui"]
+body:
+  - type: textarea
+    id: melhoria
+    attributes:
+      label: Qual a sua sugestão?
+      value: "As tabelas com muitos itens acabam ficando com péssima visualização na tela. É necessário implementar ferramentas como paginação nativa, cabeçalhos fixos (sticky header) ou barras de rolagem exclusivas e adaptativas no container."
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Por que isso seria útil?
+      value: "Ao carregar muitos certames, instituições ou programas na mesma tabela, o usuário perde o contexto do cabeçalho rápido e a página ganha um scroll massivo, dificultando o uso ou comparação entre linhas."
+    validations:
+      required: true

@@ -398,15 +398,17 @@ class App {
         const menuToggle = document.getElementById('menu-toggle');
         const sidebar = document.getElementById('sidebar');
         const mainContent = document.getElementById('main-content');
+        const btnCollapseDesktop = document.getElementById('btn-collapse-sidebar');
         const sidebarOverlay = document.getElementById('sidebar-overlay');
 
         const toggleSidebar = () => {
-            const isOpen = sidebar.classList.toggle('open');
-            mainContent.classList.toggle('expanded');
-            sidebarOverlay?.classList.toggle('active', isOpen);
-
-            // Impede scroll do body quando menu está aberto no mobile
-            if (window.innerWidth <= 768) {
+            const isMobile = window.innerWidth <= 768;
+            
+            if (isMobile) {
+                const isOpen = sidebar.classList.toggle('open');
+                mainContent.classList.toggle('expanded');
+                sidebarOverlay?.classList.toggle('active', isOpen);
+                
                 if (isOpen) {
                     document.documentElement.classList.add('no-scroll');
                     document.body.classList.add('no-scroll');
@@ -414,11 +416,18 @@ class App {
                     document.documentElement.classList.remove('no-scroll');
                     document.body.classList.remove('no-scroll');
                 }
+            } else {
+                sidebar.classList.toggle('collapsed');
+                mainContent.classList.toggle('expanded');
+                document.body.classList.toggle('menu-collapsed');
             }
         };
 
-        // Alterna abertura da sidebar (Hamburguer Menu)
+        // Alterna abertura da sidebar
         menuToggle?.addEventListener('click', toggleSidebar);
+        
+        // Botão dedicado de collapse no Desktop
+        btnCollapseDesktop?.addEventListener('click', toggleSidebar);
 
         // Fecha ao clicar no overlay
         sidebarOverlay?.addEventListener('click', toggleSidebar);

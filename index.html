@@ -30,7 +30,10 @@
                     <img src="./logo.svg" alt="Agenda Residência" class="sidebar-logo">
                     <span class="logo-text">Agenda Residência</span>
                 </div>
-
+                <!-- Botão para fechar sidebar no desktop -->
+                <button id="btn-collapse-sidebar" class="desktop-only-btn" title="Ocultar Menu" style="background:none; border:none; cursor:pointer; color:var(--neutral); font-size: 1.25rem;">
+                    <i class="ph ph-caret-left"></i>
+                </button>
             </div>
             <nav>
                 <ul class="nav-menu" id="nav-menu">
@@ -111,8 +114,10 @@
 
         <!-- Main Content -->
         <main class="main-content" id="main-content">
-            <!-- Botão de menu independente para Mobile -->
-            <button class="menu-toggle-mobile" id="menu-toggle">☰</button>
+            <!-- Botão de menu independente para Mobile e Desktop (quando colapsado) -->
+            <button class="menu-toggle-btn" id="menu-toggle">
+                <i class="ph ph-list" style="font-size: 1.5rem;"></i>
+            </button>
 
             <!-- Content Area -->
             <div class="content-area" id="app-content">

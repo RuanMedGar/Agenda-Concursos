@@ -94,8 +94,8 @@ body {
     margin-left: 0;
 }
 
-.menu-toggle-mobile {
-    display: none;
+.menu-toggle-btn {
+    display: none; /* By default overridden below */
     position: fixed;
     top: 1rem;
     left: 1rem;
@@ -116,9 +116,23 @@ body {
     transition: all 0.2s ease;
 }
 
-.menu-toggle-mobile:hover {
+.menu-toggle-btn:hover {
     background: white;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* On Desktop: the menu toggle is visible but behind sidebar if sidebar is open, OR we can just hide it and show it when body is collapsed. Behind sidebar is cooler. */
+@media (min-width: 769px) {
+    .menu-toggle-btn {
+        display: flex;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s;
+    }
+    body.menu-collapsed .menu-toggle-btn {
+        opacity: 1;
+        pointer-events: auto;
+    }
 }
 
 .btn-change-user {
@@ -605,7 +619,7 @@ body {
 .modal-overlay {
     position: fixed;
     top: 0;
-    left: 0;
+    left: 260px;
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.5);
@@ -616,6 +630,10 @@ body {
     opacity: 0;
     visibility: hidden;
     transition: all 0.3s;
+}
+
+body.menu-collapsed .modal-overlay {
+    left: 0;
 }
 
 .modal-overlay.active {
@@ -2024,8 +2042,19 @@ td {
     }
 
     /* Exibe o botão sanduíche para alternar menu */
-    .menu-toggle-mobile {
+    .menu-toggle-btn {
         display: flex;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+
+    .desktop-only-btn {
+        display: none !important;
+    }
+
+    /* Modais devem ocupar a tela toda */
+    .modal-overlay {
+        left: 0;
     }
 
     /* Compacta paddings do conteúdo para poupar tela */
