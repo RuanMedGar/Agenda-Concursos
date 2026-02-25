@@ -1,0 +1,34 @@
+name: "14 - 🐛 Bug: Dependências Quebradas (Integridade na Deleção)"
+description: "O sistema permite deletar objetos que possuem dependências ativas, gerando referências órfãs."
+labels: ["bug", "data-integrity", "critical"]
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição do Problema
+      value: "Atualmente, ao deletar um objeto (ex: um Programa), o sistema realiza a exclusão sem verificar se existem outros objetos que dependem dele (ex: outros Programas que o têm como pré-requisito, ou Editais que o oferecem). Isso causa quebras na UI e inconsistências no banco de dados, pois as foreign keys (IDs) passam a apontar para documentos inexistentes (ou marcados como deletados)."
+  - type: textarea
+    id: cenarios_criticos
+    attributes:
+      label: Cenários Críticos
+      value: |
+        1. **Programas vs Pré-requisitos**: Deletar Clínica Médica enquanto Cardiologia ainda exige Clínica Médica como pré-requisito.
+        2. **Certames vs Editais**: Deletar um Edital que possui vários Certames vinculados.
+        3. **Programas vs Vagas**: Deletar um Programa que está sendo ofertado em um Edital ativo.
+  - type: textarea
+    id: analise_tecnica
+    attributes:
+      label: Análise Técnica (Integridade Referencial)
+      value: |
+        No modelo descentralizado (Fireproof), não temos 'Foreign Keys' nativas que impedem o delete. Precisamos implementar:
+        1. **Pre-delete Hook**: Nos DAOs, antes de chamar `FireproofService.del()`, verificar se há dependentes usando métodos como `buscarDependentes()` ou `buscarEmUso()`.
+        2. **Restrição ou Cascata**: Decidir se o delete deve ser BLOQUEADO (lançar erro informando os dependentes) ou se deve ser em CASCATA (deletar dependentes também - perigoso). ATENÇÂO: usuário falando: acho que para algumas coisas deve ser bloquear e outras deve ser cascata. perguntar ao usuário o que ele quer dizer com isso.
+        3. **Impacto do Soft Delete**: Como implementamos Soft Delete, a referência órfã persiste nos documentos antigos. O `buscarPorId` retornará 404, o que quebra a exibição de nomes em tabelas.
+  - type: textarea
+    id: sugestao_resolucao
+    attributes:
+      label: Sugestão de Resolução
+      value: |
+        1. Criar uma utilidade `IntegridadeService` que varre os DAOs em busca de dependências.
+        2. Bloquear o botão de excluir na UI ou exibir um aviso: "Não é possível excluir X pois ele é pré-requisito de Y".
+        3. Implementar o check no servidor/serviço para impedir a operação via código.

@@ -145,6 +145,7 @@ export const NetworkService = {
     async initTorrentFallback() {
         try {
             this.setStatus('st-item-strategy', 'Fallback: Torrent', 'warning');
+            // CRITICAL: NÃO ALTERAR. O uso do esm.sh@0.22.0 é necessário para evitar erros de build de polyfills P2P.
             const { joinRoom: joinRoomTorrent } = await import('https://esm.sh/trystero@0.22.0/torrent');
 
             const r = joinRoomTorrent({ appId: APP_ID }, ROOM_NAME);
@@ -166,6 +167,7 @@ export const NetworkService = {
      * @private
      */
     async _loadTrystero() {
+        // CRITICAL: NÃO ALTERAR OS LINKS ABAIXO. Outros CDNs (Skypack/Unpkg) falham ao construir dependências WebRTC.
         const sources = [
             'https://esm.sh/trystero@0.22.0',
             'https://esm.sh/trystero@0.22.0/nostr'
