@@ -1,0 +1,68 @@
+name: "16 - 🏗️ Refactor: Migrar Sync para Fireproof Blockstore via Trystero (Longo Prazo)"
+description: "Substituir a sincronização JSON manual por sync nativo de blocos IPLD via Trystero WebRTC channels"
+labels: ["refactor", "architecture", "long-term", "p2p", "fireproof"]
+body:
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto Arquitetural
+      value: |
+        Atualmente o sistema sincroniza dados entre peers no **nível de objetos JSON**:
+        DB muda → subscribe() → serializa objetos → envia via Trystero → peer recebe → salva no DAO
+
+        O Fireproof, internamente, opera com **blocos IPLD** (arquivos binários .car — Content Addressable aRchives).
+        Os adapters oficiais do Fireproof (PartyKit, IPFS) sincronizam no nível de blocos — enviando apenas
+        os deltas binários entre peers, com resolução automática de conflitos via CRDT.
+
+        O Trystero abre RTCDataChannels WebRTC reais (suporte a transferência binária eficiente),
+        tornando-o um transporte ideal para esse tipo de sync.
+
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta Técnica
+      value: |
+        Criar um **adapter customizado do Fireproof que usa Trystero como transporte**:
+
+        1. Ao detectar novos blocos locais (via `db.blockstore` hook), serializar os .car files
+        2. Enviá-los como binário via Trystero (makeAction com ArrayBuffer)
+        3. Ao receber blocos de um peer, inseri-los diretamente no blockstore local via `db.blockstore.put()`
+        4. O Fireproof resolve automaticamente os merges CRDT no nível de blocos
+
+        Isso eliminaria por completo o NetworkService.js atual, FireproofService.setupTrysteroConnector(),
+        toda a lógica manual de Root CID, e os bugs associados.
+
+  - type: textarea
+    id: bloqueio
+    attributes:
+      label: Bloqueio Atual
+      value: |
+        A API `db.blockstore` não está exposta na versão IIFE do Fireproof (carregada via CDN como bundle global).
+        Ela é interna à versão NPM (`use-fireproof` / `@fireproof/core`).
+
+        Para implementar esta refatoração, seria necessário:
+        1. Migrar o projeto de HTML+JS puro para um bundler (Vite ou ESBuild)
+        2. Substituir o `<script src="fireproof.iife.js">` pelo import NPM
+        3. Implementar o adapter customizado Fireproof↔Trystero
+        4. Remover NetworkService.js e FireproofService.setupTrysteroConnector()
+
+  - type: textarea
+    id: beneficios
+    attributes:
+      label: Benefícios Esperados
+      value: |
+        - **Eficiência**: apenas deltas binários trafegam (vs JSON completo de todos os objetos hoje)
+        - **Confiabilidade**: CRDT automático no nível de blocos, sem lógica manual de merge
+        - **Menos código**: eliminação de ~300 linhas de lógica de sync customizada
+        - **Sem bugs de serialização**: adeus a erros de undefined em payloads IPLD
+        - **Convergência garantida**: dois peers com histórico diferente convergem automaticamente
+
+  - type: textarea
+    id: referencias
+    attributes:
+      label: Referências
+      value: |
+        - Fireproof Connect API: https://use-fireproof.com/docs/connect
+        - Fireproof PartyKit Connector (referência de implementação): https://npmjs.com/package/@fireproof/partykit
+        - Trystero RTCDataChannels: https://github.com/dmotz/trystero
+        - Issue relacionada: 05_issue_fireproof_adapters.yml (fechada — inviável com IIFE, viável com NPM)
