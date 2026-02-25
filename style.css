@@ -95,7 +95,8 @@ body {
 }
 
 .menu-toggle-btn {
-    display: none; /* By default overridden below */
+    display: none;
+    /* By default overridden below */
     position: fixed;
     top: 1rem;
     left: 1rem;
@@ -129,6 +130,7 @@ body {
         pointer-events: none;
         transition: opacity 0.3s;
     }
+
     body.menu-collapsed .menu-toggle-btn {
         opacity: 1;
         pointer-events: auto;
@@ -834,7 +836,8 @@ body.menu-collapsed .modal-overlay {
     text-transform: uppercase;
 }
 
-.btn-share-votation {
+.btn-share-votation,
+.btn-share-certame {
     background: none;
     border: 1px solid var(--border);
     color: var(--neutral);
@@ -849,7 +852,8 @@ body.menu-collapsed .modal-overlay {
     font-size: 1rem;
 }
 
-.btn-share-votation:hover {
+.btn-share-votation:hover,
+.btn-share-certame:hover {
     background: var(--bg-light);
     color: var(--primary);
     border-color: var(--primary);

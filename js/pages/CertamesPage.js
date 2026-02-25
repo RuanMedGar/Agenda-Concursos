@@ -435,9 +435,6 @@ export class CertamesPage {
                     </a>
                     <h1 class="page-title" style="margin: 0;">
                         ${inst?.sigla || 'CONCURSO'} ${certame.ano}.${certame.semestre}
-                        <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${certame.id}" style="font-size: 1.5rem; margin-left: 0.5rem;">
-                            ${isSeguindo ? '⭐' : '☆'}
-                        </button>
                     </h1>
                 </div>
                 <div class="card-actions">
@@ -457,9 +454,19 @@ export class CertamesPage {
                     ${this.renderVotacoesRelacionadas(certame.id)}
 
                     <div class="card">
-                        <div class="card-header">
-                            <h3 class="card-title">📌 Informações do Processo</h3>
-                            <div class="text-muted">${formatarSemestre(certame.ano, certame.semestre)}</div>
+                        <div class="card-header" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                            <h3 class="card-title" style="margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                                📌 ${inst ? this.escapeHtml(inst.nome) : 'Informações do Processo'}
+                                <span class="text-muted" style="font-size: 0.875rem; font-weight: normal;">${formatarSemestre(certame.ano, certame.semestre)}</span>
+                            </h3>
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-left: auto;">
+                                <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${certame.id}" style="font-size: 1.5rem; padding: 0; color: ${isSeguindo ? 'var(--primary)' : 'var(--neutral)'}; transition: color 0.2s, transform 0.2s;" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
+                                    ${isSeguindo ? '★' : '☆'}
+                                </button>
+                                <button class="btn-share-certame" title="Copiar link do certame" data-id="${certame.id}">
+                                    <i class="ph ph-share-network"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="p-4 space-y-3">
                             ${certame.editalUrl ? `<p><strong>Link do Edital:</strong> <a href="${this.escapeHtml(certame.editalUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar</a></p>` : ''}
@@ -712,6 +719,30 @@ export class CertamesPage {
                 this.seguidos.add(certameId);
             }
             this.renderCertameDetails(certameId);
+        });
+
+        // Compartilhar certame
+        document.querySelector('.btn-share-certame')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const btn = e.currentTarget;
+            const id = btn.dataset.id;
+            const url = `${window.location.origin}${window.location.pathname}#/certames?id=${id}`;
+
+            navigator.clipboard.writeText(url).then(() => {
+                Toast.success('Link copiado! 🔗');
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    icon.className = 'ph ph-check-circle';
+                    icon.style.color = 'var(--success)';
+                    setTimeout(() => {
+                        icon.className = 'ph ph-share-network';
+                        icon.style.color = '';
+                    }, 2000);
+                }
+            }).catch(err => {
+                console.error('Erro copiar link:', err);
+                Toast.error('Erro ao copiar link.');
+            });
         });
 
         // Eventos de Perfis
