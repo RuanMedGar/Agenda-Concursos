@@ -231,15 +231,15 @@ export class ProgramasPage {
                 <!-- ... resto do form ... -->
                 <div class="form-group">
                     <label class="form-label">Tipo de Programa *</label>
-                    <div style="display: flex; gap: 1rem; align-items: center; margin-top: 0.5rem; flex-wrap: wrap;">
-                        <label style="display: flex; align-items: center; gap: 0.25rem;">
-                            <input type="radio" name="tipoPrograma" value="acesso-direto" checked> Acesso Direto
+                    <div class="button-group" style="margin-top: 0.5rem;">
+                        <label>
+                            <input type="radio" name="tipoPrograma" value="acesso-direto" checked> <span>Acesso Direto</span>
                         </label>
-                        <label style="display: flex; align-items: center; gap: 0.25rem;">
-                            <input type="radio" name="tipoPrograma" value="pre-requisito"> Pré-requisito
+                        <label>
+                            <input type="radio" name="tipoPrograma" value="pre-requisito"> <span>Pré-requisito</span>
                         </label>
-                        <label style="display: flex; align-items: center; gap: 0.25rem;">
-                            <input type="radio" name="tipoPrograma" value="area-atuacao"> Área de Atuação
+                        <label>
+                            <input type="radio" name="tipoPrograma" value="area-atuacao"> <span>Área de Atuação</span>
                         </label>
                     </div>
                 </div>
@@ -335,15 +335,15 @@ export class ProgramasPage {
                 </div>
                 <div class="form-group">
                     <label class="form-label">Tipo de Programa *</label>
-                    <div style="display: flex; gap: 1rem; align-items: center; margin-top: 0.5rem; flex-wrap: wrap;">
-                        <label style="display: flex; align-items: center; gap: 0.25rem;">
-                            <input type="radio" name="tipoPrograma" value="acesso-direto" ${tipoAtual === 'acesso-direto' ? 'checked' : ''}> Acesso Direto
+                    <div class="button-group" style="margin-top: 0.5rem;">
+                        <label>
+                            <input type="radio" name="tipoPrograma" value="acesso-direto" ${tipoAtual === 'acesso-direto' ? 'checked' : ''}> <span>Acesso Direto</span>
                         </label>
-                        <label style="display: flex; align-items: center; gap: 0.25rem;">
-                            <input type="radio" name="tipoPrograma" value="pre-requisito" ${tipoAtual === 'pre-requisito' ? 'checked' : ''}> Pré-requisito
+                        <label>
+                            <input type="radio" name="tipoPrograma" value="pre-requisito" ${tipoAtual === 'pre-requisito' ? 'checked' : ''}> <span>Pré-requisito</span>
                         </label>
-                        <label style="display: flex; align-items: center; gap: 0.25rem;">
-                            <input type="radio" name="tipoPrograma" value="area-atuacao" ${tipoAtual === 'area-atuacao' ? 'checked' : ''}> Área de Atuação
+                        <label>
+                            <input type="radio" name="tipoPrograma" value="area-atuacao" ${tipoAtual === 'area-atuacao' ? 'checked' : ''}> <span>Área de Atuação</span>
                         </label>
                     </div>
                 </div>
