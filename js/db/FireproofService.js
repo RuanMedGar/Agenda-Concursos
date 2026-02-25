@@ -135,6 +135,40 @@ export const FireproofService = {
     },
 
     /**
+     * Retorna o CID da raiz atual do banco de dados.
+     * @async
+     * @returns {Promise<string|null>}
+     */
+    async getRootCID() {
+        if (!this.db) await this.init();
+        try {
+            const root = await this.db.main.cachedRoot();
+            return root ? root.toString() : null;
+        } catch (e) {
+            console.error('[Fireproof] Erro ao obter Root CID:', e);
+            return null;
+        }
+    },
+
+    /**
+     * Força o merge com uma raiz remota.
+     * @async
+     * @param {string} remoteRoot - CID da raiz remota.
+     */
+    async connectRemote(remoteRoot) {
+        if (!this.db) await this.init();
+        try {
+            const current = await this.getRootCID();
+            if (current !== remoteRoot) {
+                console.log(`[Fireproof] 🔗 Sincronizando raiz local (${current}) com remota (${remoteRoot})`);
+                await this.db.connect(remoteRoot);
+            }
+        } catch (e) {
+            console.error('[Fireproof] Erro ao conectar raiz remota:', e);
+        }
+    },
+
+    /**
      * Atalho para salvar um documento.
      * @param {Object} doc - Documento JSON.
      */

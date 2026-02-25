@@ -53,7 +53,7 @@ export const VotacaoService = {
         NetworkService.setupHandlers({
             onProposal: (data) => this.receberPropostaDaRede(data),
             onVote: (data) => this.receberVotoDaRede(data),
-            onSyncReq: (data, peerId) => this.enviarEstadoParaPeer(peerId),
+            onSyncReq: (data, peerId) => this.enviarEstadoParaPeer(peerId, data),
             onSyncRes: (data) => this.processarSincronizacao(data)
         });
 
@@ -515,23 +515,41 @@ export const VotacaoService = {
      * @async
      * @param {string} peerId - ID do peer solicitante.
      */
-    async enviarEstadoParaPeer(peerId) {
-        const todas = await VotacoesDAO.listarTodas();
-        if (todas.length > 0) {
-            console.log(`📤 Enviando estado (${todas.length} votações) para peer ${peerId}`);
-            NetworkService.sendSyncData(todas, peerId);
+    async enviarEstadoParaPeer(peerId, data = {}) {
+        const remoteRoot = data?.root;
+        const FireproofService = await import('./FireproofService.js').then(m => m.FireproofService);
+
+        // Se o peer nos enviou a raiz dele na requisição, nos conectamos a ela proativamente
+        if (remoteRoot) {
+            await FireproofService.connectRemote(remoteRoot);
         }
+
+        const todas = await VotacoesDAO.listarTodas();
+        const root = await FireproofService.getRootCID();
+
+        console.log(`📤 Enviando estado (${todas.length} votações) e Root (${root}) para peer ${peerId}`);
+        NetworkService.sendSyncData({ votacoes: todas, root }, peerId);
     },
 
     /**
      * Processa um lote de votacoes recebido durante uma carga inicial ou reconciliacao.
      * @async
-     * @param {Array<Object>} votacoes - Lista de votacoes vindas de outro peer.
+     * @param {Object|Array} payload - Dados de sincronização vindo de outro peer.
      */
-    async processarSincronizacao(votacoes) {
-        console.log(`📥 Processando sincronização: ${votacoes.length} votações`);
-        let novas = 0;
+    async processarSincronizacao(payload) {
+        // Suporta tanto o formato antigo (array) quanto o novo (objeto com root)
+        const votacoes = Array.isArray(payload) ? payload : (payload.votacoes || []);
+        const remoteRoot = payload.root;
 
+        console.log(`📥 Processando sincronização: ${votacoes.length} votações`);
+
+        // 1. Reconciliação de Raiz do Fireproof (CRDT Nível de Bloco)
+        if (remoteRoot) {
+            const FireproofService = await import('./FireproofService.js').then(m => m.FireproofService);
+            await FireproofService.connectRemote(remoteRoot);
+        }
+
+        let novas = 0;
         for (const v of votacoes) {
             // Ignora o que ja temos
             const existe = await VotacoesDAO.buscarPorUid(v.uid);

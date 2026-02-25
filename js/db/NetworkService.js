@@ -145,8 +145,7 @@ export const NetworkService = {
     async initTorrentFallback() {
         try {
             this.setStatus('st-item-strategy', 'Fallback: Torrent', 'warning');
-            const mod = await import('https://unpkg.com/trystero/dist/trystero-torrent.min.js');
-            joinRoomTorrent = mod.joinRoom;
+            const { joinRoom: joinRoomTorrent } = await import('https://unpkg.com/trystero@0.19.0/dist/trystero-torrent.min.js');
 
             const r = joinRoomTorrent({ appId: APP_ID }, ROOM_NAME);
             this._setupRoom(r, 'torrent');
@@ -168,8 +167,8 @@ export const NetworkService = {
      */
     async _loadTrystero() {
         const sources = [
-            'https://unpkg.com/trystero?module',
-            'https://cdn.skypack.dev/trystero'
+            'https://unpkg.com/trystero@0.19.0?module',
+            'https://cdn.skypack.dev/trystero@0.19.0'
         ];
         let lastErr;
         for (const src of sources) {
@@ -212,9 +211,10 @@ export const NetworkService = {
         };
 
         const originalSync = this.requestSync;
-        this.requestSync = () => {
+        this.requestSync = async () => {
             if (originalSync && type === 'torrent') originalSync();
-            sendSyncReq({ ts: Date.now() });
+            const root = await import('./FireproofService.js').then(m => m.FireproofService.getRootCID());
+            sendSyncReq({ ts: Date.now(), root });
         };
 
         this.sendSyncData = (data, targetId) => {
@@ -247,8 +247,11 @@ export const NetworkService = {
             const meuNick = localStorage.getItem('usuarioId') || 'Anon';
             sendNick(meuNick, peerId);
 
-            // Solicita sincronização
-            onSyncRequest({}, peerId);
+            // Solicita sincronização enviando nosso estado atual (Bootstrapping)
+            import('./FireproofService.js').then(async m => {
+                const root = await m.FireproofService.getRootCID();
+                onSyncRequest({ root }, peerId);
+            });
         });
 
         // Peer saiu
