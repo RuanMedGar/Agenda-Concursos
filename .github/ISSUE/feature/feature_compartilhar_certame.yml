@@ -1,0 +1,18 @@
+name: "💡 Sugestão de Melhoria - Ícone de Compartilhar Certame"
+description: "Adicionar ícone de compartilhamento na tela do certame"
+labels: ["enhancement", "ui"]
+body:
+  - type: textarea
+    id: melhoria
+    attributes:
+      label: Qual a sua sugestão?
+      value: "Adicionar o ícone de compartilhar na página (aba de informações) de cada certame, da mesma maneira que já existe atualmente na página de votações."
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Por que isso seria útil?
+      value: "Isso facilita que os usuários divulguem o link de um certame específico diretamente a partir da tela de informações, aumentando o engajamento através da rede, usando o mesmo padrão que a aba de votações já dispõe."
+    validations:
+      required: true
