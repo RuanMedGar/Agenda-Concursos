@@ -355,7 +355,7 @@ export const VotacaoService = {
                         await EtapasDAO.deletar(e.id);
                     }
                     // Cascade: Deletar ofertas de programas (vagas)
-                    const ofertas = await CertameProgramasDAO.listarPorCertame(entidadeId);
+                    const ofertas = await CertameProgramasDAO.buscarPorCertame(entidadeId);
                     for (const o of ofertas) {
                         await CertameProgramasDAO.deletar(o.id);
                     }
