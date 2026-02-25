@@ -1109,30 +1109,52 @@ export class CertamesPage {
                     <label class="form-label">Descrição</label>
                     <textarea class="form-textarea" name="descricao"></textarea>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Etapa Pai</label>
-                    <select class="form-select" name="etapaPaiId">
-                        <option value="">Nenhuma (etapa raiz)</option>
-                        ${await this.renderOpcoesEtapas(certameId, etapaPaiId)}
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Ordem</label>
-                    <input type="number" class="form-input" name="ordem" value="0" min="0">
+                <div class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        <label class="form-label">Agrupar sob (Etapa Pai)?</label>
+                        <select class="form-select" name="etapaPaiId">
+                            <option value="">Nenhuma (etapa raiz)</option>
+                            ${await this.renderOpcoesEtapas(certameId, etapaPaiId)}
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label class="form-label text-nowrap">Ordem cronológica</label>
+                        <input type="number" class="form-input" name="ordem" value="0" min="0" title="Número para ordenação das etapas na exibição">
+                    </div>
                 </div>
                 <hr class="my-4">
-                <p class="font-semibold mb-2">Tempo (preencha o que for aplicável)</p>
                 <div class="form-group">
-                    <label class="form-label">Data de Início (período)</label>
-                    <input type="date" class="form-input" name="dataInicio">
+                    <label class="form-label font-semibold mb-2 block">Tipo de Data</label>
+                    <div style="display: flex; gap: 1rem; margin-bottom: 0.5rem;">
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="tipoData" value="periodo" checked onchange="document.getElementById('container-datas-periodo').style.display='block'; document.getElementById('container-data-unica').style.display='none';"> 
+                            Período
+                        </label>
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="tipoData" value="unica" onchange="document.getElementById('container-datas-periodo').style.display='none'; document.getElementById('container-data-unica').style.display='block';"> 
+                            Evento Pontual
+                        </label>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Data de Fim (período)</label>
-                    <input type="date" class="form-input" name="dataFim">
+
+                <div id="container-datas-periodo">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Data de Início</label>
+                            <input type="date" class="form-input" name="dataInicio">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Data de Fim</label>
+                            <input type="date" class="form-input" name="dataFim">
+                        </div>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Data e Hora Única (evento pontual)</label>
-                    <input type="datetime-local" class="form-input" name="dataHoraUnica">
+
+                <div id="container-data-unica" style="display: none;">
+                    <div class="form-group">
+                        <label class="form-label">Data e Hora (evento pontual)</label>
+                        <input type="datetime-local" class="form-input" name="dataHoraUnica">
+                    </div>
                 </div>
                 <div class="form-group p-3 bg-white/5 border border-white/10 rounded">
                     <label class="form-label mb-2">Perfil Aplicável <span class="text-danger">*</span></label>
@@ -1186,14 +1208,21 @@ export class CertamesPage {
         const trintaDiasAtras = new Date();
         trintaDiasAtras.setDate(trintaDiasAtras.getDate() - 30);
 
-        if (dados.dataInicio && new Date(dados.dataInicio) < trintaDiasAtras) {
-            Toast.error('Não é possível cadastrar etapas iniciadas há mais de 30 dias.');
-            return;
-        }
+        let dataInicio = null, dataFim = null, dataHoraUnica = null;
 
-        if (dados.dataHoraUnica && new Date(dados.dataHoraUnica) < trintaDiasAtras) {
-            Toast.error('Não é possível cadastrar marcos/provas com mais de 30 dias de atraso.');
-            return;
+        if (dados.tipoData === 'periodo') {
+            dataInicio = dados.dataInicio || null;
+            dataFim = dados.dataFim || null;
+            if (dataInicio && new Date(dataInicio) < trintaDiasAtras) {
+                Toast.error('Não é possível cadastrar etapas iniciadas há mais de 30 dias.');
+                return;
+            }
+        } else if (dados.tipoData === 'unica') {
+            dataHoraUnica = dados.dataHoraUnica || null;
+            if (dataHoraUnica && new Date(dataHoraUnica) < trintaDiasAtras) {
+                Toast.error('Não é possível cadastrar marcos/provas com mais de 30 dias de atraso.');
+                return;
+            }
         }
 
         if (!dados.justificativa?.trim() || dados.justificativa.trim().length < 5) {
@@ -1209,9 +1238,9 @@ export class CertamesPage {
                 descricao: dados.descricao || null,
                 etapaPaiId: dados.etapaPaiId || null,
                 ordem: dados.ordem ? parseInt(dados.ordem) : 0,
-                dataInicio: dados.dataInicio || null,
-                dataFim: dados.dataFim || null,
-                dataHoraUnica: dados.dataHoraUnica || null,
+                dataInicio,
+                dataFim,
+                dataHoraUnica,
                 perfil: perfilParaSalvar
             }, null, usuarioId, dados.justificativa.trim());
 
@@ -1229,8 +1258,10 @@ export class CertamesPage {
         const formatDateTimeLocal = (date) => {
             if (!date) return '';
             const d = new Date(date);
-            return d.toISOString().slice(0, 16);
+            return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
         };
+
+        const tipoData = etapa.dataHoraUnica ? 'unica' : 'periodo';
 
         modal.open('Editar Etapa', `
             <form id="form-etapa-edit">
@@ -1247,18 +1278,38 @@ export class CertamesPage {
                     <input type="number" class="form-input" name="ordem" value="${etapa.ordem || 0}" min="0">
                 </div>
                 <hr class="my-4">
-                <p class="font-semibold mb-2">Tempo</p>
                 <div class="form-group">
-                    <label class="form-label">Data de Início</label>
-                    <input type="date" class="form-input" name="dataInicio" value="${etapa.dataInicio ? new Date(etapa.dataInicio).toISOString().slice(0, 10) : ''}">
+                    <label class="form-label font-semibold mb-2 block">Tipo de Data</label>
+                    <div style="display: flex; gap: 1rem; margin-bottom: 0.5rem;">
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="tipoData" value="periodo" ${tipoData === 'periodo' ? 'checked' : ''} onchange="document.getElementById('container-datas-periodo-edit').style.display='block'; document.getElementById('container-data-unica-edit').style.display='none';"> 
+                            Período
+                        </label>
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="tipoData" value="unica" ${tipoData === 'unica' ? 'checked' : ''} onchange="document.getElementById('container-datas-periodo-edit').style.display='none'; document.getElementById('container-data-unica-edit').style.display='block';"> 
+                            Evento Pontual
+                        </label>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Data de Fim</label>
-                    <input type="date" class="form-input" name="dataFim" value="${etapa.dataFim ? new Date(etapa.dataFim).toISOString().slice(0, 10) : ''}">
+
+                <div id="container-datas-periodo-edit" style="display: ${tipoData === 'periodo' ? 'block' : 'none'};">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Data de Início</label>
+                            <input type="date" class="form-input" name="dataInicio" value="${etapa.dataInicio ? new Date(etapa.dataInicio).toISOString().slice(0, 10) : ''}">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Data de Fim</label>
+                            <input type="date" class="form-input" name="dataFim" value="${etapa.dataFim ? new Date(etapa.dataFim).toISOString().slice(0, 10) : ''}">
+                        </div>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Data e Hora Única</label>
-                    <input type="datetime-local" class="form-input" name="dataHoraUnica" value="${formatDateTimeLocal(etapa.dataHoraUnica)}">
+
+                <div id="container-data-unica-edit" style="display: ${tipoData === 'unica' ? 'block' : 'none'};">
+                    <div class="form-group">
+                        <label class="form-label">Data e Hora (evento pontual)</label>
+                        <input type="datetime-local" class="form-input" name="dataHoraUnica" value="${formatDateTimeLocal(etapa.dataHoraUnica)}">
+                    </div>
                 </div>
                 <div class="form-group p-3 bg-white/5 border border-white/10 rounded">
                     <label class="form-label mb-2">Perfil Aplicável <span class="text-danger">*</span></label>
@@ -1304,15 +1355,23 @@ export class CertamesPage {
             return;
         }
 
+        let dataInicio = null, dataFim = null, dataHoraUnica = null;
+        if (dados.tipoData === 'periodo') {
+            dataInicio = dados.dataInicio || null;
+            dataFim = dados.dataFim || null;
+        } else if (dados.tipoData === 'unica') {
+            dataHoraUnica = dados.dataHoraUnica || null;
+        }
+
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
             await VotacaoService.propor('etapas', 'editar', {
                 nome: dados.nome.trim(),
                 descricao: dados.descricao || null,
                 ordem: dados.ordem ? parseInt(dados.ordem) : 0,
-                dataInicio: dados.dataInicio || null,
-                dataFim: dados.dataFim || null,
-                dataHoraUnica: dados.dataHoraUnica || null,
+                dataInicio,
+                dataFim,
+                dataHoraUnica,
                 perfil: perfilParaSalvar
             }, etapaId, usuarioId, dados.justificativa.trim());
 
