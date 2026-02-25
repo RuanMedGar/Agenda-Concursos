@@ -233,9 +233,13 @@ export const NetworkService = {
         receiveSyncReq((data, peerId) => onSyncRequest(data, peerId));
         receiveSyncRes((data, peerId) => onSyncResponse(data, peerId));
 
-        // Troca de nicks entre peers
-        receiveNick((nick, peerId) => {
-            peersMap[peerId] = { ...peersMap[peerId], nick };
+        // Troca de identidade entre peers (nick + UUID do sistema)
+        receiveNick((payload, peerId) => {
+            // Suporta formato antigo (string) e novo (objeto { nick, usuarioId })
+            const nick = typeof payload === 'string' ? payload : payload.nick;
+            const usuarioId = typeof payload === 'object' ? payload.usuarioId : null;
+            peersMap[peerId] = { ...peersMap[peerId], nick, usuarioId };
+            console.log(`[P2P] 🪪 Identidade recebida de ${peerId}: nick=${nick}, usuarioId=${usuarioId}`);
             this.updatePeerCountUI(Object.keys(peersMap).length);
         });
 
@@ -245,9 +249,10 @@ export const NetworkService = {
             peersMap[peerId] = peersMap[peerId] || { nick: '...' };
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
-            // Envia nosso nick para o novo peer
-            const meuNick = localStorage.getItem('userDisplayName') || localStorage.getItem('usuarioId') || 'Anon';
-            sendNick(meuNick, peerId);
+            // Envia nossa identidade completa para o novo peer (nick de exibição + UUID do sistema)
+            const meuNick = localStorage.getItem('userDisplayName') || 'Anon';
+            const meuUsuarioId = localStorage.getItem('usuarioId') || null;
+            sendNick({ nick: meuNick, usuarioId: meuUsuarioId }, peerId);
 
             // Solicita sincronização enviando nosso estado atual (Bootstrapping)
             import('./FireproofService.js').then(async m => {
@@ -265,6 +270,29 @@ export const NetworkService = {
     },
 
     // ── Helpers de UI ──────────────────────────────────────────────────────
+
+    /**
+     * Resolve a identidade completa de um peer pelo seu selfId Trystero.
+     * @param {string} trysteroId - O selfId do peer na sessão atual.
+     * @returns {{ nick: string, usuarioId: string|null }}
+     */
+    resolverUsuario(trysteroId) {
+        const peer = peersMap[trysteroId];
+        return {
+            nick: peer?.nick || trysteroId,
+            usuarioId: peer?.usuarioId || null
+        };
+    },
+
+    /**
+     * Retorna o usuarioId do sistema a partir de um trysteroId.
+     * Usado por VotacaoService para registrar votos com o UUID correto.
+     * @param {string} trysteroId
+     * @returns {string} usuarioId ou o trysteroId como fallback
+     */
+    getUsuarioId(trysteroId) {
+        return peersMap[trysteroId]?.usuarioId || trysteroId;
+    },
 
     /**
      * Atualiza um item de status na sidebar.

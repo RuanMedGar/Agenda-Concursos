@@ -52,7 +52,7 @@ export const VotacaoService = {
         // Configura os callbacks que o NetworkService chamará ao receber dados via P2P
         NetworkService.setupHandlers({
             onProposal: (data) => this.receberPropostaDaRede(data),
-            onVote: (data) => this.receberVotoDaRede(data),
+            onVote: (data, peerId) => this.receberVotoDaRede(data, peerId),
             onSyncReq: (data, peerId) => this.enviarEstadoParaPeer(peerId, data),
             onSyncRes: (data) => this.processarSincronizacao(data)
         });
@@ -486,28 +486,31 @@ export const VotacaoService = {
      * @async
      * @param {Object} payload - Contem uid da votacao, usuarioId, o voto ('sim'/'nao') e a justificativa.
      */
-    async receberVotoDaRede({ uid, usuarioId, voto }) {
-        // Busca a votacao referenciada
+    async receberVotoDaRede({ uid, usuarioId, voto }, peerId) {
+        // Resolve o UUID real do sistema a partir do trysteroId (peerId da sessão)
+        // Se o peer já tiver enviado seu usuarioId via nick_sync, usamos ele.
+        // Caso contrário, o usuarioId enviado no payload já é o UUID correto.
+        const idResolvido = peerId
+            ? (NetworkService.getUsuarioId(peerId) || usuarioId)
+            : usuarioId;
+
         const votacao = await VotacoesDAO.buscarPorUid(uid);
 
-        // Se nao existe ou ja atingiu estado terminal, ignora votos tardios de peers offline
         if (!votacao) return;
 
         if (votacao.status === 'aprovada' || votacao.status === 'rejeitada' || votacao.status === 'expirada') {
-            console.log(`[VotacaoService] Ignorando voto tardio de ${usuarioId} para votação já finalizada: ${uid}`);
+            console.log(`[VotacaoService] Ignorando voto tardio de ${idResolvido} para votação já finalizada: ${uid}`);
             return;
         }
 
         if (votacao.status !== 'pendente') return;
 
-        // Se o voto ja foi computado, evita duplicidade (seguranca contra mensagens repetidas na rede)
-        const votoExistente = votacao.votos.find(v => v.usuarioId === usuarioId);
+        const votoExistente = votacao.votos.find(v => v.usuarioId === idResolvido);
         if (votoExistente) return;
 
-        console.log(`🗳️ Voto recebido via rede para ${uid}: ${voto} de ${usuarioId}`);
+        console.log(`🗳️ Voto recebido via rede para ${uid}: ${voto} de ${idResolvido}`);
 
-        // Registra o voto e avalia se a votacao concluiu
-        await this._registrarVotoLocal(votacao, usuarioId, voto);
+        await this._registrarVotoLocal(votacao, idResolvido, voto);
     },
 
     /**
