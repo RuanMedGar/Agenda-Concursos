@@ -78,7 +78,7 @@ export const FireproofService = {
         }
 
         // 1. Criar canal de comunicação no Trystero
-        const [sendUpdate, receiveUpdate] = room.makeAction('fireproof-delta');
+        const [sendUpdate, receiveUpdate] = room.makeAction('fp-delta');
 
         // 2. Escutar mudanças locais e enviar para os peers
         // Usamos um debounce simples ou enviamos conforme ocorrem

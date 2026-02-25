@@ -33,10 +33,13 @@ export const VotacoesDAO = {
 
         // Garante que as datas nos votos também sejam strings se por acaso passarem como Date
         if (doc.votos && Array.isArray(doc.votos)) {
-            doc.votos = doc.votos.map(v => ({
-                ...v,
-                data: v.data instanceof Date ? v.data.toISOString() : v.data
-            }));
+            doc.votos = doc.votos.map(v => {
+                const novoVoto = { ...v };
+                if (v.data) {
+                    novoVoto.data = v.data instanceof Date ? v.data.toISOString() : v.data;
+                }
+                return novoVoto;
+            });
         }
 
         // Garante que expiresAt seja string
