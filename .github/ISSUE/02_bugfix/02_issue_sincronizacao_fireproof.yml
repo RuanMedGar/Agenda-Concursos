@@ -1,4 +1,4 @@
-name: "🐛 Inconsistência na Sincronização de Dados"
+                  name: "02 - 🐛 Inconsistência na Sincronização de Dados"
 labels: ["bug", "network", "fireproof"]
 body:
   - type: textarea
@@ -19,3 +19,4 @@ body:
         1. **Root Root Check**: Implementar um log periódico (ou disparado via action P2P) que compare o CID da raiz atual (`db.main.cachedRoot()`) entre peers.
         2. **Manual DAG Merge**: Se divergências persistirem, forçar um `db.connect()` entre peers específicos enviando o CID um do outro.
         3. **Persistence Audit**: Verificar se o IndexedDB está sofrendo corrupção ou se as transações CAR estão sendo interrompidas no mobile (visibilitychange).
+        4. **Conflict Prevention (Tombstones)**: Utilizar a estratégia de Soft Delete/Tombstone Mínimo (detalhada na issue correspondente) para evitar que deleções físicas de documentos causem bugs de sincronia em peers offline.

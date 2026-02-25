@@ -1,4 +1,4 @@
-name: "🐛 Relato de Bug / Limitação"
+name: "03 - 🐛 Bug: Cadastro de múltiplos pré-requisitos"
 description: "Modelagem de dados de pré-requisitos"
 labels: ["bug", "data-model"]
 body:

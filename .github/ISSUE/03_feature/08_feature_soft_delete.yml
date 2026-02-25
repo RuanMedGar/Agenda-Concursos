@@ -1,0 +1,49 @@
+name: "08 - 💡 Sugestão de Melhoria - Soft Delete"
+description: "Implementar soft delete no lugar da exclusão definitiva"
+labels: ["enhancement", "database"]
+body:
+  - type: textarea
+    id: melhoria
+    attributes:
+      label: Qual a sua sugestão?
+      value: "Mudar o comportamento de deleção de entidades (Certames, Programas, Etapas, etc.). Em vez de apagar o documento fisicamente do banco de dados (hard delete) em cascata ao aprovar deleções, deveríamos apenas marcar o documento com uma flag como `deleted: true` ou adicionar uma data em `deletedAt` (Soft Delete)."
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Por que isso seria útil?
+      value: "Como estamos num ambiente P2P distribuído (Trystero + Fireproof), o 'hard delete' pode causar instabilidades de sincronização caso outro nó altere um documento que acabou de ser apagado. O Soft Delete preserva a integridade, permite estornar remoções acidentais com muito mais transparência, e evita estados inconsistentes nos clientes que ficarem offline durante exclusões em cascata."
+    validations:
+      required: true
+  - type: textarea
+    id: implementacao_recomendada
+    attributes:
+      label: Implementação Técnica Recomendada (Tombstone Mínimo)
+      value: |
+        Para manter a compatibilidade com CRDTs e economizar espaço (~95% de economia), a estratégia recomendada é o **Tombstone Mínimo com GC Automático**:
+
+        ```javascript
+        async function optimizedSoftDelete(db, docId) {
+          const doc = await db.get(docId);
+          // Substituir documento completo por tombstone mínimo com timestamp
+          await db.put({
+            _id: doc._id,
+            _rev: doc._rev,
+            _d: Date.now() // Flag de deleção + Timestamp de controle
+            // Remover TODOS os outros campos originais
+          });
+        }
+
+        // Limpeza Periódica (Garbage Collection)
+        async function cleanupTombstones(db, maxAge = 5 * 12 * 30 * 24 * 60 * 60 * 1000) {
+          const cutoff = Date.now() - maxAge;
+          const allDocs = await db.query('_id');
+          const toDelete = allDocs.rows.filter(row => 
+            row.doc._d && row.doc._d < cutoff
+          );
+          for (const row of toDelete) {
+            await db.delete(row.doc._id, row.doc._rev);
+          }
+        }
+        ```

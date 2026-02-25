@@ -1,4 +1,4 @@
-name: "💡 Feature: Suporte a Múltiplos Dispositivos"
+name: "07 - 💡 Feature: Suporte a Múltiplos Dispositivos"
 labels: ["enhancement", "architecture", "sync"]
 body:
   - type: textarea

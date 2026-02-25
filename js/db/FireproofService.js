@@ -45,7 +45,27 @@ export const FireproofService = {
         this.setupTrysteroConnector();
 
         this.initialized = true;
-        console.log('✅ Ignifugus inicializado e conectado à rede.');
+        console.log('✅ Ignifugus inicializado e conectado à Oedipae.');
+
+        // Dispara limpeza de tombstones (GC) se nao rodou ultimamente
+        this.triggerAutoCleanup();
+    },
+
+    /**
+     * Dispara o Garbage Collection se o ultimo cleanup foi ha mais de 24h.
+     */
+    async triggerAutoCleanup() {
+        const lastCleanup = localStorage.getItem('fp_last_cleanup');
+        const now = Date.now();
+        const interval = 24 * 60 * 60 * 1000; // 24h
+
+        if (!lastCleanup || (now - parseInt(lastCleanup)) > interval) {
+            // Executa em background para nao travar o init
+            setTimeout(async () => {
+                await this.cleanupTombstones();
+                localStorage.setItem('fp_last_cleanup', now.toString());
+            }, 5000); // Delay de 5s para estabilizar o app primeiro
+        }
     },
 
     /**
@@ -138,10 +158,15 @@ export const FireproofService = {
     async get(id) {
         if (!this.db) await this.init();
         try {
-            return await this.db.get(id);
+            const doc = await this.db.get(id);
+            // Simula "não encontrado" se o documento possuir o timestamp de deleção (_d)
+            if (doc && doc._d) {
+                const error = new Error('not_found');
+                error.status = 404;
+                throw error;
+            }
+            return doc;
         } catch (e) {
-            // Se falhar a busca por _id, tentamos buscar via query se houver indice por 'id'
-            // Mas o ideal e que _id e id sejam iguais.
             throw e;
         }
     },
@@ -153,7 +178,16 @@ export const FireproofService = {
      */
     async query(field, options = {}) {
         if (!this.db) await this.init();
-        return await this.db.query(field, options);
+        const result = await this.db.query(field, options);
+
+        // Filtra documentos deletados (que possuem o campo _d)
+        if (result && result.rows) {
+            result.rows = result.rows.filter(row => {
+                if (row.doc && row.doc._d) return false;
+                return true;
+            });
+        }
+        return result;
     },
 
     /**
@@ -162,7 +196,48 @@ export const FireproofService = {
      */
     async del(id) {
         if (!this.db) await this.init();
-        return await this.db.del(id);
+        try {
+            const doc = await this.db.get(id);
+            // Substitui o documento original por um Tombstone Mínimo com timestamp
+            // Usamos o campo _d para guardar o timestamp de deleção (Flag + Data)
+            const tombstone = {
+                _id: doc._id,
+                _d: Date.now()
+            };
+            return await this.db.put(tombstone);
+        } catch (e) {
+            if (e.status === 404) return; // Já não existe
+            throw e;
+        }
+    },
+
+    /**
+     * Limpa fisicamente (hard delete) os documentos marcados como deletados (tombstones)
+     * que ja passaram do tempo de vida util (TTL).
+     * @param {number} maxAge - Idade maxima em milissegundos (default: 5 anos).
+     */
+    async cleanupTombstones(maxAge = 5 * 12 * 30 * 24 * 60 * 60 * 1000) {
+        if (!this.db) await this.init();
+        const cutoff = Date.now() - maxAge;
+        const allDocs = await this.db.query('_id'); // Busca todos
+
+        const toDelete = allDocs.rows.filter(row =>
+            row.doc && row.doc._d && row.doc._d < cutoff
+        );
+
+        console.log(`[Fireproof] 🧹 Iniciando limpeza de ${toDelete.length} tombstones antigos...`);
+
+        for (const row of toDelete) {
+            try {
+                await this.db.del(row.doc._id);
+            } catch (e) {
+                console.warn(`[Fireproof] Falha ao deletar tombstone ${row.doc._id}:`, e);
+            }
+        }
+
+        if (toDelete.length > 0) {
+            console.log(`[Fireproof] ✅ Limpeza concluída.`);
+        }
     },
 
     /**

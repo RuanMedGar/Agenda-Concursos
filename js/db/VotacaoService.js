@@ -193,6 +193,13 @@ export const VotacaoService = {
 
         const votacao = await VotacoesDAO.buscarPorId(votacaoId);
         if (!votacao) throw new Error('Votação não encontrada');
+
+        // CRITICAL: Máquina de Estados Imutável
+        // Se a votação já atingiu um estado terminal, não podemos aceitar novos votos.
+        if (votacao.status === 'aprovada' || votacao.status === 'rejeitada' || votacao.status === 'expirada') {
+            throw new Error(`Esta votação já foi finalizada como ${votacao.status.toUpperCase()} e não aceita novos votos.`);
+        }
+
         if (votacao.status !== 'pendente') throw new Error('Votação não está pendente');
 
         // Checagem de voto duplicado (idempotencia por usuario)
@@ -233,6 +240,8 @@ export const VotacaoService = {
         if (votacao.status !== 'pendente') {
             // Se já não for mais pendente por algum outro processamento paralelo, ignoramos.
             // Nota: Este check evita reaplicacao se dois votos chegarem muito proximos.
+            console.warn(`[VotacaoService] Tentativa de voto em votação já finalizada (${votacao.id}). Abortando.`);
+            return;
         }
 
         votacao.status = resultado;
@@ -481,8 +490,15 @@ export const VotacaoService = {
         // Busca a votacao referenciada
         const votacao = await VotacoesDAO.buscarPorUid(uid);
 
-        // Se nao existe ou ja acabou, ignora
-        if (!votacao || votacao.status !== 'pendente') return;
+        // Se nao existe ou ja atingiu estado terminal, ignora votos tardios de peers offline
+        if (!votacao) return;
+
+        if (votacao.status === 'aprovada' || votacao.status === 'rejeitada' || votacao.status === 'expirada') {
+            console.log(`[VotacaoService] Ignorando voto tardio de ${usuarioId} para votação já finalizada: ${uid}`);
+            return;
+        }
+
+        if (votacao.status !== 'pendente') return;
 
         // Se o voto ja foi computado, evita duplicidade (seguranca contra mensagens repetidas na rede)
         const votoExistente = votacao.votos.find(v => v.usuarioId === usuarioId);
@@ -526,9 +542,12 @@ export const VotacaoService = {
                 // CRITICAL: Alinhamento de estado de dados operacionais.
                 // Se a votação que chegou ja foi aprovada, precisamos garantir que o banco local
                 // tambem reflita o resultado daquela proposta (independente de termos participado dela).
-                if (v.status === 'aprovada') {
+                if (v.status === 'aprovada' || v.status === 'rejeitada' || v.status === 'expirada') {
                     try {
-                        await this._aplicarOperacao(v);
+                        // Priorizamos o estado terminal vindo da rede sobre o nosso estado local (Semantic Merge)
+                        if (v.status === 'aprovada') {
+                            await this._aplicarOperacao(v);
+                        }
                     } catch (err) {
                         console.warn(`Erro ao aplicar sincronização para ${v.uid}:`, err);
                     }

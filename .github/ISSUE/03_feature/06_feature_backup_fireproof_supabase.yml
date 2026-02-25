@@ -1,0 +1,23 @@
+name: "06 - 💾 Backup Fireproof para um servidor Supabase"
+description: "Implementar mecanismo de backup e persistência usando Supabase como destino"
+labels: ["enhancement", "fireproof", "supabase"]
+body:
+  - type: textarea
+    id: motivacao
+    attributes:
+      label: Qual a motivação desta funcionalidade?
+      value: "Utilizar o Supabase como um servidor de persistência de longo prazo para os documentos do Fireproof. Isso garante que, mesmo que todos os usuários P2P fiquem offline, os dados estejam salvos em um 'sumidouro' confiável e possam ser recuperados por novos dispositivos."
+  - type: textarea
+    id: sugestao_tecnica
+    attributes:
+      label: Sugestão Técnica (REST Sink)
+      value: |
+        1. **Configuração do Adapter**: Configurar o Fireproof para usar um `REST` adapter apontando para funções do Supabase (Edge Functions) ou diretamente para o PostgREST.
+        2. **Sincronização CAR**: O Fireproof enviará automaticamente os blocos CAR para o endpoint configurado.
+        3. **Recuperação de Estado**: Implementar a função de carregar o CID da raiz a partir do Supabase no momento da inicialização (caso o localDB esteja vazio).
+        4. **Segurança**: Utilizar RLS (Row Level Security) e chaves de API para garantir que apenas usuários autorizados possam empurrar blocos para seus respectivos backups.
+  - type: textarea
+    id: fallback_supabase
+    attributes:
+      label: Fallback Supabase (Uso Excepcional)
+      value: "Embora o foco seja independência, projetar um 'REST Sink' opcional para o Supabase Storage. Este deve ser acionado apenas se o usuário configurar explicitamente e como última instância de recuperação (frequência de sync reduzida, ex: uma vez por semana ou manual), evitando a centralização do fluxo de dados cotidiano."

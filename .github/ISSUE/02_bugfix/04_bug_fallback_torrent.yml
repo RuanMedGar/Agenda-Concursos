@@ -1,0 +1,28 @@
+name: "04 - 🐛 Falha ao carregar Fallback Torrent"
+labels: ["bug"]
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição do Bug
+      value: "Erro ao tentar carregar o módulo Trystero via torrent: Failed to fetch dynamically imported module: https://unpkg.com/trystero/dist/trystero-torrent.min.js"
+  - type: textarea
+    id: reproducao
+    attributes:
+      label: Como reproduzir
+      value: "1. Abrir a aplicação em um ambiente onde o fallback de rede (torrent) seja acionado.\n2. Verificar o console de logs."
+  - type: textarea
+    id: analise_tecnica
+    attributes:
+      label: Análise Técnica
+      value: "O erro `Failed to fetch dynamically imported module` ocorre porque o link `unpkg.com/trystero/dist/trystero-torrent.min.js` pode estar apontando para uma estrutura de diretórios que mudou nas versões recentes do Trystero. Além disso, o uso de imports dinâmicos de CDNs sem versionamento fixo (`@latest` implícito) pode causar quebras quando a API da biblioteca muda."
+  - type: textarea
+    id: sugestao_resolucao
+    attributes:
+      label: Sugestão de Resolução
+      value: |
+        1. **Versionamento Fixo**: Alterar o import para uma versão estável e testada (ex: `https://unpkg.com/trystero@0.19.0/dist/trystero-torrent.min.js`).
+        2. **Verificação de Disponibilidade**: Implementar um wrapper no `_loadTrystero` que verifique se o script do torrent está acessível antes de tentar o import dinâmico.
+        3. **Local Fallback**: Considerar incluir o arquivo minificado do torrent no diretório `vendor/` ou `js/lib/` do projeto para garantir funcionamento offline/intranet.
+        4. **Ajuste no Handler**: Garantir que as salas criadas via Torrent (`roomTorrent`) utilizem os mesmos handlers de ação que a sala primária para manter a consistência dos dados.
+        5. **Supabase Fallback (Opcional)**: Como redundância extrema, permitir um fallback via Supabase REST caso BitTorrent e WebRTC falhem simultaneamente.

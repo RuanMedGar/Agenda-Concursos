@@ -1,4 +1,4 @@
-name: "🕵️ Investigação/Feature: Adapters Nativos Fireproof (WebRTC/REST)"
+name: "05 - 🔌 Pesquisa: Adapters Fireproof Nativos (WebRTC/REST)"
 labels: ["research", "database", "network"]
 body:
   - type: textarea
