@@ -1186,6 +1186,34 @@ export class CertamesPage {
         return etapas.map(e => `<option value="${e.id}" ${e.id === selectedId ? 'selected' : ''}>${this.escapeHtml(e.nome)}</option>`).join('');
     }
 
+    async _verificarDatasSubetapa(etapaPaiId, dataInicio, dataFim, dataHoraUnica) {
+        if (!etapaPaiId) return null;
+        const pai = await EtapasDAO.buscarPorId(etapaPaiId);
+        if (!pai) return null;
+
+        const paiInicio = pai.dataInicio || pai.dataHoraUnica;
+        const paiFim = pai.dataFim || pai.dataHoraUnica;
+        if (!paiInicio && !paiFim) return null;
+
+        const dPaiInicio = paiInicio ? new Date(paiInicio) : new Date(-8640000000000000);
+        const dPaiFim = paiFim ? new Date(paiFim) : new Date(8640000000000000);
+
+        // Normaliza as datas base para cobrirem o dia todo
+        dPaiInicio.setHours(0, 0, 0, 0);
+        dPaiFim.setHours(23, 59, 59, 999);
+
+        const dtFilhos = [dataInicio, dataFim, dataHoraUnica]
+            .filter(d => Boolean(d))
+            .map(d => new Date(d).getTime());
+
+        for (const t of dtFilhos) {
+            if (t < dPaiInicio.getTime() || t > dPaiFim.getTime()) {
+                return 'As datas de uma subetapa devem obrigatoriamente estar compreendidas no período da etapa-pai.';
+            }
+        }
+        return null;
+    }
+
     async salvarCriacaoEtapa(certameId) {
         const form = document.getElementById('form-etapa');
         const formData = new FormData(form);
@@ -1227,6 +1255,12 @@ export class CertamesPage {
 
         if (!dados.justificativa?.trim() || dados.justificativa.trim().length < 5) {
             Toast.error('A justificativa é obrigatória e deve ter pelo menos 5 caracteres.');
+            return;
+        }
+
+        const msgErroPai = await this._verificarDatasSubetapa(dados.etapaPaiId, dataInicio, dataFim, dataHoraUnica);
+        if (msgErroPai) {
+            Toast.error(msgErroPai);
             return;
         }
 
@@ -1361,6 +1395,12 @@ export class CertamesPage {
             dataFim = dados.dataFim || null;
         } else if (dados.tipoData === 'unica') {
             dataHoraUnica = dados.dataHoraUnica || null;
+        }
+
+        const msgErroPai = await this._verificarDatasSubetapa(dados.etapaPaiId, dataInicio, dataFim, dataHoraUnica);
+        if (msgErroPai) {
+            Toast.error(msgErroPai);
+            return;
         }
 
         try {
