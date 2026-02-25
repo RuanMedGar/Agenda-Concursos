@@ -17,5 +17,6 @@ body:
       label: Sugestão Técnica de Resolução
       value: |
         1. **Regra de Transição de Estado**: Implementar uma validação no `VotacaoService` que impeça a gravação (`put`) se o documento local já estiver finalizado.
-        2. **Semantic Merge Logic**: Na hora de ler/renderizar, se houver múltiplas versões do documento, priorizar sempre a versão que contém um status terminal.
-        3. **Idempotência de Finalização**: Garantir que o processo de expiração (timer) verifique se a votação já não foi processada por outro peer antes de tentar atualizar.
+        2. **Semantic Merge Logic**: Na hora de ler/renderizar, se houver múltiplas versões do documento (conflito de Merkle DAG), priorizar sempre a versão que contém um status terminal.
+        3. **Idempotência de Finalização**: Utilizar o CID da raiz da votação como chave de controle para garantir que o processo de expiração (timer) verifique se a votação já não foi processada por outro peer antes de tentar atualizar.
+        4. **Causal History**: Garantir que as propostas carreguem o histórico causal (o que elas pretendem substituir) para evitar que atualizações obsoletas reabram documentos.

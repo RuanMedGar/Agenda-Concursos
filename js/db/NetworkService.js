@@ -74,9 +74,9 @@ export const NetworkService = {
             joinRoom = mod.joinRoom;
             const maybeSelf = mod.selfId;
             selfId = typeof maybeSelf === 'function' ? maybeSelf() : maybeSelf;
-            console.log('[NetworkService] ✅ Trystero carregado. selfId:', selfId);
+            console.log('[NetworkService] ✅ Epistulae Oedipae carregado. selfId:', selfId);
         } catch (e) {
-            console.error('[NetworkService] ❌ Falha ao carregar Trystero:', e);
+            console.error('[NetworkService] ❌ Falha ao carregar Epistulae Oedipae:', e);
             this.setStatus('st-item-trystero', 'Indisponível', 'error');
             this.setStatus('st-item-strategy', 'Erro ao carregar lib', 'error');
             return;
@@ -115,8 +115,8 @@ export const NetworkService = {
 
                 // Dispara requestSync quando o sinal da internet volta
                 window.addEventListener('online', () => {
-                    console.log('[NetworkService] 🌐 Conexão restaurada. Solicitando deltas (sync)...');
-                    setTimeout(() => this.requestSync(), 2000); // 2s de delay para Trystero se recuperar
+                    console.warn(`[NetworkService] ⚠️ Conexão perdida com canal. Tentando recuperar...`);
+                    setTimeout(() => this.requestSync(), 2000); // 2s de delay para recuperação
                 });
             }
 

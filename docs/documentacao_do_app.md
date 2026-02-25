@@ -1,60 +1,61 @@
-# Documentação: Agenda Residência
+# Documentação Técnica: Agenda Residência
 
-> **🔗 Link:** [agendaresidencia.netlify.app](https://agendaresidencia.netlify.app/)
-> **📦 Repo:** [github.com/RuanMedGar/Agenda-Resid-ncia](https://github.com/RuanMedGar/Agenda-Resid-ncia)
-> **☁️ Host:** Netlify (deploy via `main`)
+Bem-vindo à documentação técnica do **Agenda Residência**. Este documento fornece uma visão panorâmica e detalhada sobre o funcionamento interno, a arquitetura distribuída e as tecnologias que sustentam esta aplicação.
 
-## 1. O App
+## 1. Visão Geral e Filosofia
 
-App P2P para cronogramas de Residências Médicas. Sem backend central. Dados persistem via DB local e rede P2P.
+O **Agenda Residência** é um aplicativo projetado para gerenciar cronogramas de processos seletivos de Residências Médicas de forma totalmente descentralizada. Diferente de aplicações tradicionais, este sistema não possui um backend centralizado ou uma autoridade única de dados. 
 
-## 2. Entidades
+A filosofia do projeto baseia-se na **colaboração P2P (Peer-to-Peer)**, onde cada usuário é também um nó da rede, ajudando a validar e propagar informações. Isso garante que o sistema seja resiliente, gratuito (sem custos de servidor central) e mantido pela própria comunidade interessada.
 
-- **Instituições**: Hospitais/Universidades.
-- **Certames**: Processos seletivos.
-- **Programas**: Especialidades/vagas do certame.
-- **Votações**: Propostas submetidas à rede para consenso.
+## 2. Estrutura Narrativa do Código (`js/`)
 
-## 3. Descentralização (Trystero)
+O código-fonte está organizado de forma a separar claramente as responsabilidades de interface, lógica de negócio e infraestrutura de rede:
 
-- Modificar dados não é imediato; exige submeter uma **Votação**.
-- **Trystero** faz a comunicação P2P dos peers.
-- Aprovado o consenso, a persistência DAO finaliza a gravação.
-- **ATENÇÃO:** Nunca salve alterações no domínio arbitrariamente. Use a interface P2P (`NetworkService`) para gerar propostas.
+- **`/components`**: Abriga os elementos visuais reutilizáveis. Aqui encontramos o `Router`, que gerencia a navegação sem recarregar a página, o `Toast` para notificações temporárias, e o `EtapaTree`, um componente complexo que renderiza a hierarquia de marcos dos certames de forma recursiva.
+- **`/db`**: É o coração da aplicação. Contém os "Serviços Core" que lidam com a inteligência do sistema.
+  - `FireproofService`: Gerencia a integração com o banco de dados Fireproof, garantindo que os dados comunitários sejam salvos localmente e sincronizados entre os dispositivos.
+  - `NetworkService`: Utiliza a biblioteca Trystero para estabelecer conexões WebRTC e BitTorrent entre os usuários, permitindo a troca de mensagens na rede sem intermediários.
+  - `VotacaoService`: Orquestra o algoritmo de consenso, garantindo que uma alteração só seja definitiva após a validação dos outros pares conectados.
+- **`/db/daos`**: Contém os *Data Access Objects* (DAOs). Cada arquivo aqui é responsável por uma entidade específica (Instituições, Certames, Programas), isolando as operações de leitura e escrita da lógica visual.
+- **`/pages`**: Representa as telas individuais da aplicação (Agenda, Perfil, Votações, etc.), carregadas sob demanda pelo roteador.
+- **`main.js`**: O ponto de entrada que orquestra a inicialização de todos os serviços acima assim que a página é carregada por completo.
 
-## 4. Stack Técnico
+## 3. Descentralização e o Ciclo de Vida da Informação
 
-- **Front:** Vanilla JS, DOM nativo, módulos ES6.
-- **Rede P2P:** Trystero.
-- **DBs Locais:**
-  - **Fireproof:** Dados comunitários/públicos. Sincronia P2P via Trystero (`FireproofService`).
-  - **IndexedDB:** Dados privados do usuário (favoritos, configs). Jamais compartilhados(`StorageService`).
-- **Dados (DAO):** Isolamento de negócio e persistência na pasta `/daos`.
-- **CSS:** Tailwind (CDN) + `style.css` (Glassmorphism, padronização).
-- **Navegação:** Roteador hash custom SPA via classe `Router`.
+A persistência de dados no Agenda Residência não é imediata para garantir a integridade da rede comunitária. Toda alteração estrutural segue um fluxo de **Votação e Consenso**:
 
-## 5. UI/UX Base
+1.  **Geração da Proposta**: Quando um usuário deseja adicionar ou editar um dado, o sistema cria uma "Proposta". Esta proposta é uma intenção de mudança que aguarda aprovação.
+2.  **Propagação P2P**: O `NetworkService` anuncia essa proposta para todos os usuários online no momento. O identificador único (`uid`) da proposta circula pela rede.
+3.  **Processo de Consenso**: Outros usuários visualizam a proposta e emitem seus votos. O sistema monitora o quórum necessário para aceitação.
+4.  **Escrita Final (DAO)**: Somente após o consenso ser atingido, a lógica do `VotacaoService` autoriza o respectivo `DAO` a realizar a gravação definitiva no banco de dados Fireproof.
 
-- **Design:** Tema escuro, glassmorphism, emojis e toasts UI.
-- **Sidebar:** Expansível com status de conexão P2P no rodapé.
-- **Consistência:** Atualizou a UI de um componente, replique em *todos* os demais lugares.
-- **Notificações:** Badge UI verificando Votações pendentes da rede ativa.
+> [!IMPORTANT]
+> Esta arquitetura impede que um único usuário mal-intencionado altere dados públicos arbitrariamente, mantendo a "verdade" do sistema pautada no consenso da maioria.
 
-## 6. Modelos de Dados
+## 4. Stack Tecnológico
 
-Fireproof é JSON based. Entidades usam `type`:
-- `instituicoes`: sigla, nome, uf
-- `certames`: instituicaoId, ano, semestre
-- `etapas`: certameId, etapaPaiId, nome, dataInicio, dataFim, ordem
-- `programas`: especialidade, preRequisitoId, acessoDireto
-- `votacoes`: uid, status, entidade, operacao, dados
+A escolha das tecnologias foi pautada na leveza e na capacidade de rodar inteiramente no navegador do usuário:
 
-## 7. Fluxo de Arquitetura
+- **Vanilla JavaScript (ES6+)**: O projeto evita frameworks pesados para garantir performance e simplicidade de manutenção no longo prazo.
+- **Trystero (Epistulae Oedipae)**: Uma abstração poderosa para WebRTC que permite criar redes P2P complexas sem sacrificar a facilidade de desenvolvimento.
+- **Fireproof (Ignifugus) & IndexedDB**: Utilizamos uma abordagem híbrida de banco de dados. O **Fireproof** lida com os dados comunitários e sincronizados, enquanto o **IndexedDB** armazena preferências e dados privados.
 
-`App` inicia os Serviços -> Interação UI dispara proposta -> `VotacaoService` propaga via `NetworkService` (Trystero) -> Consenso P2P -> Salvamento via `DAO` (Fireproof). Telas atualizam lendo do `DAO` via `Router`.
+Para um aprofundamento técnico nestas bibliotecas, consulte nossos **[Resumos Técnicos](file:///d:/Bridge/Codex/Agenda-Residencia/docs/resumos_tecnicos.md)**.
+- **Tailwind CSS**: Utilizado para uma estilização rápida e responsiva, mantendo o design moderno com transparências (*Glassmorphism*).
 
-## 8. Git Flow
+## 5. Fluxo de Arquitetura
 
-- **Branch `main`:** Sagrada. Lida o deploy de produção.
-- Use branches para tudo. Deleção após merge.
-- **Padrão:** `feature/nome`, `bugfix/nome`, `refactor/nome`, `docs/nome`.
+O diagrama abaixo ilustra como os dados fluem desde a interação inicial do usuário até a persistência final:
+
+```mermaid
+graph TD
+    UI[Interface do Usuário] -- Dispara Proposta --> VS[VotacaoService]
+    VS -- Anuncia via WebRTC --> NS[NetworkService - Trystero]
+    NS -- Recebe Votos dos Peers --> VS
+    VS -- Atinge Quórum --> DAO[DAO da Entidade]
+    DAO -- Escrita Definitiva --> FP[(Fireproof DB)]
+    FP -- Sync Reativo --> UI
+```
+
+Cada etapa deste fluxo é acompanhada por logs de sistema que podem ser visualizados no terminal embutido do app, facilitando a depuração de problemas de rede ou de sincronia de dados.

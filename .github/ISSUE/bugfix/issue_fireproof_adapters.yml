@@ -1,0 +1,34 @@
+name: "🕵️ Investigação/Feature: Adapters Nativos Fireproof (WebRTC/REST)"
+labels: ["research", "database", "network"]
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição
+      value: "Atualmente, a sincronização do Fireproof é feita manualmente via NetworkService. Precisamos investigar a viabilidade de trocar essa implementação customizada pelos adapters nativos (`webrtc` e `rest`) sugeridos na documentação."
+  - type: textarea
+    id: snippet_referencia
+    attributes:
+      label: Snippet de Referência
+      value: |
+        ```javascript
+        const db = new Fireproof('my-db', {
+          adapters: [  
+            { type: 'webrtc', peers: ['peer1', 'peer2'] }, // P2P  
+            { type: 'rest', url: 'https://seu-sumidouro.com' } // Sumidouro  
+          ]  
+        })
+        ```
+  - type: question
+    id: status_atual
+    attributes:
+      label: Pergunta de Investigação
+      value: "Os adapters `webrtc` e `rest` já estão implementados de forma estável na versão do Fireproof que estamos usando?"
+  - type: textarea
+    id: analise_tecnica
+    attributes:
+      label: Análise Técnica (IPLD & Sinks)
+      value: |
+        - **Sinks RESTful**: O Fireproof suporta o conceito de 'Sinks' para onde os blocos CAR (Content Addressable Archive) são empurrados via POST. Isso pode substituir o broadcast manual de CIDs.
+        - **Conectores Modulares**: Investigar se um `adapter-trystero` customizado pode ser escrito seguindo a interface do Fireproof para automatizar o envio de blocos via WebRTC.
+        - **Vantagem**: Redução do código de 'ponte' manual e aproveitamento da reconciliação de estado nativa do motor Fireproof/IPFS.

@@ -1,0 +1,24 @@
+name: "💡 Feature: Suporte a Múltiplos Dispositivos"
+labels: ["enhancement", "architecture", "sync"]
+body:
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição da Funcionalidade
+      value: "Permitir que um mesmo usuário utilize a aplicação em diferentes dispositivos (celular, tablet, desktop) mantendo a sincronia de dados. Para isso, cada dispositivo deve ter um identificador único ('deviceId') e os usuários também devem possuir um 'userId' global."
+  - type: textarea
+    id: requisitos
+    attributes:
+      label: Requisitos Técnicos
+      value: |
+        1. Gerar e persistir um `deviceId` único no IndexedDB/LocalStorage de cada instância.
+        2. Vincular ações (votos, propostas) tanto ao `userId` quanto ao `deviceId`.
+        3. Implementar lógica de reconciliação de estado entre dispositivos do mesmo usuário.
+  - type: textarea
+    id: sugestao_tecnica
+    attributes:
+      label: Sugestão Técnica (UCAN)
+      value: |
+        1. **Gerenciamento de Chaves**: Cada dispositivo gera seu próprio par de chaves ED25519.
+        2. **UCAN (User Controlled Authorization Networks)**: Implementar o padrão recomendado pelo Fireproof para autorização distribuída. O dispositivo principal 'autoriza' os secundários via tokens UCAN.
+        3. **Sync de Ledger**: Utilizar o `user_id` como namespace para que dispositivos do mesmo usuário compartilhem o mesmo ledger via `connect()`.

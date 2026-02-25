@@ -27,8 +27,8 @@ export const FireproofService = {
      */
     async init() {
         if (this.initialized) return;
-
-        console.log('🔥 Inicializando Fireproof...');
+        console.log('🔥 Inicializando Ignifugus...');
+        if (this.db) return;
 
         // Inicializa o banco de dados
         if (typeof fireproof !== 'function') {
@@ -41,11 +41,11 @@ export const FireproofService = {
 
         this.db = fireproof('agenda-residencia-operacional');
 
-        // Configura a sincronizacao via Trystero
+        // Configura a sincronizacao via Epistulae Oedipae
         this.setupTrysteroConnector();
 
         this.initialized = true;
-        console.log('✅ Fireproof inicializado e conectado ao Trystero.');
+        console.log('✅ Ignifugus inicializado e conectado à rede.');
     },
 
     /**
@@ -53,7 +53,7 @@ export const FireproofService = {
      */
     setupTrysteroConnector() {
         if (!room) {
-            console.warn('[Fireproof] Trystero Room não encontrada. Sincronização offline.');
+            console.warn('[Ignifugus] Rede não encontrada. Sincronização offline.');
             return;
         }
 
@@ -76,14 +76,16 @@ export const FireproofService = {
 
         // 3. Receber atualizações de outros peers
         receiveUpdate(async (msg, peerId) => {
-            console.log(`[Fireproof] 📡 Update recebido de ${peerId}:`, msg.root);
+            console.log(`[Ignifugus] 📡 Update recebido de ${peerId}:`, msg.root);
             try {
-                // O Fireproof resolve o merge automaticamente ao conectar raízes
-                // Em uma implementação P2P pura, os peers trocam blocos (cars)
-                // Usaremos a integração de "connect" de alto nível se disponível,
-                // ou apenas dispararemos um re-sync via query.
+                // O Ignifugus resolve o merge automaticamente ao conectar raízes
+                this.db.main.cachedRoot().then(current => {
+                    if (current !== msg.root) {
+                        this.db.connect(msg.root);
+                    }
+                });
             } catch (e) {
-                console.error('[Fireproof] Erro ao processar update remoto:', e);
+                console.error('[Ignifugus] Erro ao processar update remoto:', e);
             }
         });
 

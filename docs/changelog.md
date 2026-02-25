@@ -5,6 +5,18 @@ Este arquivo mantém um registro histórico de todas as mudanças relevantes rea
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/). Ele prioriza as últimas alterações sempre adicionadas ao topo, sendo divididas por tags indicativas como `[Adicionado]`, `[Alterado]`, `[Removido]` e `[Corrigido]`.
 
 ---
+## [2026-02-25 14:10] - Expansão de Documentação e Diretrizes de Engenharia
+
+### [Alterado]
+- **Guia da IA:** Integração global de princípios de Clean Code, Refactoring e a "Metáfora dos Dois Chapéus" (MDC) para elevar a qualidade técnica e sustentabilidade do código.
+- **Documentação do App:** Reestruturação profunda para detalhar a hierarquia de diretórios (js/) e fluxos internos de serviços (Network, Votação, Fireproof), convertendo tópicos curtos em explicações narrativas de sentido completo. Inclui Diagrama Mermaid da Arquitetura.
+- **Milestones:** Expansão detalhada das metas e evoluções planejadas para governança, UX e segurança.
+
+### [Adicionado]
+- **Detalhamento Core:** Documentação técnica dos componentes `Router` e `EtapaTree`.
+
+---
+
 ## [2026-02-24 00:20] - Upgrade da Interface de Apoio (PIX)
 
 ### [Adicionado]

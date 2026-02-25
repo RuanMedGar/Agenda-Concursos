@@ -12,7 +12,10 @@ body:
       label: Objetivo da Investigação
       value: "Verificar os mecanismos de sincronização do Fireproof (CRDTs, causal history) e garantir que a reconciliação de dados esteja funcionando conforme esperado para todos os usuários conectados. Investigar se há estados de 'split-brain' ou se as atualizações estão se perdendo."
   - type: textarea
-    id: contexto
+    id: monitoramento_tecnico
     attributes:
-      label: Por que isso é crítico?
-      value: "A integridade dos dados em um sistema descentralizado é fundamental. Se as votações ou informações de certames divergirem entre os pares, a governança do sistema fica comprometida."
+      label: Sugestão de Monitoramento e Correção
+      value: |
+        1. **Root Root Check**: Implementar um log periódico (ou disparado via action P2P) que compare o CID da raiz atual (`db.main.cachedRoot()`) entre peers.
+        2. **Manual DAG Merge**: Se divergências persistirem, forçar um `db.connect()` entre peers específicos enviando o CID um do outro.
+        3. **Persistence Audit**: Verificar se o IndexedDB está sofrendo corrupção ou se as transações CAR estão sendo interrompidas no mobile (visibilitychange).
