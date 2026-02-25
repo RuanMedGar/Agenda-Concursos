@@ -20,3 +20,5 @@ body:
         2. **Manual DAG Merge**: Se divergências persistirem, forçar um `db.connect()` entre peers específicos enviando o CID um do outro.
         3. **Persistence Audit**: Verificar se o IndexedDB está sofrendo corrupção ou se as transações CAR estão sendo interrompidas no mobile (visibilitychange).
         4. **Conflict Prevention (Tombstones)**: Utilizar a estratégia de Soft Delete/Tombstone Mínimo (detalhada na issue correspondente) para evitar que deleções físicas de documentos causem bugs de sincronia em peers offline.
+
+ existe esse mecanismo nativamente no fireproof?

@@ -145,7 +145,7 @@ export const NetworkService = {
     async initTorrentFallback() {
         try {
             this.setStatus('st-item-strategy', 'Fallback: Torrent', 'warning');
-            const { joinRoom: joinRoomTorrent } = await import('https://unpkg.com/trystero@0.19.0/dist/trystero-torrent.min.js');
+            const { joinRoom: joinRoomTorrent } = await import('https://esm.sh/trystero@0.22.0/torrent');
 
             const r = joinRoomTorrent({ appId: APP_ID }, ROOM_NAME);
             this._setupRoom(r, 'torrent');
@@ -167,8 +167,8 @@ export const NetworkService = {
      */
     async _loadTrystero() {
         const sources = [
-            'https://unpkg.com/trystero@0.19.0?module',
-            'https://cdn.skypack.dev/trystero@0.19.0'
+            'https://esm.sh/trystero@0.22.0',
+            'https://esm.sh/trystero@0.22.0/nostr'
         ];
         let lastErr;
         for (const src of sources) {
