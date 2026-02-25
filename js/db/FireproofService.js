@@ -81,31 +81,19 @@ export const FireproofService = {
         const [sendUpdate, receiveUpdate] = room.makeAction('fp-delta');
 
         // 2. Escutar mudanças locais e enviar para os peers
-        // Usamos um debounce simples ou enviamos conforme ocorrem
         this.db.subscribe(async (updates) => {
-            // O Fireproof fornece o estado atualizado. 
-            // Para sincronização eficiente em P2P, enviamos o snapshot das mudanças se houver peers
             const peers = Object.keys(window.peersMap || {});
             if (peers.length > 0) {
-                // Aqui enviamos um sinal de que houve mudança
-                // Peers solicitarão o delta se necessário ou enviamos o CID da nova raiz
-                const root = await this.db.main.cachedRoot();
-                sendUpdate({ root: root.toString() });
+                const root = await this.getRootCID();
+                if (root) sendUpdate({ root });
             }
         }, true);
 
         // 3. Receber atualizações de outros peers
         receiveUpdate(async (msg, peerId) => {
             console.log(`[Ignifugus] 📡 Update recebido de ${peerId}:`, msg.root);
-            try {
-                // O Ignifugus resolve o merge automaticamente ao conectar raízes
-                this.db.main.cachedRoot().then(current => {
-                    if (current !== msg.root) {
-                        this.db.connect(msg.root);
-                    }
-                });
-            } catch (e) {
-                console.error('[Ignifugus] Erro ao processar update remoto:', e);
+            if (msg.root) {
+                await this.connectRemote(msg.root);
             }
         });
 
@@ -114,10 +102,8 @@ export const FireproofService = {
             this._reconnectListenersAdded = true;
 
             const sendCurrentRoot = async () => {
-                try {
-                    const root = await this.db.main.cachedRoot();
-                    if (root) sendUpdate({ root: root.toString() });
-                } catch (err) { }
+                const root = await this.getRootCID();
+                if (root) sendUpdate({ root });
             };
 
             document.addEventListener('visibilitychange', () => {
@@ -142,10 +128,14 @@ export const FireproofService = {
     async getRootCID() {
         if (!this.db) await this.init();
         try {
-            const root = await this.db.main.cachedRoot();
-            return root ? root.toString() : null;
+            // Tenta db.main.cachedRoot() (API interna do Fireproof, pode não existir em todas as versões)
+            if (this.db.main && typeof this.db.main.cachedRoot === 'function') {
+                const root = await this.db.main.cachedRoot();
+                return root ? root.toString() : null;
+            }
+            return null;
         } catch (e) {
-            console.error('[Fireproof] Erro ao obter Root CID:', e);
+            // Silencia — não é crítico. Reconciliação via votações ainda funciona.
             return null;
         }
     },
