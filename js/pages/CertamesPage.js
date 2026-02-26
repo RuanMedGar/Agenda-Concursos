@@ -1,4 +1,4 @@
-import { CertamesDAO } from '../db/daos/CertamesDAO.js';
+﻿import { CertamesDAO } from '../db/daos/CertamesDAO.js';
 import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
 import { EtapasDAO } from '../db/daos/EtapasDAO.js';
 import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
@@ -13,6 +13,7 @@ import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
 import { StorageService } from '../db/StorageService.js';
 import { formatarSemestre, formatarData, formatarDataHora, formatarCadeiaPreRequisito } from '../utils/formatters.js';
+import { SearchableSelect } from '../components/SearchableSelect.js';
 
 export class CertamesPage {
     constructor() {
@@ -540,35 +541,45 @@ export class CertamesPage {
                         <div class="p-4">
                             ${ofertas.length === 0
                 ? '<p class="text-muted text-center py-4">Nenhum programa cadastrado.</p>'
-                : `
-                                <ul class="program-list">
-                                    ${ofertas.map(o => {
-                    const p = this.programas.find(prog => prog.id === o.programaId);
-                    return `
-                                            <li class="program-list-item" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
-                                                <div style="display: flex; justify-content: space-between; align-items: center;">
-                                                    <div class="program-name" style="font-weight: 700;">${p ? this.escapeHtml(p.especialidade) : 'Removido'}</div>
-                                                    <div class="kebab-menu">
-                                                        <button class="kebab-trigger">⋮</button>
-                                                        <div class="kebab-content">
-                                                            <button class="kebab-item btn-editar-oferta" data-oferta-id="${o.id}" title="Editar">✏️</button>
-                                                            <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${o.id}" title="Remover">🗑️</button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="vagas-breakdown">
-                                                    ${this._renderVagasBreakdown(o, perfis)}
-                                                </div>
-                                            </li>
-                                        `;
-                }).join('')}
-                                </ul>
-                                <div class="mt-4 pt-4 border-t border-dashed border-gray-200 text-right">
-                                    <span class="text-muted text-sm">Total Geral:</span>
-                                    <span class="bg-primary text-white px-2 py-1 rounded-full text-xs font-bold ml-2">${totalVagas}</span>
+                : (() => {
+                    const enriched = ofertas.map(o => ({ o, p: this.programas.find(prog => prog.id === o.programaId) }))
+                        .sort((a, b) => (a.p?.especialidade || '').localeCompare(b.p?.especialidade || '', 'pt-BR'));
+                    const hasAcesso = enriched.some(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
+                    const hasPreReq = enriched.some(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
+                    const hasArea = enriched.some(x => x.p?.tipo === 'area-atuacao');
+                    const tiposCount = [hasAcesso, hasPreReq, hasArea].filter(Boolean).length;
+
+                    const renderItem = (item) => `
+                        <li class="program-list-item" style="flex-direction: column; align-items: stretch; gap: 0.5rem; margin-bottom: 0.5rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div class="program-name" style="font-weight: 700;">${item.p ? this.escapeHtml(item.p.especialidade) : 'Removido'}</div>
+                                <div class="kebab-menu">
+                                    <button class="kebab-trigger">⋮</button>
+                                    <div class="kebab-content">
+                                        <button class="kebab-item btn-editar-oferta" data-oferta-id="${item.o.id}" title="Editar">✏️</button>
+                                        <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${item.o.id}" title="Remover">🗑️</button>
+                                    </div>
                                 </div>
-                                `
+                            </div>
+                            <div class="vagas-breakdown">
+                                ${this._renderVagasBreakdown(item.o, perfis)}
+                            </div>
+                        </li>
+                    `;
+
+                    if (tiposCount <= 1) {
+                        return '<ul class="program-list" style="padding:0; margin:0; list-style:none;">' + enriched.map(renderItem).join('') + '</ul>';
+                    }
+
+                    return (hasAcesso ? '<div class="mb-2 mt-2 text-xs font-bold uppercase" style="color: var(--success);">🟢 Acesso Direto</div><ul class="program-list" style="padding:0; margin:0; list-style:none;">' + enriched.filter(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') + '</ul>' : '') +
+                        (hasPreReq ? '<div class="mb-2 mt-4 text-xs font-bold uppercase" style="color: var(--primary);">🔵 Pré-requisito</div><ul class="program-list" style="padding:0; margin:0; list-style:none;">' + enriched.filter(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') + '</ul>' : '') +
+                        (hasArea ? '<div class="mb-2 mt-4 text-xs font-bold uppercase" style="color: var(--warning);">🟣 Área de Atuação</div><ul class="program-list" style="padding:0; margin:0; list-style:none;">' + enriched.filter(x => x.p?.tipo === 'area-atuacao').map(renderItem).join('') + '</ul>' : '');
+                })()
             }
+                            <div class="mt-4 pt-4 border-t border-dashed border-gray-200 text-right">
+                                <span class="text-muted text-sm">Total Geral:</span>
+                                <span class="bg-primary text-white px-2 py-1 rounded-full text-xs font-bold ml-2">${totalVagas}</span>
+                            </div>
                         </div>
                         ${this._renderConfiguracaoVagaLocal(certame, ofertas)}
                     </div>
@@ -623,7 +634,7 @@ export class CertamesPage {
         // Click na linha para abrir detalhamento
         document.querySelectorAll('.clickable-row').forEach(row => {
             row.addEventListener('click', () => {
-                window.location.hash = `#/certames?id=${row.dataset.id}`;
+                window.location.hash = `# / certames ? id = ${row.dataset.id} `;
             });
         });
 
@@ -726,7 +737,7 @@ export class CertamesPage {
             e.stopPropagation();
             const btn = e.currentTarget;
             const id = btn.dataset.id;
-            const url = `${window.location.origin}${window.location.pathname}#/certames?id=${id}`;
+            const url = `${window.location.origin}${window.location.pathname}# / certames ? id = ${id} `;
 
             navigator.clipboard.writeText(url).then(() => {
                 Toast.success('Link copiado! 🔗');
@@ -826,7 +837,7 @@ export class CertamesPage {
 
     async abrirModalCriacaoCertame() {
         modal.open('Novo Certame', `
-            <form id="form-certame">
+            <form id="form-certame" >
                 <div class="form-group relative">
                     <label class="form-label">Instituição *</label>
                     <input type="text" class="form-input" id="inst-search" placeholder="Digite pelo menos 3 letras..." required autocomplete="off">
@@ -866,7 +877,7 @@ export class CertamesPage {
                     <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo da criação deste certame..." required maxlength="140"></textarea>
                 </div>
             </form>
-        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+            `, ` <button class="btn btn-secondary" id="modal-cancelar" > Cancelar</button> <button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarCriacaoCertame());
@@ -884,7 +895,7 @@ export class CertamesPage {
         const instituicao = this.instituicoes.find(i => {
             const nome = (i.nome || '').toLowerCase();
             const sigla = (i.sigla || '').toLowerCase();
-            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''}`;
+            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''} `;
             return nome === nomeBusca || sigla === nomeBusca || completo === nomeBusca;
         });
         const instituicaoId = instituicao ? instituicao.id : null;
@@ -930,7 +941,7 @@ export class CertamesPage {
         const instituicaoAtual = this.instituicoes.find(i => i.id === certame.instituicaoId);
 
         modal.open('Editar Certame', `
-            <form id="form-certame-edit">
+            <form id="form-certame-edit" >
                 <div class="form-group relative">
                     <label class="form-label">Instituição *</label>
                     <input type="text" class="form-input" id="inst-search-edit" value="${this.escapeHtml(instituicaoAtual?.nome || '')}${instituicaoAtual?.sigla ? ` (${this.escapeHtml(instituicaoAtual.sigla)})` : ''}" placeholder="Digite pelo menos 3 letras..." required autocomplete="off">
@@ -970,7 +981,7 @@ export class CertamesPage {
                     <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo da alteração..." required maxlength="140"></textarea>
                 </div>
             </form>
-        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+            `, ` <button class="btn btn-secondary" id="modal-cancelar" > Cancelar</button> <button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarEdicaoCertame(id));
@@ -988,7 +999,7 @@ export class CertamesPage {
         const instituicao = this.instituicoes.find(i => {
             const nome = (i.nome || '').toLowerCase();
             const sigla = (i.sigla || '').toLowerCase();
-            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''}`;
+            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''} `;
             return nome === nomeBusca || sigla === nomeBusca || completo === nomeBusca;
         });
         const instituicaoId = instituicao ? instituicao.id : null;
@@ -1056,8 +1067,8 @@ export class CertamesPage {
             }
 
             results.innerHTML = filtradas.map(i => `
-                <div class="autocomplete-result" data-valor="${this.escapeHtml(i.nome)}${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}">
-                    <span class="autocomplete-result-nome">${this.escapeHtml(i.nome)}</span>
+            <div class="autocomplete-result" data-valor="${this.escapeHtml(i.nome)}${i.sigla ? ` (${this.escapeHtml(i.sigla)})` : ''}" >
+                <span class="autocomplete-result-nome">${this.escapeHtml(i.nome)}</span>
                     ${i.sigla ? `<span class="autocomplete-result-sigla">${this.escapeHtml(i.sigla)}</span>` : ''}
                 </div>
             `).join('');
@@ -1100,7 +1111,7 @@ export class CertamesPage {
 
     async abrirModalCriacaoEtapa(certameId, etapaPaiId = null) {
         modal.open('Nova Etapa', `
-            <form id="form-etapa">
+            <form id="form-etapa" >
                 <div class="form-group">
                     <label class="form-label">Nome *</label>
                     <input type="text" class="form-input" name="nome" required>
@@ -1173,7 +1184,7 @@ export class CertamesPage {
                     <textarea class="form-textarea" name="justificativa" placeholder="Descreva o motivo deste marco..." required maxlength="140"></textarea>
                 </div>
             </form>
-        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+        `, ` <button class="btn btn-secondary" id="modal-cancelar" > Cancelar</button> <button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarCriacaoEtapa(certameId));
@@ -1183,7 +1194,7 @@ export class CertamesPage {
 
     async renderOpcoesEtapas(certameId, selectedId = null) {
         const etapas = await EtapasDAO.buscarPorCertame(certameId);
-        return etapas.map(e => `<option value="${e.id}" ${e.id === selectedId ? 'selected' : ''}>${this.escapeHtml(e.nome)}</option>`).join('');
+        return etapas.map(e => `<option value = "${e.id}" ${e.id === selectedId ? 'selected' : ''}> ${this.escapeHtml(e.nome)}</option> `).join('');
     }
 
     async _verificarDatasSubetapa(etapaPaiId, dataInicio, dataFim, dataHoraUnica) {
@@ -1298,7 +1309,7 @@ export class CertamesPage {
         const tipoData = etapa.dataHoraUnica ? 'unica' : 'periodo';
 
         modal.open('Editar Etapa', `
-            <form id="form-etapa-edit">
+            <form id="form-etapa-edit" >
                 <div class="form-group">
                     <label class="form-label">Nome *</label>
                     <input type="text" class="form-input" name="nome" value="${this.escapeHtml(etapa.nome)}" required>
@@ -1362,7 +1373,7 @@ export class CertamesPage {
                     <textarea class="form-textarea" name="justificativa" placeholder="Motivo da alteração..." required maxlength="140"></textarea>
                 </div>
             </form>
-        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+        `, ` <button class="btn btn-secondary" id="modal-cancelar" > Cancelar</button> <button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarEdicaoEtapa(certameId, etapaId));
@@ -1428,12 +1439,12 @@ export class CertamesPage {
 
         const descendentes = await EtapasDAO.buscarDescendentes(etapaId, certameId);
         const aviso = descendentes.length > 0
-            ? `<div class="alert alert-warning mb-4"><i class="fas fa-exclamation-triangle mr-2"></i> Esta ação deletará também <strong>${descendentes.length} subetapa(s)</strong> vinculada(s).</div>`
+            ? `<div class="alert alert-warning mb-4" > <i class="fas fa-exclamation-triangle mr-2"></i> Esta ação deletará também <strong > ${descendentes.length} subetapa(s)</strong> vinculada(s).</div> `
             : '';
 
         const justificativa = await modal.confirmJustification(
             'Excluir Etapa',
-            `${aviso}Você está propondo a exclusão definitiva desta etapa. Esta ação requer aprovação da rede.`
+            `${aviso}Você está propondo a exclusão definitiva desta etapa.Esta ação requer aprovação da rede.`
         );
 
         if (!justificativa) return;
@@ -1451,20 +1462,17 @@ export class CertamesPage {
         const perfis = this.perfisPorCertame.get(certameId) || [];
 
         const htmlPerfis = perfis.map(p => `
-            <div class="form-group">
+            <div class="form-group" >
                 <label class="form-label">${this.escapeHtml(p.nome)}</label>
                 <input type="number" class="form-input vacancy-input" name="perfil_${p.id}" min="0" value="0">
             </div>
         `).join('');
 
         modal.open('Ofertar Programa', `
-            <form id="form-oferta">
+            <form id="form-oferta" >
                 <div class="form-group">
                     <label class="form-label">Programa *</label>
-                    <select class="form-select" name="programaId" required style="font-weight: bold;">
-                        <option value="">Selecione...</option>
-                        ${this.programas.map(p => `<option value="${p.id}">${this.escapeHtml(p.especialidade)}</option>`).join('')}
-                    </select>
+                    <div id="oferta-searchable-container"></div>
                 </div>
                 
                 <div class="space-y-2 mt-4 p-4 bg-gray-50 rounded-lg">
@@ -1477,10 +1485,20 @@ export class CertamesPage {
                     <textarea class="form-textarea" name="justificativa" placeholder="Referência no edital..." required maxlength="140"></textarea>
                 </div>
             </form>
-        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+            `, ` <button class="btn btn-secondary" id="modal-cancelar" > Cancelar</button> <button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarOferta(certameId));
+
+        const searchableContainer = document.getElementById('oferta-searchable-container');
+        if (searchableContainer) {
+            new SearchableSelect(searchableContainer, {
+                options: this.programas.map(p => ({ id: p.id, label: p.especialidade })),
+                name: 'programaId',
+                multiple: false,
+                placeholder: 'Buscar especialidade...'
+            });
+        }
     }
 
     async salvarOferta(certameId) {
@@ -1534,14 +1552,14 @@ export class CertamesPage {
         const dist = oferta.distribuicaoVagas || {};
 
         const htmlPerfis = perfis.map(p => `
-            <div class="form-group">
+                <div class="form-group" >
                 <label class="form-label">${this.escapeHtml(p.nome)}</label>
                 <input type="number" class="form-input vacancy-input" name="perfil_${p.id}" min="0" value="${dist[p.id] || 0}">
             </div>
         `).join('');
 
         modal.open('Editar Vagas', `
-            <form id="form-oferta-edit">
+            <form id="form-oferta-edit" >
                 <div class="space-y-2 p-4 bg-gray-50 rounded-lg">
                     ${htmlPerfis}
                 </div>
@@ -1550,7 +1568,7 @@ export class CertamesPage {
                     <textarea class="form-textarea" name="justificativa" placeholder="Motivo da alteração..." required maxlength="140"></textarea>
                 </div>
             </form>
-        `, `<button class="btn btn-secondary" id="modal-cancelar">Cancelar</button><button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
+            `, ` <button class="btn btn-secondary" id="modal-cancelar" > Cancelar</button> <button class="btn btn-primary" id="modal-salvar">Salvar</button>`);
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
         document.getElementById('modal-salvar')?.addEventListener('click', () => this.salvarEdicaoOferta(ofertaId));
@@ -1618,7 +1636,7 @@ export class CertamesPage {
         const perfisUsuario = this._perfisAtuais || [];
 
         return `
-            <div class="p-4 bg-gray-50 border-t border-gray-100 mt-2" style="border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem;">
+                <div class="p-4 bg-gray-50 border-t border-gray-100 mt-2" style = "border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem;" >
                 <h3 class="text-sm font-bold uppercase tracking-wider text-muted mb-3">🎯 Seu Perfil neste Certame</h3>
                 <p class="text-xs text-muted mb-4">Selecione quais grupos se aplicam a você para filtrar o cronograma (privado):</p>
                 <div class="profile-checkbox-group">
@@ -1630,7 +1648,7 @@ export class CertamesPage {
                     `).join('')}
                 </div>
             </div>
-        `;
+            `;
     }
 
     _renderConfiguracaoVagaLocal(certame, ofertas) {
@@ -1639,7 +1657,7 @@ export class CertamesPage {
         const perfis = this.perfisPorCertame.get(certame.id) || [];
 
         return `
-            <div class="p-4 bg-gray-50 border-t border-gray-100 mt-2" style="border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem;">
+            <div class="p-4 bg-gray-50 border-t border-gray-100 mt-2" style = "border-bottom-left-radius: 0.5rem; border-bottom-right-radius: 0.5rem;" >
                 <h3 class="text-sm font-bold uppercase tracking-wider text-muted mb-3">🎓 Vaga que me candidatei</h3>
                 <p class="text-xs text-muted mb-3">Sinalize a vaga que você irá concorrer para acompanhamento futuro (privado):</p>
                 <div class="space-y-2">
@@ -1661,14 +1679,14 @@ export class CertamesPage {
                     </select>
                 </div>
             </div>
-        `;
+            `;
     }
 
     _renderVagasBreakdown(oferta, perfis) {
         const dist = oferta.distribuicaoVagas || {};
 
         return `
-            <table style="width: 100%; font-size: 0.75rem; border-collapse: collapse;">
+            < table style = "width: 100%; font-size: 0.75rem; border-collapse: collapse;" >
                 <tbody>
                     ${perfis.map(p => `
                         <tr>
@@ -1677,13 +1695,13 @@ export class CertamesPage {
                         </tr>
                     `).join('')}
                 </tbody>
-            </table>
-        `;
+            </table >
+            `;
     }
 
     abrirModalCriarPerfil(certameId) {
         modal.open('Propor Novo Perfil', `
-            <form id="form-perfil-create" class="space-y-4">
+            <form id="form-perfil-create" class="space-y-4" >
                 <div class="form-group">
                     <label class="form-label">Nome do Perfil <span class="text-danger">*</span></label>
                     <input type="text" class="form-input" name="nome" placeholder="Ex: Cotas Indígenas, Bônus PROV..." required>
@@ -1697,9 +1715,9 @@ export class CertamesPage {
                     <textarea class="form-textarea" name="justificativa" placeholder="Referência no edital..." required maxlength="140"></textarea>
                 </div>
             </form>
-        `, `
-            <button class="btn btn-secondary" id="modal-cancelar">Cancelar</button>
-            <button class="btn btn-primary" id="modal-salvar">Propor</button>
+            `, `
+            <button class="btn btn-secondary" id="modal-cancelar" > Cancelar</button>
+                <button class="btn btn-primary" id="modal-salvar">Propor</button>
         `);
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
@@ -1737,7 +1755,7 @@ export class CertamesPage {
         if (!perfil) return;
 
         modal.open('Editar Perfil', `
-            <form id="form-perfil-edit" class="space-y-4">
+            <form id="form-perfil-edit" class="space-y-4" >
                 <div class="form-group">
                     <label class="form-label">Nome do Perfil <span class="text-danger">*</span></label>
                     <input type="text" class="form-input" name="nome" value="${this.escapeHtml(perfil.nome)}" required>
@@ -1751,9 +1769,9 @@ export class CertamesPage {
                     <textarea class="form-textarea" name="justificativa" placeholder="Por que alterar?" required maxlength="140"></textarea>
                 </div>
             </form>
-        `, `
-            <button class="btn btn-secondary" id="modal-cancelar">Cancelar</button>
-            <button class="btn btn-primary" id="modal-salvar">Propor Mudança</button>
+            `, `
+            <button class="btn btn-secondary" id="modal-cancelar" > Cancelar</button>
+                <button class="btn btn-primary" id="modal-salvar">Propor Mudança</button>
         `);
 
         document.getElementById('modal-cancelar')?.addEventListener('click', () => modal.close());
@@ -1806,8 +1824,8 @@ export class CertamesPage {
     _renderOpcoesPerfis(certameId, selected = '') {
         const perfis = this.perfisPorCertame.get(certameId) || [];
         return perfis.map(p => `
-            <option value="${this.escapeHtml(p.nome)}" ${p.nome === selected ? 'selected' : ''}>${this.escapeHtml(p.nome)}</option>
-        `).join('');
+            <option value = "${this.escapeHtml(p.nome)}" ${p.nome === selected ? 'selected' : ''}> ${this.escapeHtml(p.nome)}</option>
+                `).join('');
     }
 
     _renderPerfisCheckboxes(certameId, selectedPerfis) {
@@ -1819,10 +1837,10 @@ export class CertamesPage {
         }
 
         return perfis.map(p => `
-            <label class="flex items-center gap-2 p-1 hover:bg-white/5 rounded cursor-pointer">
-                <input type="checkbox" name="perfil" value="${this.escapeHtml(p.nome)}" class="cb-perfil-especifico" ${selected.includes(p.nome) ? 'checked' : ''}>
-                <span class="text-sm">${this.escapeHtml(p.nome)}</span>
-            </label>
+                < label class="flex items-center gap-2 p-1 hover:bg-white/5 rounded cursor-pointer" >
+                    <input type="checkbox" name="perfil" value="${this.escapeHtml(p.nome)}" class="cb-perfil-especifico" ${selected.includes(p.nome) ? 'checked' : ''}>
+                        <span class="text-sm">${this.escapeHtml(p.nome)}</span>
+                    </label>
         `).join('');
     }
 
@@ -1891,7 +1909,7 @@ export class CertamesPage {
         if (relacionadas.length === 0) return '';
 
         return `
-            <div class="votacoes-relacionadas-section">
+            <div class="votacoes-relacionadas-section" >
                 <div class="section-title flex items-center gap-2 mb-4">
                     <span class="text-xl">🗳️</span>
                     <div>
@@ -1903,7 +1921,7 @@ export class CertamesPage {
                     ${relacionadas.map(v => this.votacoesRenderer.renderVotacaoCard(v)).join('')}
                 </div>
             </div>
-        `;
+            `;
     }
 
     escapeHtml(text) {
@@ -1913,3 +1931,4 @@ export class CertamesPage {
         return div.innerHTML;
     }
 }
+
