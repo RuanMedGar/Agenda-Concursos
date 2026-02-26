@@ -46,17 +46,29 @@ body:
         lógica de Root CID, fp-delta, e os bugs associados.
 
   - type: textarea
+    id: licoes_aprendidas
+    attributes:
+      label: "Lições Aprendidas da PoC (Finalizada em 2026-02-25)"
+      value: |
+        A investigação e a criação da PoC experimental (branch poc/fireproof-trystero-adapter) trouxeram descobertas fundamentais:
+
+        1. **O carLog é chave**: O `db._crdt.blocks.loader.carLog` contém as referências para os arquivos CAR (.car) persistidos. 
+        2. **Descoberta dos 36 bytes**: O `carLog` armazena o CID binário (36 bytes). Para obter os dados reais (IPLD), deve-se usar `await carStore.load(cid)`.
+        3. **Sync de Metadados (Sucesso)**: O transporte do Root CID (Head) via Trystero e sua aplicação via `db._crdt.clock.applyHead()` foi validado.
+        4. **Extração via CarReader vs CAR Raw**: O envio do arquivo CAR completo (container de blocos) é mais resiliente que o envio de blocos individuais.
+        5. **Bug do CID format**: Identificado que alguns CIDs vêm como `Uint8Array`, exigindo conversão robusta para string/CID multibase antes do `load()`.
+
+  - type: textarea
     id: bloqueio
     attributes:
-      label: Bloqueio Atual (Revisado)
+      label: Status de Prioridade e Bloqueios
       value: |
-        O bloqueio original de "requer NPM/Vite" foi invalidado pela investigação.
+        **Prioridade Elevada para P0.** Esta refatoração é o alicerce para o Multi-device Sync (#07).
 
-        O acesso se dá via db._crdt.blocks.loader, que está acessível no bundle CDN.
-        O único risco restante é usar APIs internas (prefixo _) que podem mudar entre
-        versões do Fireproof. Mitigação: fixar a versão no CDN (já feito via esm.sh @ fixo).
-
-        Próximo passo: PoC experimental em um branch isolado.
+        **Status Atual:**
+        - Pesquisa: Concluída ✅
+        - PoC: Concluída v6 (Branch `poc/fireproof-trystero-adapter`) ✅
+        - Bloqueio Técnico: Resolvida a identificação de blocos no carLog. Falta apenas o ajuste fino no parser de CID para produção.
 
   - type: textarea
     id: beneficios
