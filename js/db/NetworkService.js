@@ -310,8 +310,16 @@ export const NetworkService = {
      */
     updatePeerCountUI(count) {
         peerCount = count;
-        const el = document.getElementById('st-peers');
-        if (el) el.textContent = count;
+
+        // Atualiza o pill button na sidebar
+        const elPill = document.getElementById('floating-peers-count');
+        if (elPill) elPill.textContent = count;
+
+        // Atualiza o badge de status (cor)
+        const badge = document.getElementById('status-badge');
+        if (badge) {
+            badge.className = `status-badge ${count > 0 ? 'online' : 'offline'}`;
+        }
 
         if (count > 0) {
             this.setStatus('st-item-strategy', 'P2P: Conectado', 'active');
