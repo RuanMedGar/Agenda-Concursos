@@ -5,6 +5,15 @@ Este arquivo mantém um registro histórico de todas as mudanças relevantes rea
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/). Ele prioriza as últimas alterações sempre adicionadas ao topo, sendo divididas por tags indicativas como `[Adicionado]`, `[Alterado]`, `[Removido]` e `[Corrigido]`.
 
 ---
+## [2026-02-26 17:30] - Melhorias de UI e Nome Descritivo em Backups
+
+### [Adicionado]
+- **Feature 21 (Nome Descritivo Backup):** A formatação do download do JSON de backup agora inclui o nome do usuário, a data e a hora atual (`backup_agenda_residencia_<usuario>_<YYYY-MM-DD>_<HHMMSS>.json`). Isso ajuda a evitar que usuários sem querer sobrescrevam arquivos antigos ou não saibam distinguir os backups.
+
+### [Alterado]
+- **Migração de Issues:** Todas as documentações de tarefas e features em `.github/ISSUE/` foram convertidas de YAML (.yml) para Markdown (.md), otimizando a legibilidade e organização para consulta local. Os templates antigos (`blobimpressão`, etc.) mal nomeados foram limpos.
+
+---
 ## [2026-02-25 14:10] - Expansão de Documentação e Diretrizes de Engenharia
 
 ### [Alterado]

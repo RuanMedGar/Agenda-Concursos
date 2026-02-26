@@ -200,7 +200,14 @@ export class PerfilPage {
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `agenda_residencia_backup_${new Date().toISOString().slice(0, 10)}.json`;
+
+                const date = new Date();
+                const dateStr = date.toISOString().slice(0, 10);
+                const timeStr = date.toTimeString().slice(0, 8).replace(/:/g, ''); // "HHMMSS"
+                const userName = (localStorage.getItem('userDisplayName') || 'usuario').replace(/\s+/g, '_').toLowerCase();
+
+                a.download = `backup_agenda_residencia_${userName}_${dateStr}_${timeStr}.json`;
+
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
