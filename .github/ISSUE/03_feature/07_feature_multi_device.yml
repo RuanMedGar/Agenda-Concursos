@@ -22,3 +22,6 @@ body:
         1. **Gerenciamento de Chaves**: Cada dispositivo gera seu próprio par de chaves ED25519.
         2. **UCAN (User Controlled Authorization Networks)**: Implementar o padrão recomendado pelo Fireproof para autorização distribuída. O dispositivo principal 'autoriza' os secundários via tokens UCAN.
         3. **Sync de Ledger**: Utilizar o `user_id` como namespace para que dispositivos do mesmo usuário compartilhem o mesmo ledger via `connect()`.
+
+
+quando eu penso nessa feature, só imagino a interface de sala pública do pairdrop.net
