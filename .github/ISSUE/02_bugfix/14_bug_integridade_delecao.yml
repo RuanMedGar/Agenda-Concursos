@@ -23,6 +23,14 @@ body:
         No modelo descentralizado (Fireproof), não temos 'Foreign Keys' nativas que impedem o delete. Precisamos implementar:
         1. **Pre-delete Hook**: Nos DAOs, antes de chamar `FireproofService.del()`, verificar se há dependentes usando métodos como `buscarDependentes()` ou `buscarEmUso()`.
         2. **Restrição ou Cascata**: Decidir se o delete deve ser BLOQUEADO (lançar erro informando os dependentes) ou se deve ser em CASCATA (deletar dependentes também - perigoso). ATENÇÂO: usuário falando: acho que para algumas coisas deve ser bloquear e outras deve ser cascata. perguntar ao usuário o que ele quer dizer com isso.
+
+por exemplo: se um certame é deletado, todas as suas etapas e subtapas também deveriam ser. bem como os perfis que dele fazem parte. 
+No entanto. 
+
+Se uma instituição, no entanto, é deletada, apagar todos os certames que um dia fizeram referência a ela pode ser danoso. 
+
+deve ser discutido caso a caso.
+
         3. **Impacto do Soft Delete**: Como implementamos Soft Delete, a referência órfã persiste nos documentos antigos. O `buscarPorId` retornará 404, o que quebra a exibição de nomes em tabelas.
   - type: textarea
     id: sugestao_resolucao
