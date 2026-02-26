@@ -1,3 +1,5 @@
+Na verdade, eu acho que eu não entendi o que esse componentr faz ainda. o que ele significa, onde é implementado. entendi nada sobre isso.
+
 name: "15 - 🐛 Bug: UI de Programas e Certames com falhas de comportamento"
 description: "Correções de ordenação, visibilidade do SearchableSelect e agrupamento de vagas"
 labels: ["bug", "ui", "ux", "enhancement"]
