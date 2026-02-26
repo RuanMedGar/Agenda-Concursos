@@ -1,32 +1,27 @@
-name: "03 - 🐛 Bug: Cadastro de múltiplos pré-requisitos"
-description: "Modelagem de dados de pré-requisitos"
-labels: ["bug", "data-model"]
+name: "03 - 🐛 Bug: Cadastro de múltiplos pré-requisitos — RESOLVIDO ✅"
+description: "Modelagem de dados e interface de pré-requisitos"
+labels: ["bug", "data-model", "concluded"]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Obrigado por dedicar seu tempo para relatar este bug!
   - type: textarea
     id: descrição
     attributes:
       label: Descrição do Bug
-      description: Uma descrição clara e concisa do que é o bug.
-      value: "Atualmente, a entidade de programas permite apenas um pré-requisito. No entanto, na realidade e na regra de negócio (igual ocorre em áreas de atuação), existem programas que possuem mais de um pré-requisito válido."
-    validations:
-      required: true
-  - type: textarea
-    id: reproducao
-    attributes:
-      label: Como reproduzir
       value: |
-        1. Tentar cadastrar um programa que exija mais de uma especialidade como pré-requisito.
-        2. A interface e o modelo atual não suportam a seleção de múltiplos pré-requisitos.
-    validations:
-      required: true
+        A entidade de programas permitia apenas um único pré-requisito (`preRequisitoId`). Na realidade, programas podem ter múltiplas especialidades de entrada válidas.
+
   - type: textarea
-    id: esperado
+    id: solucao
     attributes:
-      label: Comportamento Esperado
-      value: "A modelagem de dados e a interface deveriam permitir um array ou seleção múltipla de pré-requisitos, semelhante a como funcionam as áreas de atuação ou especialidades com múltiplos acessos."
-    validations:
-      required: true
+      label: "Solução Implementada (branch: feature/multi-select-and-prerequisites)"
+      value: |
+        **Modelo de dados unificado:**
+        - Campo `preRequisitosIds` (Array) passa a ser o padrão para todos os tipos de programa.
+        - `preRequisitoId` mantido por retrocompatibilidade (legado).
+        - `ProgramasDAO.buscarDependentes()` e `verificarCiclo()` já tratavam arrays — sem migração necessária.
+
+        **Interface:**
+        - Componente `SearchableSelect` (multi-seleção) substitui os selects e checkboxes em `ProgramasPage.js` (criação e edição).
+        - Lógica condicional de exibição simplificada: qualquer tipo que não seja "acesso-direto" exibe o seletor de pré-requisitos.
+
+        **Formatação:**
+        - `formatters.js → formatarCadeiaPreRequisito()` generalizado para ler `preRequisitosIds` em qualquer tipo de programa.

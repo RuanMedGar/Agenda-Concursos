@@ -14,5 +14,6 @@ body:
           migração de IIFE (CDN) para NPM/Vite para acessar db.blockstore internamente.
 
         A ideia de usar o canal WebRTC do Trystero como transporte de blocos IPLD é
-        arquiteturalmente sólida e foi documentada como refatoração de longo prazo:
-        → 05_refactor/16_refactor_fireproof_blockstore_sync.yml
+        arquiteturalmente sólida e foi documentada e implementada no branch de PoC:
+        → branch: poc/fireproof-trystero-adapter
+        → arquivo: .github/ISSUE/05_refactor/16_refactor_fireproof_blockstore_sync.yml

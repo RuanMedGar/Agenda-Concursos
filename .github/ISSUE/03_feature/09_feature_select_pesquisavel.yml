@@ -1,18 +1,27 @@
-name: "09 - 💡 Sugestão de Melhoria - Componente Select"
-description: "Melhorar interface de cadastro de área de atuação"
-labels: ["enhancement", "ui"]
+name: "09 - 💡 Feature: Componente Select Pesquisável — IMPLEMENTADO ✅"
+description: "Melhorar interface de seleção de pré-requisitos e programas"
+labels: ["enhancement", "ui", "concluded"]
 body:
   - type: textarea
     id: melhoria
     attributes:
-      label: Qual a sua sugestão?
-      value: "Substituir ou adaptar a interface de cadastro de áreas de atuação. Atualmente está muito poluída com checkboxes. Usar um campo de pesquisa para selecionar, como um select múltiplo pesquisável."
-    validations:
-      required: true
+      label: Descrição
+      value: |
+        Substituir selects e checkboxes em listas de especialidades por um componente pesquisável com suporte a múltipla seleção.
+
+        A lista de especialidades médicas no Brasil é massiva. Apresentar todas de uma vez em checkboxes destrói a usabilidade.
+
   - type: textarea
-    id: motivo
+    id: implementacao
     attributes:
-      label: Por que isso seria útil?
-      value: "A lista de especialidades/áreas no Brasil é massiva. Apresentar todas de uma vez em checkboxes destrói a usabilidade e visualmente fica extremamente denso."
-    validations:
-      required: true
+      label: "Implementação (branch: feature/multi-select-and-prerequisites)"
+      value: |
+        Componente `SearchableSelect` criado em `js/components/SearchableSelect.js`:
+
+        - Busca textual em tempo real dentro do dropdown
+        - Suporte a seleção única e múltipla via config
+        - Gera `<input type="hidden">` para compatibilidade com FormData
+        - Integrado em:
+          - `ProgramasPage.js` → seleção de pré-requisitos (criação e edição)
+          - `CertamesPage.js` → seleção de programa na oferta de vagas
+        - Estilizado em `style.css` com micro-animações e scrollbar customizado
