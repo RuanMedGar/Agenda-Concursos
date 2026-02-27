@@ -1,12 +1,12 @@
-# 💾 Resiliência Híbrida (Vínculo Supabase)
+# 💾 Backup Fireproof Independente (.car)
 
-**Labels:** `enhancement`, `fireproof`, `reliability`, `hybrid-p2p`
+**Labels:** `enhancement`, `fireproof`, `security`
 
 ## Qual a motivação desta funcionalidade?
-Para que o app ganhe tração e confiança dos usuários, não podemos depender exclusivamente da presença simultânea de peers no início. O uso do Supabase como uma camada de backup passiva garante que os dados (Merkle DAG) persistam mesmo que todos os usuários saiam do ar, sem abrir mão da arquitetura descentralizada para a lógica de negócio.
+Atualmente o Fireproof depende de sincronização P2P direta. Se todos os peers ficarem offline, os dados residem apenas localmente. Um backup independente em formato CAR garante que o usuário tenha soberania sobre seus dados e possa restaurá-los em qualquer dispositivo ou instância sem depender de um provedor de nuvem ou servidor.
 
-## Sugestão Técnica (Hybrid P2P Persistence)
-1. **Passive Sink**: O Fireproof pode integrar um adaptador para salvar snapshots do banco em um bucket do Supabase Storage.
-2. **Backbone Relay**: Utilizar o Supabase como um nó que sempre "ouve" as propostas e as armazena, servindo como uma fonte de verdade histórica quando a rede P2P estiver vazia.
-3. **Sinalização Estável**: Usar o canal de Realtime do Supabase como estratégia de fallback para o Trystero quando os trackers de Torrent falharem.
-4. **Login PWA**: Vincular o `userId` de forma persistente (Supabase Auth) para facilitar o suporte a múltiplos dispositivos simultâneos (Issue #07).
+## Sugestão Técnica (Exportação Merkle DAG)
+1. **Exportação CAR**: Utilizar o método `db.main.export()` do Fireproof para gerar um blob em formato Content Addressable Archive (CAR).
+2. **Download Manual**: Implementar na UI um botão de 'Exportar Backup' que permita ao usuário salvar esse arquivo `.car` localmente.
+3. **Importação/Restore**: Criar um handler que aceite o upload de arquivos `.car` e utilize `db.connect(carBlob)` para fundir os dados históricos com o estado atual do banco.
+4. **Backup P2P Passivo**: Criar a opção de um peer atuar apenas como 'nó de arquivamento' (Read-only Sink).

@@ -6,9 +6,9 @@ Bem-vindo à documentação técnica do **Agenda Residência**. Este documento f
 
 O **Agenda Residência** é um aplicativo projetado para gerenciar cronogramas de processos seletivos de Residências Médicas de forma totalmente descentralizada. Diferente de aplicações tradicionais, este sistema não possui um backend centralizado ou uma autoridade única de dados. 
 
-A filosofia do projeto baseia-se na **colaboração P2P (Peer-to-Peer)**, onde cada usuário é também um nó da rede, ajudando a validar e propagar informações. Isso garante que o sistema seja resiliente, gratuito e soberano. 
+A filosofia do projeto baseia-se na **colaboração P2P (Peer-to-Peer)**, onde cada usuário é também um nó da rede. 
 
-Entretanto, para garantir a **tração inicial e a persistência dos dados** enquanto a rede P2P ainda é pequena, adotamos uma abordagem **Híbrida**: utilizamos o Supabase como uma camada de persistência passiva (Passive Sink) e relay de sinalização. Isso significa que o app funciona P2P, mas tem um porto seguro para onde os dados "escorrem" para evitar perdas totais em caso de indisponibilidade de peers.
+Para garantir a **tração inicial e a persistência dos dados** (Resiliência Híbrida), o sistema utiliza um servidor de apoio (Supabase) como uma camada de persistência passiva (Passive Sink) e relay de sinalização. Isso significa que o app funciona P2P, mas tem um porto seguro para onde os dados "escorrem" para evitar perdas totais. O sistema também permite **Backups Manuais (.car)** offline para total soberania do usuário.
 
 ## 2. Estrutura Narrativa do Código (`js/`)
 
@@ -42,7 +42,7 @@ A escolha das tecnologias foi pautada na leveza e na capacidade de rodar inteira
 - **Vanilla JavaScript (ES6+)**: O projeto evita frameworks pesados para garantir performance e simplicidade de manutenção no longo prazo.
 - **Trystero (Epistulae Oedipae)**: Uma abstração poderosa para WebRTC que permite criar redes P2P complexas sem sacrificar a facilidade de desenvolvimento.
 - **Fireproof (Ignifugus) & IndexedDB**: Utilizamos uma abordagem híbrida de banco de dados. O **Fireproof** lida com os dados comunitários e sincronizados, enquanto o **IndexedDB** armazena preferências e dados privados.
-- **Supabase (Reliability Layer)**: Integrado como um nó passivo de arquivamento (S3/Storage) para backups automáticos do Merkle DAG e como fallback para sinalização WebRTC.
+- **Supabase (Reliability Layer)**: Integrado como um nó passivo de arquivamento (S3/Storage) para backups automáticos do Merkle DAG e como **fallback estrategico para sinalização WebRTC** (Trystero), resolvendo instabilidades de conexão.
 - **Ambiente de Desenvolvimento**: O projeto deve ser servido via HTTP para permitir o uso de ES Modules. O usuário utiliza o plugin **Live Server** no endereço: `http://127.0.0.1:5500/Agenda-Residencia/`.
 
 Para um aprofundamento técnico nestas bibliotecas, consulte nossos **[Resumos Técnicos](file:///d:/Bridge/Codex/Agenda-Residencia/docs/resumos_tecnicos.md)**.
