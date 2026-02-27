@@ -258,6 +258,11 @@ export class PerfilPage {
 
             modal.open('Central de Dados', content, footer);
 
+            // Garante que o cano (WebRTC) feche quando a modal fechar
+            modal.onClose(() => {
+                IdentityService.desconectarSala();
+            });
+
             const vInit = document.getElementById('sync-initial-view');
             const vRecv = document.getElementById('sync-receive-view');
             const vSend = document.getElementById('sync-send-view');
@@ -340,7 +345,7 @@ export class PerfilPage {
             });
 
             btnVoltar.addEventListener('click', () => {
-                if (IdentityService.room) IdentityService.room.leave();
+                IdentityService.desconectarSala();
                 vSend.classList.add('hidden');
                 vRecv.classList.add('hidden');
                 vInit.classList.remove('hidden');

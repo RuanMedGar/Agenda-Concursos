@@ -51,6 +51,17 @@ export const IdentityService = {
     },
 
     /**
+     * Encerra a conexão P2P temporária se o usuário cancelar ou o modal for fechado.
+     */
+    desconectarSala() {
+        if (this.room) {
+            this.room.leave();
+            this.room = null;
+            console.log('[IdentityService] Canal de sincronização encerrado.');
+        }
+    },
+
+    /**
      * Coleta identidade do localStorage e dados do StorageService.
      */
     async gerarPayload() {
