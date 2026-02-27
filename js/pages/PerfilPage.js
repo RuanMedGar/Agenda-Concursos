@@ -204,12 +204,12 @@ export class PerfilPage {
                 <div id="tab-p2p" class="tab-content" style="display:block;">
                     <!-- Tela Inicial P2P -->
                     <div id="sync-initial-view" class="space-y-4 text-center mt-4">
-                        <p class="text-sm text-muted mb-4">Pareie dispositivos na mesma rede P2P para transferir conta e marcadores.</p>
+                        <p class="text-sm text-muted mb-4">Abra um canal seguro P2P para sincronizar sua conta e marcadores entre seus aparelhos, sempre que precisar.</p>
                         <button class="btn btn-primary w-full shadow-sm" id="btn-sync-receive">
-                            <span>📥</span> Este é um dispositivo NOVO (Receber)
+                            <span>📥</span> Receber Dados (Gerar Código e Radar)
                         </button>
                         <button class="btn btn-secondary w-full" id="btn-sync-send">
-                            <span>📤</span> Já uso o app (Enviar Dados P/ Lá)
+                            <span>📤</span> Enviar Meus Dados (Digitar Código)
                         </button>
                     </div>
 
@@ -218,20 +218,20 @@ export class PerfilPage {
                         <div class="sync-radar mx-auto flex items-center justify-center">
                             <span style="font-size: 1.5rem;">📱</span>
                         </div>
-                        <p class="text-sm font-semibold">Aguardando dispositivo antigo...</p>
+                        <p class="text-sm font-semibold">Aguardando o outro aparelho enviar...</p>
                         <div id="sync-qrcode" class="my-4 flex justify-center w-full" style="min-height: 160px;"></div>
                         <div class="bg-gray-100 p-3 rounded">
                             <span class="text-xs uppercase text-muted block mb-1">Ou digite o código lá:</span>
                             <span class="text-3xl font-bold tracking-widest text-primary" id="sync-code-display">------</span>
                         </div>
-                        <div id="sync-receive-status" class="text-xs text-primary font-medium italic mt-2">Visível para aparelhos na mesma sala.</div>
+                        <div id="sync-receive-status" class="text-xs text-primary font-medium italic mt-2">Pronto para receber a próxima carga de dados.</div>
                     </div>
 
                     <!-- Modo Enviar -->
                     <div id="sync-send-view" class="hidden space-y-4 text-center mt-4 pb-2">
-                        <p class="text-sm font-semibold text-muted">Olhe no novo celular e digite o código de 6 dígitos que aparece lá:</p>
+                        <p class="text-sm font-semibold text-muted">Aponte a câmera para o QR Code ou digite os 6 dígitos gerados pelo recebedor:</p>
                         <input type="text" id="input-sync-code" class="form-input text-center text-3xl font-bold tracking-widest uppercase p-4 mt-2" placeholder="------" maxlength="6">
-                        <div id="sync-send-status" class="text-sm text-primary font-medium mt-3">Pronto para parear.</div>
+                        <div id="sync-send-status" class="text-sm text-primary font-medium mt-3">Pronto para parear e enviar.</div>
                     </div>
                 </div>
 
