@@ -230,6 +230,13 @@ export class PerfilPage {
                     <!-- Modo Enviar -->
                     <div id="sync-send-view" class="hidden space-y-4 text-center mt-4 pb-2">
                         <p class="text-sm font-semibold text-muted">Aponte a câmera para o QR Code ou digite os 6 dígitos gerados pelo recebedor:</p>
+                        
+                        <!-- Container da Câmera -->
+                        <div id="qr-reader" class="mx-auto w-full max-w-sm rounded overflow-hidden" style="display:none; border: 2px solid var(--primary);"></div>
+                        <button class="btn btn-secondary btn-sm mx-auto flex items-center gap-2 mt-2" id="btn-toggle-scanner">
+                            📷 Abrir Câmera
+                        </button>
+                        
                         <input type="text" id="input-sync-code" class="form-input text-center text-3xl font-bold tracking-widest uppercase p-4 mt-2" placeholder="------" maxlength="6">
                         <div id="sync-send-status" class="text-sm text-primary font-medium mt-3">Pronto para parear e enviar.</div>
                     </div>
@@ -258,8 +265,19 @@ export class PerfilPage {
 
             modal.open('Central de Dados', content, footer);
 
+            let html5QrcodeScanner = null;
+            const stopScanner = async () => {
+                if (html5QrcodeScanner) {
+                    try { await html5QrcodeScanner.clear(); } catch (e) { }
+                    html5QrcodeScanner = null;
+                }
+                const qrEl = document.getElementById('qr-reader');
+                if (qrEl) qrEl.style.display = 'none';
+            };
+
             // Garante que o cano (WebRTC) feche quando a modal fechar
             modal.onClose(() => {
+                stopScanner();
                 IdentityService.desconectarSala();
             });
 
@@ -324,6 +342,35 @@ export class PerfilPage {
                 btnConfirmar.style.display = 'block';
             });
 
+            document.getElementById('btn-toggle-scanner')?.addEventListener('click', async () => {
+                const qrReaderEl = document.getElementById('qr-reader');
+
+                // Se o scanner já estiver rodando, o botão atua como "fechar" câmera
+                if (html5QrcodeScanner) {
+                    await stopScanner();
+                    return;
+                }
+
+                qrReaderEl.style.display = 'block';
+
+                if (!window.Html5QrcodeScanner) {
+                    const script = document.createElement('script');
+                    script.src = 'https://unpkg.com/html5-qrcode';
+                    document.head.appendChild(script);
+                    await new Promise(r => script.onload = r);
+                }
+
+                html5QrcodeScanner = new Html5QrcodeScanner("qr-reader", { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 }, false);
+                html5QrcodeScanner.render((decodedText) => {
+                    // Câmera obteve sucesso na leitura
+                    if (decodedText && decodedText.length === 6 && !isNaN(decodedText)) {
+                        document.getElementById('input-sync-code').value = decodedText;
+                        stopScanner();
+                        btnConfirmar.click(); // Auto-start the sync process
+                    }
+                }, undefined);
+            });
+
             btnConfirmar.addEventListener('click', () => {
                 const codeInput = document.getElementById('input-sync-code');
                 if (!codeInput) return;
@@ -345,6 +392,7 @@ export class PerfilPage {
             });
 
             btnVoltar.addEventListener('click', () => {
+                stopScanner();
                 IdentityService.desconectarSala();
                 vSend.classList.add('hidden');
                 vRecv.classList.add('hidden');
