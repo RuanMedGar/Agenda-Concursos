@@ -202,43 +202,38 @@ export class PerfilPage {
                 </div>
                 
                 <div id="tab-p2p" class="tab-content" style="display:block;">
-                    <!-- Tela Inicial P2P -->
-                    <div id="sync-initial-view" class="space-y-4 text-center mt-4">
-                        <p class="text-sm text-muted mb-4">Abra um canal seguro P2P para sincronizar sua conta e marcadores entre seus aparelhos, sempre que precisar.</p>
-                        <button class="btn btn-primary w-full shadow-sm" id="btn-sync-receive">
-                            <span>📥</span> Receber Dados (Gerar Código e Radar)
-                        </button>
-                        <button class="btn btn-secondary w-full" id="btn-sync-send">
-                            <span>📤</span> Enviar Meus Dados (Digitar Código)
-                        </button>
-                    </div>
-
-                    <!-- Modo Receber -->
-                    <div id="sync-receive-view" class="hidden space-y-4 text-center mt-4 pb-2">
+                    <!-- Painel Unificado P2P (Inspirado no PairDrop) -->
+                    <div id="sync-main-view" class="space-y-4 text-center mt-4 pb-2">
                         <div class="sync-radar mx-auto flex items-center justify-center">
                             <span style="font-size: 1.5rem;">📱</span>
                         </div>
-                        <p class="text-sm font-semibold">Aguardando o outro aparelho enviar...</p>
-                        <div id="sync-qrcode" class="my-4 flex justify-center w-full" style="min-height: 160px;"></div>
-                        <div class="bg-gray-100 p-3 rounded">
-                            <span class="text-xs uppercase text-muted block mb-1">Ou digite o código lá:</span>
+                        <p class="text-sm font-semibold">Túnel P2P Aberto</p>
+                        <p class="text-xs text-muted px-4">Esta sala fica atinge outros aparelhos acessando a mesma rede ou este link direto.</p>
+                        
+                        <!-- QR Code Area -->
+                        <div id="sync-qrcode" class="my-3 flex justify-center w-full min-h-[160px]"></div>
+                        
+                        <div class="bg-gray-100 p-3 rounded mx-auto" style="max-width: 250px;">
+                            <span class="text-xs uppercase text-muted block mb-1">Seu código da sala:</span>
                             <span class="text-3xl font-bold tracking-widest text-primary" id="sync-code-display">------</span>
                         </div>
-                        <div id="sync-receive-status" class="text-xs text-primary font-medium italic mt-2">Pronto para receber a próxima carga de dados.</div>
-                    </div>
 
-                    <!-- Modo Enviar -->
-                    <div id="sync-send-view" class="hidden space-y-4 text-center mt-4 pb-2">
-                        <p class="text-sm font-semibold text-muted">Aponte a câmera para o QR Code ou digite os 6 dígitos gerados pelo recebedor:</p>
-                        
-                        <!-- Container da Câmera -->
-                        <div id="qr-reader" class="mx-auto w-full max-w-sm rounded overflow-hidden" style="display:none; border: 2px solid var(--primary);"></div>
-                        <button class="btn btn-secondary btn-sm mx-auto flex items-center gap-2 mt-2" id="btn-toggle-scanner">
-                            📷 Abrir Câmera
-                        </button>
-                        
-                        <input type="text" id="input-sync-code" class="form-input text-center text-3xl font-bold tracking-widest uppercase p-4 mt-2" placeholder="------" maxlength="6">
-                        <div id="sync-send-status" class="text-sm text-primary font-medium mt-3">Pronto para parear e enviar.</div>
+                        <div class="mt-4 border-t pt-4">
+                            <p class="text-sm font-semibold text-muted mb-2">Ou conecte-se a outro aparelho:</p>
+                            
+                            <!-- Container da Câmera -->
+                            <div id="qr-reader" class="mx-auto w-full max-w-sm rounded overflow-hidden mb-2" style="display:none; border: 2px solid var(--primary);"></div>
+                            <button class="btn btn-secondary btn-sm mx-auto flex items-center gap-2 mb-3" id="btn-toggle-scanner">
+                                📷 Ler QR Code
+                            </button>
+                            
+                            <div class="flex gap-2 justify-center max-w-xs mx-auto">
+                                <input type="text" id="input-sync-code" class="form-input text-center text-xl font-bold tracking-widest uppercase flex-1" placeholder="Código" maxlength="6">
+                                <button class="btn btn-primary" id="btn-sync-confirmar">Conectar</button>
+                            </div>
+                        </div>
+
+                        <div id="sync-status-display" class="text-xs text-primary font-medium italic mt-3">Aguardando pareamento na sala atual...</div>
                     </div>
                 </div>
 
@@ -256,12 +251,7 @@ export class PerfilPage {
                 </div>
             `;
 
-            const footer = `
-                <div id="sync-footer-actions" class="w-full flex gap-2">
-                    <button class="btn btn-secondary flex-1" id="btn-sync-voltar" style="display:none;">Retornar</button>
-                    <button class="btn btn-primary flex-1" id="btn-sync-confirmar" style="display:none;">Parear e Enviar</button>
-                </div>
-            `;
+            const footer = '';
 
             modal.open('Central de Dados', content, footer);
 
@@ -281,11 +271,8 @@ export class PerfilPage {
                 IdentityService.desconectarSala();
             });
 
-            const vInit = document.getElementById('sync-initial-view');
-            const vRecv = document.getElementById('sync-receive-view');
-            const vSend = document.getElementById('sync-send-view');
-            const btnVoltar = document.getElementById('btn-sync-voltar');
             const btnConfirmar = document.getElementById('btn-sync-confirmar');
+            const statusDisplay = document.getElementById('sync-status-display');
 
             // Tabs Logic
             document.querySelectorAll('#sync-tabs .tab').forEach(btn => {
@@ -298,15 +285,17 @@ export class PerfilPage {
                 });
             });
 
-            // --- P2P Logic ---
-            document.getElementById('btn-sync-receive')?.addEventListener('click', async () => {
-                const code = IdentityService.gerarCodigo();
-                document.getElementById('sync-code-display').textContent = code;
-                vInit.classList.add('hidden');
-                vRecv.classList.remove('hidden');
-                btnVoltar.style.display = 'block';
-                btnVoltar.textContent = 'Cancelar Recepção';
+            // --- P2P Logic Unificada ---
 
+            // 1. Gera e Exibe própria sala
+            const myRoomCode = IdentityService.gerarCodigo();
+            document.getElementById('sync-code-display').textContent = myRoomCode;
+
+            // O QR Code gerado conterá uma URL real que interceptaremos na Main.js futuramente,
+            // ou servirá de payload de texto para leitores embutidos.
+            const syncUrl = `${window.location.origin}${window.location.pathname}?sync=${myRoomCode}`;
+
+            const startHostingRoom = async () => {
                 if (!window.QRCode) {
                     const script = document.createElement('script');
                     script.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
@@ -318,34 +307,29 @@ export class PerfilPage {
                 if (qrContainer) {
                     qrContainer.innerHTML = '';
                     new QRCode(qrContainer, {
-                        text: code,
-                        width: 160,
-                        height: 160,
+                        text: syncUrl,
+                        width: 150,
+                        height: 150,
                         colorDark: "#4f46e5",
                         colorLight: "#ffffff"
                     });
                 }
 
-                IdentityService.conectarSalaSync(code, (status) => {
-                    const statusEl = document.getElementById('sync-receive-status');
-                    if (statusEl) statusEl.textContent = status;
+                IdentityService.conectarSalaSync(myRoomCode, (status) => {
+                    if (statusDisplay) statusDisplay.textContent = status;
                     if (status.includes('concluída')) {
-                        Toast.success('Sincronização bidirecional concluída!');
+                        Toast.success('Dados e Identidade Mesclados!');
+                        setTimeout(() => modal.close(), 1500);
                     }
                 });
-            });
+            };
 
-            document.getElementById('btn-sync-send')?.addEventListener('click', () => {
-                vInit.classList.add('hidden');
-                vSend.classList.remove('hidden');
-                btnVoltar.style.display = 'block';
-                btnConfirmar.style.display = 'block';
-            });
+            // Inicializa host de imediato ao abrir o modal
+            startHostingRoom();
 
             document.getElementById('btn-toggle-scanner')?.addEventListener('click', async () => {
                 const qrReaderEl = document.getElementById('qr-reader');
 
-                // Se o scanner já estiver rodando, o botão atua como "fechar" câmera
                 if (html5QrcodeScanner) {
                     await stopScanner();
                     return;
@@ -362,11 +346,17 @@ export class PerfilPage {
 
                 html5QrcodeScanner = new Html5QrcodeScanner("qr-reader", { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 }, false);
                 html5QrcodeScanner.render((decodedText) => {
-                    // Câmera obteve sucesso na leitura
-                    if (decodedText && decodedText.length === 6 && !isNaN(decodedText)) {
-                        document.getElementById('input-sync-code').value = decodedText;
+                    // Extrai o código caso seja uma URL (?sync=123) ou apenas texto (123456)
+                    let codeToJoin = decodedText;
+                    if (decodedText.includes('sync=')) {
+                        const urlData = new URL(decodedText);
+                        codeToJoin = urlData.searchParams.get('sync') || decodedText;
+                    }
+
+                    if (codeToJoin && codeToJoin.length >= 6) {
+                        document.getElementById('input-sync-code').value = codeToJoin;
                         stopScanner();
-                        btnConfirmar.click(); // Auto-start the sync process
+                        btnConfirmar.click();
                     }
                 }, undefined);
             });
@@ -376,29 +366,24 @@ export class PerfilPage {
                 if (!codeInput) return;
                 const code = codeInput.value.trim();
 
-                if (code.length !== 6) {
-                    Toast.error('Código deve ter exatos 6 dígitos.');
+                if (code.length < 6) {
+                    Toast.error('Digite um código válido.');
                     return;
                 }
 
+                // O usuário quer se conectar à sala de terceiros ativamente.
+                // 1. Encerramos a escuta da nossa própria sala passiva gerada aleatoriamente.
+                IdentityService.desconectarSala();
+
+                // 2. Nos conectamos à sala que o usuário inseriu/leu.
+                if (statusDisplay) statusDisplay.textContent = 'Conectando à nova sala...';
                 IdentityService.conectarSalaSync(code, (status) => {
-                    const statusEl = document.getElementById('sync-send-status');
-                    if (statusEl) statusEl.textContent = status;
+                    if (statusDisplay) statusDisplay.textContent = status;
                     if (status.includes('concluída')) {
-                        Toast.success('Sincronização bidirecional concluída!');
+                        Toast.success('Conectado! Dados Mesclados.');
                         setTimeout(() => modal.close(), 1500);
                     }
                 });
-            });
-
-            btnVoltar.addEventListener('click', () => {
-                stopScanner();
-                IdentityService.desconectarSala();
-                vSend.classList.add('hidden');
-                vRecv.classList.add('hidden');
-                vInit.classList.remove('hidden');
-                btnVoltar.style.display = 'none';
-                btnConfirmar.style.display = 'none';
             });
 
             // --- Backup Logic ---
