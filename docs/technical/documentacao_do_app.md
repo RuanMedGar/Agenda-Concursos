@@ -40,7 +40,7 @@ A persistência de dados no Agenda Residência não é imediata para garantir a 
 A escolha das tecnologias foi pautada na leveza e na capacidade de rodar inteiramente no navegador do usuário:
 
 - **Vanilla JavaScript (ES6+)**: O projeto evita frameworks pesados para garantir performance e simplicidade de manutenção no longo prazo.
-- **Trystero (Epistulae Oedipae)**: Uma abstração poderosa para WebRTC que permite criar redes P2P complexas sem sacrificar a facilidade de desenvolvimento.
+- **Trystero (Oedipa)**: Uma abstração poderosa para WebRTC que permite criar redes P2P complexas sem sacrificar a facilidade de desenvolvimento.
 - **Fireproof (Ignifugus) & IndexedDB**: Utilizamos uma abordagem híbrida de banco de dados. O **Fireproof** lida com os dados comunitários e sincronizados, enquanto o **IndexedDB** armazena preferências e dados privados.
 - **Supabase (Reliability Layer)**: Integrado como um nó passivo de arquivamento (S3/Storage) para backups automáticos do Merkle DAG e como **fallback estrategico para sinalização WebRTC** (Trystero), resolvendo instabilidades de conexão.
 - **Ambiente de Desenvolvimento**: O projeto deve ser servido via HTTP para permitir o uso de ES Modules. O usuário utiliza o plugin **Live Server** no endereço: `http://127.0.0.1:5500/Agenda-Residencia/`.

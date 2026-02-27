@@ -4,7 +4,7 @@ Este documento consolida o conhecimento técnico sobre as tecnologias fundamenta
 
 ---
 
-## 1. 🧲 Trystero (Epistulae Oedipae)
+## 1. 🧲 Trystero (Oedipa)
 
 O **Trystero** é a camada de transporte P2P que permite a comunicação serverless entre navegadores.
 

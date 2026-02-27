@@ -24,7 +24,7 @@ Este documento é uma síntese técnica de alta densidade projetada para consult
 
 ---
 
-## 2. 🧲 Trystero (Epistulae Oedipae) - Camada P2P
+## 2. 🧲 Trystero (Oedipa) - Camada P2P
 
 ### Configuração de Sala
 - `joinRoom(config, namespace)`: `config` deve incluir `appId`.

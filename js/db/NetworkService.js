@@ -74,9 +74,9 @@ export const NetworkService = {
             joinRoom = mod.joinRoom;
             const maybeSelf = mod.selfId;
             selfId = typeof maybeSelf === 'function' ? maybeSelf() : maybeSelf;
-            console.log('[NetworkService] ✅ Epistulae Oedipae carregado. selfId:', selfId);
+            console.log('[NetworkService] ✅ Oedipa carregado. selfId:', selfId);
         } catch (e) {
-            console.error('[NetworkService] ❌ Falha ao carregar Epistulae Oedipae:', e);
+            console.error('[NetworkService] ❌ Falha ao carregar Oedipa:', e);
             this.setStatus('st-item-trystero', 'Indisponível', 'error');
             this.setStatus('st-item-strategy', 'Erro ao carregar lib', 'error');
             return;

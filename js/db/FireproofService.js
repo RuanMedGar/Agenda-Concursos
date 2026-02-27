@@ -41,11 +41,11 @@ export const FireproofService = {
 
         this.db = fireproof('agenda-residencia-operacional');
 
-        // Configura a sincronizacao via Epistulae Oedipae
+        // Configura a sincronizacao via Oedipa
         this.setupTrysteroConnector();
 
         this.initialized = true;
-        console.log('✅ Ignifugus inicializado e conectado à Oedipae.');
+        console.log('✅ Ignifugus inicializado e conectado à Oedipa.');
 
         // Dispara limpeza de tombstones (GC) se nao rodou ultimamente
         this.triggerAutoCleanup();
