@@ -7,6 +7,7 @@
 import { StorageService } from '../db/StorageService.js';
 import { IdentityService } from '../db/IdentityService.js';
 import { Toast } from '../components/Toast.js';
+import { modal } from '../components/Modal.js';
 
 export class PerfilPage {
     constructor() {
@@ -86,63 +87,13 @@ export class PerfilPage {
 
                     <div class="card">
                         <div class="card-header border-b border-gray-100 pb-3">
-                            <h3 class="card-title">Gerenciador de Dados (Backup)</h3>
+                            <h3 class="card-title">📱 Gerenciador e Sincronia</h3>
                         </div>
                         <div class="p-4 space-y-4">
-                            <p class="text-sm text-muted">A Agenda Residência é "offline-first". Suas preferências ficam salvas apenas neste navegador. Faça um backup regular para não perder suas marcações caso limpe o cache.</p>
-                            
-                            <div class="flex flex-wrap gap-3 mt-4">
-                                <button class="btn btn-secondary flex items-center gap-2" id="btn-exportar">
-                                    <span>⬇️</span> Baixar Backup (JSON)
-                                </button>
-                                <label class="btn btn-secondary flex items-center gap-2 cursor-pointer">
-                                    <span>⬆️</span> Restaurar Backup
-                                    <input type="file" id="input-importar" accept=".json" style="display: none;">
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card" id="multi-device-card">
-                        <div class="card-header border-b border-gray-100 pb-3">
-                            <h3 class="card-title">📱 Sincronia Multi-dispositivo</h3>
-                        </div>
-                        <div class="p-4 space-y-4" id="sync-initial-view">
-                            <p class="text-sm text-muted">Use este recurso para levar sua identidade e itens favoritados para outro celular ou computador via P2P (estilo Pairdrop).</p>
-                            <div class="flex flex-col gap-3">
-                                <button class="btn btn-primary w-full" id="btn-sync-receive">
-                                    <span>📥</span> Este é um dispositivo NOVO (Receber)
-                                </button>
-                                <button class="btn btn-secondary w-full" id="btn-sync-send">
-                                    <span>📤</span> Já uso o app (Enviar Dados)
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- View: Receber Dados (Gera Código) -->
-                        <div class="p-4 space-y-4 hidden" id="sync-receive-view">
-                            <p class="text-sm font-semibold">Instruções:</p>
-                            <ol class="text-xs text-muted space-y-2 list-decimal ml-4">
-                                <li>No seu dispositivo antigo, vá em "Minhas Informações".</li>
-                                <li>Clique em "Já uso o app (Enviar Dados)".</li>
-                                <li>Digite o código abaixo lá:</li>
-                            </ol>
-                            <div class="bg-gray-100 p-4 rounded text-center">
-                                <span class="text-3xl font-bold tracking-widest text-primary" id="sync-code-display">------</span>
-                            </div>
-                            <div id="sync-receive-status" class="text-center text-xs text-primary font-medium">Aguardando...</div>
-                            <button class="btn btn-sm btn-secondary w-full" id="btn-cancel-receive">Cancelar</button>
-                        </div>
-
-                        <!-- View: Enviar Dados (Digita Código) -->
-                        <div class="p-4 space-y-4 hidden" id="sync-send-view">
-                            <p class="text-sm">Digite o código exibido no novo dispositivo:</p>
-                            <input type="text" id="input-sync-code" class="form-input text-center text-xl font-bold tracking-widest" placeholder="000000" maxlength="6">
-                            <div id="sync-send-status" class="text-center text-xs text-primary font-medium">Pronto para parear.</div>
-                            <div class="flex gap-2">
-                                <button class="btn btn-primary flex-1" id="btn-confirm-send">Parear e Enviar</button>
-                                <button class="btn btn-secondary" id="btn-cancel-send">Voltar</button>
-                            </div>
+                            <p class="text-sm text-muted">A Agenda Residência é "offline-first". Proteja seus dados gerando um backup manual ou sincronize com outro dispositivo via P2P (estilo Pairdrop).</p>
+                            <button class="btn btn-primary w-full flex items-center justify-center gap-2" id="btn-abrir-sync">
+                                <span>🔄</span> Abrir Central de Sincronia e Backup
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -235,108 +186,204 @@ export class PerfilPage {
             this.bindEvents();
         });
 
-        // Exportar Backup
-        document.getElementById('btn-exportar')?.addEventListener('click', async () => {
-            try {
-                const data = await StorageService.exportarDados();
-                const jsonStr = JSON.stringify(data, null, 2);
-                const blob = new Blob([jsonStr], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
+        // Central de Sincronia e Backup (Modal)
+        document.getElementById('btn-abrir-sync')?.addEventListener('click', () => {
+            const content = `
+                <style>
+                    .sync-radar { width: 60px; height: 60px; border-radius: 50%; background: rgba(79, 70, 229, 0.1); position: relative; }
+                    .sync-radar::before, .sync-radar::after { content: ''; position: absolute; border: 2px solid var(--primary); border-radius: 50%; width: 100%; height: 100%; animation: pulse-radar 2s linear infinite; opacity: 0; }
+                    .sync-radar::after { animation-delay: 1s; }
+                    @keyframes pulse-radar { 0% { transform: scale(1); opacity: 0.5; } 100% { transform: scale(2.5); opacity: 0; } }
+                    #sync-qrcode canvas { margin: 0 auto; border: 8px solid white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+                </style>
+                <div class="tabs" id="sync-tabs">
+                    <button class="tab active" data-target="tab-p2p" style="flex: 1; text-align: center;">📡 Multi-dispositivo</button>
+                    <button class="tab" data-target="tab-backup" style="flex: 1; text-align: center;">💾 Exportar / Importar</button>
+                </div>
+                
+                <div id="tab-p2p" class="tab-content" style="display:block;">
+                    <!-- Tela Inicial P2P -->
+                    <div id="sync-initial-view" class="space-y-4 text-center mt-4">
+                        <p class="text-sm text-muted mb-4">Pareie dispositivos na mesma rede P2P para transferir conta e marcadores.</p>
+                        <button class="btn btn-primary w-full shadow-sm" id="btn-sync-receive">
+                            <span>📥</span> Este é um dispositivo NOVO (Receber)
+                        </button>
+                        <button class="btn btn-secondary w-full" id="btn-sync-send">
+                            <span>📤</span> Já uso o app (Enviar Dados P/ Lá)
+                        </button>
+                    </div>
 
-                const date = new Date();
-                const dateStr = date.toISOString().slice(0, 10);
-                const timeStr = date.toTimeString().slice(0, 8).replace(/:/g, ''); // "HHMMSS"
-                const userName = (localStorage.getItem('userDisplayName') || 'usuario').replace(/\s+/g, '_').toLowerCase();
+                    <!-- Modo Receber -->
+                    <div id="sync-receive-view" class="hidden space-y-4 text-center mt-4 pb-2">
+                        <div class="sync-radar mx-auto flex items-center justify-center">
+                            <span style="font-size: 1.5rem;">📱</span>
+                        </div>
+                        <p class="text-sm font-semibold">Aguardando dispositivo antigo...</p>
+                        <div id="sync-qrcode" class="my-4 flex justify-center w-full" style="min-height: 160px;"></div>
+                        <div class="bg-gray-100 p-3 rounded">
+                            <span class="text-xs uppercase text-muted block mb-1">Ou digite o código lá:</span>
+                            <span class="text-3xl font-bold tracking-widest text-primary" id="sync-code-display">------</span>
+                        </div>
+                        <div id="sync-receive-status" class="text-xs text-primary font-medium italic mt-2">Visível para aparelhos na mesma sala.</div>
+                    </div>
 
-                a.download = `backup_agenda_residencia_${userName}_${dateStr}_${timeStr}.json`;
+                    <!-- Modo Enviar -->
+                    <div id="sync-send-view" class="hidden space-y-4 text-center mt-4 pb-2">
+                        <p class="text-sm font-semibold text-muted">Olhe no novo celular e digite o código de 6 dígitos que aparece lá:</p>
+                        <input type="text" id="input-sync-code" class="form-input text-center text-3xl font-bold tracking-widest uppercase p-4 mt-2" placeholder="------" maxlength="6">
+                        <div id="sync-send-status" class="text-sm text-primary font-medium mt-3">Pronto para parear.</div>
+                    </div>
+                </div>
 
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                Toast.success('Download do backup iniciado!');
-            } catch (error) {
-                Toast.error('Erro ao exportar dados: ' + error.message);
-            }
-        });
+                <div id="tab-backup" class="tab-content hidden" style="display:none;">
+                    <div class="space-y-5 text-center mt-4">
+                        <p class="text-sm text-muted">Isso baixa todas as suas marcações para um arquivo JSON visando guardar a longo prazo.</p>
+                        <button class="btn btn-primary w-full py-3" id="btn-exportar">⬇️ Baixar JSON de Backup</button>
+                        <hr class="border-gray-100">
+                        <p class="text-sm text-muted">Seletoncione o arquivo baixado anteriormente:</p>
+                        <label class="btn btn-secondary w-full flex justify-center py-3 cursor-pointer transition-all hover:bg-gray-100">
+                            ⬆️ Carregar Arquivo de Restauração
+                            <input type="file" id="input-importar" accept=".json" style="display: none;">
+                        </label>
+                    </div>
+                </div>
+            `;
 
-        // Importar Backup
-        document.getElementById('input-importar')?.addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
+            const footer = `
+                <div id="sync-footer-actions" class="w-full flex gap-2">
+                    <button class="btn btn-secondary flex-1" id="btn-sync-voltar" style="display:none;">Retornar</button>
+                    <button class="btn btn-primary flex-1" id="btn-sync-confirmar" style="display:none;">Parear e Enviar</button>
+                </div>
+            `;
 
-            try {
-                const reader = new FileReader();
-                reader.onload = async (event) => {
-                    try {
-                        const data = JSON.parse(event.target.result);
-                        await StorageService.importarDados(data);
-                        Toast.success('Backup restaurado com sucesso! Recarregando...');
-                        setTimeout(() => window.location.reload(), 1500);
-                    } catch (parseError) {
-                        Toast.error('Arquivo de backup inválido.');
-                        console.error(parseError);
-                    }
-                };
-                reader.readAsText(file);
-            } catch (error) {
-                Toast.error('Erro ao ler arquivo: ' + error.message);
-            }
-        });
+            modal.open('Central de Dados', content, footer);
 
-        // --- Eventos Multi-dispositivo ---
+            const vInit = document.getElementById('sync-initial-view');
+            const vRecv = document.getElementById('sync-receive-view');
+            const vSend = document.getElementById('sync-send-view');
+            const btnVoltar = document.getElementById('btn-sync-voltar');
+            const btnConfirmar = document.getElementById('btn-sync-confirmar');
 
-        const viewInit = document.getElementById('sync-initial-view');
-        const viewReceive = document.getElementById('sync-receive-view');
-        const viewSend = document.getElementById('sync-send-view');
-
-        // Modo RECEBER (Novo Dispositivo)
-        document.getElementById('btn-sync-receive')?.addEventListener('click', () => {
-            const code = IdentityService.gerarCodigo();
-            document.getElementById('sync-code-display').textContent = code;
-
-            viewInit.classList.add('hidden');
-            viewReceive.classList.remove('hidden');
-
-            IdentityService.iniciarRecepcao(code, (status) => {
-                document.getElementById('sync-receive-status').textContent = status;
+            // Tabs Logic
+            document.querySelectorAll('#sync-tabs .tab').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('#sync-tabs .tab').forEach(t => t.classList.remove('active'));
+                    e.target.classList.add('active');
+                    document.getElementById('tab-p2p').style.display = 'none';
+                    document.getElementById('tab-backup').style.display = 'none';
+                    document.getElementById(e.target.getAttribute('data-target')).style.display = 'block';
+                });
             });
-        });
 
-        document.getElementById('btn-cancel-receive')?.addEventListener('click', () => {
-            if (IdentityService.room) IdentityService.room.leave();
-            viewReceive.classList.add('hidden');
-            viewInit.classList.remove('hidden');
-        });
+            // --- P2P Logic ---
+            document.getElementById('btn-sync-receive')?.addEventListener('click', async () => {
+                const code = IdentityService.gerarCodigo();
+                document.getElementById('sync-code-display').textContent = code;
+                vInit.classList.add('hidden');
+                vRecv.classList.remove('hidden');
+                btnVoltar.style.display = 'block';
+                btnVoltar.textContent = 'Cancelar Recepção';
 
-        // Modo ENVIAR (Dispositivo Atual)
-        document.getElementById('btn-sync-send')?.addEventListener('click', () => {
-            viewInit.classList.add('hidden');
-            viewSend.classList.remove('hidden');
-        });
+                if (!window.QRCode) {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+                    document.head.appendChild(script);
+                    await new Promise(r => script.onload = r);
+                }
 
-        document.getElementById('btn-confirm-send')?.addEventListener('click', () => {
-            const code = document.getElementById('input-sync-code').value.trim();
-            if (code.length !== 6) {
-                Toast.error('Digite um código válido de 6 dígitos.');
-                return;
-            }
+                const qrContainer = document.getElementById('sync-qrcode');
+                if (qrContainer) {
+                    qrContainer.innerHTML = '';
+                    new QRCode(qrContainer, {
+                        text: code,
+                        width: 160,
+                        height: 160,
+                        colorDark: "#4f46e5",
+                        colorLight: "#ffffff"
+                    });
+                }
 
-            IdentityService.iniciarEnvio(code, (status) => {
-                const statusEl = document.getElementById('sync-send-status');
-                statusEl.textContent = status;
-                if (status.includes('sucesso')) {
-                    Toast.success('Dados sincronizados!');
+                IdentityService.iniciarRecepcao(code, (status) => {
+                    const statusEl = document.getElementById('sync-receive-status');
+                    if (statusEl) statusEl.textContent = status;
+                    if (status.includes('concluída')) {
+                        Toast.success('Sincronização concluída! Reiniciando...');
+                        setTimeout(() => window.location.reload(), 2000);
+                    }
+                });
+            });
+
+            document.getElementById('btn-sync-send')?.addEventListener('click', () => {
+                vInit.classList.add('hidden');
+                vSend.classList.remove('hidden');
+                btnVoltar.style.display = 'block';
+                btnConfirmar.style.display = 'block';
+            });
+
+            btnConfirmar.addEventListener('click', () => {
+                const codeInput = document.getElementById('input-sync-code');
+                if (!codeInput) return;
+                const code = codeInput.value.trim();
+
+                if (code.length !== 6) {
+                    Toast.error('Código deve ter exatos 6 dígitos.');
+                    return;
+                }
+
+                IdentityService.iniciarEnvio(code, (status) => {
+                    const statusEl = document.getElementById('sync-send-status');
+                    if (statusEl) statusEl.textContent = status;
+                    if (status.includes('sucesso') || status.includes('concluído')) {
+                        Toast.success('Envio efetuado com sucesso!');
+                        setTimeout(() => modal.close(), 1500);
+                    }
+                });
+            });
+
+            btnVoltar.addEventListener('click', () => {
+                if (IdentityService.room) IdentityService.room.leave();
+                vSend.classList.add('hidden');
+                vRecv.classList.add('hidden');
+                vInit.classList.remove('hidden');
+                btnVoltar.style.display = 'none';
+                btnConfirmar.style.display = 'none';
+            });
+
+            // --- Backup Logic ---
+            document.getElementById('btn-exportar')?.addEventListener('click', async () => {
+                try {
+                    const data = await StorageService.exportarDados();
+                    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    const userName = (localStorage.getItem('userDisplayName') || 'usuario').replace(/\s+/g, '_').toLowerCase();
+                    a.href = url;
+                    a.download = 'backup_agenda_residencia_' + userName + '_' + new Date().toISOString().slice(0, 10) + '.json';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    Toast.success('Download em andamento...');
+                } catch (e) {
+                    Toast.error('Erro na exportação!');
                 }
             });
-        });
 
-        document.getElementById('btn-cancel-send')?.addEventListener('click', () => {
-            if (IdentityService.room) IdentityService.room.leave();
-            viewSend.classList.add('hidden');
-            viewInit.classList.remove('hidden');
+            document.getElementById('input-importar')?.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                try {
+                    const reader = new FileReader();
+                    reader.onload = async (event) => {
+                        try {
+                            await StorageService.importarDados(JSON.parse(event.target.result));
+                            Toast.success('Restauração efetuada! Recarregando...');
+                            setTimeout(() => window.location.reload(), 1500);
+                        } catch (err) { Toast.error('Arquivo JSON inválido ou corrompido.'); }
+                    };
+                    reader.readAsText(file);
+                } catch (err) { Toast.error('Erro de leitura.'); }
+            });
         });
     }
 
