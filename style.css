@@ -1116,11 +1116,16 @@ body.menu-collapsed .modal-overlay {
 /* Tables */
 .table-responsive {
     overflow-x: auto;
+    overflow-y: auto;
+    max-height: calc(100vh - 260px);
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+    /* Garante um espaço extra no fim para menus (kebab) no último item não cortarem */
+    padding-bottom: 2rem;
 }
 
+/* Remove a regra que impedia o scroll no desktop */
 @media (min-width: 768px) {
-
-    .table-responsive,
     .table-container {
         overflow: visible !important;
     }
@@ -1130,10 +1135,7 @@ body.menu-collapsed .modal-overlay {
     width: 100%;
     border-collapse: collapse;
     background: white;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    overflow: visible;
-    /* Garante que menus absolutos não sejam cortados */
+    /* overflow: visible; Removido pois delegamos pro container */
 }
 
 .table thead {
@@ -1490,9 +1492,12 @@ body.menu-collapsed .modal-overlay {
     background: white;
     border-radius: 0.75rem;
     border: 1px solid var(--border);
-    overflow: visible;
-    /* CRITICAL: Allow kebab dropdowns to show */
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: calc(100vh - 260px);
     margin-top: 1rem;
+    padding-bottom: 2rem;
+    /* Espaço pro menu kebab no final */
 }
 
 table {
