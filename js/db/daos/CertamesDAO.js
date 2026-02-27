@@ -6,6 +6,7 @@
  */
 
 import { FireproofService } from '../FireproofService.js';
+import { IntegridadeService } from '../IntegridadeService.js';
 
 export const CertamesDAO = {
     /**
@@ -108,6 +109,8 @@ export const CertamesDAO = {
      * @param {string} id 
      */
     async deletar(id) {
+        const check = await IntegridadeService.checarIntegridadeDelecao('certames', id);
+        if (!check.pode) throw new Error(check.motivo);
         await FireproofService.del(id);
     }
 };

@@ -5,6 +5,7 @@
  */
 
 import { FireproofService } from '../FireproofService.js';
+import { IntegridadeService } from '../IntegridadeService.js';
 
 export const PerfisDAO = {
     /**
@@ -77,6 +78,8 @@ export const PerfisDAO = {
      * Remove um perfil.
      */
     async deletar(id) {
+        const check = await IntegridadeService.checarIntegridadeDelecao('perfis', id);
+        if (!check.pode) throw new Error(check.motivo);
         await FireproofService.del(id);
     }
 };

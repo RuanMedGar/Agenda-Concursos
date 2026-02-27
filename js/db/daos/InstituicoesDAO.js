@@ -5,6 +5,7 @@
  */
 
 import { FireproofService } from '../FireproofService.js';
+import { IntegridadeService } from '../IntegridadeService.js';
 
 /**
  * @namespace InstituicoesDAO
@@ -117,6 +118,8 @@ export const InstituicoesDAO = {
      * @returns {Promise<void>}
      */
     async deletar(id) {
+        const check = await IntegridadeService.checarIntegridadeDelecao('instituicoes', id);
+        if (!check.pode) throw new Error(check.motivo);
         await FireproofService.del(id);
     }
 };

@@ -8,6 +8,7 @@
 import { FireproofService } from '../FireproofService.js';
 import { CertameProgramasDAO } from './CertameProgramasDAO.js';
 import { verificarCiclo } from '../../utils/validators.js';
+import { IntegridadeService } from '../IntegridadeService.js';
 
 export const ProgramasDAO = {
     /**
@@ -133,6 +134,8 @@ export const ProgramasDAO = {
      * Remove um programa do cadastro base.
      */
     async deletar(id) {
+        const check = await IntegridadeService.checarIntegridadeDelecao('programas', id);
+        if (!check.pode) throw new Error(check.motivo);
         await FireproofService.del(id);
     }
 };

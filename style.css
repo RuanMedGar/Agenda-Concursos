@@ -1148,7 +1148,12 @@ body.menu-collapsed .modal-overlay {
     color: var(--neutral);
     text-transform: uppercase;
     letter-spacing: 0.025em;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 2px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(249, 250, 251, 0.9);
+    backdrop-filter: blur(8px);
 }
 
 .table td {
@@ -1502,12 +1507,17 @@ td {
 }
 
 th {
-    background: var(--bg-light);
+    background: rgba(249, 250, 251, 0.9);
+    backdrop-filter: blur(8px);
     font-weight: 600;
     color: var(--neutral);
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    border-bottom: 2px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
 }
 
 tr:last-child td {
