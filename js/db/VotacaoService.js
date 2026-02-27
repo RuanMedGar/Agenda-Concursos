@@ -15,6 +15,7 @@ import { ProgramasDAO } from './daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from './daos/CertameProgramasDAO.js';
 import { PerfisDAO } from './daos/PerfisDAO.js';
 import { NetworkService } from './NetworkService.js';
+import { IntegridadeService } from './IntegridadeService.js';
 import { Toast } from '../components/Toast.js';
 
 /**
@@ -99,17 +100,15 @@ export const VotacaoService = {
             if (!dadosAntigos) throw new Error('Entidade não encontrada');
         }
 
-        // Regras de negocio especificas para Programas (Integridade Referencial)
-        if (operacao === 'deletar' && entidade === 'programas') {
-            // Nao permite deletar se houver outros programas que dependem deste (como pre-requisito)
-            const dependentes = await ProgramasDAO.buscarDependentes(entidadeId);
-            if (dependentes.length > 0) {
-                throw new Error('Não é possível deletar: este programa é pré-requisito de outros.');
-            }
-            // Nao permite deletar se o programa estiver vinculado a algum certame
-            const emUso = await ProgramasDAO.buscarEmUsoEmCertames(entidadeId);
-            if (emUso) {
-                throw new Error('Não é possível deletar: este programa está em uso em certames.');
+        // Regras de integridade referencial antes de propor deleção
+        if (operacao === 'deletar') {
+            const integridade = await IntegridadeService.checarIntegridadeDelecao(entidade, entidadeId);
+            if (!integridade.pode) {
+                let msg = integridade.motivo;
+                if (integridade.dependentes && integridade.dependentes.length > 0) {
+                    msg += `\nImpacto: ${integridade.dependentes.join(', ')}`;
+                }
+                throw new Error(msg);
             }
         }
 

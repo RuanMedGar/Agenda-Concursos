@@ -6,6 +6,7 @@
  */
 
 import { FireproofService } from '../FireproofService.js';
+import { IntegridadeService } from '../IntegridadeService.js';
 
 export const EtapasDAO = {
     /**
@@ -140,6 +141,8 @@ export const EtapasDAO = {
      * Remove uma etapa.
      */
     async deletar(id) {
+        const check = await IntegridadeService.checarIntegridadeDelecao('etapas', id);
+        if (!check.pode) throw new Error(check.motivo);
         await FireproofService.del(id);
     },
 
