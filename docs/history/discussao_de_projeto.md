@@ -8,6 +8,17 @@ Este arquivo é destinado para que:
 
 ---
 
+## [2026-02-27 18:40] - Sessão: Organização de Workflow e Hotfix de Navegação
+
+**Objetivos Alcançados:**
+1. **Sincronização:** Atualizamos o repositório em máquina antiga usando a estratégia de `fetch` + `reset --hard`.
+2. **"Operacionalização" da Mente:** Convertemos as diretrizes do `guia_da_ia.md` e outros documentos em 8+ Workflows operacionais na pasta `.agent/workflows/`.
+3. **MDC (Dois Chapéus):** Implementação formal dos modos de Codificação (TDD) e Refatoração.
+4. **Hotfix de Navegação:** Identificado e corrigido bug visual de espaços no `window.location.hash` que quebrava o roteamento da tabela de Certames.
+
+**Pendências para Próxima Sessão:**
+- Testar a navegação corrigida em ambiente real (Live Server).
+- Iniciar a feature de "Ordenação de Votos" seguindo o novo `issue-lifecycle.md`.
 
 ---
     

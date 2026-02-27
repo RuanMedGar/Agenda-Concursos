@@ -5,7 +5,13 @@ Este arquivo mantém um registro histórico de todas as mudanças relevantes rea
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/). Ele prioriza as últimas alterações sempre adicionadas ao topo, sendo divididas por tags indicativas como `[Adicionado]`, `[Alterado]`, `[Removido]` e `[Corrigido]`.
 
 ---
-## [2026-02-26 17:30] - Melhorias de UI e Nome Descritivo em Backups
+## [2026-02-27 18:45] - Hotfix: Correção de Navegação em Certames
+
+### [Corrigido]
+- **Navegação de Tabela:** Corrigido bug onde cliques em linhas da tabela de certames redirecionavam para a página errada (Minha Agenda) devido a espaços adicionais nas URLs de hash (`# / certames`).
+- **Compartilhamento:** Corrigida a URL gerada pelo botão de compartilhamento que também continha espaços inválidos.
+
+---
 
 ### [Adicionado]
 - **Feature 21 (Nome Descritivo Backup):** A formatação do download do JSON de backup agora inclui o nome do usuário, a data e a hora atual (`backup_agenda_residencia_<usuario>_<YYYY-MM-DD>_<HHMMSS>.json`). Isso ajuda a evitar que usuários sem querer sobrescrevam arquivos antigos ou não saibam distinguir os backups.

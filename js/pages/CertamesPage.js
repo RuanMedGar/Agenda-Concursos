@@ -634,7 +634,7 @@ export class CertamesPage {
         // Click na linha para abrir detalhamento
         document.querySelectorAll('.clickable-row').forEach(row => {
             row.addEventListener('click', () => {
-                window.location.hash = `# / certames ? id = ${row.dataset.id} `;
+                window.location.hash = `#/certames?id=${row.dataset.id}`;
             });
         });
 
@@ -737,7 +737,7 @@ export class CertamesPage {
             e.stopPropagation();
             const btn = e.currentTarget;
             const id = btn.dataset.id;
-            const url = `${window.location.origin}${window.location.pathname}# / certames ? id = ${id} `;
+            const url = `${window.location.origin}${window.location.pathname}#/certames?id=${id}`;
 
             navigator.clipboard.writeText(url).then(() => {
                 Toast.success('Link copiado! 🔗');
