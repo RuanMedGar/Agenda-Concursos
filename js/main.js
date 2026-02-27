@@ -695,6 +695,14 @@ class App {
                 }
             });
         }
+
+        window.addEventListener('appinstalled', (evt) => {
+            console.log('[PWA] Aplicativo instalado com sucesso pelo prompt.');
+            if (installContainer) {
+                installContainer.style.display = 'none';
+            }
+            deferredPrompt = null;
+        });
     }
 }
 

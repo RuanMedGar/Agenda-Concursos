@@ -1,7 +1,7 @@
 {
     "name": "Agenda Residência",
     "short_name": "Agenda Residência",
-    "start_url": "./",
+    "start_url": "./#/agenda",
     "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#1e293b",
