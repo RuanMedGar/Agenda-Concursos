@@ -57,5 +57,11 @@ Este documento é uma síntese técnica de alta densidade projetada para consult
 
 ---
 
+## 5. Diretrizes para Testes e Validação
+Para regras específicas sobre como conduzir testes automatizados ou simulações (Mocking, Browser Subagent, Isolamento P2P), leia rigorosamente as diretrizes em:
+👉 `docs/technical/diretrizes_testes_ia.md`
+
+---
+
 > [!TIP]
 > Ao iniciar uma nova tarefa de código, leia este índice para garantir conformidade com os motores P2P e CRDT.
