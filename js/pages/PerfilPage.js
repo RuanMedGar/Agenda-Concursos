@@ -264,7 +264,7 @@ export class PerfilPage {
                                 <input type="file" id="input-importar" accept=".json" style="display: none;">
                             </label>
                         </div>
-                        <p class="text-center text-xs text-muted mt-2">Dica: Exportações podem ser mantidas no seu Drive em vez do Pareamento Direto.</p>
+                        <p class="text-center text-xs text-muted mt-2">Dica: Baixe este arquivo para o seu computador/nuvem caso prefira não sincronizar via P2P no momento.</p>
                     </div>
                 </div>
             `;
