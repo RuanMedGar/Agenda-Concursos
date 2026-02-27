@@ -20,50 +20,33 @@ export const IdentityService = {
     },
 
     /**
-     * Inicia o modo receptor (Device A - Novo).
-     * @param {string} codigo 
-     * @param {Function} onProgress 
-     */
-    async iniciarRecepcao(codigo, onProgress) {
-        onProgress('Aguardando conexão P2P...');
-        const { joinRoom } = await import('https://esm.sh/trystero@0.22.0');
-
-        this.room = joinRoom({ appId: APP_ID }, codigo);
-        const [sendReady, receiveReady] = this.room.makeAction('ready');
-        const [sendData, receiveData] = this.room.makeAction('sync_payload');
-
-        this.room.onPeerJoin(peerId => {
-            onProgress('Dispositivo pareado! Recebendo dados...');
-            sendReady({ ready: true }, peerId);
-        });
-
-        receiveData(async (payload) => {
-            onProgress('Dados recebidos. Sincronizando...');
-            await this.aplicarPayload(payload);
-            onProgress('Sincronização concluída! Reiniciando...');
-            setTimeout(() => window.location.reload(), 2000);
-        });
-    },
-
-    /**
-     * Inicia o modo emissor (Device B - Origem).
+     * Entra em uma sala P2P para realizar um merge bidirecional de dados.
      * @param {string} codigo 
      * @param {Function} onStatus 
      */
-    async iniciarEnvio(codigo, onStatus) {
-        onStatus('Conectando ao canal de sincronia...');
+    async conectarSalaSync(codigo, onStatus) {
+        onStatus('Conectando à rede de sincronia...');
         const { joinRoom } = await import('https://esm.sh/trystero@0.22.0');
 
         this.room = joinRoom({ appId: APP_ID }, codigo);
-        const [sendReady, receiveReady] = this.room.makeAction('ready');
-        const [sendData, receiveData] = this.room.makeAction('sync_payload');
+        const [sendSync, receiveSync] = this.room.makeAction('sync_data');
 
-        receiveReady(async (data, peerId) => {
-            onStatus('Enviando identidade e preferências...');
-            const payload = await this.gerarPayload();
-            sendData(payload, peerId);
-            onStatus('Dados enviados com sucesso!');
-            setTimeout(() => this.room.leave(), 2000);
+        this.room.onPeerJoin(async (peerId) => {
+            onStatus('Dispositivo pareado! Trocando dados...');
+            const myPayload = await this.gerarPayload();
+            sendSync(myPayload, peerId);
+
+            // Permite um tempo para que os pacotes WebRTC da outra ponta também cheguem
+            setTimeout(() => {
+                this.room.leave();
+                onStatus('Sincronia bidirecional concluída!');
+                setTimeout(() => window.location.reload(), 2000);
+            }, 3000);
+        });
+
+        receiveSync(async (payload) => {
+            onStatus('Mesclando dados...');
+            await this.aplicarMergePayload(payload);
         });
     },
 
@@ -84,21 +67,30 @@ export const IdentityService = {
     },
 
     /**
-     * Aplica o payload recebido no localStorage e StorageService.
+     * Aplica um merge simétrico: os dados IndexedDB sofrem upsert/união. Identidade preserva a mais antiga (determinístico).
      */
-    async aplicarPayload(payload) {
+    async aplicarMergePayload(payload) {
         if (!payload || !payload.identity) throw new Error('Payload inválido');
 
-        // 1. Identidade
-        const { identity, data } = payload;
-        localStorage.setItem('usuarioId', identity.usuarioId);
-        localStorage.setItem('userDisplayName', identity.userDisplayName);
-        if (identity.userAvatar) localStorage.setItem('userAvatar', identity.userAvatar);
-        localStorage.setItem('userEmoji', identity.userEmoji);
+        const peerIdentity = payload.identity;
+        const myId = localStorage.getItem('usuarioId') || '';
 
-        // 2. Dados Privados (IndexedDB)
-        if (data) {
-            await StorageService.importarDados(data);
+        // Para evitar conflitos de identidade no Fireproof CRDT, forçamos os dois
+        // telefones a possuírem o mesmo "usuarioId" após o pareamento. 
+        // A regra de desempate determinística será a união léxica menor.
+        if (peerIdentity.usuarioId && peerIdentity.usuarioId !== myId) {
+            if (peerIdentity.usuarioId < myId) {
+                localStorage.setItem('usuarioId', peerIdentity.usuarioId);
+                localStorage.setItem('userDisplayName', peerIdentity.userDisplayName || '');
+                if (peerIdentity.userAvatar) localStorage.setItem('userAvatar', peerIdentity.userAvatar);
+                localStorage.setItem('userEmoji', peerIdentity.userEmoji || '🥸');
+            }
+        }
+
+        // Dados Privados (IndexedDB): O método importarDados já faz 'put' (upsert),
+        // o que naturalmente realiza a união de arrays sem duplicação estrita de keys.
+        if (payload.data) {
+            await StorageService.importarDados(payload.data);
         }
     }
 };

@@ -303,12 +303,11 @@ export class PerfilPage {
                     });
                 }
 
-                IdentityService.iniciarRecepcao(code, (status) => {
+                IdentityService.conectarSalaSync(code, (status) => {
                     const statusEl = document.getElementById('sync-receive-status');
                     if (statusEl) statusEl.textContent = status;
                     if (status.includes('concluída')) {
-                        Toast.success('Sincronização concluída! Reiniciando...');
-                        setTimeout(() => window.location.reload(), 2000);
+                        Toast.success('Sincronização bidirecional concluída!');
                     }
                 });
             });
@@ -330,11 +329,11 @@ export class PerfilPage {
                     return;
                 }
 
-                IdentityService.iniciarEnvio(code, (status) => {
+                IdentityService.conectarSalaSync(code, (status) => {
                     const statusEl = document.getElementById('sync-send-status');
                     if (statusEl) statusEl.textContent = status;
-                    if (status.includes('sucesso') || status.includes('concluído')) {
-                        Toast.success('Envio efetuado com sucesso!');
+                    if (status.includes('concluída')) {
+                        Toast.success('Sincronização bidirecional concluída!');
                         setTimeout(() => modal.close(), 1500);
                     }
                 });
