@@ -196,57 +196,75 @@ export class PerfilPage {
                     @keyframes pulse-radar { 0% { transform: scale(1); opacity: 0.5; } 100% { transform: scale(2.5); opacity: 0; } }
                     #sync-qrcode canvas { margin: 0 auto; border: 8px solid white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
                 </style>
-                <div class="tabs" id="sync-tabs">
-                    <button class="tab active" data-target="tab-p2p" style="flex: 1; text-align: center;">📡 Multi-dispositivo</button>
-                    <button class="tab" data-target="tab-backup" style="flex: 1; text-align: center;">💾 Exportar / Importar</button>
-                </div>
+                <!-- Layout de Tela Única (PairDrop + Opções) -->
                 
-                <div id="tab-p2p" class="tab-content" style="display:block;">
-                    <!-- Painel Unificado P2P (Inspirado no PairDrop) -->
-                    <div id="sync-main-view" class="space-y-4 text-center mt-4 pb-2">
-                        <div class="sync-radar mx-auto flex items-center justify-center">
-                            <span style="font-size: 1.5rem;">📱</span>
+                <div id="sync-container" class="mt-2">
+                    <!-- Painel Unificado P2P (Minimalista) -->
+                    <div id="sync-main-view" class="space-y-4">
+                        <div class="text-center">
+                            <p class="text-sm text-muted mb-2">Aponte a rede para gerar um link de pareamento.</p>
                         </div>
-                        <p class="text-sm font-semibold">Túnel P2P Aberto</p>
-                        <p class="text-xs text-muted px-4">Esta sala fica atinge outros aparelhos acessando a mesma rede ou este link direto.</p>
                         
-                        <!-- QR Code Area -->
-                        <div id="sync-qrcode" class="my-3 flex justify-center w-full min-h-[160px]"></div>
-                        
-                        <div class="bg-gray-100 p-3 rounded mx-auto" style="max-width: 250px;">
-                            <span class="text-xs uppercase text-muted block mb-1">Seu código da sala:</span>
-                            <span class="text-3xl font-bold tracking-widest text-primary" id="sync-code-display">------</span>
-                        </div>
+                        <!-- Colunas (Deste aparelho | Outro aparelho) -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                            
+                            <!-- Box: Este Aparelho -->
+                            <div class="bg-gray-50 border border-gray-100 rounded-lg p-5 flex flex-col items-center">
+                                <span class="font-medium text-gray-700 text-sm mb-3">Conectar-se a mim</span>
+                                
+                                <div id="sync-qrcode" class="flex justify-center w-full min-h-[140px] mb-4 bg-white p-2 rounded shadow-sm"></div>
+                                
+                                <div class="bg-white border rounded w-full p-2 text-center shadow-sm">
+                                    <span class="text-[0.65rem] uppercase font-bold text-gray-400 block mb-1 tracking-wider">Meu Código</span>
+                                    <span class="text-2xl font-bold tracking-widest text-primary font-mono" id="sync-code-display">------</span>
+                                </div>
+                                <div id="sync-status-display" class="text-xs text-primary font-medium italic mt-4 text-center">Iniciando sala segura...</div>
+                            </div>
 
-                        <div class="mt-4 border-t pt-4">
-                            <p class="text-sm font-semibold text-muted mb-2">Ou conecte-se a outro aparelho:</p>
-                            
-                            <!-- Container da Câmera -->
-                            <div id="qr-reader" class="mx-auto w-full max-w-sm rounded overflow-hidden mb-2" style="display:none; border: 2px solid var(--primary);"></div>
-                            <button class="btn btn-secondary btn-sm mx-auto flex items-center gap-2 mb-3" id="btn-toggle-scanner">
-                                📷 Ler QR Code
-                            </button>
-                            
-                            <div class="flex gap-2 justify-center max-w-xs mx-auto">
-                                <input type="text" id="input-sync-code" class="form-input text-center text-xl font-bold tracking-widest uppercase flex-1" placeholder="Código" maxlength="6">
-                                <button class="btn btn-primary" id="btn-sync-confirmar">Conectar</button>
+                            <!-- Box: Outro Aparelho -->
+                            <div class="bg-gray-50 border border-gray-100 rounded-lg p-5 flex flex-col items-center">
+                                <span class="font-medium text-gray-700 text-sm mb-3">Conectar ao outro</span>
+                                
+                                <!-- Container da Câmera (Skeleton Screen) -->
+                                <div class="w-full relative bg-gray-100 border border-gray-200 rounded overflow-hidden mb-3 flex items-center justify-center transition-all duration-300" style="min-height: 250px;">
+                                    
+                                    <!-- Skeleton / Default View -->
+                                    <div id="qr-skeleton" class="flex flex-col items-center justify-center text-gray-400 absolute inset-0 pointer-events-none">
+                                        <i class="ph ph-qr-code text-5xl mb-2 opacity-30"></i>
+                                        <span class="text-[0.65rem] uppercase tracking-widest font-bold opacity-60">Leitor Desligado</span>
+                                    </div>
+
+                                    <!-- Vídeo da Câmera -->
+                                    <div id="qr-reader" class="absolute inset-0 w-full h-full z-10 bg-black" style="display:none;"></div>
+                                </div>
+                                
+                                <button class="btn btn-secondary w-full flex justify-center items-center gap-2 mb-4" id="btn-toggle-scanner">
+                                    <i class="ph ph-camera text-lg"></i> Escanear da Tela
+                                </button>
+                                
+                                <div class="w-full relative">
+                                    <span class="text-[0.65rem] uppercase font-bold text-gray-400 block mb-1 tracking-wider absolute -top-2 left-2 bg-gray-50 px-1">Ou Digite</span>
+                                    <div class="flex">
+                                        <input type="text" id="input-sync-code" class="form-input text-center text-xl font-bold tracking-widest uppercase flex-1 rounded-r-none border-primary m-0" placeholder="000000" maxlength="6">
+                                        <button class="btn btn-primary rounded-l-none px-4" id="btn-sync-confirmar"><i class="ph ph-arrow-right font-bold"></i></button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-
-                        <div id="sync-status-display" class="text-xs text-primary font-medium italic mt-3">Aguardando pareamento na sala atual...</div>
                     </div>
-                </div>
+                    </div>
 
-                <div id="tab-backup" class="tab-content hidden" style="display:none;">
-                    <div class="space-y-5 text-center mt-4">
-                        <p class="text-sm text-muted">Isso baixa todas as suas marcações para um arquivo JSON visando guardar a longo prazo.</p>
-                        <button class="btn btn-primary w-full py-3" id="btn-exportar">⬇️ Baixar JSON de Backup</button>
-                        <hr class="border-gray-100">
-                        <p class="text-sm text-muted">Seletoncione o arquivo baixado anteriormente:</p>
-                        <label class="btn btn-secondary w-full flex justify-center py-3 cursor-pointer transition-all hover:bg-gray-100">
-                            ⬆️ Carregar Arquivo de Restauração
-                            <input type="file" id="input-importar" accept=".json" style="display: none;">
-                        </label>
+                    <!-- Sessão de Backup Offline Manual -->
+                    <div class="mt-6 pt-5 border-t border-gray-200">
+                        <p class="text-[0.70rem] uppercase tracking-widest font-bold text-gray-400 mb-3 text-center">Exportação Manual (Alternativa P2P)</p>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button class="btn btn-secondary flex justify-center text-xs py-2" id="btn-exportar">⬇️ Baixar JSON Local</button>
+                            <label class="btn btn-secondary flex justify-center text-xs py-2 cursor-pointer transition-all hover:bg-gray-100">
+                                ⬆️ Carregar Restaurar
+                                <input type="file" id="input-importar" accept=".json" style="display: none;">
+                            </label>
+                        </div>
+                        <p class="text-center text-xs text-muted mt-2">Dica: Exportações podem ser mantidas no seu Drive em vez do Pareamento Direto.</p>
                     </div>
                 </div>
             `;
@@ -273,17 +291,6 @@ export class PerfilPage {
 
             const btnConfirmar = document.getElementById('btn-sync-confirmar');
             const statusDisplay = document.getElementById('sync-status-display');
-
-            // Tabs Logic
-            document.querySelectorAll('#sync-tabs .tab').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    document.querySelectorAll('#sync-tabs .tab').forEach(t => t.classList.remove('active'));
-                    e.target.classList.add('active');
-                    document.getElementById('tab-p2p').style.display = 'none';
-                    document.getElementById('tab-backup').style.display = 'none';
-                    document.getElementById(e.target.getAttribute('data-target')).style.display = 'block';
-                });
-            });
 
             // --- P2P Logic Unificada ---
 

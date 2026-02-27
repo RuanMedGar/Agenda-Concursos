@@ -4,6 +4,7 @@
 
 ## Descrição da Funcionalidade
 Ser capaz de distribuir atualizações para outros PWA já instalados mesmo que não houvesse acesso ao site Netlify.
+
 O Netlify, querendo ou não, é um 'single point of failure'. Será que não seria possível criar um HTML que funcionaria como uma implementação mínima apenas para pedir de outros pares o restante do código necessário para montar a aplicação no navegador sem necessidade de conexão a um servidor central/hospedagem?
 
 ## Requisitos Técnicos
