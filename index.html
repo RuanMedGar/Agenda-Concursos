@@ -75,19 +75,19 @@
                             <span>Minhas Informações</span>
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a href="#/sobre" class="nav-link" data-page="sobre">
+                    <li class="nav-item" style="position: relative;">
+                        <a href="#/sobre" class="nav-link" data-page="sobre" style="padding-right: 4rem;">
                             <span class="nav-icon">ℹ️</span>
                             <span>Sobre</span>
                         </a>
-                    </li>
-
-                    <li class="nav-item" id="install-pwa-container" style="display: none; margin-top: 1.5rem;">
-                        <button id="btn-install-pwa" class="nav-link shadow-md hover:shadow-lg transition-all"
-                            style="width: 100%; border: none; background: var(--primary); color: white; justify-content: center; font-weight: bold; cursor: pointer;">
-                            <span class="nav-icon" style="filter: brightness(0) invert(1);">⬇️</span>
-                            <span>Instalar App</span>
-                        </button>
+                        <div id="install-pwa-container"
+                            style="display: none; position: absolute; right: 1rem; top: 50%; transform: translateY(-50%);">
+                            <button id="btn-install-pwa" class="shadow-sm hover:shadow-md transition-all"
+                                style="border: none; background: var(--primary); color: white; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer;"
+                                title="Instalar Aplicativo (PWA)">
+                                <i class="ph-bold ph-download-simple" style="font-size: 1.1rem;"></i>
+                            </button>
+                        </div>
                     </li>
                 </ul>
             </nav>
