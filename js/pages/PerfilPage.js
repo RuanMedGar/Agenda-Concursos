@@ -5,6 +5,7 @@
  */
 
 import { StorageService } from '../db/StorageService.js';
+import { IdentityService } from '../db/IdentityService.js';
 import { Toast } from '../components/Toast.js';
 
 export class PerfilPage {
@@ -98,6 +99,49 @@ export class PerfilPage {
                                     <span>⬆️</span> Restaurar Backup
                                     <input type="file" id="input-importar" accept=".json" style="display: none;">
                                 </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" id="multi-device-card">
+                        <div class="card-header border-b border-gray-100 pb-3">
+                            <h3 class="card-title">📱 Sincronia Multi-dispositivo</h3>
+                        </div>
+                        <div class="p-4 space-y-4" id="sync-initial-view">
+                            <p class="text-sm text-muted">Use este recurso para levar sua identidade e itens favoritados para outro celular ou computador via P2P (estilo Pairdrop).</p>
+                            <div class="flex flex-col gap-3">
+                                <button class="btn btn-primary w-full" id="btn-sync-receive">
+                                    <span>📥</span> Este é um dispositivo NOVO (Receber)
+                                </button>
+                                <button class="btn btn-secondary w-full" id="btn-sync-send">
+                                    <span>📤</span> Já uso o app (Enviar Dados)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- View: Receber Dados (Gera Código) -->
+                        <div class="p-4 space-y-4 hidden" id="sync-receive-view">
+                            <p class="text-sm font-semibold">Instruções:</p>
+                            <ol class="text-xs text-muted space-y-2 list-decimal ml-4">
+                                <li>No seu dispositivo antigo, vá em "Minhas Informações".</li>
+                                <li>Clique em "Já uso o app (Enviar Dados)".</li>
+                                <li>Digite o código abaixo lá:</li>
+                            </ol>
+                            <div class="bg-gray-100 p-4 rounded text-center">
+                                <span class="text-3xl font-bold tracking-widest text-primary" id="sync-code-display">------</span>
+                            </div>
+                            <div id="sync-receive-status" class="text-center text-xs text-primary font-medium">Aguardando...</div>
+                            <button class="btn btn-sm btn-secondary w-full" id="btn-cancel-receive">Cancelar</button>
+                        </div>
+
+                        <!-- View: Enviar Dados (Digita Código) -->
+                        <div class="p-4 space-y-4 hidden" id="sync-send-view">
+                            <p class="text-sm">Digite o código exibido no novo dispositivo:</p>
+                            <input type="text" id="input-sync-code" class="form-input text-center text-xl font-bold tracking-widest" placeholder="000000" maxlength="6">
+                            <div id="sync-send-status" class="text-center text-xs text-primary font-medium">Pronto para parear.</div>
+                            <div class="flex gap-2">
+                                <button class="btn btn-primary flex-1" id="btn-confirm-send">Parear e Enviar</button>
+                                <button class="btn btn-secondary" id="btn-cancel-send">Voltar</button>
                             </div>
                         </div>
                     </div>
@@ -240,6 +284,59 @@ export class PerfilPage {
             } catch (error) {
                 Toast.error('Erro ao ler arquivo: ' + error.message);
             }
+        });
+
+        // --- Eventos Multi-dispositivo ---
+
+        const viewInit = document.getElementById('sync-initial-view');
+        const viewReceive = document.getElementById('sync-receive-view');
+        const viewSend = document.getElementById('sync-send-view');
+
+        // Modo RECEBER (Novo Dispositivo)
+        document.getElementById('btn-sync-receive')?.addEventListener('click', () => {
+            const code = IdentityService.gerarCodigo();
+            document.getElementById('sync-code-display').textContent = code;
+
+            viewInit.classList.add('hidden');
+            viewReceive.classList.remove('hidden');
+
+            IdentityService.iniciarRecepcao(code, (status) => {
+                document.getElementById('sync-receive-status').textContent = status;
+            });
+        });
+
+        document.getElementById('btn-cancel-receive')?.addEventListener('click', () => {
+            if (IdentityService.room) IdentityService.room.leave();
+            viewReceive.classList.add('hidden');
+            viewInit.classList.remove('hidden');
+        });
+
+        // Modo ENVIAR (Dispositivo Atual)
+        document.getElementById('btn-sync-send')?.addEventListener('click', () => {
+            viewInit.classList.add('hidden');
+            viewSend.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-confirm-send')?.addEventListener('click', () => {
+            const code = document.getElementById('input-sync-code').value.trim();
+            if (code.length !== 6) {
+                Toast.error('Digite um código válido de 6 dígitos.');
+                return;
+            }
+
+            IdentityService.iniciarEnvio(code, (status) => {
+                const statusEl = document.getElementById('sync-send-status');
+                statusEl.textContent = status;
+                if (status.includes('sucesso')) {
+                    Toast.success('Dados sincronizados!');
+                }
+            });
+        });
+
+        document.getElementById('btn-cancel-send')?.addEventListener('click', () => {
+            if (IdentityService.room) IdentityService.room.leave();
+            viewSend.classList.add('hidden');
+            viewInit.classList.remove('hidden');
         });
     }
 
