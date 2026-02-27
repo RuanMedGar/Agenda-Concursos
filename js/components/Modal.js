@@ -71,11 +71,23 @@ export class Modal {
     }
 
     /**
+     * Define um callback que será chamado quando o modal fechar.
+     * @param {Function} callback 
+     */
+    onClose(callback) {
+        this._onCloseCallback = callback;
+    }
+
+    /**
      * Fecha a janela modal removendo a classe de visibilidade.
      */
     close() {
         if (!this.overlay) return;
         this.overlay.classList.remove('active');
+        if (this._onCloseCallback) {
+            this._onCloseCallback();
+            this._onCloseCallback = null; // Limpa para não disparar em modais futuros
+        }
     }
 
     /**

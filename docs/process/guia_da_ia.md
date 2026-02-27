@@ -13,6 +13,7 @@ Contexto e diretrizes essenciais do projeto para IAs.
 - **Changelog - Timestamp:** Inclua dia, hora e minuto.
 - **Changelog - Ordem:** Mais recentes no topo (ordem cronológica decrescente).
 - **Consistência de UI:** Replique mudanças visuais/comportamentais de componentes em todas as suas instâncias.
+- **SCAMPER:** Utilize a técnica SCAMPER (Substituir, Combinar, Adaptar, Modificar, Propor novos usos, Eliminar, Reorganizar) para encontrar soluções criativas e testar alternativas.
 - **Reuso:** Reaproveite código existente (mesmo com adaptações).
 - **Fluxo de Trabalho de Bugs**: **Priorize o uso de GitHub Issues**. O usuário irá relatar novos bugs/melhorias **duplicando e preenchendo** um dos templates em `.github/ISSUE/` diretamente no sistema de arquivos e pedirá para a IA ler esse novo arquivo para iniciar a correção. **Após concluir a tarefa e enviar para a branch principal, a IA deve apagar esse arquivo temporário.**
 - **Git / Commits**: **NÃO FAÇA COMMITS**. Deixe que o usuário faça. Somente faça commits se for expressamente orientado a isso e, ainda assim, **peça autorização** antes. Siga sempre as melhores práticas e diretrizes do git. Estruture commits atômicos, claros e com formato de mensagens convencional:
