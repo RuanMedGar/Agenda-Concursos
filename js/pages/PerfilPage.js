@@ -206,15 +206,17 @@ export class PerfilPage {
                         </div>
                         
                         <!-- Colunas (Deste aparelho | Outro aparelho) -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
                             
                             <!-- Box: Este Aparelho -->
-                            <div class="bg-gray-50 border border-gray-100 rounded-lg p-5 flex flex-col items-center">
+                            <div class="bg-gray-50 border border-gray-100 rounded-lg p-5 flex flex-col items-center h-full">
                                 <span class="font-medium text-gray-700 text-sm mb-3">Conectar-se a mim</span>
                                 
-                                <div id="sync-qrcode" class="flex justify-center w-full min-h-[140px] mb-4 bg-white p-2 rounded shadow-sm"></div>
+                                <div class="flex-1 w-full flex flex-col items-center justify-center">
+                                    <div id="sync-qrcode" class="flex items-center justify-center w-full min-h-[180px] bg-white p-4 rounded shadow-sm"></div>
+                                </div>
                                 
-                                <div class="bg-white border rounded w-full p-2 text-center shadow-sm">
+                                <div class="bg-white border rounded w-full p-2 text-center shadow-sm mt-4">
                                     <span class="text-[0.65rem] uppercase font-bold text-gray-400 block mb-1 tracking-wider">Meu Código</span>
                                     <span class="text-2xl font-bold tracking-widest text-primary font-mono" id="sync-code-display">------</span>
                                 </div>
@@ -222,7 +224,7 @@ export class PerfilPage {
                             </div>
 
                             <!-- Box: Outro Aparelho -->
-                            <div class="bg-gray-50 border border-gray-100 rounded-lg p-5 flex flex-col items-center">
+                            <div class="bg-gray-50 border border-gray-100 rounded-lg p-5 flex flex-col items-center h-full">
                                 <span class="font-medium text-gray-700 text-sm mb-3">Conectar ao outro</span>
                                 
                                 <!-- Container da Câmera (Skeleton Screen) -->
