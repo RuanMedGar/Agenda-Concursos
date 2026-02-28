@@ -5,6 +5,11 @@ Este arquivo mantém um registro histórico de todas as mudanças relevantes rea
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/). Ele prioriza as últimas alterações sempre adicionadas ao topo, sendo divididas por tags indicativas como `[Adicionado]`, `[Alterado]`, `[Removido]` e `[Corrigido]`.
 
 ---
+## [2026-02-28 02:30] - Gestão de Conhecimento
+- **Git:** Criado `docs/planning/git_branches.md` para mapeamento persistente de branches.
+- **Sentinela:** Integrada regra de Index para arquivos >1500 linhas (aplicado em `CertamesPage.js`).
+
+---
 ## [2026-02-28 02:25] - Modularização CSS v5
 - **Estruturação:** Divisão do `style.css` em módulos (`base`, `layout`, `components`, etc.).
 - **Otimização:** Limpeza de estilos redundantes e centralização em `/css/`.

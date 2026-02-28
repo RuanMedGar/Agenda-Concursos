@@ -1,4 +1,19 @@
-﻿import { CertamesDAO } from '../db/daos/CertamesDAO.js';
+﻿/**
+ * INDEX - CertamesPage.js (>1500 lines)
+ * -----------------------------------------
+ * 1. Imports & Core: 1-37
+ * 2. Lifecycle (Mount/Unmount): 39-211
+ * 3. Rendering (List/Details): 213-591
+ * 4. Event Binding: 593-836
+ * 5. CRUD Certames (Modals/Actions): 838-1110
+ * 6. CRUD Etapas (Modals/Actions): 1112-1459
+ * 7. Programas Specifics: 1461-1649
+ * 8. Validation/Filtering/Utils: 1650-1935
+ * -----------------------------------------
+ * @Avaliated: Necessita refatorar para modularizar CRUDs (Etapas/Certames) em serviços isolados.
+ */
+
+import { CertamesDAO } from '../db/daos/CertamesDAO.js';
 import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
 import { EtapasDAO } from '../db/daos/EtapasDAO.js';
 import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
