@@ -8,7 +8,7 @@
 import { FireproofService } from '../services/FireproofService.js';
 import { CertameProgramasDAO } from './CertameProgramasDAO.js';
 import { verificarCiclo } from '../../utils/validators.js';
-import { IntegridadeService } from '../IntegridadeService.js';
+import { IntegridadeService } from '../services/IntegridadeService.js';
 
 export const ProgramasDAO = {
     /**

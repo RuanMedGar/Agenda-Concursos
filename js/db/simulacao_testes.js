@@ -4,7 +4,7 @@
  * Como o ambiente é P2P/Browser, este script simula o comportamento dos DAOs.
  */
 
-import { IntegridadeService } from './IntegridadeService.js';
+import { IntegridadeService } from './services/IntegridadeService.js';
 
 // Mocks para simular os DAOs em ambiente Node (se necessário) ou Log de execução
 async function testar() {

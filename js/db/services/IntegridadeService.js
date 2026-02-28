@@ -1,15 +1,15 @@
 /**
  * @file IntegridadeService.js
  * @description Servico central para verificacao de integridade referencial 
- * antes de operacoes destrutivas (delecao) no sistema P2P.
+ * e validacao semantica de dados colididos no sistema P2P.
  */
 
-import { InstituicoesDAO } from './daos/InstituicoesDAO.js';
-import { CertamesDAO } from './daos/CertamesDAO.js';
-import { EtapasDAO } from './daos/EtapasDAO.js';
-import { ProgramasDAO } from './daos/ProgramasDAO.js';
-import { CertameProgramasDAO } from './daos/CertameProgramasDAO.js';
-import { PerfisDAO } from './daos/PerfisDAO.js';
+import { InstituicoesDAO } from '../daos/InstituicoesDAO.js';
+import { CertamesDAO } from '../daos/CertamesDAO.js';
+import { EtapasDAO } from '../daos/EtapasDAO.js';
+import { ProgramasDAO } from '../daos/ProgramasDAO.js';
+import { CertameProgramasDAO } from '../daos/CertameProgramasDAO.js';
+import { PerfisDAO } from '../daos/PerfisDAO.js';
 
 export const IntegridadeService = {
     /**
@@ -19,7 +19,7 @@ export const IntegridadeService = {
      * @returns {Promise<{pode: boolean, motivo?: string, dependentes?: Array}>}
      */
     async checarIntegridadeDelecao(entidade, id) {
-        console.log(`[IntegridadeService] Verificando integridade para: ${entidade} (${id})`);
+        console.log(`[IntegridadeService] Verificando integridade para deleção: ${entidade} (${id})`);
 
         try {
             switch (entidade) {
@@ -38,10 +38,44 @@ export const IntegridadeService = {
             }
         } catch (error) {
             console.error(`[IntegridadeService] Erro na verificação:`, error);
-            // Em caso de erro técnico, permitimos a operação por segurança (para não travar o app),
-            // mas logamos o erro.
             return { pode: true };
         }
+    },
+
+    /**
+     * Valida os dados de uma proposta para evitar colisões semânticas e spam.
+     * @param {string} entidade 
+     * @param {string} operacao 
+     * @param {Object} dados 
+     * @returns {Promise<{valido: boolean, motivo?: string}>}
+     */
+    async validarDados(entidade, operacao, dados) {
+        if (!dados) return { valido: true };
+
+        // 1. Verificação de Tamanho (Proteção contra Flooding/Spam)
+        const size = JSON.stringify(dados).length;
+        if (size > 50000) { // 50KB limit per doc
+            return { valido: false, motivo: 'Payload muito grande (possível tentativa de spam).' };
+        }
+
+        // 2. Verificação de Unicidade Semântica (Colisões)
+        if (operacao === 'criar' || operacao === 'editar') {
+            try {
+                switch (entidade) {
+                    case 'instituicoes':
+                        return await this._validarInstituicaoUnica(dados);
+                    case 'programas':
+                        return await this._validarProgramaUnico(dados);
+                    case 'certames':
+                        return await this._validarCertameUnico(dados);
+                }
+            } catch (error) {
+                console.error(`[IntegridadeService] Erro ao validar colisão:`, error);
+                return { valido: true }; // Falha silenciosa para não travar o app
+            }
+        }
+
+        return { valido: true };
     },
 
     /**
@@ -63,7 +97,6 @@ export const IntegridadeService = {
      * BLOQUEIA se for pré-requisito de outro ou se estiver em uso em vagas de editais.
      */
     async _checarPrograma(id) {
-        // 1. Verificar dependentes (pré-requisito)
         const dependentes = await ProgramasDAO.buscarDependentes(id);
         if (dependentes.length > 0) {
             return {
@@ -73,7 +106,6 @@ export const IntegridadeService = {
             };
         }
 
-        // 2. Verificar se está sendo ofertado em algum edital
         const emUso = await CertameProgramasDAO.buscarPorPrograma(id);
         if (emUso.length > 0) {
             const certamesIds = [...new Set(emUso.map(o => o.certameId))];
@@ -98,7 +130,6 @@ export const IntegridadeService = {
         const certameId = perfil.certameId;
         const nomePerfil = perfil.nome;
 
-        // 1. Verificar Vagas (Ofertas)
         const ofertas = await CertameProgramasDAO.buscarPorCertame(certameId);
         const emUsoVagas = ofertas.some(o =>
             o.distribuicaoVagas &&
@@ -112,7 +143,6 @@ export const IntegridadeService = {
             };
         }
 
-        // 2. Verificar Etapas do Cronograma
         const etapas = await EtapasDAO.buscarPorCertame(certameId);
         const emUsoEtapas = etapas.some(e => {
             if (!e.perfil) return false;
@@ -128,5 +158,38 @@ export const IntegridadeService = {
         }
 
         return { pode: true };
+    },
+
+    async _validarInstituicaoUnica(dados) {
+        if (!dados.sigla) return { valido: true };
+        const existe = await InstituicoesDAO.buscarPorSigla(dados.sigla);
+        // Se existe outro registro (ID diferente) com a mesma sigla, é uma colisão
+        if (existe && existe.id !== dados.id) {
+            return { valido: false, motivo: `Colisão de dados: Já existe uma instituição com a sigla ${dados.sigla}.` };
+        }
+        return { valido: true };
+    },
+
+    async _validarProgramaUnico(dados) {
+        if (!dados.especialidade) return { valido: true };
+        const existe = await ProgramasDAO.buscarPorEspecialidade(dados.especialidade);
+        if (existe && existe.id !== dados.id) {
+            return { valido: false, motivo: `Colisão de dados: Já existe um programa com a especialidade ${dados.especialidade}.` };
+        }
+        return { valido: true };
+    },
+
+    async _validarCertameUnico(dados) {
+        if (!dados.instituicaoId || !dados.ano || !dados.semestre) return { valido: true };
+        const certames = await CertamesDAO.listarPorInstituicao(dados.instituicaoId);
+        const duplicado = certames.find(c =>
+            c.ano == dados.ano &&
+            c.semestre == dados.semestre &&
+            c.id !== dados.id
+        );
+        if (duplicado) {
+            return { valido: false, motivo: `Colisão de dados: Este certame (${dados.ano}.${dados.semestre}) já existe.` };
+        }
+        return { valido: true };
     }
 };

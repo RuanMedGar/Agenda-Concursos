@@ -5,7 +5,7 @@
  */
 
 import { FireproofService } from '../services/FireproofService.js';
-import { IntegridadeService } from '../IntegridadeService.js';
+import { IntegridadeService } from '../services/IntegridadeService.js';
 
 export const PerfisDAO = {
     /**

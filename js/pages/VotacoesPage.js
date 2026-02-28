@@ -97,7 +97,7 @@ export class VotacoesPage {
      */
     async _carregarDados() {
         // Garante que votacoes que passaram do tempo limite sejam marcadas como expiradas antes de listar
-        await VotacoesDAO.expirarVencidas();
+        await VotacaoService.finalizarExpiradas();
 
         const [resVotacoes, resInstituicoes, resCertames, resProgramas, resSeguidos, resPerfis] = await Promise.all([
             VotacoesDAO.listarTodas(),

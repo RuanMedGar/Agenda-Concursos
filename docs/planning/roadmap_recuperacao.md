@@ -49,8 +49,8 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 ## 🔒 ETAPA 5: Utilitários e Segurança
 *Objetivo: Nivelar segurança da rede e do código.*
 
-- [ ] **UI Obfuscator** (Commit: `d8e0e1c`): Recuperar `js/utils/ui-obfuscator.js` para proteção de dados sensíveis na UI.
-- [ ] **Integridade Service**: Atualizar lógica de validação de dados colididos no P2P.
+- [x] **UI Obfuscator** (Commit: `d8e0e1c`): Recuperar `js/utils/ui-obfuscator.js` para proteção de dados sensíveis na UI.
+- [x] **Integridade Service**: Atualizar lógica de validação de dados colididos no P2P.
 
 ---
 

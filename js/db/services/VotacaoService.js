@@ -15,7 +15,7 @@ import { ProgramasDAO } from '../daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from '../daos/CertameProgramasDAO.js';
 import { PerfisDAO } from '../daos/PerfisDAO.js';
 import { NetworkService } from './NetworkService.js';
-import { IntegridadeService } from '../IntegridadeService.js';
+import { IntegridadeService } from './IntegridadeService.js';
 import { Toast } from '../../components/Toast.js';
 
 /**
@@ -113,6 +113,12 @@ export const VotacaoService = {
                 }
                 throw new Error(msg);
             }
+        }
+
+        // 3. Validação de Colisão/Integridade Semântica (P2P Security - Etapa 5)
+        const validacao = await IntegridadeService.validarDados(entidade, operacao, dadosNovos);
+        if (!validacao.valido) {
+            throw new Error(validacao.motivo);
         }
 
         // Padronizacao de ID para novas entidades
@@ -503,6 +509,13 @@ export const VotacaoService = {
         // Verifica se ja conhecemos esta votacao (uid unico)
         const existe = await VotacoesDAO.buscarPorUid(votacao.uid);
         if (existe) return;
+
+        // Validação de segurança para propostas vindas da rede (P2P Integrity)
+        const v = await IntegridadeService.validarDados(votacao.entidade, votacao.operacao, votacao.dadosNovos);
+        if (!v.valido) {
+            console.warn(`[VotacaoService] 🛡️ Proposta da rede rejeitada por integridade: ${v.motivo}`, votacao);
+            return;
+        }
 
         console.log('📥 Nova proposta recebida via rede:', votacao.uid);
 
