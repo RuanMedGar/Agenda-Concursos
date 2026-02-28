@@ -458,7 +458,10 @@
 .etapa-time {
     font-size: 0.8rem;
     color: var(--primary);
-    margin-top: 0.25rem;
+    margin-top: 0.4rem;
+    display: block;
+    font-weight: 500;
+    opacity: 0.9;
 }
 
 /* Programs & Vacancies Breakdown */

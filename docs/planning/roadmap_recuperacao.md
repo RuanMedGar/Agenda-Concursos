@@ -12,7 +12,17 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 
 ---
 
-## 🛠️ ETAPA 2: Arquitetura Modular de Serviços (Próxima)
+## 🛠️ ETAPA 2: Auditoria de Bugs Visuais (Prioritária)
+*Objetivo: Corrigir falhas de interface em componentes que possuem a lógica mas não exibem corretamente.*
+
+- [ ] **Fix Issue #01 (Eventos Únicos)**: Embora a lógica `renderTempo` exista em `EtapaTree.js`, as datas de eventos pontuais (ex: provas) não estão aparecendo corretamente na interface. 
+    - [ ] Auditar CSS de `.etapa-time` e `.etapa-badge-perfil`.
+    - [ ] Verificar mapeamento de campos (CamelCase vs snake_case) no `CertamesDAO.js`.
+    - [ ] Validar rendering em `AgendaPage.js`.
+
+---
+
+## 🛠️ ETAPA 3: Arquitetura Modular de Serviços
 *Objetivo: Separar regras de negócio do acesso a dados para facilitar manutenção.*
 
 - [ ] **Criar Estrutura**: Criar diretório `js/db/services/`.
@@ -27,7 +37,7 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 
 ---
 
-## 📲 ETAPA 3: Recuperação da Sincronização via QR Code
+## 📲 ETAPA 4: Recuperação da Sincronização via QR Code
 *Objetivo: Reinstaurar o fluxo de troca de dados manual entre dispositivos.*
 
 - [ ] **HTML do Modal** (Commit: `ff0db2b`): Trazer de volta a estrutura do Modal de Sincronia no `index.html`.
@@ -36,7 +46,7 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 
 ---
 
-## 🔒 ETAPA 4: Utilitários e Segurança
+## 🔒 ETAPA 5: Utilitários e Segurança
 *Objetivo: Nivelar segurança da rede e do código.*
 
 - [ ] **UI Obfuscator** (Commit: `d8e0e1c`): Recuperar `js/utils/ui-obfuscator.js` para proteção de dados sensíveis na UI.
@@ -44,7 +54,7 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 
 ---
 
-## 🏗️ ETAPA 5: Harmonização de Páginas (Merge Cirúrgico)
+## 🏗️ ETAPA 6: Harmonização de Páginas (Merge Cirúrgico)
 *Objetivo: Trazer correções de filtragem e performance sem quebrar o CSS premium.*
 
 - [ ] **CertamesPage.js**: Trazer lógicas de busca otimizada (Bulk Fetch - Commit: `1714b18`).
@@ -53,7 +63,7 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 
 ---
 
-## 👤 ETAPA 6: Recuperação da Identidade e Perfil Estendido
+## 👤 ETAPA 7: Recuperação da Identidade e Perfil Estendido
 *Objetivo: Reativar as funções de avatar, estatísticas locais e identidade criptográfica.*
 
 - [ ] **Identidade Criptográfica** (Commit: `d8e0e1c`): Recuperar o `IdentityService.js` que gera chaves reais para o P2P.
@@ -62,9 +72,6 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 
 ---
 
-## 🚀 ETAPA 7: Consolidação e PWA Final
+## 🚀 ETAPA 8: Consolidação e PWA Final
 - [ ] **Auditoria de Cache**: Validar `sw.js` (v6) após a mudança de diretórios dos serviços.
 - [ ] **Push Final**: Consolidar tudo na `main` e marcar como Versão 1.5 estável.
-
----
-**Branch de Trabalho:** `feat/recover-missing-features` (Sub-branch: `recover-docs-workflows` - Concluída)

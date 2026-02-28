@@ -221,13 +221,14 @@ export class AgendaPage {
      * @private
      */
     _getEtapaDateInfo(etapa) {
-        if (etapa.dataHoraUnica) return { dataRelativa: new Date(etapa.dataHoraUnica), tipoData: 'unica' };
+        const horaUnica = etapa.dataHoraUnica || etapa.data_hora_unica || etapa.datahoraunica || etapa.hora_unica;
+        if (horaUnica) return { dataRelativa: new Date(horaUnica), tipoData: 'unica' };
 
         const hoje = new Date();
         hoje.setHours(0, 0, 0, 0);
 
-        const dInicio = etapa.dataInicio ? new Date(etapa.dataInicio) : null;
-        const dFim = etapa.dataFim ? new Date(etapa.dataFim) : null;
+        const dInicio = (etapa.dataInicio || etapa.data_inicio) ? new Date(etapa.dataInicio || etapa.data_inicio) : null;
+        const dFim = (etapa.dataFim || etapa.data_fim) ? new Date(etapa.dataFim || etapa.data_fim) : null;
 
         if (dInicio && dInicio >= hoje) return { dataRelativa: dInicio, tipoData: 'inicio' };
         if (dFim && dFim >= hoje) return { dataRelativa: dFim, tipoData: 'fim' };
@@ -301,10 +302,14 @@ export class AgendaPage {
     }
 
     _formatarDataEtapa(etapa) {
-        if (etapa.dataHoraUnica) return formatarDataHora(etapa.dataHoraUnica);
-        if (etapa.dataInicio && etapa.dataFim) return `${formatarData(etapa.dataInicio)} até ${formatarData(etapa.dataFim)}`;
-        if (etapa.dataInicio) return `Início em ${formatarData(etapa.dataInicio)}`;
-        if (etapa.dataFim) return `Fim em ${formatarData(etapa.dataFim)}`;
+        const horaUnica = etapa.dataHoraUnica || etapa.data_hora_unica || etapa.datahoraunica || etapa.hora_unica;
+        const dtInicio = etapa.dataInicio || etapa.data_inicio;
+        const dtFim = etapa.dataFim || etapa.data_fim;
+
+        if (horaUnica) return formatarDataHora(horaUnica);
+        if (dtInicio && dtFim) return `${formatarData(dtInicio)} até ${formatarData(dtFim)}`;
+        if (dtInicio) return `Início em ${formatarData(dtInicio)}`;
+        if (dtFim) return `Fim em ${formatarData(dtFim)}`;
         return 'Data não definida';
     }
 

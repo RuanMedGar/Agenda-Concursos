@@ -304,7 +304,11 @@ export class CertamesPage {
         let proximo = null;
 
         etapas.forEach(e => {
-            const datas = [e.dataInicio, e.dataFim, e.dataHoraUnica]
+            const horaUnica = e.dataHoraUnica || e.data_hora_unica || e.datahoraunica || e.hora_unica;
+            const dtInicio = e.dataInicio || e.data_inicio;
+            const dtFim = e.dataFim || e.data_fim;
+
+            const datas = [dtInicio, dtFim, horaUnica]
                 .filter(d => d)
                 .map(d => new Date(d));
 
@@ -1219,8 +1223,9 @@ export class CertamesPage {
         const pai = await EtapasDAO.buscarPorId(etapaPaiId);
         if (!pai) return null;
 
-        const paiInicio = pai.dataInicio || pai.dataHoraUnica;
-        const paiFim = pai.dataFim || pai.dataHoraUnica;
+        const paiHoraUnica = pai.dataHoraUnica || pai.data_hora_unica || pai.datahoraunica || pai.hora_unica;
+        const paiInicio = (pai.dataInicio || pai.data_inicio) || paiHoraUnica;
+        const paiFim = (pai.dataFim || pai.data_fim) || paiHoraUnica;
         if (!paiInicio && !paiFim) return null;
 
         const dPaiInicio = paiInicio ? new Date(paiInicio) : new Date(-8640000000000000);

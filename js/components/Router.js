@@ -52,14 +52,16 @@ export class Router {
 
         // Separa rota de possíveis query strings (ex: #/certames?id=123)
         const [hashPath, queryString] = fullHash.split('?');
-        const route = hashPath.replace('#/', '');
+
+        // Remove # e / iniciais, além de espaços em branco antes de comparar na switch
+        const route = hashPath.replace(/^#\/?/, '').trim();
 
         // Parse da query string
         const params = {};
         if (queryString) {
             queryString.split('&').forEach(pair => {
                 const [key, value] = pair.split('=');
-                if (key) params[key] = decodeURIComponent(value || '');
+                if (key) params[key] = decodeURIComponent(value || '').trim();
             });
         }
 

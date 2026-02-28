@@ -126,12 +126,15 @@ export class EtapaTree {
         const agora = new Date();
         agora.setHours(0, 0, 0, 0);
 
-        if (no.dataHoraUnica) {
-            return new Date(no.dataHoraUnica) < agora;
+        const horaUnica = no.dataHoraUnica || no.data_hora_unica || no.datahoraunica || no.hora_unica;
+        const dtFim = no.dataFim || no.data_fim;
+
+        if (horaUnica) {
+            return new Date(horaUnica) < agora;
         }
 
-        if (no.dataFim) {
-            return new Date(no.dataFim) < agora;
+        if (dtFim) {
+            return new Date(dtFim) < agora;
         }
 
         return false;
