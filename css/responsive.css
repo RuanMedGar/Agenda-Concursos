@@ -1,0 +1,114 @@
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+        width: 280px;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.1);
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+        background: var(--surface) !important;
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding-top: 4rem;
+    }
+
+    .menu-toggle-btn {
+        display: flex;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+
+    .desktop-only-btn {
+        display: none !important;
+    }
+
+    .modal-overlay {
+        left: 0;
+    }
+
+    .content-area {
+        padding: 1rem;
+        padding-bottom: 5rem;
+    }
+
+    /* Tables to Cards */
+    .table,
+    .diff-table,
+    #certames-table,
+    .table-container table {
+        display: block;
+        width: 100%;
+        box-shadow: none;
+    }
+
+    .table thead,
+    .diff-table thead,
+    #certames-table thead,
+    .table-container table thead {
+        display: none;
+    }
+
+    .table tbody,
+    .diff-table tbody,
+    #certames-table tbody,
+    .table-container table tbody,
+    .table tr,
+    .diff-table tr,
+    #certames-table tr,
+    .table-container table tr,
+    .table td,
+    .diff-table td,
+    #certames-table td,
+    .table-container table td {
+        display: block;
+        width: 100%;
+    }
+
+    .table tr,
+    .diff-table tr,
+    #certames-table tr,
+    .table-container table tr {
+        margin-bottom: 1rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 0.5rem;
+        background: var(--surface);
+    }
+
+    .table td,
+    .diff-table td,
+    #certames-table td,
+    .table-container table td {
+        text-align: right !important;
+        padding: 0.5rem !important;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--border) !important;
+    }
+
+    .table td:last-child,
+    .diff-table td:last-child,
+    #certames-table td:last-child,
+    .table-container table td:last-child {
+        border-bottom: none !important;
+        justify-content: flex-end;
+    }
+
+    .table td::before,
+    .diff-table td::before,
+    #certames-table td::before,
+    .table-container table td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        text-align: left;
+        color: var(--neutral);
+        padding-right: 1rem;
+        flex-shrink: 0;
+    }
+}

@@ -1,0 +1,104 @@
+/* P2P Status Indicators */
+.status-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.status-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.7rem;
+    color: var(--neutral);
+    font-weight: 500;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    display: inline-block;
+}
+
+.status-item.active .status-dot {
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s infinite;
+}
+
+.status-item.warning .status-dot {
+    background: var(--warning);
+}
+
+.status-item.error .status-dot {
+    background: var(--danger);
+}
+
+.sidebar-actions {
+    padding: 1rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    background: #f8fafc;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.floating-btn {
+    background: var(--surface);
+    height: 48px;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+    font-size: 1.25rem;
+    padding: 0 12px;
+}
+
+.floating-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+    padding-left: 8px;
+    border-left: 1px solid var(--border);
+}
+
+.status-badge {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #cbd5e1;
+}
+
+.status-badge.online {
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+}
+
+.status-badge.offline {
+    background: var(--danger);
+}
+
+.status-badge.connecting {
+    background: var(--warning);
+}
+
+#floating-peers-count {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--neutral);
+    min-width: 1ch;
+}

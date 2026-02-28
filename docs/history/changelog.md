@@ -5,6 +5,12 @@ Este arquivo mantém um registro histórico de todas as mudanças relevantes rea
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/). Ele prioriza as últimas alterações sempre adicionadas ao topo, sendo divididas por tags indicativas como `[Adicionado]`, `[Alterado]`, `[Removido]` e `[Corrigido]`.
 
 ---
+## [2026-02-28 02:25] - Modularização CSS v5
+- **Estruturação:** Divisão do `style.css` em módulos (`base`, `layout`, `components`, etc.).
+- **Otimização:** Limpeza de estilos redundantes e centralização em `/css/`.
+- **PWA:** Atualização do Service Worker para cachear novos módulos (v5).
+
+---
 ## [2026-02-28 02:20] - Refatoração CSS e Identidade Visual v4
 - **Refactor 2.0:** Sistematização de tokens (cores, sombras, bordas) no `style.css`.
 - **Identidade Visual:** Atualização para azul corporativo (#2258a9) em todo o sistema.

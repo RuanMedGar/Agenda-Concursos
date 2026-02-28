@@ -1,10 +1,17 @@
-const CACHE_NAME = 'agenda-residencia-v4';
+const CACHE_NAME = 'agenda-residencia-v5';
 
 // Recursos estáticos estruturais importantes para carregamento offline (Shell)
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './style.css',
+    './css/base.css',
+    './css/layout.css',
+    './css/components.css',
+    './css/pages.css',
+    './css/p2p-status.css',
+    './css/animations.css',
+    './css/responsive.css',
     './manifest.json',
     './logo.svg',
     './logo192.png',
