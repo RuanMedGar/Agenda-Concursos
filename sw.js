@@ -21,6 +21,7 @@ const ASSETS_TO_CACHE = [
     './js/components/Router.js',
     './js/components/Toast.js',
     './js/components/EtapaTree.js',
+    './js/components/SearchableSelect.js',
     './js/db/StorageService.js',
     './js/db/NetworkService.js',
     './js/db/FireproofService.js',
