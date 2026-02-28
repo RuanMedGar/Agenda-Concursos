@@ -108,6 +108,13 @@
     transition: all 0.2s ease;
 }
 
+@media (min-width: 769px) {
+    body.menu-collapsed .menu-toggle-btn {
+        display: flex;
+        animation: fadeInScale 0.3s ease forwards;
+    }
+}
+
 .menu-toggle-btn:hover {
     background: white;
     box-shadow: var(--shadow-md);
