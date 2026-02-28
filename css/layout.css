@@ -20,6 +20,13 @@
 
 .content-area {
     padding: 1.5rem;
+    transition: padding-left 0.3s ease;
+}
+
+@media (min-width: 769px) {
+    body.menu-collapsed .content-area {
+        padding-left: 4.5rem;
+    }
 }
 
 /* Sidebar */
