@@ -42,10 +42,13 @@ export class CertamesPage {
         this.votacoesRenderer = new VotacoesPage();
 
         // Maps para otimização de renderização (Bulk Fetch)
+        this.instituicoesMap = new Map();
+        this.programasMap = new Map();
         this.etapasPorCertame = new Map();
         this.ofertasPorCertame = new Map();
         this.totalVagasPorCertame = new Map();
         this.perfisPorCertame = new Map();
+        this.datasCertames = new Map();
 
         this.renderLock = false;
         this.pendingRender = false;
@@ -110,14 +113,23 @@ export class CertamesPage {
         this.programas = programas;
         this.seguidos = new Set(listaSeguidos);
 
+        // Indexação de Mapas para O(1)
+        this.instituicoesMap.clear();
+        instituicoes.forEach(i => this.instituicoesMap.set(i.id, i));
+
+        this.programasMap.clear();
+        programas.forEach(p => this.programasMap.set(p.id, p));
+
         const etapasAgrupadas = new Map();
         this.todasEtapasFlat.forEach(e => {
             if (!etapasAgrupadas.has(e.certameId)) etapasAgrupadas.set(e.certameId, []);
             etapasAgrupadas.get(e.certameId).push(e);
         });
 
+        this.datasCertames.clear();
         for (const [certameId, lista] of etapasAgrupadas) {
             this.etapasPorCertame.set(certameId, this._montarArvoreLocal(lista));
+            this.datasCertames.set(certameId, this._calcularDatasLocais(lista));
         }
 
         // Agrupa Perfis
@@ -293,9 +305,12 @@ export class CertamesPage {
         await this.renderList();
     }
 
-    _calcularDatas(certameId) {
-        const etapas = this.todasEtapasFlat.filter(e => e.certameId === certameId);
-        if (!etapas.length) return { ultimo: null, proximo: null };
+    /**
+     * Auxiliar síncrono para calcular datas de uma lista de etapas já filtrada.
+     * @private
+     */
+    _calcularDatasLocais(etapas) {
+        if (!etapas || !etapas.length) return { ultimo: null, proximo: null };
 
         const hoje = new Date();
         hoje.setHours(0, 0, 0, 0);
@@ -331,6 +346,10 @@ export class CertamesPage {
         return { ultimo, proximo };
     }
 
+    _calcularDatas(certameId) {
+        return this.datasCertames.get(certameId) || { ultimo: null, proximo: null };
+    }
+
     async renderList() {
         const tbody = document.getElementById('certames-tbody');
         if (!tbody) return;
@@ -343,7 +362,7 @@ export class CertamesPage {
         }
 
         tbody.innerHTML = certamesFiltrados.map(c => {
-            const inst = this.instituicoes.find(i => i.id === c.instituicaoId);
+            const inst = this.instituicoesMap.get(c.instituicaoId);
             const isSeguindo = this.seguidos.has(c.id);
             const { ultimo, proximo } = this._calcularDatas(c.id);
 
@@ -404,7 +423,7 @@ export class CertamesPage {
             if (this.filtros.programaSearch.length >= 2) {
                 const ofertas = this.ofertasPorCertame.get(c.id) || [];
                 const temPrograma = ofertas.some(o => {
-                    const prog = this.programas.find(p => p.id === o.programaId);
+                    const prog = this.programasMap.get(o.programaId);
                     return prog && prog.especialidade.toLowerCase().includes(this.filtros.programaSearch.toLowerCase());
                 });
                 if (!temPrograma) return false;
@@ -438,7 +457,7 @@ export class CertamesPage {
             return;
         }
 
-        const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
+        const inst = this.instituicoesMap.get(certame.instituicaoId);
         const etapas = this.etapasPorCertame.get(certame.id) || [];
         const ofertas = this.ofertasPorCertame.get(certame.id) || [];
         const perfis = this.perfisPorCertame.get(certame.id) || [];

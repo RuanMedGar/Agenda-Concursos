@@ -10,6 +10,7 @@ import { EtapasDAO } from '../daos/EtapasDAO.js';
 import { ProgramasDAO } from '../daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from '../daos/CertameProgramasDAO.js';
 import { PerfisDAO } from '../daos/PerfisDAO.js';
+import { verificarCiclo } from '../../utils/validators.js';
 
 export const IntegridadeService = {
     /**
@@ -172,10 +173,22 @@ export const IntegridadeService = {
 
     async _validarProgramaUnico(dados) {
         if (!dados.especialidade) return { valido: true };
+
+        // 1. Unicidade de Nome
         const existe = await ProgramasDAO.buscarPorEspecialidade(dados.especialidade);
         if (existe && existe.id !== dados.id) {
             return { valido: false, motivo: `Colisão de dados: Já existe um programa com a especialidade ${dados.especialidade}.` };
         }
+
+        // 2. Detecção de Ciclo (Pré-requisitos)
+        if (dados.preRequisitosIds && dados.preRequisitosIds.length > 0) {
+            const todos = await ProgramasDAO.listarTodos();
+            const temCiclo = verificarCiclo(dados.id, dados.preRequisitosIds, todos);
+            if (temCiclo) {
+                return { valido: false, motivo: 'Erro lógico: A adição deste pré-requisito criaria uma dependência circular.' };
+            }
+        }
+
         return { valido: true };
     },
 

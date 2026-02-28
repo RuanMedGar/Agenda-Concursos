@@ -10,8 +10,9 @@ export class AboutPage {
      * Ciclo de vida: Montagem da pagina.
      * @param {HTMLElement} container 
      */
-    mount(container) {
-        this.render(container);
+    async mount(container) {
+        await this.render(container);
+        this.bindEvents();
     }
 
     unmount() { }
@@ -20,7 +21,7 @@ export class AboutPage {
      * Renderiza o conteúdo da página "Sobre".
      * @param {HTMLElement} container 
      */
-    render(container) {
+    async render(container) {
         container.innerHTML = `
             <div class="max-w-4xl mx-auto">
                 <div class="page-header">
@@ -133,12 +134,58 @@ export class AboutPage {
                 </div>
 
                 <div class="text-center mt-8">
-                    <span class="badge badge-info px-3 py-1 font-mono text-sm shadow-sm" style="background: var(--primary); color: white;">
+                    <span id="btn-show-changelog" class="badge badge-info px-3 py-1 font-mono text-sm shadow-sm cursor-pointer hover:opacity-80 transition-opacity" style="background: var(--primary); color: white;">
                         Versão 1.1.0 (PWA Release)
                     </span>
                     <p class="text-muted text-xs mt-2">✨ MedCollab • ${new Date().getFullYear()}</p>
                 </div>
             </div>
         `;
+    }
+
+    bindEvents() {
+        const btn = this.container.querySelector('#btn-show-changelog');
+        if (btn) {
+            btn.addEventListener('click', () => this.abrirChangelog());
+        }
+    }
+
+    async abrirChangelog() {
+        // Importacao dinamica para evitar dependencias circulares
+        const { modal } = await import('../components/Modal.js');
+        const { obfuscate } = await import('../utils/ui-obfuscator.js');
+
+        modal.open('📜 Histórico de Versões', '<div class="text-center p-4">Carregando histórico...</div>');
+
+        try {
+            const response = await fetch('./docs/history/changelog.md');
+            if (!response.ok) throw new Error('Não foi possível carregar o arquivo.');
+
+            const markdown = await response.text();
+
+            // Simples parser de Markdown para o Changlog (Tópicos e Headers)
+            let html = markdown
+                .split('\n')
+                .map(line => {
+                    line = obfuscate(line); // Aplica ofuscação (Stage 5)
+                    if (line.startsWith('## ')) return `<h3 class="text-primary font-bold mt-4 mb-2">${line.replace('## ', '')}</h3>`;
+                    if (line.startsWith('### ')) return `<h4 class="font-bold mt-3 mb-1 text-sm text-gray-300">${line.replace('### ', '')}</h4>`;
+                    if (line.startsWith('- ')) return `<div class="flex gap-2 text-sm mb-1 text-gray-400"><span>•</span><span>${line.replace('- ', '')}</span></div>`;
+                    if (line.trim() === '---') return '<hr class="my-4 border-white/5">';
+                    return line ? `<p class="text-sm text-gray-400">${line}</p>` : '';
+                })
+                .join('');
+
+            modal.setBody(`<div class="changelog-container" style="max-height: 60vh; overflow-y: auto; padding-right: 0.5rem;">${html}</div>`);
+        } catch (error) {
+            console.warn('Erro ao carregar changelog via fetch:', error);
+            modal.setBody(`
+                <p class="text-danger">Erro ao carregar changelog do servidor.</p>
+                <div class="mt-4">
+                    <h3 class="text-primary font-bold">v1.1.0</h3>
+                    <p class="text-sm">Release estável com suporte a PWA e Sincronização offline.</p>
+                </div>
+            `);
+        }
     }
 }

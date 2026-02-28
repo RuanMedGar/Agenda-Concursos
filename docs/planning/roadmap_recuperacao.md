@@ -57,9 +57,9 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 ## 🏗️ ETAPA 6: Harmonização de Páginas (Merge Cirúrgico)
 *Objetivo: Trazer correções de filtragem e performance sem quebrar o CSS premium.*
 
-- [ ] **CertamesPage.js**: Trazer lógicas de busca otimizada (Bulk Fetch - Commit: `1714b18`).
-- [ ] **AboutPage.js**: Restaurar exibição de versão dinâmica e link para o Changelog (Commit: `e0c7815`).
-- [ ] **ProgramasPage.js**: Melhorar validação de pré-requisitos circulares.
+- [x] **CertamesPage.js**: Trazer lógicas de busca otimizada (Bulk Fetch - Commit: `1714b18`).
+- [x] **AboutPage.js**: Restaurar exibição de versão dinâmica e link para o Changelog (Commit: `e0c7815`).
+- [x] **ProgramasPage.js**: Melhorar validação de pré-requisitos circulares.
 
 ---
 
