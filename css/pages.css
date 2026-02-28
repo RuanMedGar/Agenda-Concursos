@@ -117,6 +117,88 @@
     color: var(--text-muted);
 }
 
+.vote-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+.vote-counts {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.vote-count {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 600;
+}
+
+.vote-count.sim {
+    color: var(--success);
+}
+
+.vote-count.nao {
+    color: var(--danger);
+}
+
+.progress-bar {
+    flex: 1;
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 0 1rem;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--success);
+    transition: width 0.3s;
+}
+
+.diff-view {
+    background: var(--bg-light);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    font-family: monospace;
+    font-size: 0.85rem;
+    margin-top: 1rem;
+}
+
+.diff-item {
+    margin-bottom: 0.5rem;
+}
+
+.diff-item .field {
+    font-weight: 600;
+    color: #374151;
+}
+
+.diff-item .old-value {
+    color: var(--danger);
+    text-decoration: line-through;
+}
+
+.diff-item .new-value {
+    color: var(--success);
+}
+
+.diff-item .arrow {
+    color: var(--neutral);
+    margin: 0 0.5rem;
+}
+
+.badge-info {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
 /* Page Header Specifics */
 .detail-header {
     display: flex;
@@ -247,6 +329,106 @@
     }
 }
 
+.inst-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.inst-nome {
+    font-weight: 700;
+    color: #1e293b;
+    font-size: 0.95rem;
+}
+
+.inst-sigla {
+    font-size: 0.75rem;
+    color: var(--neutral);
+}
+
+.certame-ano {
+    font-size: 0.75rem;
+    background: rgba(79, 70, 229, 0.08);
+    color: var(--primary);
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-weight: 600;
+}
+
+.agenda-status.concluido {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid var(--border);
+}
+
+.agenda-status.perigo {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.agenda-status.tranquilo {
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.agenda-card.concluida {
+    opacity: 0.85;
+}
+
+.agenda-card-actions {
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.btn-check-etapa,
+.btn-uncheck-etapa {
+    background: white;
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-check-etapa {
+    color: var(--success);
+}
+
+.btn-uncheck-etapa {
+    color: var(--neutral);
+}
+
+.btn-check-etapa:hover {
+    background: #f0fdf4;
+    border-color: var(--success);
+}
+
+.btn-uncheck-etapa:hover {
+    background: #f8fafc;
+    border-color: var(--neutral);
+}
+
+.btn-ver-detalhes {
+    font-size: 0.85rem;
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.btn-ver-detalhes:hover {
+    text-decoration: underline;
+}
+
 /* Etapa Tree */
 .etapa-item {
     display: flex;
@@ -280,12 +462,41 @@
 }
 
 /* Programs & Vacancies Breakdown */
+.program-list {
+    list-style: none;
+    padding: 0;
+}
+
 .program-list-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 0.75rem 0;
     border-bottom: 1px solid var(--border);
+}
+
+.program-list-item:last-child {
+    border-bottom: none;
+}
+
+.program-info {
+    flex: 1;
+}
+
+.program-name {
+    font-weight: 500;
+    color: var(--text-color);
+}
+
+.program-prereq {
+    font-size: 0.8rem;
+    color: var(--neutral);
+    margin-top: 0.25rem;
+}
+
+.program-vagas {
+    font-weight: 600;
+    color: var(--primary);
 }
 
 .vagas-breakdown {

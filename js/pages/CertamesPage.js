@@ -270,20 +270,22 @@ export class CertamesPage {
 
             <div id="certames-list-container">
                 <div class="table-container">
-                    <table id="certames-table">
-                        <thead>
-                            <tr>
-                                <th>Certame</th>
-                                <th>Instituição</th>
-                                <th>Último Evento</th>
-                                <th>Próximo Evento</th>
-                                <th style="text-align: right;">Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody id="certames-tbody">
-                            <tr><td colspan="5" class="text-center">Carregando...</td></tr>
-                        </tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table class="table" id="certames-table">
+                            <thead>
+                                <tr>
+                                    <th>Certame</th>
+                                    <th>Instituição</th>
+                                    <th>Último Evento</th>
+                                    <th>Próximo Evento</th>
+                                    <th style="text-align: right; width: 140px;">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="certames-tbody">
+                                <tr><td colspan="5" class="text-center">Carregando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         `;
@@ -344,8 +346,8 @@ export class CertamesPage {
             return `
                 <tr class="clickable-row" data-id="${c.id}">
                     <td data-label="Certame">
-                        <div class="certame-nome-cell" style="color: inherit; font-weight: 600; display: flex; align-items: center; gap: 0.25rem;">
-                            <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}" style="font-size: 1.25rem; padding: 0; color: ${isSeguindo ? 'var(--primary)' : 'var(--neutral)'}; transition: color 0.2s, transform 0.2s;" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
+                        <div class="certame-nome-cell" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
+                            <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
                                 ${isSeguindo ? '★' : '☆'}
                             </button>
                             <span>${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}</span>
@@ -356,13 +358,13 @@ export class CertamesPage {
                     </td>
                     <td data-label="Último Evento">
                         ${ultimo ? `
-                            <div class="text-xs font-medium">${this.escapeHtml(ultimo.nome)}</div>
+                            <div class="text-xs font-semibold">${this.escapeHtml(ultimo.nome)}</div>
                             <div class="text-muted" style="font-size: 0.75rem;">${formatarData(ultimo.data.toISOString())}</div>
                         ` : '<span class="text-muted">—</span>'}
                     </td>
                     <td data-label="Próximo Evento">
                         ${proximo ? `
-                            <div class="text-xs font-medium text-primary">${this.escapeHtml(proximo.nome)}</div>
+                            <div class="text-xs font-semibold text-primary">${this.escapeHtml(proximo.nome)}</div>
                             <div class="text-muted" style="font-size: 0.75rem;">${formatarData(proximo.data.toISOString())}</div>
                         ` : '<span class="text-muted">—</span>'}
                     </td>
@@ -475,8 +477,8 @@ export class CertamesPage {
                                 📌 ${inst ? this.escapeHtml(inst.nome) : 'Informações do Processo'}
                                 <span class="text-muted" style="font-size: 0.875rem; font-weight: normal;">${formatarSemestre(certame.ano, certame.semestre)}</span>
                             </h3>
-                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-left: auto;">
-                                <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${certame.id}" style="font-size: 1.5rem; padding: 0; color: ${isSeguindo ? 'var(--primary)' : 'var(--neutral)'}; transition: color 0.2s, transform 0.2s;" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
+                            <div class="card-actions">
+                                <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${certame.id}" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
                                     ${isSeguindo ? '★' : '☆'}
                                 </button>
                                 <button class="btn-share-certame" title="Copiar link do certame" data-id="${certame.id}">
@@ -910,7 +912,7 @@ export class CertamesPage {
         const instituicao = this.instituicoes.find(i => {
             const nome = (i.nome || '').toLowerCase();
             const sigla = (i.sigla || '').toLowerCase();
-            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''} `;
+            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''}`;
             return nome === nomeBusca || sigla === nomeBusca || completo === nomeBusca;
         });
         const instituicaoId = instituicao ? instituicao.id : null;

@@ -99,23 +99,25 @@ export class VotacoesPage {
         // Garante que votacoes que passaram do tempo limite sejam marcadas como expiradas antes de listar
         await VotacoesDAO.expirarVencidas();
 
-        // Carregamento paralelo de todas as dependencias de exibicao
-        const resPerfis = await FireproofService.query('type', { key: 'perfis' });
-        const perfisDocs = resPerfis.rows.map(r => {
-            const d = r.doc;
-            if (!d.id) d.id = d._id;
-            return d;
-        });
-
-        [this.votacoes, this.instituicoes, this.certames, this.programas, this.seguidos] = await Promise.all([
+        const [resVotacoes, resInstituicoes, resCertames, resProgramas, resSeguidos, resPerfis] = await Promise.all([
             VotacoesDAO.listarTodas(),
             InstituicoesDAO.listarTodas(),
             CertamesDAO.listarTodos(),
             ProgramasDAO.listarTodos(),
-            import('../db/StorageService.js').then(m => m.StorageService.listarSeguidos())
+            import('../db/StorageService.js').then(m => m.StorageService.listarSeguidos()),
+            FireproofService.query('type', { key: 'perfis' })
         ]);
 
-        this.perfis = perfisDocs;
+        this.votacoes = resVotacoes;
+        this.instituicoes = resInstituicoes;
+        this.certames = resCertames;
+        this.programas = resProgramas;
+        this.seguidos = resSeguidos;
+        this.perfis = resPerfis.rows.map(r => {
+            const d = r.doc;
+            if (!d.id) d.id = d._id;
+            return d;
+        });
     }
 
     /**
@@ -600,7 +602,7 @@ export class VotacoesPage {
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 this.abaAtiva = tab.dataset.aba;
-                this.render(document.getElementById('app-content'));
+                this.render(this.container);
                 this.bindEvents();
             });
         });
@@ -608,7 +610,7 @@ export class VotacoesPage {
         // Filtro de Seguidos
         document.getElementById('filtro-votacoes-seguidos')?.addEventListener('change', (e) => {
             this.filtroSeguidos = e.target.value;
-            this.render(document.getElementById('app-content'));
+            this.render(this.container);
             this.bindEvents();
         });
 

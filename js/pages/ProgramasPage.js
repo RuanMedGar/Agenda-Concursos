@@ -124,33 +124,35 @@ export class ProgramasPage {
         const renderizarTabela = (lista, opcoes = {}) => {
             if (lista.length === 0) return '<p class="text-sm text-muted italic ml-4">Nenhum programa nesta categoria.</p>';
             return `
-                <div class="table-responsive">
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th>Especialidade</th>
-                                ${opcoes.preReq ? '<th>Pré-requisito</th>' : ''}
-                                <th style="width: 140px; text-align: right;">Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${lista.map(p => `
-                                <tr data-id="${p.id}">
-                                    <td><strong>${this.escapeHtml(p.especialidade)}</strong></td>
-                                    ${opcoes.preReq ? `<td>${this.escapeHtml(resolverPreReq(p))}</td>` : ''}
-                                    <td style="text-align: right;" onclick="event.stopPropagation()">
-                                        <div class="kebab-menu">
-                                            <button class="kebab-trigger">⋮</button>
-                                            <div class="kebab-content horizontal">
-                                                <button class="kebab-item btn-editar" data-id="${p.id}" title="Editar">✏️</button>
-                                                <button class="kebab-item text-danger btn-excluir" data-id="${p.id}" title="Excluir">🗑️</button>
-                                            </div>
-                                        </div>
-                                    </td>
+                <div class="table-container">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Especialidade</th>
+                                    ${opcoes.preReq ? '<th>Pré-requisito</th>' : ''}
+                                    <th style="width: 140px; text-align: right;">Ações</th>
                                 </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                ${lista.map(p => `
+                                    <tr data-id="${p.id}">
+                                        <td><strong>${this.escapeHtml(p.especialidade)}</strong></td>
+                                        ${opcoes.preReq ? `<td>${this.escapeHtml(resolverPreReq(p))}</td>` : ''}
+                                        <td style="text-align: right;" onclick="event.stopPropagation()">
+                                            <div class="kebab-menu">
+                                                <button class="kebab-trigger">⋮</button>
+                                                <div class="kebab-content horizontal">
+                                                    <button class="kebab-item btn-editar" data-id="${p.id}" title="Editar">✏️</button>
+                                                    <button class="kebab-item text-danger btn-excluir" data-id="${p.id}" title="Excluir">🗑️</button>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             `;
         };

@@ -128,37 +128,39 @@ export class InstituicoesPage {
         }
 
         listaContainer.innerHTML = `
-            <div class="table-responsive">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Instituição</th>
-                            <th>Sigla</th>
-                            <th>Localização</th>
-                            <th>Site</th>
-                            <th style="width: 140px; text-align: right;">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${filtradas.map(inst => `
-                            <tr data-id="${inst.id}">
-                                <td data-label="Instituição"><strong>${this.escapeHtml(inst.nome)}</strong></td>
-                                <td data-label="Sigla">${inst.sigla ? this.escapeHtml(inst.sigla) : '—'}</td>
-                                <td data-label="Localização">${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : '—'}</td>
-                                <td data-label="Site">${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
-                                <td data-label="Ações" style="text-align: right;" onclick="event.stopPropagation()">
-                                    <div class="kebab-menu">
-                                        <button class="kebab-trigger">⋮</button>
-                                        <div class="kebab-content horizontal">
-                                            <button class="kebab-item btn-editar" data-id="${inst.id}" title="Editar">✏️</button>
-                                            <button class="kebab-item text-danger btn-excluir" data-id="${inst.id}" title="Excluir">🗑️</button>
-                                        </div>
-                                    </div>
-                                </td>
+            <div class="table-container">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Instituição</th>
+                                <th>Sigla</th>
+                                <th>Localização</th>
+                                <th>Site</th>
+                                <th style="width: 140px; text-align: right;">Ações</th>
                             </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            ${filtradas.map(inst => `
+                                <tr data-id="${inst.id}">
+                                    <td data-label="Instituição"><strong>${this.escapeHtml(inst.nome)}</strong></td>
+                                    <td data-label="Sigla">${inst.sigla ? this.escapeHtml(inst.sigla) : '—'}</td>
+                                    <td data-label="Localização">${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : '—'}</td>
+                                    <td data-label="Site">${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
+                                    <td data-label="Ações" style="text-align: right;" onclick="event.stopPropagation()">
+                                        <div class="kebab-menu">
+                                            <button class="kebab-trigger">⋮</button>
+                                            <div class="kebab-content horizontal">
+                                                <button class="kebab-item btn-editar" data-id="${inst.id}" title="Editar">✏️</button>
+                                                <button class="kebab-item text-danger btn-excluir" data-id="${inst.id}" title="Excluir">🗑️</button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
             </div>
         `;
 
