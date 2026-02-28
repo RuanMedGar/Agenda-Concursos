@@ -40,9 +40,9 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 ## 📲 ETAPA 4: Recuperação da Sincronização via QR Code
 *Objetivo: Reinstaurar o fluxo de troca de dados manual entre dispositivos.*
 
-- [ ] **HTML do Modal** (Commit: `ff0db2b`): Trazer de volta a estrutura do Modal de Sincronia no `index.html`.
-- [ ] **Lógica de Main.js** (Commit: `d8e0e1c`): Reintegrar o método `setupSyncUI()` e as dependências de geração/leitura de QR.
-- [ ] **Alternância Dinâmica** (Commits: `6f52c6d`, `9e3a004`): Implementar o `switch` visual entre "Meu QR" e "Leitor de Câmera".
+- [x] **HTML do Modal** (Commit: `ff0db2b`): Trazer de volta a estrutura do Modal de Sincronia no `index.html`.
+- [x] **Lógica de Main.js** (Commit: `d8e0e1c`): Reintegrar o método `setupSyncUI()` e as dependências de geração/leitura de QR.
+- [x] **Alternância Dinâmica** (Commits: `6f52c6d`, `9e3a004`): Implementar o `switch` visual entre "Meu QR" e "Leitor de Câmera".
 
 ---
 

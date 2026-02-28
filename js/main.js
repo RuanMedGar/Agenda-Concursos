@@ -57,6 +57,9 @@ class App {
             // Configura os ouvintes do PWA e botão de instalar
             this.setupPWA();
 
+            // Configura UI de Sincronia QR no Modal de Status
+            this.setupSyncUI();
+
             console.log('✅ Aplicação pronta.');
         } catch (error) {
             console.error('❌ Erro fatídico ao inicializar:', error);
@@ -703,6 +706,113 @@ class App {
             }
             deferredPrompt = null;
         });
+    }
+
+    /**
+     * Gerencia a geração e leitura de QR Codes para sincronia rápida entre dispositivos.
+     */
+    setupSyncUI() {
+        const btnStartScanner = document.getElementById('btn-start-scanner');
+        const btnStopScanner = document.getElementById('btn-stop-scanner');
+        const qrContainer = document.getElementById('qr-container');
+        const scannerContainer = document.getElementById('scanner-container');
+        const qrCodeDisplay = document.getElementById('qr-code-display');
+
+        if (!btnStartScanner) return;
+
+        let html5QrcodeScanner = null;
+
+        const stopScanner = async () => {
+            if (html5QrcodeScanner) {
+                try { await html5QrcodeScanner.clear(); } catch (e) { }
+                html5QrcodeScanner = null;
+            }
+            scannerContainer?.classList.add('hidden');
+            qrContainer?.classList.remove('hidden');
+        };
+
+        // Ao abrir o modal de status (através do observer ou clique), gera o QR do próprio código
+        const statusOverlay = document.getElementById('status-modal-overlay');
+        const observer = new MutationObserver(async () => {
+            if (statusOverlay.classList.contains('active')) {
+                const { IdentityService } = await import('./db/services/IdentityService.js');
+                const myRoomCode = IdentityService.gerarCodigo();
+                const syncUrl = `${window.location.origin}${window.location.pathname}?sync=${myRoomCode}`;
+
+                // Carrega QRCode.js se necessário
+                if (!window.QRCode) {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+                    document.head.appendChild(script);
+                    await new Promise(r => script.onload = r);
+                }
+
+                if (qrCodeDisplay) {
+                    qrCodeDisplay.innerHTML = '';
+                    new QRCode(qrCodeDisplay, {
+                        text: syncUrl,
+                        width: 160,
+                        height: 160,
+                        colorDark: "#4f46e5",
+                        colorLight: "#ffffff"
+                    });
+                }
+
+                // Inicia a escuta da sala passivamente
+                IdentityService.conectarSalaSync(myRoomCode, (status) => {
+                    const statusText = document.querySelector('#qr-container .text-muted');
+                    if (statusText) statusText.textContent = status;
+                    if (status.includes('concluída')) {
+                        import('./components/Toast.js').then(m => m.Toast.success('Sincronia concluída!'));
+                    }
+                });
+            } else {
+                // Ao fechar o modal, para o scanner e desconecta sala temporária
+                stopScanner();
+                import('./db/services/IdentityService.js').then(m => m.IdentityService.desconectarSala());
+            }
+        });
+
+        observer.observe(statusOverlay, { attributes: true, attributeFilter: ['class'] });
+
+        // Ação de Iniciar Scanner
+        btnStartScanner.addEventListener('click', async () => {
+            qrContainer.classList.add('hidden');
+            scannerContainer.classList.remove('hidden');
+
+            if (!window.Html5QrcodeScanner) {
+                const script = document.createElement('script');
+                script.src = 'https://unpkg.com/html5-qrcode';
+                document.head.appendChild(script);
+                await new Promise(r => script.onload = r);
+            }
+
+            html5QrcodeScanner = new Html5QrcodeScanner("qr-reader", {
+                fps: 10,
+                qrbox: { width: 250, height: 250 },
+                aspectRatio: 1.0
+            }, false);
+
+            html5QrcodeScanner.render(async (decodedText) => {
+                let codeToJoin = decodedText;
+                if (decodedText.includes('sync=')) {
+                    const urlData = new URL(decodedText);
+                    codeToJoin = urlData.searchParams.get('sync') || decodedText;
+                }
+
+                if (codeToJoin && codeToJoin.length >= 6) {
+                    await stopScanner();
+                    const { IdentityService } = await import('./db/services/IdentityService.js');
+                    IdentityService.desconectarSala();
+                    IdentityService.conectarSalaSync(codeToJoin, (status) => {
+                        import('./components/Toast.js').then(m => m.Toast.info(status));
+                    });
+                }
+            });
+        });
+
+        // Ação de Parar Scanner
+        btnStopScanner.addEventListener('click', stopScanner);
     }
 }
 
