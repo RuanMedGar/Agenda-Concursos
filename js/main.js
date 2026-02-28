@@ -6,7 +6,7 @@
  */
 
 import { Router } from './components/Router.js';
-import { FireproofService } from './db/FireproofService.js';
+import { FireproofService } from './db/services/FireproofService.js';
 import { Toast } from './components/Toast.js';
 
 /**
@@ -39,13 +39,13 @@ class App {
             this.setupSidebar();
 
             // Inicializa persistência via Fireproof
-            const { FireproofService } = await import('./db/FireproofService.js');
+            const { FireproofService } = await import('./db/services/FireproofService.js');
             await FireproofService.init();
 
             /**
              * Carregamento sob demanda (Lazy Loading) do servico de votacao.
              */
-            const { VotacaoService } = await import('./db/VotacaoService.js');
+            const { VotacaoService } = await import('./db/services/VotacaoService.js');
             await VotacaoService.init();
 
             // Inicializa o roteador para lidar com navegacao via #hash
@@ -137,7 +137,7 @@ class App {
         // Status Modal
         btnShowStatus?.addEventListener('click', async () => {
             statusOverlay.classList.add('active');
-            const { peersMap, selfId } = await import('./db/NetworkService.js');
+            const { peersMap, selfId } = await import('./db/services/NetworkService.js');
             this.atualizarListaPeersNoModal(peersMap, selfId);
         });
         btnCloseStatus?.addEventListener('click', () => statusOverlay.classList.remove('active'));
@@ -205,7 +205,7 @@ class App {
 
             // Se o modal de status estiver aberto, atualiza a lista se o número de peers mudar
             if (statusOverlay.classList.contains('active')) {
-                import('./db/NetworkService.js').then(({ peersMap, selfId }) => {
+                import('./db/services/NetworkService.js').then(({ peersMap, selfId }) => {
                     this.atualizarListaPeersNoModal(peersMap, selfId);
                 });
             }
@@ -466,7 +466,7 @@ class App {
 
         // Clique no widget de status da rede para ver quem esta conectado
         document.getElementById('st-item-peers')?.addEventListener('click', async () => {
-            const { peersMap } = await import('./db/NetworkService.js');
+            const { peersMap } = await import('./db/services/NetworkService.js');
             this.mostrarListaPeers(peersMap);
         });
 

@@ -5,7 +5,7 @@
  * pre-requisito e classificacao de acesso direto.
  */
 
-import { FireproofService } from '../FireproofService.js';
+import { FireproofService } from '../services/FireproofService.js';
 import { CertameProgramasDAO } from './CertameProgramasDAO.js';
 import { verificarCiclo } from '../../utils/validators.js';
 import { IntegridadeService } from '../IntegridadeService.js';

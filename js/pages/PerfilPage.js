@@ -4,8 +4,8 @@
  * foto (avatar), e gerenciar todos os dados locais privados (exportar/importar IndexedDB).
  */
 
-import { StorageService } from '../db/StorageService.js';
-import { IdentityService } from '../db/IdentityService.js';
+import { StorageService } from '../db/services/StorageService.js';
+import { IdentityService } from '../db/services/IdentityService.js';
 import { Toast } from '../components/Toast.js';
 import { modal } from '../components/Modal.js';
 

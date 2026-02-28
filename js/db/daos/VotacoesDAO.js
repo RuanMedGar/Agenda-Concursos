@@ -10,7 +10,7 @@
  * @namespace VotacoesDAO
  * @description Fornece metodos para persistencia e consulta de votacoes usando Fireproof.
  */
-import { FireproofService } from '../FireproofService.js';
+import { FireproofService } from '../services/FireproofService.js';
 
 /**
  * @namespace VotacoesDAO

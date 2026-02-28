@@ -15,25 +15,25 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 ## 🛠️ ETAPA 2: Auditoria de Bugs Visuais (Prioritária)
 *Objetivo: Corrigir falhas de interface em componentes que possuem a lógica mas não exibem corretamente.*
 
-- [ ] **Fix Issue #01 (Eventos Únicos)**: Embora a lógica `renderTempo` exista em `EtapaTree.js`, as datas de eventos pontuais (ex: provas) não estão aparecendo corretamente na interface. 
-    - [ ] Auditar CSS de `.etapa-time` e `.etapa-badge-perfil`.
-    - [ ] Verificar mapeamento de campos (CamelCase vs snake_case) no `CertamesDAO.js`.
-    - [ ] Validar rendering em `AgendaPage.js`.
+- [x] **Fix Issue #01 (Eventos Únicos)**: Embora a lógica `renderTempo` exista em `EtapaTree.js`, as datas de eventos pontuais (ex: provas) não estão aparecendo corretamente na interface. 
+    - [x] Auditar CSS de `.etapa-time` e `.etapa-badge-perfil`.
+    - [x] Verificar mapeamento de campos (CamelCase vs snake_case) no `CertamesDAO.js`.
+    - [x] Validar rendering em `AgendaPage.js`.
 
 ---
 
 ## 🛠️ ETAPA 3: Arquitetura Modular de Serviços
 *Objetivo: Separar regras de negócio do acesso a dados para facilitar manutenção.*
 
-- [ ] **Criar Estrutura**: Criar diretório `js/db/services/`.
-- [ ] **Migração de Serviços** (Commit base: `d8e0e1c`): Mover os seguintes arquivos para a nova pasta:
+- [x] **Criar Estrutura**: Criar diretório `js/db/services/`.
+- [x] **Migração de Serviços** (Commit base: `d8e0e1c`): Mover os seguintes arquivos para a nova pasta:
     - `FireproofService.js` (Core de Persistência)
     - `IdentityService.js` (Gerenciador de Identidade/Criptografia)
     - `NetworkService.js` (Trystero/P2P)
     - `StorageService.js` (LocalStorage/Cache)
     - `VotacaoService.js` (Regras de Votação/Prioridade)
-- [ ] **Refatoração de Imports**: Atualizar globalmente as referências nos componentes e páginas.
-- [ ] **Linkagem de DAOs**: Garantir que os arquivos em `js/db/daos/` consumam os serviços da nova localização.
+- [x] **Refatoração de Imports**: Atualizar globalmente as referências nos componentes e páginas.
+- [x] **Linkagem de DAOs**: Garantir que os arquivos em `js/db/daos/` consumam os serviços da nova localização.
 
 ---
 

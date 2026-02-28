@@ -6,7 +6,7 @@
  * como o numero de vagas e valores de taxas.
  */
 
-import { FireproofService } from '../FireproofService.js';
+import { FireproofService } from '../services/FireproofService.js';
 
 export const CertameProgramasDAO = {
     /**

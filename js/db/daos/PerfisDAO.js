@@ -4,7 +4,7 @@
  * Gerencia os perfis de candidatos disponíveis em um certame (ex: Ampla Concorrência, Cotas, etc).
  */
 
-import { FireproofService } from '../FireproofService.js';
+import { FireproofService } from '../services/FireproofService.js';
 import { IntegridadeService } from '../IntegridadeService.js';
 
 export const PerfisDAO = {

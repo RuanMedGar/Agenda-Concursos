@@ -4,9 +4,9 @@
  */
 
 import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
-import { VotacaoService } from '../db/VotacaoService.js';
+import { VotacaoService } from '../db/services/VotacaoService.js';
 import { VotacoesDAO } from '../db/daos/VotacoesDAO.js';
-import { FireproofService } from '../db/FireproofService.js';
+import { FireproofService } from '../db/services/FireproofService.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
 import { SearchableSelect } from '../components/SearchableSelect.js';

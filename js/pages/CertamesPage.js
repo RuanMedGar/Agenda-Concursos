@@ -21,12 +21,12 @@ import { CertameProgramasDAO } from '../db/daos/CertameProgramasDAO.js';
 import { PerfisDAO } from '../db/daos/PerfisDAO.js';
 import { VotacoesDAO } from '../db/daos/VotacoesDAO.js';
 import { VotacoesPage } from './VotacoesPage.js';
-import { VotacaoService } from '../db/VotacaoService.js';
-import { FireproofService } from '../db/FireproofService.js';
+import { VotacaoService } from '../db/services/VotacaoService.js';
+import { FireproofService } from '../db/services/FireproofService.js';
 import { EtapaTree } from '../components/EtapaTree.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
-import { StorageService } from '../db/StorageService.js';
+import { StorageService } from '../db/services/StorageService.js';
 import { formatarSemestre, formatarData, formatarDataHora, formatarCadeiaPreRequisito } from '../utils/formatters.js';
 import { SearchableSelect } from '../components/SearchableSelect.js';
 

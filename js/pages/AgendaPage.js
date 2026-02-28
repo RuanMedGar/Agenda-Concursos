@@ -6,8 +6,8 @@
 
 import { CertamesDAO } from '../db/daos/CertamesDAO.js';
 import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
-import { FireproofService } from '../db/FireproofService.js';
-import { StorageService } from '../db/StorageService.js';
+import { FireproofService } from '../db/services/FireproofService.js';
+import { StorageService } from '../db/services/StorageService.js';
 import { formatarData, formatarDataHora } from '../utils/formatters.js';
 import { Toast } from '../components/Toast.js';
 

@@ -5,7 +5,7 @@
  * em um determinado periodo (Ano/Semestre).
  */
 
-import { FireproofService } from '../FireproofService.js';
+import { FireproofService } from '../services/FireproofService.js';
 import { IntegridadeService } from '../IntegridadeService.js';
 
 export const CertamesDAO = {

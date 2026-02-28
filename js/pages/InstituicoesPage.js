@@ -7,8 +7,8 @@
  */
 
 import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
-import { VotacaoService } from '../db/VotacaoService.js';
-import { FireproofService } from '../db/FireproofService.js';
+import { VotacaoService } from '../db/services/VotacaoService.js';
+import { FireproofService } from '../db/services/FireproofService.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
 

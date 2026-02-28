@@ -12,5 +12,5 @@ Aumentar a confiança e o feedback visual durante o processo de pareamento/sincr
 4. **Feedback Visual**: Mostrar claramente o estado (Procurando > Autorizando > Sincronizando > Concluído).
 
 ## Arquivos Afetados
-- `js/db/NetworkService.js`
+- `js/db/services/NetworkService.js`
 - `js/main.js`

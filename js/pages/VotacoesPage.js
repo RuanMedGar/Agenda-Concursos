@@ -11,8 +11,8 @@ import { CertamesDAO } from '../db/daos/CertamesDAO.js';
 import { EtapasDAO } from '../db/daos/EtapasDAO.js';
 import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
 import { PerfisDAO } from '../db/daos/PerfisDAO.js';
-import { VotacaoService } from '../db/VotacaoService.js';
-import { FireproofService } from '../db/FireproofService.js';
+import { VotacaoService } from '../db/services/VotacaoService.js';
+import { FireproofService } from '../db/services/FireproofService.js';
 import { Toast } from '../components/Toast.js';
 import { formatarData, formatarDataHora, formatarCadeiaPreRequisito, formatarSemestre } from '../utils/formatters.js';
 
@@ -104,7 +104,7 @@ export class VotacoesPage {
             InstituicoesDAO.listarTodas(),
             CertamesDAO.listarTodos(),
             ProgramasDAO.listarTodos(),
-            import('../db/StorageService.js').then(m => m.StorageService.listarSeguidos()),
+            import('../db/services/StorageService.js').then(m => m.StorageService.listarSeguidos()),
             FireproofService.query('type', { key: 'perfis' })
         ]);
 

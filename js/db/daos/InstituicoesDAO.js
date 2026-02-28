@@ -4,7 +4,7 @@
  * Gerencia a persistencia de dados das instituicoes de saude/ensino no IndexedDB.
  */
 
-import { FireproofService } from '../FireproofService.js';
+import { FireproofService } from '../services/FireproofService.js';
 import { IntegridadeService } from '../IntegridadeService.js';
 
 /**
