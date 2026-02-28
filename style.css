@@ -2,13 +2,24 @@
     --primary: #2258a9;
     --primary-dark: #1a4585;
     --success: #16a34a;
+    --success-dark: #15803d;
+    --success-light: #dcfce7;
     --danger: #dc2626;
+    --danger-dark: #b91c1c;
+    --danger-light: #fee2e2;
     --warning: #d97706;
+    --warning-dark: #b45309;
+    --warning-light: #fef3c7;
     --neutral: #6b7280;
     --bg-light: #f9fafb;
+    --surface: #ffffff;
     --border: #e5e7eb;
     --text-color: #1f2937;
     --text-muted: #6b7280;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
 }
 
 * {
@@ -503,7 +514,7 @@ body {
 }
 
 .btn-secondary {
-    background: white;
+    background: var(--surface);
     border: 1px solid var(--border);
     color: var(--neutral);
 }
@@ -518,7 +529,7 @@ body {
 }
 
 .btn-success:hover {
-    background: #15803d;
+    background: var(--success-dark);
 }
 
 .btn-danger {
@@ -527,12 +538,16 @@ body {
 }
 
 .btn-danger:hover {
-    background: #b91c1c;
+    background: var(--danger-dark);
 }
 
 .btn-warning {
     background: var(--warning);
     color: white;
+}
+
+.btn-warning:hover {
+    background: var(--warning-dark);
 }
 
 .btn-sm {
@@ -547,11 +562,12 @@ body {
 
 /* Cards */
 .card {
-    background: white;
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 0.75rem;
+    border-radius: var(--radius-lg);
     padding: 1.25rem;
     margin-bottom: 1rem;
+    box-shadow: var(--shadow-sm);
 }
 
 .card-header {
@@ -564,16 +580,11 @@ body {
 .card-title {
     font-size: 1.125rem;
     font-weight: 600;
-    color: #1f2937;
-}
-
-.card-actions {
-    display: flex;
-    gap: 0.5rem;
+    color: var(--text-color);
 }
 
 .card-body {
-    color: var(--neutral);
+    color: var(--text-muted);
     font-size: 0.9rem;
 }
 
@@ -904,23 +915,23 @@ body.menu-collapsed .modal-overlay {
 }
 
 .vote-status.pending {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--warning-light);
+    color: var(--warning-dark);
 }
 
 .vote-status.approved {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--success-light);
+    color: var(--success-dark);
 }
 
 .vote-status.rejected {
-    background: #fee2e2;
-    color: #991b1b;
+    background: var(--danger-light);
+    color: var(--danger-dark);
 }
 
 .vote-status.expired {
-    background: #f3f4f6;
-    color: #4b5563;
+    background: var(--bg-light);
+    color: var(--text-muted);
 }
 
 .vote-info {
@@ -2182,9 +2193,9 @@ td {
     .table-container table tr {
         margin-bottom: 1rem;
         border: 1px solid var(--border);
-        border-radius: 0.5rem;
+        border-radius: var(--radius-md);
         padding: 0.5rem;
-        background: white;
+        background: var(--surface);
     }
 
     .table td,
@@ -2205,7 +2216,6 @@ td {
     .table-container table td:last-child {
         border-bottom: none !important;
         justify-content: flex-end;
-        /* Ações no canto direito */
     }
 
     .table td::before,
