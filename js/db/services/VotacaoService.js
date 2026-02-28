@@ -28,9 +28,9 @@ import { Toast } from '../../components/Toast.js';
 const CONFIG_VOTACAO = {
     minimoVotos: 1,
     percentuais: {
-        criar: 0.5,    // 1/2
-        editar: 0.333, // 1/3 (arredondado de 1/3)
-        deletar: 0.666 // 2/3 (arredondado de 2/3)
+        criar: 0.5,     // 1/2
+        editar: 1 / 3,  // 1/3 exato
+        deletar: 2 / 3  // 2/3 exato
     },
     segundosExpiracao: 24 * 60 * 60 // 24 horas
 };
@@ -61,7 +61,10 @@ export const VotacaoService = {
         // Tenta estabelecer conexão com a rede P2P
         await NetworkService.init();
 
-        // Remove votações que já ultrapassaram o tempo limite para manter o banco limpo
+        // Processa votações que expiraram enquanto o app estava fechado
+        await this.finalizarExpiradas();
+
+        // Remove votações muito antigas para manter o banco limpo
         await VotacoesDAO.limparAntigas();
     },
 
@@ -187,7 +190,7 @@ export const VotacaoService = {
      */
     async votar(votacaoId, usuarioId, voto) {
         // Tarefas de manutencao agendadas no momento do voto
-        await VotacoesDAO.expirarVencidas();
+        await this.finalizarExpiradas();
         await VotacoesDAO.limparAntigas();
 
         const votacao = await VotacoesDAO.buscarPorId(votacaoId);
@@ -266,30 +269,67 @@ export const VotacaoService = {
      * @param {Object} votacao - O estado da votacao.
      * @returns {string} 'pendente', 'aprovada' ou 'rejeitada'.
      */
-    _avaliarResultado(votacao) {
+    /**
+     * Algoritmo de avaliacao de resultado baseado nas regras de quorum e maioria.
+     * @private
+     * @param {Object} votacao - O estado da votacao.
+     * @param {boolean} forcarFinal - Se true, decide por maioria simples (usado na expiracao).
+     * @returns {string} 'pendente', 'aprovada' ou 'rejeitada'.
+     */
+    _avaliarResultado(votacao, forcarFinal = false) {
         const { votos, totalSim, totalNao, minimoVotos, percentualAprovacao } = votacao;
         const totalAtual = votos.length;
-        const percentualAtual = totalSim / totalAtual;
 
-        // Regra de encerramento breve: 
-        // Se já atingimos o mínimo de votos E o percentual necessário foi alcançado, aprova imediatamente.
-        if (totalAtual >= minimoVotos && percentualAtual >= percentualAprovacao) {
-            return 'aprovada';
+        // No momento da expiração, ganha maioria simples
+        if (forcarFinal) {
+            if (totalSim > totalNao) return 'aprovada';
+            return 'rejeitada';
         }
 
-        // Se ainda não atingiu o mínimo, verificamos se ainda há chance matemática de aprovação
+        // Se ainda não atingiu o mínimo, a votação permanece pendente
         if (totalAtual < minimoVotos) {
-            // Se mesmo que todos os votos restantes até o 'minimoVotos' forem 'sim',
-            // o percentual ainda for menor que o necessário, já rejeitamos.
-            const votosRestantesParaMinimo = minimoVotos - totalAtual;
-            const maxSimPossivel = totalSim + votosRestantesParaMinimo;
-            if (maxSimPossivel / minimoVotos < percentualAprovacao) return 'rejeitada';
-
             return 'pendente';
         }
 
-        // Se atingiu o mínimo mas caiu aqui, significa que o percentual não foi atingido
-        return 'rejeitada';
+        const percentualSim = totalSim / totalAtual;
+        const percentualNao = totalNao / totalAtual;
+
+        // Se ultrapassou o percentual de aprovação: APROVADA
+        if (percentualSim > percentualAprovacao) {
+            return 'aprovada';
+        }
+
+        // Se ultrapassou o percentual de rejeição: REJEITADA
+        if (percentualNao > percentualAprovacao) {
+            return 'rejeitada';
+        }
+
+        return 'pendente';
+    },
+
+    /**
+     * Varre o banco de dados em busca de votacoes expiradas e processa seu resultado final.
+     * @async
+     */
+    async finalizarExpiradas() {
+        const pendentes = await VotacoesDAO.listarPorStatus('pendente');
+        const agora = new Date();
+
+        for (const v of pendentes) {
+            if (new Date(v.expiresAt) < agora) {
+                console.log(`⏳ Finalizando votação expirada: ${v.uid}`);
+                const resultado = this._avaliarResultado(v, true); // Força maioria simples
+
+                v.status = resultado;
+                v.updatedAt = new Date().toISOString();
+
+                await VotacoesDAO.atualizar(v);
+
+                if (resultado === 'aprovada') {
+                    await this._aplicarOperacao(v);
+                }
+            }
+        }
     },
 
     /**

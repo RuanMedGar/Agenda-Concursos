@@ -113,22 +113,6 @@ export const VotacoesDAO = {
         return res.id;
     },
 
-    /**
-     * Marca como 'expirada' aquelas que ultrapassaram a data limite.
-     */
-    async expirarVencidas() {
-        const pendentes = await this.listarPorStatus('pendente');
-        const now = new Date();
-        let count = 0;
-
-        for (const v of pendentes) {
-            if (new Date(v.expiresAt) < now) {
-                await this.atualizar({ ...v, status: 'expirada' });
-                count++;
-            }
-        }
-        return count;
-    },
 
     /**
      * Conta quantas votacoes estao 'pendente'.
