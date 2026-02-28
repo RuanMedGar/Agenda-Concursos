@@ -111,4 +111,18 @@
         padding-right: 1rem;
         flex-shrink: 0;
     }
+
+    /* Diff View Mobile */
+    .diff-view .diff-table tr {
+        background: transparent;
+        border-color: rgba(0, 0, 0, 0.05);
+    }
+
+    .diff-view .diff-table td {
+        border-color: rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .diff-view .diff-table td::before {
+        color: var(--neutral);
+    }
 }

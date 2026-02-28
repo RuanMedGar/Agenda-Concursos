@@ -117,23 +117,194 @@
     color: var(--text-muted);
 }
 
-/* Auth & Login Views */
-.auth-container {
-    max-width: 400px;
-    margin: 4rem auto;
-    padding: 2rem;
-    background: var(--surface);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
-    text-align: center;
+/* Page Header Specifics */
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
 }
 
-.auth-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin-bottom: 1rem;
-    color: var(--primary);
+.btn-back {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--neutral);
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    transition: background 0.2s;
+    font-size: 1.25rem;
 }
+
+.btn-back:hover {
+    background: var(--bg-light);
+    color: var(--text-color);
+}
+
+/* Certames Page Specifics */
+.certame-nome-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 500;
+}
+
+.btn-star {
+    background: transparent;
+    border: none;
+    font-size: 1.25rem;
+    cursor: pointer;
+    color: var(--neutral);
+    padding: 0;
+    line-height: 1;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.2s;
+    user-select: none;
+}
+
+.btn-star:hover {
+    transform: scale(1.2);
+    color: #f59e0b;
+}
+
+.btn-star.active {
+    color: #f59e0b;
+}
+
+/* Agenda Page Specifics */
+.agenda-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 1.5rem;
+}
+
+.agenda-card {
+    background: white;
+    border-radius: 1rem;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+}
+
+.agenda-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+    border-color: var(--primary);
+}
+
+.agenda-card-header {
+    background: #f8fafc;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.agenda-card-body {
+    padding: 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex: 1;
+}
+
+.agenda-status {
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-align: center;
+    min-width: 100px;
+    white-space: nowrap;
+}
+
+.agenda-status.hoje {
+    background: #fefce8;
+    color: #854d0e;
+    border: 1px solid #fde047;
+    animation: agenda-pulse 2s infinite;
+}
+
+@keyframes agenda-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.4);
+    }
+
+    70% {
+        box-shadow: 0 0 0 8px rgba(234, 179, 8, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0);
+    }
+}
+
+/* Etapa Tree */
+.etapa-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: var(--bg-light);
+    border-radius: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.etapa-item:hover {
+    background: #f3f4f6;
+}
+
+.etapa-node {
+    margin-left: 1.5rem;
+    border-left: 2px solid var(--border);
+    padding-left: 1rem;
+}
+
+.etapa-name {
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.etapa-time {
+    font-size: 0.8rem;
+    color: var(--primary);
+    margin-top: 0.25rem;
+}
+
+/* Programs & Vacancies Breakdown */
+.program-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.vagas-breakdown {
+    background: #f1f5f9;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    margin-top: 0.25rem;
+}
+
+.vagas-breakdown table {
+    width: 100%;
+}
+
+.vagas-breakdown table td {
+    color: #475569;
+    padding: 1px 0;
+    font-size: 0.8rem;
+}
+
 
 /* Custom Scrollbars */
 ::-webkit-scrollbar {

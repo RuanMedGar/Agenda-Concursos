@@ -1701,7 +1701,7 @@ export class CertamesPage {
         const dist = oferta.distribuicaoVagas || {};
 
         return `
-            < table style = "width: 100%; font-size: 0.75rem; border-collapse: collapse;" >
+            <table style="width: 100%; font-size: 0.75rem; border-collapse: collapse;">
                 <tbody>
                     ${perfis.map(p => `
                         <tr>
@@ -1710,7 +1710,7 @@ export class CertamesPage {
                         </tr>
                     `).join('')}
                 </tbody>
-            </table >
+            </table>
             `;
     }
 

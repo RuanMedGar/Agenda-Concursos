@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agenda-residencia-v5';
+const CACHE_NAME = 'agenda-residencia-v6';
 
 // Recursos estáticos estruturais importantes para carregamento offline (Shell)
 const ASSETS_TO_CACHE = [

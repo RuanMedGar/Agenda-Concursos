@@ -11,3 +11,5 @@ description: IA Behavioral Rules & Guidelines
    - Chapéu 2 (Refactoring): Estrutura sem mudança de comportamento.
 6. **Clean Code:** SRP, Funções Pequenas, Sem Null, Use Exceções.
 7. **PWA:** Incrementa versão do cache em `sw.js` ao mudar CSS/JS.
+8. **Interação:** Pausas para explicar ações (resumo de 1 frase), continuando apenas após aprovação.
+
