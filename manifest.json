@@ -4,17 +4,17 @@
     "start_url": "./#/agenda",
     "display": "standalone",
     "background_color": "#ffffff",
-    "theme_color": "#1e293b",
+    "theme_color": "#2258a9",
     "description": "Sistema de acompanhamento de certames e provas de residência de forma colaborativa P2P.",
     "id": "./",
     "icons": [
         {
-            "src": "./icon_192.png",
+            "src": "./logo192.png",
             "sizes": "192x192",
             "type": "image/png"
         },
         {
-            "src": "./icon_512.png",
+            "src": "./logo512.png",
             "sizes": "512x512",
             "type": "image/png"
         }
