@@ -7,16 +7,16 @@
  * para garantir o consenso distribuido entre os peers.
  */
 
-import { VotacoesDAO } from './daos/VotacoesDAO.js';
-import { InstituicoesDAO } from './daos/InstituicoesDAO.js';
-import { CertamesDAO } from './daos/CertamesDAO.js';
-import { EtapasDAO } from './daos/EtapasDAO.js';
-import { ProgramasDAO } from './daos/ProgramasDAO.js';
-import { CertameProgramasDAO } from './daos/CertameProgramasDAO.js';
-import { PerfisDAO } from './daos/PerfisDAO.js';
+import { VotacoesDAO } from '../daos/VotacoesDAO.js';
+import { InstituicoesDAO } from '../daos/InstituicoesDAO.js';
+import { CertamesDAO } from '../daos/CertamesDAO.js';
+import { EtapasDAO } from '../daos/EtapasDAO.js';
+import { ProgramasDAO } from '../daos/ProgramasDAO.js';
+import { CertameProgramasDAO } from '../daos/CertameProgramasDAO.js';
+import { PerfisDAO } from '../daos/PerfisDAO.js';
 import { NetworkService } from './NetworkService.js';
-import { IntegridadeService } from './IntegridadeService.js';
-import { Toast } from '../components/Toast.js';
+import { IntegridadeService } from '../IntegridadeService.js';
+import { Toast } from '../../components/Toast.js';
 
 /**
  * Configuracoes padrao para o sistema de votacao.
