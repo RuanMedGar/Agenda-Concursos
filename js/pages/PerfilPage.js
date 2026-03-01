@@ -89,43 +89,48 @@ export class PerfilPage {
                 <!-- Coluna 1: Perfil (Identificação) -->
                 <div class="space-y-6">
                     <div class="card h-full">
-                        <div class="card-header"><h3 class="card-title">Identificação Visual</h3></div>
-                        <div class="p-4 space-y-4">
-                            <div class="flex items-center gap-5">
-                                <div class="avatar-preview-container shadow-inner" style="width: 90px; height: 90px; border-radius: 50%; overflow: hidden; background: #f1f5f9; display: flex; align-items: center; justify-content: center; border: 3px solid white; cursor: pointer; position: relative;" id="btn-change-emoji-main" title="Mudar Emoji">
-                                    ${this.avatarAtual
+                        <div class="card-header border-b border-gray-50 pb-3 mb-4">
+                            <h3 class="card-title">Identificação Visual</h3>
+                        </div>
+                        <div class="p-2 space-y-6">
+                            <div class="flex flex-col md:flex-row gap-8 items-center md:items-start">
+                                <!-- Coluna do Avatar -->
+                                <div class="flex flex-col items-center gap-4">
+                                    <div class="avatar-preview-container shadow-inner" style="width: 110px; height: 110px; border-radius: 50%; overflow: hidden; background: #f8fafc; display: flex; align-items: center; justify-content: center; border: 4px solid white; cursor: pointer; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);" id="btn-change-emoji-main" title="Mudar Emoji">
+                                        ${this.avatarAtual
                 ? `<img src="${this.avatarAtual}" style="width: 100%; height: 100%; object-fit: cover;" id="perfil-avatar-preview">`
-                : `<span style="font-size: 2.8rem;" id="perfil-avatar-placeholder">${this.emojiAtual}</span>`}
-                                    <div style="position: absolute; bottom: 0; right: 0; background: var(--primary); color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 10px; border: 2px solid white;">
-                                        <i class="ph-bold ph-pencil-simple" style="color: white !important;"></i>
+                : `<span style="font-size: 3.8rem;" id="perfil-avatar-placeholder">${this.emojiAtual}</span>`}
                                     </div>
-                                </div>
-                                <div class="flex-1">
-                                    <div class="flex flex-wrap gap-2">
-                                        <label class="btn btn-sm btn-secondary cursor-pointer">
+                                    <div class="flex gap-2">
+                                        <label class="btn btn-xs btn-secondary px-3 py-2 cursor-pointer" title="Escolher Foto">
                                             <i class="ph ph-image"></i> Foto
                                             <input type="file" id="input-avatar" accept="image/*" style="display: none;">
                                         </label>
-                                        <button class="btn btn-sm btn-secondary" id="btn-trigger-emoji">
+                                        <button class="btn btn-xs btn-secondary px-3 py-2" id="btn-trigger-emoji" title="Escolher Emoji">
                                             <i class="ph ph-smiley"></i> Emoji
                                         </button>
                                     </div>
-                                    ${this.avatarAtual ? `<button class="btn btn-sm text-danger mt-1 hover:underline" id="btn-remover-avatar" style="padding: 0; font-size: 11px;">Remover Foto</button>` : ''}
+                                    ${this.avatarAtual ? `<button class="btn btn-xs text-danger hover:underline mt-[-5px]" id="btn-remover-avatar" style="font-size: 10px; padding: 0; background: none; border: none; cursor: pointer;">Remover Foto</button>` : ''}
                                 </div>
-                            </div>
-                            <hr class="border-gray-50">
-                            <div class="form-row flex gap-4">
-                                <div class="form-group flex-1">
-                                    <label class="form-label text-[10px] uppercase font-bold text-muted">Nome</label>
-                                    <input type="text" id="input-nome" class="form-input" value="${this.escapeHtml(this.nomeAtual.split(' ')[0] || '')}" placeholder="Ex: João">
+
+                                <!-- Coluna de Inputs -->
+                                <div class="flex-1 w-full space-y-5 pt-1">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div class="form-group">
+                                            <label class="form-label text-[10px] uppercase font-bold text-muted">Nome</label>
+                                            <input type="text" id="input-nome" class="form-input" value="${this.escapeHtml(this.nomeAtual.split(' ')[0] || '')}" placeholder="Seu nome">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label text-[10px] uppercase font-bold text-muted">Sobrenome</label>
+                                            <input type="text" id="input-sobrenome" class="form-input" value="${this.escapeHtml(this.nomeAtual.split(' ').slice(1).join(' ') || '')}" placeholder="Seu sobrenome">
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-end pt-3">
+                                        <button class="btn btn-primary px-8 py-2.5 shadow-sm" id="btn-salvar-perfil">
+                                            Salvar Alterações
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="form-group flex-1">
-                                    <label class="form-label text-[10px] uppercase font-bold text-muted">Sobrenome</label>
-                                    <input type="text" id="input-sobrenome" class="form-input" value="${this.escapeHtml(this.nomeAtual.split(' ').slice(1).join(' ') || '')}" placeholder="Ex: Silva">
-                                </div>
-                            </div>
-                            <div class="text-right">
-                                <button class="btn btn-primary px-6" id="btn-salvar-perfil">Salvar Alterações</button>
                             </div>
                         </div>
                     </div>
@@ -259,6 +264,9 @@ export class PerfilPage {
                 const fullName = `${n} ${s}`;
                 localStorage.setItem('userDisplayName', fullName);
                 this.nomeAtual = fullName;
+                if (window.app && typeof window.app._atualizarHeader === 'function') {
+                    window.app._atualizarHeader(fullName, this.avatarAtual);
+                }
                 Toast.success('Perfil atualizado!');
             } else {
                 Toast.error('Informe nome e sobrenome.');
@@ -278,6 +286,9 @@ export class PerfilPage {
                 this.avatarAtual = event.target.result;
                 this.render();
                 this.bindEvents();
+                if (window.app && typeof window.app._atualizarHeader === 'function') {
+                    window.app._atualizarHeader(this.nomeAtual, this.avatarAtual);
+                }
                 if (this.syncAtivo) this.startHostingRoom();
                 Toast.success('Foto atualizada!');
             };
@@ -289,6 +300,9 @@ export class PerfilPage {
             this.avatarAtual = '';
             this.render();
             this.bindEvents();
+            if (window.app && typeof window.app._atualizarHeader === 'function') {
+                window.app._atualizarHeader(this.nomeAtual, '');
+            }
             if (this.syncAtivo) this.startHostingRoom();
             Toast.success('Foto removida.');
         });
@@ -387,10 +401,15 @@ export class PerfilPage {
                 if (item) {
                     const selected = item.dataset.emoji;
                     localStorage.setItem('userEmoji', selected);
+                    localStorage.removeItem('userAvatar'); // Remove a foto ao escolher um emoji
                     this.emojiAtual = selected;
+                    this.avatarAtual = '';
                     modal.close();
                     this.render();
                     this.bindEvents();
+                    if (window.app && typeof window.app._atualizarHeader === 'function') {
+                        window.app._atualizarHeader(this.nomeAtual, '');
+                    }
                     Toast.success('Emoji animal atualizado!');
                 }
             });
