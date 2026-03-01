@@ -13,43 +13,32 @@ import { formatarData, formatarDataHora } from '../utils/formatters.js';
  */
 export class EtapaTree {
     /**
-     * @param {Function} onEdit - Callback disparado ao clicar no botao de edicao.
-     * @param {Function} onDelete - Callback disparado ao clicar no botao de exclusao.
+     * @param {Function} onEdit - Callback para edição.
+     * @param {Function} onDelete - Callback para exclusão.
+     * @param {Function} onCreateSubstage - Callback para criar subetapa.
+     * @param {Set} etapasConcluidas - IDs das etapas marcadas como concluídas na agenda.
      */
-    constructor(onEdit, onDelete, onCreateSubstage) {
-        /** @type {Function} */
+    constructor(onEdit, onDelete, onCreateSubstage, etapasConcluidas = new Set()) {
         this.onEdit = onEdit;
-        /** @type {Function} */
         this.onDelete = onDelete;
-        /** @type {Function} */
         this.onCreateSubstage = onCreateSubstage;
+        this.etapasConcluidas = etapasConcluidas;
     }
 
     /**
      * Renderiza o container principal da arvore.
-     * @param {Array<Object>} raizes - Array de etapas de nivel superior (raizes).
-     * @returns {string} Fragmento HTML da arvore completa ou estado vazio.
+     * @param {Array<Object>} arvore - Lista de etapas (raízes) a renderizar.
      */
-    render(raizes) {
-        // Verifica se ha dados para exibir
-        if (!raizes || raizes.length === 0) {
-            return `
-                <div class="empty-state">
-                    <div class="empty-state-icon">📋</div>
-                    <div class="empty-state-title">Nenhuma etapa cadastrada</div>
-                    <p class="text-muted">Clique em "+ Nova Etapa" para adicionar os marcos do cronograma.</p>
-                </div>
-            `;
+    render(arvore) {
+        if (!arvore || arvore.length === 0) {
+            return '<div class="empty-state-simple">Nenhuma etapa encontrada para os filtros selecionados.</div>';
         }
-
-        // Inicia a renderizacao recursiva a partir das raizes
-        return `<div class="etapa-tree">${raizes.map(raiz => this.renderNo(raiz, 0)).join('')}</div>`;
+        return `<div class="etapa-tree">${arvore.map(no => this.renderNo(no, 0)).join('')}</div>`;
     }
 
     renderNo(no, profundidade) {
-        // Detecta se a etapa já foi concluída
-        const isConcluida = this.isNoConcluido(no);
-        // Obtem a representacao textual do tempo (datas/prazos)
+        const isExpirada = this.isExpirada(no);
+        const isConcluida = this.etapasConcluidas.has(no.id || no._id);
         const tempoHTML = this.renderTempo(no);
 
         // Renderiza filhos recursivamente se existirem
@@ -57,23 +46,21 @@ export class EtapaTree {
             ? `<div class="etapa-children">${no.filhos.map(filho => this.renderNo(filho, profundidade + 1)).join('')}</div>`
             : '';
 
-        /**
-         * Retorna a estrutura do no com classes para CSS e indentacao baseada na profundidade.
-         */
         return `
-            <div class="etapa-node ${isConcluida ? 'completed' : ''}" style="margin-left: ${profundidade * 1.5}rem;">
+            <div class="etapa-node ${isExpirada ? 'expired' : ''} ${isConcluida ? 'completed' : ''}">
                 <div class="etapa-item">
                     <div class="etapa-content">
                         <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            ${isConcluida ? '<span class="status-icon-check" title="Concluída na Agenda">✓</span>' : ''}
                             <div class="etapa-name">${this.escapeHtml(no.nome)}</div>
                             ${no.perfil ? (Array.isArray(no.perfil) ? no.perfil.map(p => `<span class="etapa-badge-perfil">${this.escapeHtml(p)}</span>`).join('') : `<span class="etapa-badge-perfil">${this.escapeHtml(no.perfil)}</span>`) : ''}
+                            ${isExpirada ? '<span class="badge-expired">Expirada</span>' : ''}
                         </div>
                         ${no.descricao ? `<div class="etapa-desc">${this.escapeHtml(no.descricao)}</div>` : ''}
                         ${tempoHTML}
                     </div>
                     <div class="etapa-actions">
-                        ${isConcluida ? '' : `
-                        <div class="kebab-menu">
+                        <div class="kebab-menu etapa-kebab">
                             <button class="kebab-trigger">⋮</button>
                             <div class="kebab-content horizontal">
                                 <button class="kebab-item btn-add-subetapa" data-id="${no.id}" title="Adicionar Subetapa">➕</button>
@@ -81,7 +68,6 @@ export class EtapaTree {
                                 <button class="kebab-item text-danger" data-action="delete" data-id="${no.id}" title="Excluir">🗑️</button>
                             </div>
                         </div>
-                        `}
                     </div>
                 </div>
                 ${filhosHTML}
@@ -122,7 +108,10 @@ export class EtapaTree {
         return `<div class="etapa-time" style="font-weight: 500; display: block; margin-top: 0.35rem; color: #64748b;">${partes.join(' | ')}</div>`;
     }
 
-    isNoConcluido(no) {
+    /**
+     * Verifica se a etapa já passou da data/período (Expirada).
+     */
+    isExpirada(no) {
         const agora = new Date();
         agora.setHours(0, 0, 0, 0);
 
@@ -134,7 +123,9 @@ export class EtapaTree {
         }
 
         if (dtFim) {
-            return new Date(dtFim) < agora;
+            const d = new Date(dtFim);
+            d.setHours(23, 59, 59, 999);
+            return d < agora;
         }
 
         return false;
@@ -157,8 +148,8 @@ export class EtapaTree {
      * @param {HTMLElement} container - O elemento pai que contem o HTML da arvore.
      */
     bindEvents(container) {
-        // Kebab menus
-        container.querySelectorAll('.kebab-trigger').forEach(trigger => {
+        // Kebab menus específicos da árvore
+        container.querySelectorAll('.etapa-kebab .kebab-trigger').forEach(trigger => {
             trigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const menu = trigger.parentElement;

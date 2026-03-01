@@ -455,6 +455,12 @@
     margin-top: 0.25rem;
 }
 
+.etapa-node .etapa-node {
+    border-left: 2px solid var(--border);
+    padding-left: 1rem;
+    margin-left: 0.5rem;
+}
+
 .etapa-name {
     font-weight: 600;
     color: #1f2937;
@@ -467,6 +473,52 @@
     display: block;
     font-weight: 500;
     opacity: 0.9;
+}
+
+/* Estados da Etapa */
+.etapa-node.expired {
+    opacity: 0.7;
+}
+
+.etapa-node.completed .etapa-item {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.status-icon-check {
+    color: #166534;
+    background: #dcfce7;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: bold;
+}
+
+.badge-expired {
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 0.65rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+/* Botões de Filtro */
+.btn-outline {
+    background: white;
+    border: 1px solid var(--border);
+    color: var(--neutral);
+}
+
+.btn-active {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
 }
 
 /* Programs & Vacancies Breakdown */

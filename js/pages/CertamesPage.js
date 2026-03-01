@@ -38,7 +38,13 @@ export class CertamesPage {
         this.filtros = { instituicaoSearch: '', programaSearch: '', ano: new Date().getFullYear().toString(), semestre: '', seguidosStatus: 'todos' };
         this.seguidos = new Set();
         this.selectedCertameId = null;
-        this.mostrarConcluidas = false;
+        this.mostrarConcluidas = false; // Manter por compatibilidade se necessário, mas usar filtrosCronograma
+        this.filtrosCronograma = {
+            ocultarExpiradas: false,
+            ocultarConcluidas: false,
+            ocultarNaoUteis: false
+        };
+        this.etapasConcluidasGlobal = new Set();
         this.votacoesRenderer = new VotacoesPage();
 
         // Maps para otimização de renderização (Bulk Fetch)
@@ -77,18 +83,25 @@ export class CertamesPage {
     }
 
     async _carregarDados() {
-        const [certames, instituicoes, programas, todasEtapas, todasOfertas, todasPerfis, votacoesPendentes, listaSeguidos] = await Promise.all([
-            CertamesDAO.listarTodos(),
-            InstituicoesDAO.listarTodas(),
-            ProgramasDAO.listarTodos(),
+        const [votacoesPendentes, todasEtapas, todasOfertas, todasPerfis, certames, instituicoes, programas, listaSeguidos, concluidas] = await Promise.all([
+            VotacaoService.listarPendentes(),
             FireproofService.query('type', { key: 'etapas' }),
             FireproofService.query('type', { key: 'rel_certame_programa' }),
             FireproofService.query('type', { key: 'perfis' }),
-            VotacoesDAO.listarPorStatus('pendente'),
-            StorageService.listarSeguidos()
+            CertamesDAO.listarTodos(),
+            InstituicoesDAO.listarTodas(),
+            ProgramasDAO.listarTodos(),
+            StorageService.listarSeguidos(),
+            StorageService.listarEtapasConcluidas()
         ]);
 
         this.votacoesPendentes = votacoesPendentes;
+        this.certames = certames;
+        this.instituicoes = instituicoes;
+        this.programas = programas;
+        this.seguidos = new Set(listaSeguidos);
+        this.etapasConcluidasGlobal = new Set(concluidas);
+
         this.votacoesRenderer.certames = certames;
         this.votacoesRenderer.instituicoes = instituicoes;
         this.votacoesRenderer.programas = programas;
@@ -108,17 +121,12 @@ export class CertamesPage {
 
         console.log(`[CertamesPage] Dados carregados: ${certames.length} certames, ${instituicoes.length} instituições, ${programas.length} programas`);
 
-        this.certames = certames;
-        this.instituicoes = instituicoes;
-        this.programas = programas;
-        this.seguidos = new Set(listaSeguidos);
-
         // Indexação de Mapas para O(1)
         this.instituicoesMap.clear();
-        instituicoes.forEach(i => this.instituicoesMap.set(i.id, i));
+        this.instituicoes.forEach(i => this.instituicoesMap.set(i.id, i));
 
         this.programasMap.clear();
-        programas.forEach(p => this.programasMap.set(p.id, p));
+        this.programas.forEach(p => this.programasMap.set(p.id, p));
 
         const etapasAgrupadas = new Map();
         this.todasEtapasFlat.forEach(e => {
@@ -517,21 +525,28 @@ export class CertamesPage {
                     </div>
 
                     <div class="card">
-                        <div class="card-header" style="justify-content: space-between; align-items: center;">
+                        <div class="card-header" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
                             <h3 class="card-title">📅 Cronograma de Etapas</h3>
-                            <div style="display: flex; gap: 0.5rem;">
-                                <button class="btn-toggle-completed" id="btn-toggle-completed">
-                                    ${this.mostrarConcluidas ? '🙈 Ocultar concluídas' : '👁️ Mostrar concluídas'}
+                            <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                                <button class="btn btn-sm ${this.filtrosCronograma.ocultarExpiradas ? 'btn-active' : 'btn-outline'}" id="btn-filter-expiradas" title="Ocultar etapas passadas">
+                                    ${this.filtrosCronograma.ocultarExpiradas ? '👁️ Expiradas' : '🙈 Expiradas'}
                                 </button>
-                                <button class="btn btn-sm btn-primary" id="btn-detail-nova-etapa">+ Nova Etapa</button>
+                                <button class="btn btn-sm ${this.filtrosCronograma.ocultarConcluidas ? 'btn-active' : 'btn-outline'}" id="btn-filter-concluidas" title="Ocultar etapas concluídas na agenda">
+                                    ${this.filtrosCronograma.ocultarConcluidas ? '👁️ Concluídas' : '� Concluídas'}
+                                </button>
+                                <button class="btn btn-sm ${this.filtrosCronograma.ocultarNaoUteis ? 'btn-active' : 'btn-outline'}" id="btn-filter-perfil" title="Filtrar por Perfil">
+                                    ${this.filtrosCronograma.ocultarNaoUteis ? '👁️ Tudo' : '🎯 Perfil'}
+                                </button>
+                                <button class="btn btn-sm btn-primary" id="btn-detail-nova-etapa" style="margin-left: 0.5rem;">+ Nova</button>
                             </div>
                         </div>
                         <div class="p-4 etapa-tree-container" data-certame-id="${certame.id}">
                             ${new EtapaTree(
             (etapaId) => this.abrirModalEdicaoEtapa(certame.id, etapaId),
             (etapaId) => this.proporExclusaoEtapa(certame.id, etapaId),
-            (etapaId) => this.abrirModalCriacaoEtapa(certame.id, etapaId)
-        ).render(await this._filtrarEtapasPorPerfil(etapas, certame.id))}
+            (etapaId) => this.abrirModalCriacaoEtapa(certame.id, etapaId),
+            this.etapasConcluidasGlobal
+        ).render(await this._filtrarEtapasCronograma(etapas, certame.id))}
                         </div>
                     </div>
                 </div>
@@ -727,9 +742,19 @@ export class CertamesPage {
             this.proporExclusaoCertame(certameId);
         });
 
-        // Toggle etapas concluidas
-        document.getElementById('btn-toggle-completed')?.addEventListener('click', () => {
-            this.mostrarConcluidas = !this.mostrarConcluidas;
+        // Filtros do cronograma
+        document.getElementById('btn-filter-expiradas')?.addEventListener('click', () => {
+            this.filtrosCronograma.ocultarExpiradas = !this.filtrosCronograma.ocultarExpiradas;
+            this.renderCertameDetails(certameId);
+        });
+
+        document.getElementById('btn-filter-concluidas')?.addEventListener('click', () => {
+            this.filtrosCronograma.ocultarConcluidas = !this.filtrosCronograma.ocultarConcluidas;
+            this.renderCertameDetails(certameId);
+        });
+
+        document.getElementById('btn-filter-perfil')?.addEventListener('click', () => {
+            this.filtrosCronograma.ocultarNaoUteis = !this.filtrosCronograma.ocultarNaoUteis;
             this.renderCertameDetails(certameId);
         });
 
@@ -801,8 +826,9 @@ export class CertamesPage {
             this.abrirModalCriarPerfil(certameId);
         });
 
-        // Kebab menus
+        // Kebab menus (Exceto os da árvore de etapas que são tratados pelo componente)
         document.querySelectorAll('.kebab-trigger').forEach(trigger => {
+            if (trigger.closest('.etapa-tree')) return; // Tratado pelo EtapaTree.js
             trigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const menu = trigger.parentElement;
@@ -1365,6 +1391,8 @@ export class CertamesPage {
 
         modal.open('Editar Etapa', `
             <form id="form-etapa-edit" >
+                <input type="hidden" name="certameId" value="${certameId}">
+                <input type="hidden" name="etapaPaiId" value="${etapa.etapaPaiId || ''}">
                 <div class="form-group">
                     <label class="form-label">Nome *</label>
                     <input type="text" class="form-input" name="nome" value="${this.escapeHtml(etapa.nome)}" required>
@@ -1481,7 +1509,9 @@ export class CertamesPage {
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            await VotacaoService.propor('etapas', 'editar', {
+            const dadosNovos = {
+                certameId,
+                etapaPaiId: dados.etapaPaiId || null,
                 nome: dados.nome.trim(),
                 descricao: dados.descricao || null,
                 ordem: dados.ordem ? parseInt(dados.ordem) : 0,
@@ -1489,9 +1519,21 @@ export class CertamesPage {
                 dataFim,
                 dataHoraUnica,
                 perfil: perfilParaSalvar
-            }, etapaId, usuarioId, dados.justificativa.trim());
+            };
 
-            Toast.success('Ação registrada! Aguardando votação.');
+            await VotacaoService.propor('etapas', 'editar', dadosNovos, etapaId, usuarioId, dados.justificativa.trim());
+
+            // Verifica se a mudança vai ocultar a etapa para o próprio usuário devido aos filtros de perfil
+            const perfisUsuario = await StorageService.listarPerfisUsuario(certameId);
+            const setPerfis = new Set(perfisUsuario);
+            let ficaraVisivel = !perfilParaSalvar || (Array.isArray(perfilParaSalvar) && (perfilParaSalvar.length === 0 || perfilParaSalvar.some(p => setPerfis.has(p))));
+
+            if (!ficaraVisivel) {
+                Toast.warning('Etapa atualizada! Obs: Ela poderá ficar oculta se você não seguir o perfil selecionado.');
+            } else {
+                Toast.success('Ação registrada! Aguardando votação.');
+            }
+
             modal.close();
         } catch (error) {
             Toast.error(error.message);
@@ -1924,39 +1966,47 @@ export class CertamesPage {
         });
     }
 
-    async _filtrarEtapasPorPerfil(etapas, certameId) {
-        let filtradas = this._filtrarEtapas(etapas);
+    async _filtrarEtapasCronograma(etapas, certameId) {
+        const perfisUsuario = await StorageService.listarPerfisUsuario(certameId);
+        const setPerfis = new Set(perfisUsuario);
+        const treeHelper = new EtapaTree();
 
-        this._perfisAtuais = await StorageService.listarPerfisUsuario(certameId);
-        const setPerfis = new Set(this._perfisAtuais);
+        const filtrarRecursivo = (lista) => {
+            return lista
+                .filter(e => {
+                    // 1. Filtro de Perfil (se ativo)
+                    if (this.filtrosCronograma.ocultarNaoUteis) {
+                        if (e.perfil && (Array.isArray(e.perfil) ? e.perfil.length > 0 : true)) {
+                            const match = Array.isArray(e.perfil)
+                                ? e.perfil.some(p => setPerfis.has(p))
+                                : setPerfis.has(e.perfil);
+                            if (!match) return false;
+                        }
+                    }
 
-        return filtradas.filter(e => {
-            if (!e.perfil || (Array.isArray(e.perfil) && e.perfil.length === 0)) return true; // Etapa geral
+                    // 2. Filtro de Expiradas (se ativo)
+                    if (this.filtrosCronograma.ocultarExpiradas) {
+                        if (treeHelper.isExpirada(e)) return false;
+                    }
 
-            if (Array.isArray(e.perfil)) {
-                return e.perfil.some(p => setPerfis.has(p));
-            }
+                    // 3. Filtro de Concluídas (se ativo)
+                    if (this.filtrosCronograma.ocultarConcluidas) {
+                        if (this.etapasConcluidasGlobal.has(e.id || e._id)) return false;
+                    }
 
-            return setPerfis.has(e.perfil); // Backward compatibility
-        });
+                    return true;
+                })
+                .map(e => ({
+                    ...e,
+                    filhos: e.filhos ? filtrarRecursivo(e.filhos) : []
+                }));
+        };
+
+        return filtrarRecursivo(etapas);
     }
-
     formatarMoeda(valor) {
         if (valor === null || valor === undefined || isNaN(valor)) return '—';
         return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    }
-
-    _filtrarEtapas(etapas) {
-        if (this.mostrarConcluidas) return etapas;
-
-        const tree = new EtapaTree();
-        const filtrar = (lista) => {
-            return lista
-                .map(e => ({ ...e, filhos: e.filhos ? filtrar(e.filhos) : [] }))
-                .filter(e => !tree.isNoConcluido(e) || (e.filhos && e.filhos.length > 0));
-        };
-
-        return filtrar(etapas);
     }
 
     /**
