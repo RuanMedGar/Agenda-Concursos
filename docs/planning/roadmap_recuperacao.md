@@ -73,5 +73,5 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 ---
 
 ## 🚀 ETAPA 8: Consolidação e PWA Final
-- [ ] **Auditoria de Cache**: Validar `sw.js` (v6) após a mudança de diretórios dos serviços.
-- [ ] **Push Final**: Consolidar tudo na `main` e marcar como Versão 1.5 estável.
+- [x] **Auditoria de Cache**: Validar `sw.js` (v6) após a mudança de diretórios dos serviços.
+- [ ] **Push Final**: Consolidar tudo na `main` e marcar como Versão 1.5 estável. (reinicar o versionamento).

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'agenda-residencia-v6';
+const CACHE_NAME = 'agenda-residencia-v6.1';
 
 // Recursos estáticos estruturais importantes para carregamento offline (Shell)
 const ASSETS_TO_CACHE = [
@@ -26,6 +26,8 @@ const ASSETS_TO_CACHE = [
     './js/db/services/NetworkService.js',
     './js/db/services/FireproofService.js',
     './js/db/services/VotacaoService.js',
+    './js/db/services/IdentityService.js',
+    './js/db/services/IntegridadeService.js',
     './js/db/daos/CertamesDAO.js',
     './js/db/daos/CertameProgramasDAO.js',
     './js/db/daos/EtapasDAO.js',
@@ -39,7 +41,10 @@ const ASSETS_TO_CACHE = [
     './js/pages/ProgramasPage.js',
     './js/pages/VotacoesPage.js',
     './js/pages/PerfilPage.js',
-    './js/pages/AboutPage.js'
+    './js/pages/AboutPage.js',
+    './js/utils/formatters.js',
+    './js/utils/ui-obfuscator.js',
+    './js/utils/validators.js'
 ];
 
 // Instalação do Service Worker: Fazemos o pre-cache dos arquivos básicos
