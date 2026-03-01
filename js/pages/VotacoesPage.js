@@ -435,7 +435,7 @@ export class VotacoesPage {
                 <div class="diff-grid rounded-lg border border-white/10 overflow-hidden">
                     ${campos.map(([campo, valor]) => `
                         <div class="diff-row flex flex-col sm:flex-row border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors p-2">
-                            <span class="text-[10px] uppercase font-bold text-gray-400 sm:w-1/3 mb-1 sm:mb-0">${campo}</span>
+                            <span class="text-[10px] uppercase font-bold text-gray-400 sm:w-1/3 mb-1 sm:mb-0">${this.getLabel(campo)}</span>
                             <span class="text-xs text-break sm:flex-1" style="color: var(--text-color);">${this.formatarValor(campo, valor)}</span>
                         </div>
                     `).join('')}
@@ -482,17 +482,52 @@ export class VotacoesPage {
                 <div class="diff-grid rounded-lg border border-white/10 overflow-hidden">
                     ${diffs.map(d => `
                         <div class="diff-row border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors p-2 text-xs">
-                            <div class="text-[10px] uppercase font-bold text-gray-400 mb-1">${d.campo}</div>
+                            <div class="text-[10px] uppercase font-bold text-gray-400 mb-1">${this.getLabel(d.campo)}</div>
                             <div class="flex items-center gap-2">
-                                <span class="text-gray-500 line-through text-break flex-1">${d.antigo}</span>
+                                <span class="text-gray-500 line-through text-xs text-break flex-1">${d.antigo}</span>
                                 <i class="ph ph-arrow-right text-[10px] text-gray-600"></i>
-                                <span class="font-bold text-success text-break flex-1">${d.novo}</span>
+                                <span class="font-bold text-success text-xs text-break flex-1">${d.novo}</span>
                             </div>
                         </div>
                     `).join('')}
                 </div>
             </div>
         `;
+    }
+
+    /**
+     * Traduz uma chave tecnica de atributo para um label human-readable.
+     * @param {string} campo 
+     */
+    getLabel(campo) {
+        const labels = {
+            'nome': 'Nome',
+            'sigla': 'Sigla',
+            'instituicaoId': 'Instituição',
+            'dataInicio': 'Início da Etapa',
+            'dataFim': 'Término da Etapa',
+            'dataHoraUnica': 'Etapa marcada para:',
+            'acessoDireto': 'Acesso Direto',
+            'vagas': 'Vagas Ofertadas',
+            'distribuicaoVagas': 'Divisão de Cotas/Perfis',
+            'programaId': 'Especialidade / Programa',
+            'certameId': 'Processo Seletivo Relacionado',
+            'etapaPaiId': 'Sub-etapa de:',
+            'preRequisitoId': 'Pré-requisito',
+            'preRequisitosIds': 'Pré-requisitos',
+            'perfil': 'Perfil',
+            'ano': 'Ano Letivo',
+            'semestre': 'Semestre',
+            'especialidade': 'Especialidade',
+            'areaAtuacao': 'Área de Atuação',
+            'tipo': 'Categoria do Programa',
+            'cor': 'Cor',
+            'descricao': 'Descrição',
+            'observacoes': 'Observações',
+            'site': 'Site Oficial',
+            'ativo': 'Status de Ativação'
+        };
+        return labels[campo] || campo;
     }
 
     /**
