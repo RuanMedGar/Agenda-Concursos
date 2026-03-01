@@ -54,25 +54,23 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 ### ⚪ 1.5. BACKLOG GERAL (Outras Features e Melhorias)
 - [ ] **14. Votação Visual Dinâmico**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/09_feature_votacao_visual_dinamico.md`
-- [ ] **15. Barras de Rolagem Estilizadas**
-  - *Arquivo:* `docs/planning/issues/05_backlog_geral/10_feature_barras_rolagem_modais_estilizadas.md`
-- [ ] **16. Backup Fireproof (Local Path)**
+- [ ] **15. Backup Fireproof (Local Path)**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/06_feature_backup_fireproof_no_supabase.md`
-- [ ] **17. Identidade Multi-device (Sync Context)**
+- [ ] **16. Identidade Multi-device (Sync Context)**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/07_feature_multi_device.md`
-- [ ] **18. POC: M-LD (Multi-writer Local-first)**
+- [ ] **17. POC: M-LD (Multi-writer Local-first)**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/23_feature_poc_m_ld.md`
-- [ ] **19. POC: Atualização Offline P2P**
+- [ ] **18. POC: Atualização Offline P2P**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/26_feature_poc_atualizacao_offline_p2p.md`
-- [ ] **20. Identidade Visual (Novos Ícones/Logo)**
+- [ ] **19. Identidade Visual (Novos Ícones/Logo)**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/37_feature_atualizar_icones_logo.md`
-- [ ] **21. Manual de Uso (Documentação)**
+- [ ] **20. Manual de Uso (Documentação)**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/22_docs_manual_de_uso.md`
-- [ ] **22. Research Summaries**
+- [ ] **21. Research Summaries**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/12_issue_research_summaries.md`
-- [ ] **23. Derivações do Projeto**
+- [ ] **22. Derivações do Projeto**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/25_issue_derivacoes_do_projeto.md`
-- [ ] **24. Identidade por Chaves Criptográficas** 
+- [ ] **23. Identidade por Chaves Criptográficas** 
   - *Arquivo:* `docs/planning/issues/01_critico/02_identidade_chaves_cripto.md`
   - *Foco:* Migrar de UUID simples para Par de Chaves (Web Crypto API). Assinar digitalmente cada voto.
 

@@ -1192,11 +1192,11 @@ export class CertamesPage {
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Data de Início</label>
-                            <input type="date" class="form-input" name="dataInicio">
+                            <input type="date" class="form-input" name="dataInicio" value="${new Date().toISOString().slice(0, 10)}" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Data de Fim</label>
-                            <input type="date" class="form-input" name="dataFim">
+                            <input type="date" class="form-input" name="dataFim" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
                         </div>
                     </div>
                 </div>
@@ -1205,7 +1205,7 @@ export class CertamesPage {
                     <div class="form-row">
                         <div class="form-group" style="flex: 2;">
                             <label class="form-label">Data (evento pontual)</label>
-                            <input type="date" class="form-input" name="dataUnica">
+                            <input type="date" class="form-input" name="dataUnica" value="${new Date().toISOString().slice(0, 10)}" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
                         </div>
                         <div class="form-group" style="flex: 1;">
                             <label class="form-label">Hora</label>
@@ -1396,11 +1396,11 @@ export class CertamesPage {
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Data de Início</label>
-                            <input type="date" class="form-input" name="dataInicio" value="${etapa.dataInicio ? new Date(etapa.dataInicio).toISOString().slice(0, 10) : ''}">
+                            <input type="date" class="form-input" name="dataInicio" value="${etapa.dataInicio ? new Date(etapa.dataInicio).toISOString().slice(0, 10) : ''}" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Data de Fim</label>
-                            <input type="date" class="form-input" name="dataFim" value="${etapa.dataFim ? new Date(etapa.dataFim).toISOString().slice(0, 10) : ''}">
+                            <input type="date" class="form-input" name="dataFim" value="${etapa.dataFim ? new Date(etapa.dataFim).toISOString().slice(0, 10) : ''}" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
                         </div>
                     </div>
                 </div>
@@ -1409,7 +1409,7 @@ export class CertamesPage {
                     <div class="form-row">
                         <div class="form-group" style="flex: 2;">
                             <label class="form-label">Data (evento pontual)</label>
-                            <input type="date" class="form-input" name="dataUnica" value="${valDataUnica}">
+                            <input type="date" class="form-input" name="dataUnica" value="${valDataUnica}" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
                         </div>
                         <div class="form-group" style="flex: 1;">
                             <label class="form-label">Hora</label>
@@ -1902,10 +1902,10 @@ export class CertamesPage {
         }
 
         return perfis.map(p => `
-                < label class="flex items-center gap-2 p-1 hover:bg-white/5 rounded cursor-pointer" >
+                <label class="flex items-center gap-2 p-1 hover:bg-white/5 rounded cursor-pointer">
                     <input type="checkbox" name="perfil" value="${this.escapeHtml(p.nome)}" class="cb-perfil-especifico" ${selected.includes(p.nome) ? 'checked' : ''}>
-                        <span class="text-sm">${this.escapeHtml(p.nome)}</span>
-                    </label>
+                    <span class="text-sm">${this.escapeHtml(p.nome)}</span>
+                </label>
         `).join('');
     }
 
