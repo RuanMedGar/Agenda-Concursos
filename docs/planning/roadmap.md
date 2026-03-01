@@ -7,12 +7,6 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 ## 🚀 1. Backlog Alpha (Prioridade por Arquivo)
 
 ### 🔴 1.1. CRÍTICO (Estabilidade e Segurança Fundamental)
-- [ ] **1. Integridade Referencial na Deleção** 
-  - *Arquivo:* `docs/planning/issues/01_critico/01_integridade_delecao.md`
-  - *Foco:* Impedir ou cascatar deleções órfãs (ex: deletar programa com pré-requisitos ativos).
-- [ ] **2. Identidade por Chaves Criptográficas** 
-  - *Arquivo:* `docs/planning/issues/01_critico/02_identidade_chaves_cripto.md`
-  - *Foco:* Migrar de UUID simples para Par de Chaves (Web Crypto API). Assinar digitalmente cada voto.
 - [ ] **3. Mitigação de Maliciosos** 
   - *Arquivo:* `docs/planning/issues/01_critico/03_mitigacao_maliciosos.md`
   - *Foco:* Implementar limites de payload e "Ban Local" para peers que inundem a rede ou enviem dados inválidos.
@@ -78,26 +72,17 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/12_issue_research_summaries.md`
 - [ ] **28. Derivações do Projeto**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/25_issue_derivacoes_do_projeto.md`
+- [ ] **29. Identidade por Chaves Criptográficas** 
+  - *Arquivo:* `docs/planning/issues/01_critico/02_identidade_chaves_cripto.md`
+  - *Foco:* Migrar de UUID simples para Par de Chaves (Web Crypto API). Assinar digitalmente cada voto.
 
----
-
-## ✅ 2. Concluído (Histórico Recente)
-
-- [x] **[BUG] Datas em Eventos Únicos** (`docs/planning/issues/06_concluidas/01_bugfix_datas_eventos_unicos.md`)
-- [x] **[BUG] Remoção de Scroll Simulado** (`docs/planning/issues/06_concluidas/02_bugfix_remover_simulacao_scroll.md`)
-- [x] **[BUG] Sidebar Blur Persistente** (`docs/planning/issues/06_concluidas/03_bugfix_sidebar_blur_persistente.md`)
-- [x] **[UX] Sincronia via QR Code Nativo** (`docs/planning/issues/06_concluidas/12_feature_ux_sincronia_qr.md`)
-- [x] **[DOC] Versão e Changelog na About** (`docs/planning/issues/06_concluidas/17_feature_versao_e_changelog_na_about.md`)
-- [x] **[v1.5.0] Consolidação Visual e Identidade Dinâmica** (Sidebar, Perfil Profissional).
 
 ---
 
 ## 🧭 3. Visão e Milestones Estratégicos (Lista de Tarefas)
 *Itens derivados da visão estratégica convertidos em metas operacionais.*
 
-- [ ] **Governança/Algoritmo de Consenso 2.0:** Migrar para um sistema de reputação baseado no histórico.
 - [ ] **Painel de Auditoria Visual:** Interface dedicada para auditar o histórico de votações de uma entidade.
-- [ ] **Quórum de Reputação:** Implementar pesos diferenciados para usuários veteranos e bem-avaliados.
 - [ ] **Suporte a Mídia P2P:** Anexar imagens simples (editais) via fragmentação de dados P2P.
 - [ ] **Notificações Push Progressivas:** Sistema baseado no Service Worker para alertas de prazos.
 - [ ] **Criptografia de Propostas em Trânsito:** Proteção de payloads pela rede WebRTC.
