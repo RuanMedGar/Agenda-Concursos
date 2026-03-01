@@ -13,7 +13,6 @@ export class PerfilPage {
         this.nomeAtual = localStorage.getItem('userDisplayName') || localStorage.getItem('usuarioId') || '';
         this.avatarAtual = localStorage.getItem('userAvatar') || '';
         this.dadosEstruturados = null;
-        this.html5QrcodeScanner = null;
         this.myRoomCode = null;
     }
 
@@ -35,7 +34,6 @@ export class PerfilPage {
     }
 
     unmount() {
-        this.stopScanner();
         IdentityService.desconectarSala();
     }
 
@@ -141,23 +139,15 @@ export class PerfilPage {
 
                                 <!-- Box: Outro Aparelho -->
                                 <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 flex flex-col items-center">
-                                    <span class="font-bold text-[0.65rem] uppercase text-muted mb-2">Conectar ao outro</span>
+                                    <span class="font-bold text-[0.65rem] uppercase text-muted mb-6 text-center">Conectar ao outro</span>
                                     
-                                    <div class="w-full relative bg-black border border-gray-300 rounded overflow-hidden mb-3 sync-box">
-                                        <div id="qr-skeleton" class="flex flex-col items-center justify-center text-gray-500 absolute inset-0">
-                                            <i class="ph ph-qr-code text-4xl mb-2 opacity-30"></i>
-                                            <span class="text-[0.65rem] uppercase font-bold opacity-60">Câmera Off</span>
+                                    <div class="w-full flex-1 flex flex-col justify-center">
+                                        <p class="text-[10px] text-muted text-center mb-4">Escaneie o QR Code com a câmera do seu celular ou digite o código alfanumérico abaixo.</p>
+                                        
+                                        <div class="w-full flex">
+                                            <input type="text" id="input-sync-code" class="form-input text-center text-lg font-bold tracking-widest uppercase flex-1 rounded-r-none border-primary m-0 py-1" placeholder="CÓDIGO" maxlength="6">
+                                            <button class="btn btn-primary rounded-l-none px-3" id="btn-sync-confirmar"><i class="ph ph-arrow-right"></i></button>
                                         </div>
-                                        <div id="qr-reader" class="absolute inset-0 w-full h-full z-10" style="display:none;"></div>
-                                    </div>
-                                    
-                                    <button class="btn btn-sm btn-secondary w-full flex justify-center items-center gap-2 mb-3" id="btn-toggle-scanner">
-                                        <i class="ph ph-camera"></i> Escanear
-                                    </button>
-                                    
-                                    <div class="w-full flex">
-                                        <input type="text" id="input-sync-code" class="form-input text-center text-lg font-bold tracking-widest uppercase flex-1 rounded-r-none border-primary m-0 py-1" placeholder="CÓDIGO" maxlength="6">
-                                        <button class="btn btn-primary rounded-l-none px-3" id="btn-sync-confirmar"><i class="ph ph-arrow-right"></i></button>
                                     </div>
                                 </div>
                             </div>
@@ -225,7 +215,6 @@ export class PerfilPage {
         });
 
         // Sincronia P2P
-        document.getElementById('btn-toggle-scanner')?.addEventListener('click', () => this.toggleScanner());
 
         document.getElementById('btn-sync-confirmar')?.addEventListener('click', () => {
             const code = document.getElementById('input-sync-code').value.trim().toUpperCase();
@@ -298,43 +287,6 @@ export class PerfilPage {
         });
     }
 
-    async toggleScanner() {
-        const qrReaderEl = document.getElementById('qr-reader');
-        if (this.html5QrcodeScanner) {
-            await this.stopScanner();
-            return;
-        }
-
-        qrReaderEl.style.display = 'block';
-        if (!window.Html5QrcodeScanner) {
-            const script = document.createElement('script');
-            script.src = 'https://unpkg.com/html5-qrcode';
-            document.head.appendChild(script);
-            await new Promise(r => script.onload = r);
-        }
-
-        this.html5QrcodeScanner = new Html5QrcodeScanner("qr-reader", { fps: 10, qrbox: { width: 200, height: 200 }, aspectRatio: 1.0 }, false);
-        this.html5QrcodeScanner.render((decodedText) => {
-            let code = decodedText;
-            if (decodedText.includes('sync=')) {
-                code = new URL(decodedText).searchParams.get('sync') || decodedText;
-            }
-            if (code && code.length >= 6) {
-                document.getElementById('input-sync-code').value = code;
-                this.stopScanner();
-                document.getElementById('btn-sync-confirmar').click();
-            }
-        });
-    }
-
-    async stopScanner() {
-        if (this.html5QrcodeScanner) {
-            try { await this.html5QrcodeScanner.clear(); } catch (e) { }
-            this.html5QrcodeScanner = null;
-        }
-        const qrEl = document.getElementById('qr-reader');
-        if (qrEl) qrEl.style.display = 'none';
-    }
 
     escapeHtml(text) {
         if (!text) return '';

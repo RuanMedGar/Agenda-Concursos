@@ -57,6 +57,22 @@ class App {
             // Configura os ouvintes do PWA e botão de instalar
             this.setupPWA();
 
+            // Sincronia via URL (?sync=ABCDEF) - Suporte a QR Code Nativo
+            const urlParams = new URLSearchParams(window.location.search);
+            const syncCode = urlParams.get('sync');
+            if (syncCode && syncCode.length >= 6) {
+                const { IdentityService } = await import('./db/services/IdentityService.js');
+                Toast.info('Sincronia via Link detectada...');
+                IdentityService.conectarSalaSync(syncCode, (status) => {
+                    Toast.info(status);
+                    if (status.includes('concluída')) {
+                        // Limpa a URL para evitar loops de recarregamento
+                        const newUrl = window.location.origin + window.location.pathname + window.location.hash;
+                        window.history.replaceState({}, document.title, newUrl);
+                    }
+                });
+            }
+
             console.log('✅ Aplicação pronta.');
         } catch (error) {
             console.error('❌ Erro fatídico ao inicializar:', error);
