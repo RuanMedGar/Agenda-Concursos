@@ -46,7 +46,7 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
   - *Foco:* Prompt customizado de instalação dentro do app para melhorar conversão.
 - [ ] **12. PWA Start URL Optimization** 
   - *Arquivo:* `docs/planning/issues/03_media/12_pwa_start_url_optimization.md`
-  - *Foco:* Garantir que o app abra sempre na última página ou na Agenda principal.
+  - *Foco:* Garantir que o app abra sempre na Agenda principal.
 - [ ] **13. Onboarding Interativo** 
   - *Arquivo:* `docs/planning/issues/03_media/13_onboarding_interativo.md`
   - *Foco:* Guia rápido para novos usuários entenderem o conceito P2P e consenso.
@@ -103,29 +103,6 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 - [ ] **Criptografia de Propostas em Trânsito:** Proteção de payloads pela rede WebRTC.
 - [ ] **Modo Offline Resiliente:** Enfileiramento e propagação automática de propostas offline.
 - [ ] **Micro-interações de Feedback:** Animações e feedback tátil para confirmar ações da rede.
-
----
-
-## 💬 4. Discussão de Projeto e Incertezas
-*Espaço para IAs documentarem dúvidas de negócio e Mantenedores aplicarem esclarecimentos.*
-
-### 📂 Log de Debates:
-
-#### [2026-03-01] - Recuperação de Issues
-- **Questão:** Algumas issues pareciam ter sumido durante a reorganização.
-- **Resolução:** Restauramos todas as issues da branch `fix/ui-polish-collection` e as organizamos em pastas por status (Critico, Alta, Media, Baixa, Backlog Geral e Concluidas).
-
-#### [2026-03-01] - Prioridade da Versão Alpha
-- **Incerteza:** Devemos lançar a Alpha sem o par de chaves criptográficas (Issue #02)? 
-- **Decisão:** Não. A segurança da identidade é o que separa um brinquedo de uma ferramenta colaborativa séria. O Soft Wipe das identidades UUID atuais é aceitável na transição para a Alpha.
-
-#### [2026-03-01] - Arquitetura de Sincronia
-- **Questão:** Decidimos remover o leitor de câmera interno e usar o nativo do celular para maior estabilidade.
-- **Resolução:** Implementado via URL params (`?sync=CODE`).
-
-#### [2026-02-27] - Transição MDC (Workflows)
-- **Questão:** Como operacionalizar as regras de "Dois Chapéus"?
-- **Resolução:** Criado `.agent/workflows/` como motor de execução.
 
 ---
 *Última Atualização: 2026-03-01 03:45*
