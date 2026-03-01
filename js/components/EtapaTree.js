@@ -103,7 +103,7 @@ export class EtapaTree {
         const dtFim = etapa.dataFim || etapa.data_fim;
 
         // Exibicao para eventos pontuais (Ex: Prova Objetiva)
-        if (horaUnica && horaUnica.trim() !== '') {
+        if (horaUnica) {
             partes.push(`📅 ${formatarDataHora(horaUnica)}`);
         }
 
@@ -119,7 +119,7 @@ export class EtapaTree {
         // Se nao houver nenhuma data definida ou valida, nao renderiza o container
         if (partes.length === 0) return '';
 
-        return `<div class="etapa-time" style="font-weight: 500; display: inline-block; margin-top: 0.25rem;">${partes.join(' | ')}</div>`;
+        return `<div class="etapa-time" style="font-weight: 500; display: block; margin-top: 0.35rem; color: #64748b;">${partes.join(' | ')}</div>`;
     }
 
     isNoConcluido(no) {
