@@ -6,13 +6,18 @@ Este documento centraliza as ideias, futuras features e issues a serem tratadas 
 
 ## ✅ Concluído (Recentemente)
 
-- **[HOTFIX] Correção de Navegação em Certames:**
-  - Corrigido problema de espaços no hash de navegação.
-  - *Finalizado em: 2026-02-27*
+- **[RELEASE 1.5.0] Consolidação e Refinamento:**
+  - Identidade visual completa (Sidebar dinâmica, Avatar/Emoji).
+  - Reorganização profissional da página de Perfil.
+  - Auditoria de PWA e Cache (v6.1).
+  - *Finalizado em: 2026-03-01*
 
 ## 🚀 Prioridade Alta (Imediato)
 
-- (Nenhuma pendência crítica)
+- **[UI/UX] Polimento da Agenda Progressiva:**
+  - Melhorar as transições de status da linha do tempo na Agenda.
+- **[PERFORMANCE] Otimização de Carregamento de Certames:**
+  - Implementar virtualização de lista para o banco de dados crescente.
 
 ## 🟡 Prioridade Média (Próximas Sessões)
 
@@ -22,9 +27,6 @@ Este documento centraliza as ideias, futuras features e issues a serem tratadas 
   - Implementar política de limpeza para votos aceitos, expirados e rejeitados.
 - **[FEATURE] Filtro de Certames Seguidos:**
   - Refinar o filtro na seção de votação para priorizar certames que o usuário segue.
-- **[UX] Melhoria de Identificação de Usuário:**
-  - Split do nome (Primeiro/Último).
-  - Avatar padrão (Emojis de animais/natureza).
 
 ## 🟢 Prioridade Baixa (Longo Prazo / Ideias)
 
@@ -33,4 +35,4 @@ Este documento centraliza as ideias, futuras features e issues a serem tratadas 
 - **[GOVERNAÇA] Quórum de Reputação:** Sistema de peso para votos de usuários veteranos.
 
 ---
-*Atualizado em: 2026-02-27 18:35*
+*Atualizado em: 2026-03-01 03:05*
