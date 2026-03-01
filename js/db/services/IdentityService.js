@@ -13,22 +13,29 @@ export const IdentityService = {
     onStatusChange: null,
 
     /**
-     * Gera um código de 6 dígitos para pareamento.
+     * Gera um código de 6 caracteres alfanuméricos para pareamento.
+     * O código é gerado em maiúsculas para facilitar a leitura.
      */
     gerarCodigo() {
-        return Math.floor(100000 + Math.random() * 900000).toString();
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Evita I, O, 0, 1 por clareza
+        let result = '';
+        for (let i = 0; i < 6; i++) {
+            result += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return result;
     },
 
     /**
      * Entra em uma sala P2P para realizar um merge bidirecional de dados.
-     * @param {string} codigo 
+     * @param {string} codigo - Alfanumérico (Case Insensitive)
      * @param {Function} onStatus 
      */
     async conectarSalaSync(codigo, onStatus) {
+        const codigoLimpo = codigo.trim().toUpperCase();
         onStatus('Conectando à rede de sincronia...');
         const { joinRoom } = await import('https://esm.sh/trystero@0.22.0');
 
-        this.room = joinRoom({ appId: APP_ID }, codigo);
+        this.room = joinRoom({ appId: APP_ID }, codigoLimpo);
         const [sendSync, receiveSync] = this.room.makeAction('sync_data');
 
         this.room.onPeerJoin(async (peerId) => {
@@ -87,8 +94,8 @@ export const IdentityService = {
         const myId = localStorage.getItem('usuarioId') || '';
 
         // Para evitar conflitos de identidade no Fireproof CRDT, forçamos os dois
-        // telefones a possuírem o mesmo "usuarioId" após o pareamento. 
-        // A regra de desempate determinística será a união léxica menor.
+        // dispositivos a possuírem o mesmo "usuarioId" após o pareamento. 
+        // A regra de desempate determinística será a string léxica menor.
         if (peerIdentity.usuarioId && peerIdentity.usuarioId !== myId) {
             if (peerIdentity.usuarioId < myId) {
                 localStorage.setItem('usuarioId', peerIdentity.usuarioId);

@@ -66,9 +66,9 @@ Este documento detalha o plano passo a passo para reintegrar as funcionalidades 
 ## 👤 ETAPA 7: Recuperação da Identidade e Perfil Estendido
 *Objetivo: Reativar as funções de avatar, estatísticas locais e identidade criptográfica.*
 
-- [ ] **Identidade Criptográfica** (Commit: `d8e0e1c`): Recuperar o `IdentityService.js` que gera chaves reais para o P2P.
-- [ ] **Avatar e Stats** (Commits: `ff0db2b`, `6f52c6d`): Reativar no `PerfilPage.js` a exibição de fotos e contadores de itens seguidos/concluídos.
-- [ ] **Migração de Dados**: Garantir que o `usuarioId` antigo seja corretamente migrado para o novo par de chaves/displayName.
+- [x] **Identidade Criptográfica** (Commit: `d8e0e1c` / Refactored): Recuperar e aprimorar `IdentityService.js` com códigos alfanuméricos case-insensitive.
+- [x] **Avatar e Stats** (Commits: `ff0db2b`, `6f52c6d`): Reativar no `PerfilPage.js` a exibição de fotos e contadores, unificando com a Central de Sincronia.
+- [x] **Migração de Dados**: Garantir que o `usuarioId` seja preservado e sincronizado corretamente entre dispositivos via pareamento.
 
 ---
 
