@@ -57,20 +57,42 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
   - *Arquivo:* `docs/planning/issues/03_media/15_certames_populares_indicador.md`
   - *Foco:* Indicador visual de tendências baseado no número de seguidores na rede.
 
-### 🟢 1.4. BAIXA (Futuro e Visão)
-- [ ] **16. PDF e Impressão de Cronograma** 
-  - *Arquivo:* `docs/planning/issues/04_baixa/16_pdf_impressao_cronograma.md`
-  - *Foco:* Geração de PDF do cronograma personalizado para o usuário.
-- [ ] **17. Central de Diagnóstico (Logs)** 
-  - *Arquivo:* `docs/planning/issues/04_baixa/17_central_diagnostico_logs.md`
-  - *Foco:* Exportação de logs para depuração técnica avançada por usuários.
-- [ ] **18. Scroll Horizontal de Abas** 
-  - *Arquivo:* `docs/planning/issues/04_baixa/18_scroll_horizontal_abas.md`
-  - *Foco:* Melhorar navegação por abas em telas muito estreitas.
+### ⚪ 1.5. BACKLOG GERAL (Outras Features e Melhorias)
+- [ ] **19. Votação Visual Dinâmico**
+  - *Arquivo:* `docs/planning/issues/05_backlog_geral/09_feature_votacao_visual_dinamico.md`
+- [ ] **20. Barras de Rolagem Estilizadas**
+  - *Arquivo:* `docs/planning/issues/05_backlog_geral/10_feature_barras_rolagem_modais_estilizadas.md`
+- [ ] **21. Backup Fireproof (Local Path)**
+  - *Arquivo:* `docs/planning/issues/05_backlog_geral/06_feature_backup_fireproof_no_supabase.md`
+- [ ] **22. Identidade Multi-device (Sync Context)**
+  - *Arquivo:* `docs/planning/issues/05_backlog_geral/07_feature_multi_device.md`
+- [ ] **23. POC: M-LD (Multi-writer Local-first)**
+  - *Arquivo:* `docs/planning/issues/05_backlog_geral/23_feature_poc_m_ld.md`
+- [ ] **24. POC: Atualização Offline P2P**
+  - *Arquivo:* `docs/planning/issues/05_backlog_geral/26_feature_poc_atualizacao_offline_p2p.md`
+- [ ] **25. Identidade Visual (Novos Ícones/Logo)**
+  - *Arquivo:* `docs/planning/issues/05_backlog_geral/37_feature_atualizar_icones_logo.md`
+- [ ] **26. Manual de Uso (Documentação)**
+  - *Arquivo:* `docs/planning/issues/05_backlog_geral/22_docs_manual_de_uso.md`
+- [ ] **27. Research Summaries**
+  - *Arquivo:* `docs/planning/issues/05_backlog_geral/12_issue_research_summaries.md`
+- [ ] **28. Derivações do Projeto**
+  - *Arquivo:* `docs/planning/issues/05_backlog_geral/25_issue_derivacoes_do_projeto.md`
 
 ---
 
-## 🧭 2. Visão e Milestones Estratégicos (Lista de Tarefas)
+## ✅ 2. Concluído (Histórico Recente)
+
+- [x] **[BUG] Datas em Eventos Únicos** (`docs/planning/issues/06_concluidas/01_bugfix_datas_eventos_unicos.md`)
+- [x] **[BUG] Remoção de Scroll Simulado** (`docs/planning/issues/06_concluidas/02_bugfix_remover_simulacao_scroll.md`)
+- [x] **[BUG] Sidebar Blur Persistente** (`docs/planning/issues/06_concluidas/03_bugfix_sidebar_blur_persistente.md`)
+- [x] **[UX] Sincronia via QR Code Nativo** (`docs/planning/issues/06_concluidas/12_feature_ux_sincronia_qr.md`)
+- [x] **[DOC] Versão e Changelog na About** (`docs/planning/issues/06_concluidas/17_feature_versao_e_changelog_na_about.md`)
+- [x] **[v1.5.0] Consolidação Visual e Identidade Dinâmica** (Sidebar, Perfil Profissional).
+
+---
+
+## 🧭 3. Visão e Milestones Estratégicos (Lista de Tarefas)
 *Itens derivados da visão estratégica convertidos em metas operacionais.*
 
 - [ ] **Governança/Algoritmo de Consenso 2.0:** Migrar para um sistema de reputação baseado no histórico.
@@ -84,10 +106,14 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 
 ---
 
-## 💬 3. Discussão de Projeto e Incertezas
+## 💬 4. Discussão de Projeto e Incertezas
 *Espaço para IAs documentarem dúvidas de negócio e Mantenedores aplicarem esclarecimentos.*
 
 ### 📂 Log de Debates:
+
+#### [2026-03-01] - Recuperação de Issues
+- **Questão:** Algumas issues pareciam ter sumido durante a reorganização.
+- **Resolução:** Restauramos todas as issues da branch `fix/ui-polish-collection` e as organizamos em pastas por status (Critico, Alta, Media, Baixa, Backlog Geral e Concluidas).
 
 #### [2026-03-01] - Prioridade da Versão Alpha
 - **Incerteza:** Devemos lançar a Alpha sem o par de chaves criptográficas (Issue #02)? 
@@ -102,4 +128,4 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 - **Resolução:** Criado `.agent/workflows/` como motor de execução.
 
 ---
-*Última Atualização: 2026-03-01 03:30*
+*Última Atualização: 2026-03-01 03:45*
