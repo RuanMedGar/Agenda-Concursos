@@ -31,10 +31,15 @@ export let selfId = null;
 export let roomTorrent = null;
 /** @type {number|null} ID do timer de fallback */
 let fallbackTimer = null;
+/** @type {number} Timestamp da última inicialização bem-sucedida */
+let lastInitTime = 0;
 
 /** @type {Function} joinRoom do Trystero (carregado dinamicamente) */
 let joinRoom = null;
 let joinRoomTorrent = null;
+
+/** @type {Object|null} Cache do módulo carregado */
+let trysteroModule = null;
 
 // Callbacks configurados pelo VotacaoService
 let onProposalReceived = () => { };
@@ -62,27 +67,31 @@ export const NetworkService = {
 
     /**
      * Carrega o Trystero e conecta na sala principal.
-     * Abordagem simples: um único import, um único joinRoom, sem cycling.
      */
     async init() {
         console.log('[NetworkService] 🌐 Inicializando...');
+        lastInitTime = Date.now();
         this.setStatus('st-item-trystero', 'Carregando...', 'warning');
 
-        // 1. Carrega Trystero
+        // 1. Carrega Trystero (idempotente via cache)
         try {
-            const mod = await this._loadTrystero();
-            joinRoom = mod.joinRoom;
-            const maybeSelf = mod.selfId;
-            selfId = typeof maybeSelf === 'function' ? maybeSelf() : maybeSelf;
-            console.log('[NetworkService] ✅ Oedipa carregado. selfId:', selfId);
+            if (!trysteroModule) {
+                trysteroModule = await this._loadTrystero();
+                joinRoom = trysteroModule.joinRoom;
+                const maybeSelf = trysteroModule.selfId;
+                selfId = typeof maybeSelf === 'function' ? maybeSelf() : maybeSelf;
+                console.log('[NetworkService] ✅ Trystero carregado. selfId:', selfId);
+            }
         } catch (e) {
-            console.error('[NetworkService] ❌ Falha ao carregar Oedipa:', e);
+            console.error('[NetworkService] ❌ Falha ao carregar Trystero:', e);
             this.setStatus('st-item-trystero', 'Indisponível', 'error');
             this.setStatus('st-item-strategy', 'Erro ao carregar lib', 'error');
             return;
         }
 
-        // 2. Entra na sala
+        // 2. Entra na sala (Se já estiver em uma sala, ignoramos)
+        if (room) return;
+
         try {
             const r = joinRoom({
                 appId: APP_ID,
@@ -90,35 +99,50 @@ export const NetworkService = {
                 relayUrls: [
                     'wss://relay.primal.net',
                     'wss://relay.snort.social',
-                    'wss://nos.lol' // Fallback (exige pow, mas os outros assumem)
-                ].filter(url => url !== 'wss://nos.lol') // Força a remoção do nos.lol devido ao alto PoW exigido recentemente
+                    'wss://nos.lol'
+                ].filter(url => url !== 'wss://nos.lol')
             }, ROOM_NAME);
+
             this._setupRoom(r, 'primary');
             this.setStatus('st-item-trystero', 'Conectado', 'active');
             this.setStatus('st-item-strategy', 'P2P: Escutando', 'warning');
-            console.log(`[NetworkService] 📡 Conectado na sala "${ROOM_NAME}" (appId: "${APP_ID}")`);
+            console.log(`[NetworkService] 📡 Conectado na sala "${ROOM_NAME}"`);
 
-            // 3. Inicia timer de fallback (90 segundos)
+            // 3. Inicia timer de fallback (30 segundos)
             this.startFallbackTimer();
 
             // 4. Listeners para Mobile Wake-Up e Reconexão
             if (!this._reconnectListenersAdded) {
                 this._reconnectListenersAdded = true;
 
-                // Dispara requestSync quando o app volta de background (Mobile)
+                // Visibility Change: Trata o retorno ao foco de forma diferente por plataforma
                 document.addEventListener('visibilitychange', () => {
                     if (document.visibilityState === 'visible') {
-                        console.log('[NetworkService] 👁️ App de volta ao foco. Solicitando deltas (sync)...');
-                        this.requestSync();
+                        const isMobile = this.isMobile();
+                        console.log(`[NetworkService] 👁️ Foco detectado (${isMobile ? 'Mobile' : 'Desktop'}). Verificando rede...`);
+
+                        if (peerCount === 0) {
+                            if (isMobile) {
+                                // Mobile: Se está sozinho ao voltar, reconecta (provável suspensão do sistema)
+                                this.reconnect();
+                            } else {
+                                // Desktop: Não faz nada, a conexão pode estar apenas em idle ou aguardando
+                                console.log('[NetworkService] 🖥️ Desktop em idle. Conexão mantida.');
+                            }
+                        } else {
+                            // Se tem gente, apenas pede sincronia
+                            this.requestSync();
+                        }
                     }
                 });
 
-                // Dispara requestSync quando o sinal da internet volta
+                // Reconexão automática em caso de detecção de internet
                 window.addEventListener('online', () => {
-                    console.warn(`[NetworkService] ⚠️ Conexão perdida com canal. Tentando recuperar...`);
-                    setTimeout(() => this.requestSync(), 2000); // 2s de delay para recuperação
+                    console.warn(`[NetworkService] 🌐 Internet detectada. Forçando reconexão...`);
+                    this.reconnect();
                 });
             }
+
 
         } catch (e) {
             console.error('[NetworkService] ❌ Falha ao entrar na sala:', e);
@@ -133,11 +157,61 @@ export const NetworkService = {
         if (fallbackTimer) clearTimeout(fallbackTimer);
         fallbackTimer = setTimeout(() => {
             if (peerCount === 0) {
-                console.log('[NetworkService] ⏳ 90s sem pares. Iniciando fallback Torrent...');
+                console.log('[NetworkService] ⏳ 30s sem pares. Iniciando fallback Torrent...');
                 this.initTorrentFallback();
             }
-        }, 90000);
+        }, 30000);
     },
+
+    /**
+     * Tenta restabelecer a conexão de rede do zero.
+     * Útil para mobile wake-up ou quando a rede parece morta.
+     */
+    async reconnect() {
+        console.warn('[NetworkService] 🔄 Reiniciando motor de rede...');
+
+        // Limpa estado anterior se existir
+        if (room && typeof room.leave === 'function') {
+            try { room.leave(); } catch (e) { }
+        }
+        if (roomTorrent && typeof roomTorrent.leave === 'function') {
+            try { roomTorrent.leave(); } catch (e) { }
+        }
+
+        room = null;
+        roomTorrent = null;
+        peersMap = {};
+        this.updatePeerCountUI(0);
+
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+
+        return this.init();
+    },
+
+    /**
+     * Verifica se a rede pode ser reiniciada (lockout de 3 minutos).
+     * @returns {{ can: boolean, remaining: number }}
+     */
+    canReconnect() {
+        const now = Date.now();
+        const diff = now - lastInitTime;
+        const limit = 1 * 60 * 1000; // 1 minuto (60s)
+
+        return {
+            can: diff >= limit,
+            remaining: Math.max(0, Math.ceil((limit - diff) / 1000))
+        };
+    },
+
+    /**
+     * Helper para detectar se o app está rodando em dispositivo móvel.
+     * @returns {boolean}
+     */
+    isMobile() {
+        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    },
+
+
 
     /**
      * Inicializa a estratégia concomitante via Torrent.

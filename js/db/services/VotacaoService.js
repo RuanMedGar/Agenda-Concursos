@@ -14,7 +14,7 @@ import { EtapasDAO } from '../daos/EtapasDAO.js';
 import { ProgramasDAO } from '../daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from '../daos/CertameProgramasDAO.js';
 import { PerfisDAO } from '../daos/PerfisDAO.js';
-import { NetworkService } from './NetworkService.js';
+import { NetworkService, peerCount } from './NetworkService.js';
 import { IntegridadeService } from './IntegridadeService.js';
 import { Toast } from '../../components/Toast.js';
 
@@ -161,6 +161,11 @@ export const VotacaoService = {
         const id = await VotacoesDAO.criar(votacao);
 
         // Notifica o restante da rede sobre a nova proposta
+        // Se estivermos sozinhos, tentamos uma reconexão rápida antes de desistir
+        if (peerCount === 0) {
+            console.warn('[VotacaoService] Sem peers online. Tentando restabelecer rede...');
+            NetworkService.reconnect();
+        }
         NetworkService.broadcastProposal(votacao);
 
         return { ...votacao, id };
@@ -218,6 +223,10 @@ export const VotacaoService = {
         await this._registrarVotoLocal(votacao, usuarioId, voto);
 
         // Comunica o voto para os outros peers
+        if (peerCount === 0) {
+            console.warn('[VotacaoService] Sem peers online. Tentando restabelecer rede...');
+            NetworkService.reconnect();
+        }
         NetworkService.broadcastVote({ uid: votacao.uid, usuarioId, voto });
 
         return votacao;

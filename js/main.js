@@ -150,13 +150,49 @@ class App {
             appendLog(`Promessa rejeitada sem tratamento: ${event.reason}`, 'ERROR');
         });
 
+        // Reconnect P2P Button
+        const btnReconnect = document.getElementById('btn-reconnect-p2p');
+        let reconnectInterval = null;
+
+        const updateReconnectButton = async () => {
+            const { NetworkService, peerCount } = await import('./db/services/NetworkService.js');
+            const { can, remaining } = NetworkService.canReconnect();
+            if (btnReconnect) {
+                // Só mostra o botão se estiver sem pares
+                btnReconnect.classList.toggle('hidden', peerCount > 0);
+
+                btnReconnect.disabled = !can;
+                btnReconnect.innerHTML = can
+                    ? '🔄 Reiniciar Rede P2P'
+                    : `⏳ Aguarde ${remaining}s...`;
+            }
+        };
+
+        btnReconnect?.addEventListener('click', async () => {
+            const { NetworkService } = await import('./db/services/NetworkService.js');
+            const { can } = NetworkService.canReconnect();
+            if (can) {
+                await NetworkService.reconnect();
+                Toast.info('Reiniciando rede P2P...');
+                updateReconnectButton();
+            }
+        });
+
         // Status Modal
         btnShowStatus?.addEventListener('click', async () => {
             statusOverlay.classList.add('active');
             const { peersMap, selfId } = await import('./db/services/NetworkService.js');
             this.atualizarListaPeersNoModal(peersMap, selfId);
+
+            // Inicia timer do botão de reconexão
+            updateReconnectButton();
+            if (reconnectInterval) clearInterval(reconnectInterval);
+            reconnectInterval = setInterval(updateReconnectButton, 1000);
         });
-        btnCloseStatus?.addEventListener('click', () => statusOverlay.classList.remove('active'));
+        btnCloseStatus?.addEventListener('click', () => {
+            statusOverlay.classList.remove('active');
+            if (reconnectInterval) clearInterval(reconnectInterval);
+        });
 
         // Logs Modal
         btnOpenLogs?.addEventListener('click', () => {
@@ -202,7 +238,10 @@ class App {
             if (document.body.classList.contains('welcome-mode')) return;
 
             if (e.target === overlay) overlay.classList.remove('active');
-            if (e.target === statusOverlay) statusOverlay.classList.remove('active');
+            if (e.target === statusOverlay) {
+                statusOverlay.classList.remove('active');
+                if (reconnectInterval) clearInterval(reconnectInterval);
+            }
             if (e.target === donateOverlay) donateOverlay.classList.remove('active');
         });
 
