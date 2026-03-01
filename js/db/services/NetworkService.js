@@ -189,7 +189,7 @@ export const NetworkService = {
     },
 
     /**
-     * Verifica se a rede pode ser reiniciada (lockout de 3 minutos).
+     * Verifica se a rede pode ser reiniciada (lockout de 1 minuto).
      * @returns {{ can: boolean, remaining: number }}
      */
     canReconnect() {

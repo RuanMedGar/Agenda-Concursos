@@ -16,9 +16,6 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 - [ ] **3. Mitigação de Maliciosos** 
   - *Arquivo:* `docs/planning/issues/01_critico/03_mitigacao_maliciosos.md`
   - *Foco:* Implementar limites de payload e "Ban Local" para peers que inundem a rede ou enviem dados inválidos.
-- [ ] **4. Acessibilidade Mobile (FABs)** 
-  - *Arquivo:* `docs/planning/issues/01_critico/04_mobile_fabs_accessibility.md`
-  - *Foco:* Corrigir botões flutuantes que ficam ocultos ou inacessíveis em dispositivos móveis.
 - [ ] **5. Autorização de Sincronia P2P** 
   - *Arquivo:* `docs/planning/issues/01_critico/05_autorizacao_sincronia_p2p.md`
   - *Foco:* Adicionar diálogo de "Aceitar Conexão" ao parear dispositivos para evitar sequestro de dados.
@@ -41,9 +38,6 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
   - *Foco:* Implementar estados de carregamento (shimmer) para evitar "pulos" de layout (CLS).
 
 ### 🟡 1.3. MÉDIA (Engajamento e PWA)
-- [ ] **11. PWA Install Prompt** 
-  - *Arquivo:* `docs/planning/issues/03_media/11_pwa_install_prompt.md`
-  - *Foco:* Prompt customizado de instalação dentro do app para melhorar conversão.
 - [ ] **12. PWA Start URL Optimization** 
   - *Arquivo:* `docs/planning/issues/03_media/12_pwa_start_url_optimization.md`
   - *Foco:* Garantir que o app abra sempre na Agenda principal.
@@ -83,6 +77,7 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 
 ## ✅ 2. Concluído (Histórico Recente)
 
+- [x] **4. Acessibilidade Mobile (FABs)** (`docs/planning/issues/06_concluidas/04_mobile_fabs_accessibility.md`)
 - [x] **[BUG] Datas em Eventos Únicos** (`docs/planning/issues/06_concluidas/01_bugfix_datas_eventos_unicos.md`)
 - [x] **[BUG] Remoção de Scroll Simulado** (`docs/planning/issues/06_concluidas/02_bugfix_remover_simulacao_scroll.md`)
 - [x] **[BUG] Sidebar Blur Persistente** (`docs/planning/issues/06_concluidas/03_bugfix_sidebar_blur_persistente.md`)

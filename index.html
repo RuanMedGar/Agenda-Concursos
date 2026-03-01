@@ -94,17 +94,17 @@
 
             <!-- Sidebar Actions (Anteriormente Floating Actions) -->
             <div class="sidebar-actions">
-                <div class="floating-btn" id="btn-show-status" title="Status da Rede P2P">
+                <div class="sidebar-action-btn" id="btn-show-status" title="Status da Rede P2P">
                     <i class="ph-fill ph-globe"></i>
                     <div class="status-indicator">
                         <span class="status-badge" id="status-badge"></span>
-                        <span id="floating-peers-count">0</span>
+                        <span id="sidebar-peers-count">0</span>
                     </div>
                 </div>
-                <div class="floating-btn" id="btn-share-app-float" title="Compartilhar App">
+                <div class="sidebar-action-btn" id="btn-share-app-float" title="Compartilhar App">
                     <i class="ph-fill ph-share-network"></i>
                 </div>
-                <div class="floating-btn" id="btn-show-donate" title="Apoie o Projeto">
+                <div class="sidebar-action-btn" id="btn-show-donate" title="Apoie o Projeto">
                     <i class="ph-fill ph-heart"></i>
                 </div>
             </div>
@@ -264,6 +264,13 @@
                     style="border: 1px solid rgba(255,255,255,0.2);">Limpar Logs</button>
             </div>
         </div>
+    </div>
+
+    <!-- Global FAB for mobile only (e.g. Add Certame, Add Stage) -->
+    <div id="global-fab-container" class="mobile-fab-container hidden">
+        <button id="global-fab-main" class="fab-btn fab-primary" title="Adicionar Novo">
+            <i class="ph-bold ph-plus"></i>
+        </button>
     </div>
 
     <!-- Application Logic (ES Modules) -->

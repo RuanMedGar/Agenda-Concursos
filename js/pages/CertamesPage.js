@@ -224,6 +224,8 @@ export class CertamesPage {
             this.unsubscribe();
         }
         modal.close();
+        // Limpa FAB ao sair
+        window.dispatchEvent(new CustomEvent('update-fab', { detail: { show: false } }));
     }
 
     async refresh() {
@@ -242,6 +244,16 @@ export class CertamesPage {
             await this.renderCertameDetails(this.selectedCertameId);
             return;
         }
+
+        // Configura FAB para Lista de Certames
+        window.dispatchEvent(new CustomEvent('update-fab', {
+            detail: {
+                show: true,
+                action: () => this.abrirModalCriacaoCertame(),
+                icon: 'ph ph-plus',
+                title: 'Novo Certame'
+            }
+        }));
 
         container.innerHTML = `
             <div class="page-header">
@@ -456,6 +468,16 @@ export class CertamesPage {
             this.render(this.container);
             return;
         }
+
+        // Configura FAB para Detalhes (Nova Etapa)
+        window.dispatchEvent(new CustomEvent('update-fab', {
+            detail: {
+                show: true,
+                action: () => this.abrirModalCriacaoEtapa(id),
+                icon: 'ph ph-calendar-plus',
+                title: 'Nova Etapa'
+            }
+        }));
 
         const inst = this.instituicoesMap.get(certame.instituicaoId);
         const etapas = this.etapasPorCertame.get(certame.id) || [];

@@ -132,9 +132,6 @@
     background: white;
     border-radius: 0.75rem;
     border: 1px solid var(--border);
-    overflow-x: auto;
-    overflow-y: auto;
-    max-height: calc(100vh - 260px);
     margin-top: 1rem;
     padding-bottom: 2rem;
     /* Buffer for menus at the bottom */

@@ -56,6 +56,8 @@ export class InstituicoesPage {
             this.unsubscribe();
         }
         modal.close();
+        // Limpa FAB
+        window.dispatchEvent(new CustomEvent('update-fab', { detail: { show: false } }));
     }
 
     /**
@@ -82,13 +84,22 @@ export class InstituicoesPage {
      * @param {HTMLElement} container 
      */
     render(container) {
+        // Configura FAB para Nova Instituição
+        window.dispatchEvent(new CustomEvent('update-fab', {
+            detail: {
+                show: true,
+                action: () => this.abrirModalCriacao(),
+                icon: 'ph ph-plus',
+                title: 'Nova Instituição'
+            }
+        }));
+
         // Se a estrutura base não existe, cria
         if (!container.querySelector('.page-header')) {
             container.innerHTML = `
                 <div class="page-header">
                     <h1 class="page-title">🏢 Instituições</h1>
                     <div style="display: flex; gap: 0.5rem;">
-                        <button class="btn btn-secondary" id="btn-simular-dados" title="Simular dados visualmente">🧪 Simular Scroll</button>
                         <button class="btn btn-primary" id="btn-nova-instituicao">+ Nova Instituição</button>
                     </div>
                 </div>
@@ -173,25 +184,6 @@ export class InstituicoesPage {
     bindEvents() {
         // Evento para abrir formulário de criação
         document.getElementById('btn-nova-instituicao')?.addEventListener('click', () => this.abrirModalCriacao());
-
-        // Evento de simulação visual (não salva no banco)
-        document.getElementById('btn-simular-dados')?.addEventListener('click', () => {
-            const mockData = [];
-            const ufs = ['SP', 'RJ', 'MG', 'RS', 'PR', 'BA', 'PE', 'CE', 'DF', 'SC'];
-            for (let i = 1; i <= 60; i++) {
-                mockData.push({
-                    id: `mock-${i}`,
-                    nome: `Hospital de Simulação ${String.fromCharCode(65 + (i % 26))} ${i}`,
-                    sigla: `SIM-${i}`,
-                    uf: ufs[Math.floor(Math.random() * ufs.length)],
-                    cidade: 'Cidade Modelo',
-                    site: 'https://exemplo.com'
-                });
-            }
-            this.instituicoes = mockData;
-            this.renderList();
-            Toast.success('Modo simulação ativado! (Dados não salvos no DB)');
-        });
 
         // Filtro dinâmico com debounce de 150ms
         let debounceTimer;

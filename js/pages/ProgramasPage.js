@@ -41,6 +41,8 @@ export class ProgramasPage {
             this.unsubscribe();
         }
         modal.close();
+        // Limpa FAB
+        window.dispatchEvent(new CustomEvent('update-fab', { detail: { show: false } }));
     }
 
     async refresh() {
@@ -59,12 +61,21 @@ export class ProgramasPage {
     }
 
     render(container) {
+        // Configura FAB para Novo Programa
+        window.dispatchEvent(new CustomEvent('update-fab', {
+            detail: {
+                show: true,
+                action: () => this.abrirModalCriacao(),
+                icon: 'ph ph-plus',
+                title: 'Novo Programa'
+            }
+        }));
+
         if (!container.querySelector('.page-header')) {
             container.innerHTML = `
                 <div class="page-header">
                     <h1 class="page-title">🩺 Programas de Residência</h1>
                     <div style="display: flex; gap: 0.5rem;">
-                        <button class="btn btn-secondary" id="btn-simular-programas" title="Simular dados visualmente">🧪 Simular Scroll</button>
                         <button class="btn btn-primary" id="btn-novo-programa">+ Novo Programa</button>
                     </div>
                 </div>
@@ -179,26 +190,6 @@ export class ProgramasPage {
 
     bindEvents() {
         document.getElementById('btn-novo-programa')?.addEventListener('click', () => this.abrirModalCriacao());
-
-        // Evento de simulação visual (não salva no banco)
-        document.getElementById('btn-simular-programas')?.addEventListener('click', () => {
-            const mockData = [];
-            const especialidades = ['Cardiologia', 'Dermatologia', 'Neurologia', 'Pediatria', 'Cirurgia Geral', 'Oftalmologia', 'Psiquiatria', 'Radiologia', 'Ginecologia', 'Ortopedia'];
-
-            for (let i = 1; i <= 60; i++) {
-                const esp = especialidades[i % especialidades.length];
-                mockData.push({
-                    id: `mock-p-${i}`,
-                    especialidade: `${esp} (${String.fromCharCode(65 + (i % 26))}${i})`,
-                    acessoDireto: i % 2 === 0,
-                    tipo: i % 3 === 0 ? 'area-atuacao' : 'especialidade',
-                    preRequisitoId: i % 2 !== 0 ? 'mock-p-0' : null
-                });
-            }
-            this.programas = mockData;
-            this.renderList();
-            Toast.success('Modo simulação ativado! (Dados não salvos no DB)');
-        });
 
         let debounceTimer;
         document.getElementById('filtro-nome')?.addEventListener('input', (e) => {
