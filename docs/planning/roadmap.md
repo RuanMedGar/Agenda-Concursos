@@ -7,72 +7,72 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 ## 🚀 1. Backlog Alpha (Prioridade por Arquivo)
 
 ### 🔴 1.1. CRÍTICO (Estabilidade e Segurança Fundamental)
-- [ ] **3. Mitigação de Maliciosos** 
+- [ ] **1. Mitigação de Maliciosos** 
   - *Arquivo:* `docs/planning/issues/01_critico/03_mitigacao_maliciosos.md`
   - *Foco:* Implementar limites de payload e "Ban Local" para peers que inundem a rede ou enviem dados inválidos.
-- [ ] **4. Acessibilidade Mobile (FABs)** 
+- [ ] **2. Acessibilidade Mobile (FABs)** 
   - *Arquivo:* `docs/planning/issues/01_critico/04_mobile_fabs_accessibility.md`
   - *Foco:* Corrigir botões flutuantes que ficam ocultos ou inacessíveis em dispositivos móveis.
-- [ ] **5. Autorização de Sincronia P2P** 
+- [ ] **3. Autorização de Sincronia P2P** 
   - *Arquivo:* `docs/planning/issues/01_critico/05_autorizacao_sincronia_p2p.md`
   - *Foco:* Adicionar diálogo de "Aceitar Conexão" ao parear dispositivos para evitar sequestro de dados.
 
 ### 🟠 1.2. ALTA (Escalabilidade e UX Central)
-- [ ] **6. Resiliência Híbrida (Supabase)** 
+- [ ] **4. Resiliência Híbrida (Supabase)** 
   - *Arquivo:* `docs/planning/issues/02_alta/06_resiliencia_hibrida_supabase.md`
   - *Foco:* Backup global opcional para garantir que dados não se percam caso todos os peers sumam.
-- [ ] **7. Virtualização de Listas (Performance)** 
+- [ ] **5. Virtualização de Listas (Performance)** 
   - *Arquivo:* `docs/planning/issues/02_alta/07_virtualizacao_listas_performance.md`
   - *Foco:* Otimizar o render da página de Certames para suportar centenas de itens sem queda de FPS.
-- [ ] **8. UI Cards Mobile** 
+- [ ] **6. UI Cards Mobile** 
   - *Arquivo:* `docs/planning/issues/02_alta/08_ui_cards_mobile.md`
   - *Foco:* Substituir tabelas densas por visualização em Cards em telas pequenas em todas as páginas.
-- [ ] **9. Ordenação Inteligente de Votos** 
+- [ ] **7. Ordenação Inteligente de Votos** 
   - *Arquivo:* `docs/planning/issues/02_alta/09_ordenacao_votos_prioridade.md`
   - *Foco:* Priorizar na fila o que tem mais seguidores ou o que está mais próximo de expirar.
-- [ ] **10. Skeleton Loaders Globais** 
+- [ ] **8. Skeleton Loaders Globais** 
   - *Arquivo:* `docs/planning/issues/02_alta/10_skeleton_loaders_globais.md`
   - *Foco:* Implementar estados de carregamento (shimmer) para evitar "pulos" de layout (CLS).
 
 ### 🟡 1.3. MÉDIA (Engajamento e PWA)
-- [ ] **11. PWA Install Prompt** 
+- [ ] **9. PWA Install Prompt** 
   - *Arquivo:* `docs/planning/issues/03_media/11_pwa_install_prompt.md`
   - *Foco:* Prompt customizado de instalação dentro do app para melhorar conversão.
-- [ ] **12. PWA Start URL Optimization** 
+- [ ] **10. PWA Start URL Optimization** 
   - *Arquivo:* `docs/planning/issues/03_media/12_pwa_start_url_optimization.md`
   - *Foco:* Garantir que o app abra sempre na Agenda principal.
-- [ ] **13. Onboarding Interativo** 
+- [ ] **11. Onboarding Interativo** 
   - *Arquivo:* `docs/planning/issues/03_media/13_onboarding_interativo.md`
   - *Foco:* Guia rápido para novos usuários entenderem o conceito P2P e consenso.
-- [ ] **14. Aba "Minhas Votações"** 
+- [ ] **12. Aba "Minhas Votações"** 
   - *Arquivo:* `docs/planning/issues/03_media/14_aba_minhas_votacoes.md`
   - *Foco:* Visão centralizada de todas as propostas feitas pelo próprio usuário.
-- [ ] **15. Certames Populares** 
+- [ ] **13. Certames Populares** 
   - *Arquivo:* `docs/planning/issues/03_media/15_certames_populares_indicador.md`
   - *Foco:* Indicador visual de tendências baseado no número de seguidores na rede.
 
 ### ⚪ 1.5. BACKLOG GERAL (Outras Features e Melhorias)
-- [ ] **19. Votação Visual Dinâmico**
+- [ ] **14. Votação Visual Dinâmico**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/09_feature_votacao_visual_dinamico.md`
-- [ ] **20. Barras de Rolagem Estilizadas**
+- [ ] **15. Barras de Rolagem Estilizadas**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/10_feature_barras_rolagem_modais_estilizadas.md`
-- [ ] **21. Backup Fireproof (Local Path)**
+- [ ] **16. Backup Fireproof (Local Path)**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/06_feature_backup_fireproof_no_supabase.md`
-- [ ] **22. Identidade Multi-device (Sync Context)**
+- [ ] **17. Identidade Multi-device (Sync Context)**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/07_feature_multi_device.md`
-- [ ] **23. POC: M-LD (Multi-writer Local-first)**
+- [ ] **18. POC: M-LD (Multi-writer Local-first)**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/23_feature_poc_m_ld.md`
-- [ ] **24. POC: Atualização Offline P2P**
+- [ ] **19. POC: Atualização Offline P2P**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/26_feature_poc_atualizacao_offline_p2p.md`
-- [ ] **25. Identidade Visual (Novos Ícones/Logo)**
+- [ ] **20. Identidade Visual (Novos Ícones/Logo)**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/37_feature_atualizar_icones_logo.md`
-- [ ] **26. Manual de Uso (Documentação)**
+- [ ] **21. Manual de Uso (Documentação)**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/22_docs_manual_de_uso.md`
-- [ ] **27. Research Summaries**
+- [ ] **22. Research Summaries**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/12_issue_research_summaries.md`
-- [ ] **28. Derivações do Projeto**
+- [ ] **23. Derivações do Projeto**
   - *Arquivo:* `docs/planning/issues/05_backlog_geral/25_issue_derivacoes_do_projeto.md`
-- [ ] **29. Identidade por Chaves Criptográficas** 
+- [ ] **24. Identidade por Chaves Criptográficas** 
   - *Arquivo:* `docs/planning/issues/01_critico/02_identidade_chaves_cripto.md`
   - *Foco:* Migrar de UUID simples para Par de Chaves (Web Crypto API). Assinar digitalmente cada voto.
 

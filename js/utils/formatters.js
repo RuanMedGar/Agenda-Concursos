@@ -36,13 +36,9 @@ export function formatarDataHora(date) {
     if (!date) return '—';
     const d = new Date(date);
     if (isNaN(d.getTime())) return '—';
-    return d.toLocaleString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    }).replace(',', ' às');
+    const data = d.toLocaleDateString('pt-BR');
+    const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return `${data} às ${hora}`;
 }
 
 /**

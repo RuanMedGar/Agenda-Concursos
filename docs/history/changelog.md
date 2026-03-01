@@ -1,9 +1,7 @@
 # Changelog
 
-Este arquivo mantém apenas os registros das **Sessões Recentes**. Histórico completo disponível no [Arquivo de Logs](./archives/changelog_archive.md).
-
 ---
-## [2026-03-01 03:05] - Versão 1.5.0 (Consolidação e Refinamento)
+## [2026-03-01 03:05] - Consolidação e Refinamento
 - **Perfil:** Reorganização profissional da página "Minhas Informações" (limpeza do avatar e novos layouts).
 - **Identidade:** Sidebar dinâmica com nome, sobrenome e emoji/foto atualizados em tempo real.
 - **Sincronia:** Melhoria visual no pareamento P2P (spinner, checkmark e QR Code centralizado).

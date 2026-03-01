@@ -1202,9 +1202,15 @@ export class CertamesPage {
                 </div>
 
                 <div id="container-data-unica" style="display: none;">
-                    <div class="form-group">
-                        <label class="form-label">Data e Hora (evento pontual)</label>
-                        <input type="datetime-local" class="form-input" name="dataHoraUnica">
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 2;">
+                            <label class="form-label">Data (evento pontual)</label>
+                            <input type="date" class="form-input" name="dataUnica">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">Hora</label>
+                            <input type="time" class="form-input" name="horaUnica" value="08:00">
+                        </div>
                     </div>
                 </div>
                 <div class="form-group p-3 bg-white/5 border border-white/10 rounded">
@@ -1298,10 +1304,14 @@ export class CertamesPage {
                 return;
             }
         } else if (dados.tipoData === 'unica') {
-            dataHoraUnica = dados.dataHoraUnica || null;
-            if (dataHoraUnica && new Date(dataHoraUnica) < trintaDiasAtras) {
-                Toast.error('Não é possível cadastrar marcos/provas com mais de 30 dias de atraso.');
-                return;
+            const dataUnica = dados.dataUnica;
+            const horaUnica = dados.horaUnica || '00:00';
+            if (dataUnica) {
+                dataHoraUnica = `${dataUnica}T${horaUnica}:00`;
+                if (new Date(dataHoraUnica) < trintaDiasAtras) {
+                    Toast.error('Não é possível cadastrar marcos/provas com mais de 30 dias de atraso.');
+                    return;
+                }
             }
         }
 
@@ -1341,11 +1351,15 @@ export class CertamesPage {
         const etapa = await EtapasDAO.buscarPorId(etapaId);
         if (!etapa) return;
 
-        const formatDateTimeLocal = (date) => {
-            if (!date) return '';
-            const d = new Date(date);
-            return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        const splitDateTime = (isoString) => {
+            if (!isoString) return { date: '', time: '' };
+            const d = new Date(isoString);
+            const date = d.toISOString().slice(0, 10);
+            const time = d.toTimeString().slice(0, 5);
+            return { date, time };
         };
+
+        const { date: valDataUnica, time: valHoraUnica } = splitDateTime(etapa.dataHoraUnica);
 
         const tipoData = etapa.dataHoraUnica ? 'unica' : 'periodo';
 
@@ -1392,9 +1406,15 @@ export class CertamesPage {
                 </div>
 
                 <div id="container-data-unica-edit" style="display: ${tipoData === 'unica' ? 'block' : 'none'};">
-                    <div class="form-group">
-                        <label class="form-label">Data e Hora (evento pontual)</label>
-                        <input type="datetime-local" class="form-input" name="dataHoraUnica" value="${formatDateTimeLocal(etapa.dataHoraUnica)}">
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 2;">
+                            <label class="form-label">Data (evento pontual)</label>
+                            <input type="date" class="form-input" name="dataUnica" value="${valDataUnica}">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">Hora</label>
+                            <input type="time" class="form-input" name="horaUnica" value="${valHoraUnica || '08:00'}">
+                        </div>
                     </div>
                 </div>
                 <div class="form-group p-3 bg-white/5 border border-white/10 rounded">
@@ -1446,7 +1466,11 @@ export class CertamesPage {
             dataInicio = dados.dataInicio || null;
             dataFim = dados.dataFim || null;
         } else if (dados.tipoData === 'unica') {
-            dataHoraUnica = dados.dataHoraUnica || null;
+            const dataUnica = dados.dataUnica;
+            const horaUnica = dados.horaUnica || '00:00';
+            if (dataUnica) {
+                dataHoraUnica = `${dataUnica}T${horaUnica}:00`;
+            }
         }
 
         const msgErroPai = await this._verificarDatasSubetapa(dados.etapaPaiId, dataInicio, dataFim, dataHoraUnica);
