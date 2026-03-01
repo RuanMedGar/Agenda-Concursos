@@ -633,6 +633,14 @@ export const VotacaoService = {
         if (novas > 0) {
             Toast.success(`${novas} novas votações sincronizadas!`);
         }
+    },
+
+    /**
+     * Lista todas as votações que ainda estão aguardando decisão.
+     * @returns {Promise<Array>}
+     */
+    async listarPendentes() {
+        return await VotacoesDAO.listarPorStatus('pendente');
     }
 };
 

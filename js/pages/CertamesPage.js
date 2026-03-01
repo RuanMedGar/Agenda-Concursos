@@ -528,14 +528,14 @@ export class CertamesPage {
                         <div class="card-header" style="justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
                             <h3 class="card-title">📅 Cronograma de Etapas</h3>
                             <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
-                                <button class="btn btn-sm ${this.filtrosCronograma.ocultarExpiradas ? 'btn-active' : 'btn-outline'}" id="btn-filter-expiradas" title="Ocultar etapas passadas">
-                                    ${this.filtrosCronograma.ocultarExpiradas ? '👁️ Expiradas' : '🙈 Expiradas'}
+                                <button class="btn btn-sm ${this.filtrosCronograma.ocultarExpiradas ? 'btn-active' : 'btn-outline'}" id="btn-filter-expiradas" title="Alternar entre ver tudo ou apenas futuras">
+                                    ${this.filtrosCronograma.ocultarExpiradas ? '🚀 Atuais' : '⌛ Histórico'}
                                 </button>
-                                <button class="btn btn-sm ${this.filtrosCronograma.ocultarConcluidas ? 'btn-active' : 'btn-outline'}" id="btn-filter-concluidas" title="Ocultar etapas concluídas na agenda">
-                                    ${this.filtrosCronograma.ocultarConcluidas ? '👁️ Concluídas' : '� Concluídas'}
+                                <button class="btn btn-sm ${this.filtrosCronograma.ocultarConcluidas ? 'btn-active' : 'btn-outline'}" id="btn-filter-concluidas" title="Alternar entre ver tudo ou apenas pendentes">
+                                    ${this.filtrosCronograma.ocultarConcluidas ? '📝 Pendentes' : '✅ Concluídas'}
                                 </button>
-                                <button class="btn btn-sm ${this.filtrosCronograma.ocultarNaoUteis ? 'btn-active' : 'btn-outline'}" id="btn-filter-perfil" title="Filtrar por Perfil">
-                                    ${this.filtrosCronograma.ocultarNaoUteis ? '👁️ Tudo' : '🎯 Perfil'}
+                                <button class="btn btn-sm ${this.filtrosCronograma.ocultarNaoUteis ? 'btn-active' : 'btn-outline'}" id="btn-filter-perfil" title="Alternar entre ver tudo ou apenas seu perfil">
+                                    ${this.filtrosCronograma.ocultarNaoUteis ? '🎯 Perfil' : '🌍 Tudo'}
                                 </button>
                                 <button class="btn btn-sm btn-primary" id="btn-detail-nova-etapa" style="margin-left: 0.5rem;">+ Nova</button>
                             </div>
@@ -1218,11 +1218,11 @@ export class CertamesPage {
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Data de Início</label>
-                            <input type="date" class="form-input" name="dataInicio" value="${new Date().toISOString().slice(0, 10)}" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
+                            <input type="date" class="form-input" id="etapa-data-inicio" name="dataInicio" value="${new Date().toISOString().slice(0, 10)}" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'; document.getElementById('etapa-data-fim').min = this.value;">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Data de Fim</label>
-                            <input type="date" class="form-input" name="dataFim" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
+                            <input type="date" class="form-input" id="etapa-data-fim" name="dataFim" min="${new Date().toISOString().slice(0, 10)}" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
                         </div>
                     </div>
                 </div>
@@ -1325,6 +1325,12 @@ export class CertamesPage {
         if (dados.tipoData === 'periodo') {
             dataInicio = dados.dataInicio || null;
             dataFim = dados.dataFim || null;
+
+            if (dataInicio && dataFim && new Date(dataFim) < new Date(dataInicio)) {
+                Toast.error('A data de fim não pode ser anterior à data de início.');
+                return;
+            }
+
             if (dataInicio && new Date(dataInicio) < trintaDiasAtras) {
                 Toast.error('Não é possível cadastrar etapas iniciadas há mais de 30 dias.');
                 return;
@@ -1424,11 +1430,11 @@ export class CertamesPage {
                     <div class="form-row">
                         <div class="form-group">
                             <label class="form-label">Data de Início</label>
-                            <input type="date" class="form-input" name="dataInicio" value="${etapa.dataInicio ? new Date(etapa.dataInicio).toISOString().slice(0, 10) : ''}" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
+                            <input type="date" class="form-input" id="etapa-edit-data-inicio" name="dataInicio" value="${etapa.dataInicio ? new Date(etapa.dataInicio).toISOString().slice(0, 10) : ''}" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'; document.getElementById('etapa-edit-data-fim').min = this.value;">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Data de Fim</label>
-                            <input type="date" class="form-input" name="dataFim" value="${etapa.dataFim ? new Date(etapa.dataFim).toISOString().slice(0, 10) : ''}" min="2020-01-01" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
+                            <input type="date" class="form-input" id="etapa-edit-data-fim" name="dataFim" value="${etapa.dataFim ? new Date(etapa.dataFim).toISOString().slice(0, 10) : ''}" min="${etapa.dataInicio ? new Date(etapa.dataInicio).toISOString().slice(0, 10) : '2020-01-01'}" max="2100-12-31" oninput="if(this.value.split('-')[0].length > 4) this.value = '2100-12-31'">
                         </div>
                     </div>
                 </div>
@@ -1493,6 +1499,11 @@ export class CertamesPage {
         if (dados.tipoData === 'periodo') {
             dataInicio = dados.dataInicio || null;
             dataFim = dados.dataFim || null;
+
+            if (dataInicio && dataFim && new Date(dataFim) < new Date(dataInicio)) {
+                Toast.error('A data de fim não pode ser anterior à data de início.');
+                return;
+            }
         } else if (dados.tipoData === 'unica') {
             const dataUnica = dados.dataUnica;
             const horaUnica = dados.horaUnica || '00:00';
