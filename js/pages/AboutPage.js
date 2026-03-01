@@ -135,7 +135,7 @@ export class AboutPage {
 
                 <div class="text-center mt-8">
                     <span id="btn-show-changelog" class="badge badge-info px-3 py-1 font-mono text-sm shadow-sm cursor-pointer hover:opacity-80 transition-opacity" style="background: var(--primary); color: white;">
-                        Versão 1.1.0 (PWA Release)
+                        Versão 1.5.0 (Consolidação ✨)
                     </span>
                     <p class="text-muted text-xs mt-2">✨ MedCollab • ${new Date().getFullYear()}</p>
                 </div>
@@ -182,8 +182,8 @@ export class AboutPage {
             modal.setBody(`
                 <p class="text-danger">Erro ao carregar changelog do servidor.</p>
                 <div class="mt-4">
-                    <h3 class="text-primary font-bold">v1.1.0</h3>
-                    <p class="text-sm">Release estável com suporte a PWA e Sincronização offline.</p>
+                    <h3 class="text-primary font-bold">v1.5.0</h3>
+                    <p class="text-sm">Consolidação de interface, sidebar dinâmica e pareamento P2P refinado.</p>
                 </div>
             `);
         }

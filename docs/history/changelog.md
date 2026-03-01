@@ -3,6 +3,14 @@
 Este arquivo mantém apenas os registros das **Sessões Recentes**. Histórico completo disponível no [Arquivo de Logs](./archives/changelog_archive.md).
 
 ---
+## [2026-03-01 03:05] - Versão 1.5.0 (Consolidação e Refinamento)
+- **Perfil:** Reorganização profissional da página "Minhas Informações" (limpeza do avatar e novos layouts).
+- **Identidade:** Sidebar dinâmica com nome, sobrenome e emoji/foto atualizados em tempo real.
+- **Sincronia:** Melhoria visual no pareamento P2P (spinner, checkmark e QR Code centralizado).
+- **Dados:** Clarificação da contagem de "Vagas Selecionadas" e resumo estatístico.
+- **PWA:** Auditoria de cache e atualização do Service Worker (v6.1).
+
+---
 ## [2026-02-28 02:45] - Reorganização Arquitetural
 - **Arquitetura:** Separação clara entre Procedimentos (`.agent/workflows/`) e Conhecimento (`docs/`).
 - **Technical Docs:** Consolidado em `system_manual.md` (profundo) e `cheat_sheet.md` (rápido).
@@ -24,15 +32,6 @@ Este arquivo mantém apenas os registros das **Sessões Recentes**. Histórico c
 ## [2026-02-28 02:25] - Modularização CSS v5
 - **Estruturação:** Divisão do `style.css` em módulos em `/css/`.
 - **PWA:** Cache v5 com novos módulos.
-
----
-## [2026-02-28 02:20] - Refatoração CSS e Identidade Visual v4
-- **Refactor 2.0:** Sistematização de tokens e cores (#2258a9).
-- **PWA:** Novos ícones PNG e Cache v4.
-
----
-## [2026-02-27 18:45] - Hotfix: Correção de Navegação
-- **Fix:** URLs de hash com espaços e compartilhamento.
 
 ---
 **[Ver histórico completo](./archives/changelog_archive.md)**
