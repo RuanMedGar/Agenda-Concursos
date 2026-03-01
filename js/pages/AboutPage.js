@@ -29,12 +29,25 @@ export class AboutPage {
                 </div>
 
                 <div class="card mb-6">
-                    <h2 class="card-title mb-4">(👨‍⚕️&&👨‍💻) Sobre o Autor</h2>
+                    <h2 class="card-title mb-4">(👨‍⚕️&&👨‍💻) Sobre o Autor (Oi, aqui é o Ruan!)</h2>
                     <p class="mb-4">
-                        Meu nome é <strong>Ruan Garcia de Medeiros</strong> e sou médico formado pela UFRN, ainda sem residência. Nas horas vagas atuo como desenvolvedor. No início, essa dualidade trazia certa dificuldade, mas hoje eu entendo como uma habilidade única minha.
+                        Meu nome é <strong>Ruan Garcia de Medeiros</strong>, sou Médico, formado pela UFRN e, ao mesmo tempo, Desenvolvedor Web.
+                        Sempre gostei muito de cuidar dos meus pacientes. E sempre gostei de desenvolver aplicações nas horas vagas. 
+                        Ter interesse por áreas tão distintas já foi motivo de conflito, afinal, o mundo faz pressão para que sejamos uma coisa só. Ultraespecialistas que chama. 
+                        Mas hoje eu entendo que essas duas áreas não são intrinsecamente separadas.
+                        Ambas podem andar juntas. Ambas bebem de fontes muito semelhantes de conhecimento:
+                        O que são protocolos clínicos se não algoritmos de como investigar e tratar doenças, por exemplo?
+                        O que é debugar se não uma investigação minuciosa em busca de um diagnóstico e tratamento em um código adoecido?
+                        E bem, se tem uma coisa que nossa área precisa é de bons sistemas de informação. Quantas vezes você já quis matar um sistema de prontuário?
+                        Foi nesse sentido que eu me reconciliei com minhas duas habilidades.
                     </p>
                     <p class="mb-4">
-                        Este ano fiz várias provas de residência e percebi que minha principal dificuldade não era só a matéria, mas me organizar para estudar e acompanhar aquele mar de editais complexos. Essa é a motivação raiz deste projeto!
+                        Este ano fiz várias provas de residência. Estudei como nunca antes.
+                        No entanto, percebi que, além da dificuldade inerente da prova, da competição cada vez mais acirrada e, de muitas vezes lutar comigo mesmo para continuar acreditando, eu tinha outro problema: lidar com editais.
+                        MEU DEUS, cronogramas são um inferno! Cheios de detalhes, nem todas etapas interessam pra todo mundo, cada edital tem o seu... Isso quando não muda de uma hora pra outra.
+                        Se você faz ao menos 3 provas, já tem um mar de datas pra dar conta. E vai gastar muito tempo lendo do edital, transferindo informação pra agenda... Atualizando página de certame. 
+                        E foi aí que percebi: Todo R0 faz isso. Over and over again. Essa é a motivação raiz deste projeto!
+                        Não precisamos fazer isso sozinhos, podemos compartilhar essa carga entre nós e forcar no que realmente importa: Bunda na cadeira. Bem, ao menos é isso que eu espero com a Agenda Residência.
                     </p>
                     <p class="mb-4">
                         A <strong>Agenda Residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de priorizar a colaboração e o conhecimento compartilhado entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo.
