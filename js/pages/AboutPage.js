@@ -55,13 +55,13 @@ export class AboutPage {
                     <h2 class="card-title mb-4">ℹ️ O que é a Agenda Residência?</h2>
                      <p class="mb-4">
                         A <strong>Agenda Residência</strong> é isso, uma agenda compartilhada dos certames de residência do Brasil. Você edita uma vez, todos se beneficiam. Outra pessoa edita por você, você recebe mastigadinho na sua agenda resumida. 
-                        Para evitar espertinhos, tudo é votado antes aprovação. Uma agenda por pares. 
+                        Para evitar espertinhos, tudo é votado antes da aprovação. Basicamente, uma agenda por pares. 
                     </p>
                      <p class="mb-4">
                         A <strong>Agenda Residência</strong> é uma ferramenta descentralizada e colaborativa projetada para reunir informações sobre os processos seletivos de residência médica no Brasil em um único lugar e encerrar o edital-hell.
                     </p>
                     <p>
-                        Diferente de sistemas tradicionais, aqui não há servidor central. Os dados residem nos navegadores dos usuários via <strong>P2P</strong> e sincronização em tempo real.
+                        Diferente de sistemas tradicionais, os dados residem nos navegadores dos usuários e são sincronização conforme são editados, enquanto tem gente online ao mesmo tempo.
                     </p>
         
                     <p>
@@ -89,7 +89,7 @@ export class AboutPage {
                         </div>
                         <div>
                             <h3 class="font-bold text-primary text-sm mb-1">👤 Minhas Informações</h3>
-                            <p class="text-sm text-muted">Gerencie sua identidade na rede (apelido e avatar) e controle seus dados locais. No futuro, você poderá exportar e importar seu histórico completo aqui.</p>
+                            <p class="text-sm text-muted">Gerencie sua identidade na rede (apelido e avatar) e controle seus dados locais.</p>
                         </div>
                     </div>
                 </div>
@@ -97,19 +97,19 @@ export class AboutPage {
                 <div class="card mb-6 border-l-4 border-primary">
                     <h2 class="card-title mb-4">🔐 Privacidade e Sincronização</h2>
                     <p class="mb-4">
-                        Por ser uma aplicação focada em privacidade e sem um servidor central, seus dados pessoais (preferências da agenda, apelido e avatar) são armazenados <strong>exclusivamente no seu dispositivo atual</strong>.
+                        Por ser uma aplicação focada em privacidade, seus dados pessoais (preferências da agenda, apelido e avatar) são armazenados <strong>exclusivamente no seu dispositivo atual</strong>.
                     </p>
                     <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg text-sm text-blue-800 mb-4">
-                        <strong>🌐 Natureza Replicativa:</strong> Por ser um sistema sem servidor central, as informações (como novos editais ou votos) se espalham quando os usuários se conectam entre si. Se você está offline ou sozinho na rede, poderá ver apenas os dados que já foram sincronizados anteriormente no seu dispositivo.
+                        <strong>🌐 Natureza Replicativa:</strong> As informações (como novos editais ou votos) se espalham quando os usuários se conectam entre si. Se você está offline ou sozinho na rede, poderá ver apenas os dados que já foram sincronizados anteriormente no seu dispositivo.
                     </div>
                     <div class="p-3 bg-white/5 rounded-lg border border-white/10 mb-4">
                         <h4 class="text-sm font-bold mb-2">⚠️ Limitação de Cross-Device</h4>
                         <p class="text-xs text-muted leading-relaxed">
-                            Se você acessar a Agenda em outro celular ou computador, suas informações pessoais não aparecerão automaticamente, pois não há uma conta centralizada nas nuvens monitorando você.
+                            Se você acessar a Agenda em outro celular ou computador, suas informações pessoais não aparecerão automaticamente, pois não há uma conta centralizada nas nuvens monitorando você. Mas você pode sincronizar ou exportar seus dados, afinal, eles são só seus.
                         </p>
                     </div>
                     <p class="text-sm">
-                        Para solucionar isso, utilize a função de <strong>Exportar e Importar</strong> na página "Minhas Informações". Você pode gerar um arquivo com seus dados e carregá-lo em qualquer outro dispositivo para manter sua agenda sempre atualizada.
+                        Utilize a função de <strong>Exportar e Importar</strong> na página "Minhas Informações". Você pode gerar um arquivo com seus dados e carregá-lo em qualquer outro dispositivo para manter sua agenda sempre atualizada.
                     </p>
                 </div>
 
