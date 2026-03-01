@@ -54,7 +54,7 @@ export class AboutPage {
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">ℹ️ O que é a Agenda Residência?</h2>
                      <p class="mb-4">
-                        A <strong>Agenda Residência</strong> é isso, uma agenda compartilhada dos certames de residência do Brasil. Você edita uma vez, todos se beneficiam. Outra pessoa edita por você, você recebe mastigadinho na sua agenda. 
+                        A <strong>Agenda Residência</strong> é isso, uma agenda compartilhada dos certames de residência do Brasil. Você edita uma vez, todos se beneficiam. Outra pessoa edita por você, você recebe mastigadinho na sua agenda resumida. 
                         Para evitar espertinhos, tudo é votado antes aprovação. Uma agenda por pares. 
                     </p>
                      <p class="mb-4">
