@@ -43,28 +43,33 @@ export class AboutPage {
                     </p>
                     <p class="mb-4">
                         Este ano fiz várias provas de residência. Estudei como nunca antes.
-                        No entanto, percebi que, além da dificuldade inerente da prova, da competição cada vez mais acirrada e, de muitas vezes lutar comigo mesmo para continuar acreditando, eu tinha outro problema: lidar com editais.
+                        No entanto, percebi que, além da dificuldade inerente da prova, da competição cada vez mais acirrada e, de muitas vezes lutar comigo mesmo para continuar acreditando, eu tinha outro problema: <strong>lidar com editais.</strong>
                         MEU DEUS, cronogramas são um inferno! Cheios de detalhes, nem todas etapas interessam pra todo mundo, cada edital tem o seu... Isso quando não muda de uma hora pra outra.
                         Se você faz ao menos 3 provas, já tem um mar de datas pra dar conta. E vai gastar muito tempo lendo do edital, transferindo informação pra agenda... Atualizando página de certame. 
                         E foi aí que percebi: Todo R0 faz isso. Over and over again. Essa é a motivação raiz deste projeto!
                         Não precisamos fazer isso sozinhos, podemos compartilhar essa carga entre nós e forcar no que realmente importa: Bunda na cadeira. Bem, ao menos é isso que eu espero com a Agenda Residência.
                     </p>
-                    <p class="mb-4">
-                        A <strong>Agenda Residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de priorizar a colaboração e o conhecimento compartilhado entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo.
-                    </p>
-                    <p>
-                        Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
-                    </p>
                 </div>
 
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">ℹ️ O que é a Agenda Residência?</h2>
-                    <p class="mb-4">
-                        A <strong>Agenda Residência</strong> é uma ferramenta descentralizada e colaborativa projetada para centralizar informações sobre os processos seletivos de residência médica no Brasil.
+                     <p class="mb-4">
+                        A <strong>Agenda Residência</strong> é isso, uma agenda compartilhada dos certames de residência do Brasil. Você edita uma vez, todos se beneficiam. Outra pessoa edita por você, você recebe mastigadinho na sua agenda. 
+                        Para evitar espertinhos, tudo é votado antes aprovação. Uma agenda por pares. 
+                    </p>
+                     <p class="mb-4">
+                        A <strong>Agenda Residência</strong> é uma ferramenta descentralizada e colaborativa projetada para reunir informações sobre os processos seletivos de residência médica no Brasil em um único lugar e encerrar o edital-hell.
                     </p>
                     <p>
                         Diferente de sistemas tradicionais, aqui não há servidor central. Os dados residem nos navegadores dos usuários via <strong>P2P</strong> e sincronização em tempo real.
                     </p>
+        
+                    <p>
+                       A Agenda residência faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de priorizar a colaboração e o conhecimento compartilhado entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo.
+                        Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
+                    </p>
+                   
+                    
                 </div>
 
                 <div class="card mb-6">
