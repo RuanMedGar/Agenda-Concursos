@@ -411,12 +411,29 @@ class App {
     }
 
     /**
-     * Atualiza o nome de usuario exibido no topo da tela.
-     * @param {string} nome - Apelido do usuario.
+     * Atualiza o nome de usuario e avatar exibido na sidebar.
+     * @param {string} nome - Nome completo do usuario.
      * @param {string} avatarBase64 - Base64 da imagem do avatar.
      */
     _atualizarHeader(nome, avatarBase64) {
-        // Apenas manteve a função para compatibilidade, já que o avatar da sidebar foi removido.
+        const navLink = document.querySelector('.nav-link[data-page="perfil"]');
+        if (!navLink) return;
+
+        const iconSpan = navLink.querySelector('.nav-icon');
+        const textSpan = navLink.querySelector('span:not(.nav-icon)');
+
+        if (textSpan) {
+            textSpan.textContent = nome || 'Minhas Informações';
+        }
+
+        if (iconSpan) {
+            if (avatarBase64) {
+                iconSpan.innerHTML = `<img src="${avatarBase64}" style="width: 20px; height: 20px; border-radius: 50%; object-fit: cover; display: inline-block; vertical-align: middle;">`;
+            } else {
+                const emoji = localStorage.getItem('userEmoji') || '👤';
+                iconSpan.textContent = emoji;
+            }
+        }
     }
 
     /**

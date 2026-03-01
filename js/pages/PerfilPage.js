@@ -18,7 +18,7 @@ const ANIMAL_EMOJIS = [
     '🐫', '🦘', '🦥', '🦦', '🦨', '🦡', '🐿️', '🦔', '🐈', '🐕',
     '🐩', '🐎', '🦓', '🦌', '🐑', '🐐', '🦒', '🐁', '🐀', '🦃',
     '🐓', '🐣', '🐤', '🐥', '🕊️', '🦢', '🦩', '🦜', '🐊', '🐲',
-    '🐉', '🐠', '🐡', '🦈', '🦞', '🕷️', '🦂'
+    '🐠', '🐡', '🦈', '🦞', '🕷️', '🦂'
 ];
 
 export class PerfilPage {
@@ -97,7 +97,7 @@ export class PerfilPage {
                 ? `<img src="${this.avatarAtual}" style="width: 100%; height: 100%; object-fit: cover;" id="perfil-avatar-preview">`
                 : `<span style="font-size: 2.8rem;" id="perfil-avatar-placeholder">${this.emojiAtual}</span>`}
                                     <div style="position: absolute; bottom: 0; right: 0; background: var(--primary); color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 10px; border: 2px solid white;">
-                                        <i class="ph-bold ph-pencil-simple"></i>
+                                        <i class="ph-bold ph-pencil-simple" style="color: white !important;"></i>
                                     </div>
                                 </div>
                                 <div class="flex-1">
@@ -145,17 +145,17 @@ export class PerfilPage {
                                     <div class="bg-gray-50 p-3 rounded-xl border border-gray-100 text-center">
                                         <span class="block text-lg">⭐</span>
                                         <span class="block text-xl font-bold text-primary">${seguidosCount}</span>
-                                        <span class="text-[9px] uppercase text-muted font-semibold">Seguidos</span>
+                                        <span class="text-[9px] uppercase text-muted font-semibold">Certames Seguidos</span>
                                     </div>
                                     <div class="bg-gray-50 p-3 rounded-xl border border-gray-100 text-center">
                                         <span class="block text-lg">✅</span>
                                         <span class="block text-xl font-bold text-success">${etapasCount}</span>
-                                        <span class="text-[9px] uppercase text-muted font-semibold">Concluídos</span>
+                                        <span class="text-[9px] uppercase text-muted font-semibold">Etapas Concluídas</span>
                                     </div>
                                     <div class="bg-gray-50 p-3 rounded-xl border border-gray-100 text-center">
                                         <span class="block text-lg">🎯</span>
                                         <span class="block text-xl font-bold text-warning">${perfisCount + programasCount}</span>
-                                        <span class="text-[9px] uppercase text-muted font-semibold">Programas</span>
+                                        <span class="text-[9px] uppercase text-muted font-semibold">Vagas Selecionadas</span>
                                     </div>
                                 </div>
                             </div>
