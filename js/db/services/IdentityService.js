@@ -73,12 +73,20 @@ export const IdentityService = {
      */
     async gerarPayload() {
         const privateData = await StorageService.exportarDados();
+
+        let emoji = localStorage.getItem('userEmoji');
+        if (!emoji) {
+            const emojis = ['🥸', '🤓', '😎', '🤠', '👽', '👻', '🤖', '👾', '🦊', '🦉', '🐸', '🐢', '🦄', '🐝', '🐙', '🦖'];
+            emoji = emojis[Math.floor(Math.random() * emojis.length)];
+            localStorage.setItem('userEmoji', emoji);
+        }
+
         return {
             identity: {
                 usuarioId: localStorage.getItem('usuarioId'),
                 userDisplayName: localStorage.getItem('userDisplayName'),
-                userAvatar: localStorage.getItem('userAvatar'),
-                userEmoji: localStorage.getItem('userEmoji') || '🥸'
+                // REMOVIDO: userAvatar nunca trafega na rede P2P (privacidade extrema)
+                userEmoji: emoji
             },
             data: privateData
         };
@@ -100,7 +108,6 @@ export const IdentityService = {
             if (peerIdentity.usuarioId < myId) {
                 localStorage.setItem('usuarioId', peerIdentity.usuarioId);
                 localStorage.setItem('userDisplayName', peerIdentity.userDisplayName || '');
-                if (peerIdentity.userAvatar) localStorage.setItem('userAvatar', peerIdentity.userAvatar);
                 localStorage.setItem('userEmoji', peerIdentity.userEmoji || '🥸');
             }
         }
