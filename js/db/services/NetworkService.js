@@ -348,6 +348,23 @@ export const NetworkService = {
 
             // Persistência de peers conhecidos (para Radar Offline e Banning)
             this._salvarPeersRecentes(nick, peerId, usuarioId);
+
+            // Fase 3: Desmame Dinâmico (Single-Channel Survivor)
+            if (this.isMobile()) {
+                // Se encontramos um par nesta sala, ela foi a "vitoriosa" da Corrida Inicial.
+                // Como somos Mobile, matamos a "perdedora" para cortar a sinalização duplicada.
+                if (type === 'primary' && roomTorrent) {
+                    console.log('[NetworkService] 🔋 Fase 3 (Desmame): Par encontrado no Nostr. Fechando Tracker Torrent para poupar bateria...');
+                    try { roomTorrent.leave(); } catch (e) { }
+                    roomTorrent = null;
+                    this.updateTimeline('torrent', 'idle', 'Finalizado (Economia de Bateria)');
+                } else if (type === 'torrent' && room) {
+                    console.log('[NetworkService] 🔋 Fase 3 (Desmame): Par encontrado no Torrent. Fechando Relay Nostr para poupar bateria...');
+                    try { room.leave(); } catch (e) { }
+                    room = null;
+                    this.updateTimeline('nostr', 'idle', 'Finalizado (Economia de Bateria)');
+                }
+            }
         });
 
         // Peer entrou

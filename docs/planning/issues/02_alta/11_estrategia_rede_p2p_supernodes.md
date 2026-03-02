@@ -50,7 +50,7 @@ A seguir está a diretriz técnica de como implementaremos isso estruturalmente 
 2. Guardar a referência viva de cada Tracker e Relay no estado do `TrysteroService`.
 3. Disparar um timer de segurança global (`const isolationTimeout = setTimeout(...)`) de 3 minutos. Se o timer estourar e a quantidade de pares conectados via WebRTC for `0`, a rede assume o estado de **Isolamento Total**. Se a quantidade for `> 0` antes do estouro, cancelamos esse timer.
 
-### Fase 3: Desmame Dinâmico e "Single-Channel Survivor" no Mobile
+### Fase 3: Desmame Dinâmico e "Single-Channel Survivor" no Mobile ☑
 **Arquivos de impacto:**
 - `js/db/services/TrysteroService.js` (Gerenciamento do ciclo de vida da sala/room)
 
