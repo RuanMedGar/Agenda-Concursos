@@ -81,7 +81,6 @@ export class AboutPage {
         
                 </div>
 
-                
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">⚖️ Regras de Funcionamento</h2>
                     <p class="mb-4">
