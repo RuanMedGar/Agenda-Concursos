@@ -217,6 +217,7 @@ export const NetworkService = {
         room = null;
         roomTorrent = null;
         peersMap = {};
+        this._teardownLock = false; // Religa o portão do desmame
         NetworkService.updatePeerCountUI(0);
 
         if (fallbackTimer) clearTimeout(fallbackTimer);
@@ -349,20 +350,35 @@ export const NetworkService = {
             // Persistência de peers conhecidos (para Radar Offline e Banning)
             this._salvarPeersRecentes(nick, peerId, usuarioId);
 
-            // Fase 3: Desmame Dinâmico (Single-Channel Survivor)
+            // Fase 3: Desmame Dinâmico (Single-Channel Survivor / Teardown)
             if (this.isMobile()) {
-                // Se encontramos um par nesta sala, ela foi a "vitoriosa" da Corrida Inicial.
-                // Como somos Mobile, matamos a "perdedora" para cortar a sinalização duplicada.
-                if (type === 'primary' && roomTorrent) {
-                    console.log('[NetworkService] 🔋 Fase 3 (Desmame): Par encontrado no Nostr. Fechando Tracker Torrent para poupar bateria...');
-                    try { roomTorrent.leave(); } catch (e) { }
-                    roomTorrent = null;
-                    this.updateTimeline('torrent', 'idle', 'Finalizado (Economia de Bateria)');
-                } else if (type === 'torrent' && room) {
-                    console.log('[NetworkService] 🔋 Fase 3 (Desmame): Par encontrado no Torrent. Fechando Relay Nostr para poupar bateria...');
-                    try { room.leave(); } catch (e) { }
-                    room = null;
-                    this.updateTimeline('nostr', 'idle', 'Finalizado (Economia de Bateria)');
+                // Previne de executar o teardown várias vezes se vários pares aparecerem num décimo de segundo
+                if (this._teardownLock) return;
+
+                // Casos:
+                // 1) Encontramos um Supernode? Ótimo, nós podemos dormir tranquilos e ABANDONAR totalmente o Torrent E o Nostr.
+                //    O Supernode mantém a ponte aberta e compartilha com a malha quem entrar depois.
+                // 2) Não tem Supernode na sala? Então foi uma Corrida de Só Celulares (Light Nodes). 
+                //    Precisamos aplicar o SINGLE-CHANNEL SURVIVOR: Fechar a rede que foi mais devagar e preserver a vitoriosa como âncora.
+
+                if (isSupernode) {
+                    this._teardownLock = true;
+                    console.warn('[NetworkService] 🔋 Fase 3 (Desmame Total): Supernode encontrado. Trancando Tracker e Relay (Operação 100% WebRTC P2P)...');
+                    if (roomTorrent) { try { roomTorrent.leave(); } catch (e) { } roomTorrent = null; this.updateTimeline('torrent', 'idle', 'Abatido (Economia Base)'); }
+                    if (room) { try { room.leave(); } catch (e) { } room = null; this.updateTimeline('nostr', 'idle', 'Abatido (Economia Base)'); }
+                } else {
+                    // Nós encerramos APENAS a conexão secundária, elegendo a atual (type) como a principal
+                    if (type === 'primary' && roomTorrent) {
+                        this._teardownLock = true;
+                        console.log('[NetworkService] 🔋 Fase 3 (Single-Channel Survivor): Nostr venceu, trancando Tracker de Torrent...');
+                        try { roomTorrent.leave(); } catch (e) { } roomTorrent = null;
+                        this.updateTimeline('torrent', 'idle', 'Tracker desligado');
+                    } else if (type === 'torrent' && room) {
+                        this._teardownLock = true;
+                        console.log('[NetworkService] 🔋 Fase 3 (Single-Channel Survivor): Torrent venceu, trancando Relay de Nostr...');
+                        try { room.leave(); } catch (e) { } room = null;
+                        this.updateTimeline('nostr', 'idle', 'Relay desligado');
+                    }
                 }
             }
         });
