@@ -146,6 +146,23 @@ export class VotacoesPage {
     }
 
     /**
+     * Resolve o apelido de um usuário a partir do seu ID (chave pública).
+     * @param {string} id 
+     * @returns {string} Apelido ou ID truncado.
+     */
+    getNickname(id) {
+        if (!id) return 'Visitante';
+        const perfil = this.perfis.find(p => p.id === id || p._id === id);
+        if (perfil?.nickname) return perfil.nickname;
+
+        // Se for um ID de node longo (P2P), trunca para não quebrar o layout
+        if (id.length > 20) {
+            return `${id.substring(0, 8)}...${id.substring(id.length - 8)}`;
+        }
+        return id;
+    }
+
+    /**
      * Inicia o contador regressivo visual para votacoes pendentes.
      */
     iniciarTimers() {
@@ -310,13 +327,13 @@ export class VotacoesPage {
         return `
             <div class="card vote-card ${statusClass}" data-id="${votacao.id}">
                 <div class="card-header">
-                    <div>
-                        <h3 class="card-title">${this.getTituloOperacao(votacao)}</h3>
-                        <p class="text-muted text-sm">
-                            Propõe: ${this.escapeHtml(votacao.criadoPor)} • ${this.formatarTempoRelativo(votacao.createdAt)}
+                    <div style="flex: 1; min-width: 0;">
+                        <h3 class="card-title text-truncate">${this.getTituloOperacao(votacao)}</h3>
+                        <p class="text-muted text-xs text-break">
+                            Proposta enviada por: <strong class="text-primary">${this.escapeHtml(this.getNickname(votacao.criadoPor))}</strong> • ${this.formatarTempoRelativo(votacao.createdAt)}
                         </p>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
                     <span class="vote-status ${votacao.status}">${votacao.status.toUpperCase()}</span>
                     <button class="btn-share-votation" title="Copiar link da proposta" data-id="${votacao.id || votacao._id}">
                         <i class="ph ph-share-network"></i>
@@ -324,21 +341,18 @@ export class VotacoesPage {
                 </div>
             </div>
                 
-                <div class="card-body">
-                    ${votacao.justificativa ? `
-                        <div class="justification-box mb-4 p-3 rounded" style="background: rgba(var(--primary-rgb, 45, 212, 191), 0.1); border-left: 4px solid var(--primary); margin-top: 0.5rem;">
-                            <strong style="color: var(--primary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 0.4rem;">
-                                💡 Motivo da Proposta
-                            </strong>
-                            <p class="text-sm mt-2 font-medium" style="color: var(--text-color); line-height: 1.5;">"${this.escapeHtml(votacao.justificativa)}"</p>
-                        </div>
-                    ` : ''}
-                    
+                <div class="card-body" style="padding-top: 0.25rem;">
                     ${this.renderContextoRegistro(votacao)}
 
+                    ${votacao.justificativa ? `
+                        <p class="text-xs italic mt-2" style="color: var(--neutral); border-left: 2px solid var(--border); padding-left: 0.5rem;">
+                            "${this.escapeHtml(votacao.justificativa)}"
+                        </p>
+                    ` : ''}
+                    
                     ${diffHTML}
                     ${votacao.operacao === 'deletar' && votacao.entidade === 'etapas'
-                ? '<p class="text-warning mt-2">⚠️ Atenção: Esta exclusão é em cascata (afetará subetapas).</p>'
+                ? '<p class="text-warning text-xs mt-2">⚠️ Atenção: Esta exclusão é em cascata (afetará subetapas).</p>'
                 : ''}
                 </div>
 
@@ -417,23 +431,15 @@ export class VotacoesPage {
 
         return `
             <div class="diff-view mt-3">
-                <p class="font-semibold mb-2 text-sm text-gray-400 uppercase letter-spacing-wide">${titulo}:</p>
-                <table class="diff-table w-full text-left border-collapse border border-white/10 rounded-lg overflow-hidden">
-                    <thead class="bg-white/5">
-                        <tr>
-                            <th class="p-2 text-xs font-bold border-b border-white/10">Atributo</th>
-                            <th class="p-2 text-xs font-bold border-b border-white/10 text-success">Valor</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${campos.map(([campo, valor]) => `
-                            <tr class="hover:bg-white/5 transition-colors">
-                                <td class="p-2 text-sm border-b border-white/5 font-medium" data-label="Atributo">${campo}</td>
-                                <td class="p-2 text-sm border-b border-white/5" data-label="Valor">${this.formatarValor(campo, valor)}</td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
+                <p class="font-semibold mb-2 text-xs text-gray-400 uppercase letter-spacing-wide">${titulo}:</p>
+                <div class="diff-grid rounded-lg border border-white/10 overflow-hidden">
+                    ${campos.map(([campo, valor]) => `
+                        <div class="diff-row flex flex-col sm:flex-row border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors p-2">
+                            <span class="text-[10px] uppercase font-bold text-gray-400 sm:w-1/3 mb-1 sm:mb-0">${this.getLabel(campo)}</span>
+                            <span class="text-xs text-break sm:flex-1" style="color: var(--text-color);">${this.formatarValor(campo, valor)}</span>
+                        </div>
+                    `).join('')}
+                </div>
             </div>
         `;
     }
@@ -472,27 +478,56 @@ export class VotacoesPage {
 
         return `
             <div class="diff-view mt-3">
-                <p class="font-semibold mb-2 text-sm text-gray-400 uppercase letter-spacing-wide">Mudanças sugeridas:</p>
-                <table class="diff-table w-full text-left border-collapse border border-white/10 rounded-lg overflow-hidden">
-                    <thead class="bg-white/5">
-                        <tr>
-                            <th class="p-2 text-xs font-bold border-b border-white/10">Atributo</th>
-                            <th class="p-2 text-xs font-bold border-b border-white/10 text-gray-400">Anterior</th>
-                            <th class="p-2 text-xs font-bold border-b border-white/10 text-success">Novo</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${diffs.map(d => `
-                            <tr class="hover:bg-white/5 transition-colors">
-                                <td class="p-2 text-sm border-b border-white/5 font-medium" data-label="Atributo">${d.campo}</td>
-                                <td class="p-2 text-sm border-b border-white/5 text-gray-500" data-label="Anterior">${d.antigo}</td>
-                                <td class="p-2 text-sm border-b border-white/5 font-bold" data-label="Novo">${d.novo}</td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
+                <p class="font-semibold mb-2 text-xs text-gray-400 uppercase letter-spacing-wide">Mudanças sugeridas:</p>
+                <div class="diff-grid rounded-lg border border-white/10 overflow-hidden">
+                    ${diffs.map(d => `
+                        <div class="diff-row border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors p-2 text-xs">
+                            <div class="text-[10px] uppercase font-bold text-gray-400 mb-1">${this.getLabel(d.campo)}</div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-gray-500 line-through text-xs text-break flex-1">${d.antigo}</span>
+                                <i class="ph ph-arrow-right text-[10px] text-gray-600"></i>
+                                <span class="font-bold text-success text-xs text-break flex-1">${d.novo}</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
             </div>
         `;
+    }
+
+    /**
+     * Traduz uma chave tecnica de atributo para um label human-readable.
+     * @param {string} campo 
+     */
+    getLabel(campo) {
+        const labels = {
+            'nome': 'Nome',
+            'sigla': 'Sigla',
+            'instituicaoId': 'Instituição',
+            'dataInicio': 'Início da Etapa',
+            'dataFim': 'Término da Etapa',
+            'dataHoraUnica': 'Etapa marcada para:',
+            'acessoDireto': 'Acesso Direto',
+            'vagas': 'Vagas Ofertadas',
+            'distribuicaoVagas': 'Divisão de Cotas/Perfis',
+            'programaId': 'Especialidade / Programa',
+            'certameId': 'Processo Seletivo Relacionado',
+            'etapaPaiId': 'Sub-etapa de:',
+            'preRequisitoId': 'Pré-requisito',
+            'preRequisitosIds': 'Pré-requisitos',
+            'perfil': 'Perfil',
+            'ano': 'Ano Letivo',
+            'semestre': 'Semestre',
+            'especialidade': 'Especialidade',
+            'areaAtuacao': 'Área de Atuação',
+            'tipo': 'Categoria do Programa',
+            'cor': 'Cor',
+            'descricao': 'Descrição',
+            'observacoes': 'Observações',
+            'site': 'Site Oficial',
+            'ativo': 'Status de Ativação'
+        };
+        return labels[campo] || campo;
     }
 
     /**
@@ -511,22 +546,28 @@ export class VotacoesPage {
                 return formatarDataHora(valor);
             case 'preRequisitoId':
                 const prog = this.programas.find(p => p.id === valor || p.id == valor);
-                return prog ? formatarCadeiaPreRequisito(prog.id, this.programas) : `ID ${valor}`;
+                return prog ? formatarCadeiaPreRequisito(prog.id, this.programas) : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
+            case 'preRequisitosIds':
+                if (!Array.isArray(valor)) return String(valor);
+                return valor.map(id => {
+                    const p = this.programas.find(pr => pr.id === id || pr.id == id);
+                    return p ? p.especialidade : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(id)}</span>`;
+                }).join(' ou ');
             case 'programaId':
                 const programa = this.programas.find(p => p.id === valor || p.id == valor);
-                return programa ? programa.especialidade : `ID ${valor}`;
+                return programa ? programa.especialidade : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
             case 'certameId':
                 const certame = this.certames.find(c => c.id === valor || c.id == valor);
                 if (certame) {
                     const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
                     return `${inst?.nome || '???'} - ${formatarSemestre(certame.ano, certame.semestre)}`;
                 }
-                return `ID ${valor}`;
+                return `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
             case 'etapaPaiId':
-                return `ID Etapa ${valor}`;
+                return `<span class="text-xs italic text-gray-500">ID Etapa ${this._truncateId(valor)}</span>`;
             case 'instituicaoId':
                 const inst = this.instituicoes.find(i => i.id === valor || i.id == valor);
-                return inst ? inst.nome : `ID ${valor}`;
+                return inst ? inst.nome : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
             case 'acessoDireto':
                 return valor ? 'Habilitado' : 'Não Habilitado';
             case 'vagas':
@@ -538,7 +579,7 @@ export class VotacoesPage {
                         ${Object.entries(valor).map(([id, qtd]) => {
                     if (id === 'ampla') return `<div><strong>Ampla Concorrência:</strong> ${qtd}</div>`;
                     const perf = this.perfis.find(p => p.id === id);
-                    return `<div><strong>${perf ? perf.nome : `ID ${id}`}:</strong> ${qtd}</div>`;
+                    return `<div><strong>${perf ? perf.nome : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(id)}</span>`}:</strong> ${qtd}</div>`;
                 }).join('')}
                     </div>
                 `;
@@ -701,12 +742,24 @@ export class VotacoesPage {
 
         let html = '';
 
-        // Contexto de Certame (Instituição + Ano/Semestre)
+        // Contexto de Instituição (quando a entidade é a própria instituição)
+        if (votacao.entidade === 'instituicoes') {
+            const inst = this.instituicoes.find(i => i.id === votacao.entidadeId || i.id == votacao.entidadeId) || dados;
+            html += `<div class="mt-1 text-[10px] text-muted"><strong>🏢 Instituição:</strong> ${this.escapeHtml(inst.nome || inst.sigla || '???')}</div>`;
+        }
+
+        // Contexto de Programa (quando a entidade é o próprio programa)
+        if (votacao.entidade === 'programas') {
+            const prog = this.programas.find(p => p.id === votacao.entidadeId || p.id == votacao.entidadeId) || dados;
+            html += `<div class="mt-1 text-[10px] text-muted"><strong>🩺 Programa:</strong> ${this.escapeHtml(prog.especialidade || '???')}</div>`;
+        }
+
+        // Contexto de Certame (quando o registro pertence a um certame)
         if (dados.certameId) {
             const cert = this.certames.find(c => c.id === dados.certameId);
             if (cert) {
                 const inst = this.instituicoes.find(i => i.id === cert.instituicaoId);
-                html += `<div class="mt-2 text-xs text-muted"><strong>📍 Pertence ao Certame:</strong> ${inst ? inst.nome : '???'} (${formatarSemestre(cert.ano, cert.semestre)})</div>`;
+                html += `<div class="mt-1 text-[10px] text-muted"><strong>📍 Certame:</strong> ${inst ? inst.nome : '???'} (${formatarSemestre(cert.ano, cert.semestre)})</div>`;
             }
         }
 
@@ -714,16 +767,26 @@ export class VotacoesPage {
         if (dados.programaId) {
             const prog = this.programas.find(p => p.id === dados.programaId);
             if (prog) {
-                html += `<div class="mt-1 text-xs text-muted"><strong>🩺 Especialidade:</strong> ${prog.especialidade}</div>`;
+                html += `<div class="mt-0.5 text-[10px] text-muted"><strong>🩺 Especialidade:</strong> ${prog.especialidade}</div>`;
             }
         }
 
         // Contexto de Nome (para Etapas e Perfis)
         if (votacao.operacao === 'editar' && (votacao.entidade === 'etapas' || votacao.entidade === 'perfis')) {
-            html += `<div class="mt-1 text-xs text-muted"><strong>🏷️ Registro:</strong> ${this.escapeHtml(dados.nome || 'Sem nome')}</div>`;
+            html += `<div class="mt-0.5 text-[10px] text-muted"><strong>🏷️ Registro:</strong> ${this.escapeHtml(dados.nome || 'Sem nome')}</div>`;
         }
 
-        return html ? `<div class="context-box border-l-2 border-primary/30 pl-3 py-1 bg-white/5 rounded-r mt-3">${html}</div>` : '';
+        return html ? `<div class="context-box border-l-2 border-primary/30 pl-2 bg-white/5 rounded-r mt-2">${html}</div>` : '';
+    }
+
+    /**
+     * Helper para truncar IDs longos que não puderam ser resolvidos.
+     * @private
+     */
+    _truncateId(id) {
+        const s = String(id);
+        if (s.length <= 12) return s;
+        return `${s.substring(0, 5)}...${s.substring(s.length - 5)}`;
     }
 
     /**

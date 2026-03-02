@@ -57,6 +57,9 @@ class App {
             // Configura os ouvintes do PWA e botão de instalar
             this.setupPWA();
 
+            // Gerencia os FABs (Floating Action Buttons) globais para Mobile
+            this.setupFABs();
+
             // Sincronia via URL (?sync=ABCDEF) - Suporte a QR Code Nativo
             const urlParams = new URLSearchParams(window.location.search);
             const syncCode = urlParams.get('sync');
@@ -150,13 +153,49 @@ class App {
             appendLog(`Promessa rejeitada sem tratamento: ${event.reason}`, 'ERROR');
         });
 
+        // Reconnect P2P Button
+        const btnReconnect = document.getElementById('btn-reconnect-p2p');
+        let reconnectInterval = null;
+
+        const updateReconnectButton = async () => {
+            const { NetworkService, peerCount } = await import('./db/services/NetworkService.js');
+            const { can, remaining } = NetworkService.canReconnect();
+            if (btnReconnect) {
+                // Só mostra o botão se estiver sem pares
+                btnReconnect.classList.toggle('hidden', peerCount > 0);
+
+                btnReconnect.disabled = !can;
+                btnReconnect.innerHTML = can
+                    ? '🔄 Reiniciar Rede P2P'
+                    : `⏳ Aguarde ${remaining}s...`;
+            }
+        };
+
+        btnReconnect?.addEventListener('click', async () => {
+            const { NetworkService } = await import('./db/services/NetworkService.js');
+            const { can } = NetworkService.canReconnect();
+            if (can) {
+                await NetworkService.reconnect();
+                Toast.info('Reiniciando rede P2P...');
+                updateReconnectButton();
+            }
+        });
+
         // Status Modal
         btnShowStatus?.addEventListener('click', async () => {
             statusOverlay.classList.add('active');
             const { peersMap, selfId } = await import('./db/services/NetworkService.js');
             this.atualizarListaPeersNoModal(peersMap, selfId);
+
+            // Inicia timer do botão de reconexão
+            updateReconnectButton();
+            if (reconnectInterval) clearInterval(reconnectInterval);
+            reconnectInterval = setInterval(updateReconnectButton, 1000);
         });
-        btnCloseStatus?.addEventListener('click', () => statusOverlay.classList.remove('active'));
+        btnCloseStatus?.addEventListener('click', () => {
+            statusOverlay.classList.remove('active');
+            if (reconnectInterval) clearInterval(reconnectInterval);
+        });
 
         // Logs Modal
         btnOpenLogs?.addEventListener('click', () => {
@@ -202,7 +241,10 @@ class App {
             if (document.body.classList.contains('welcome-mode')) return;
 
             if (e.target === overlay) overlay.classList.remove('active');
-            if (e.target === statusOverlay) statusOverlay.classList.remove('active');
+            if (e.target === statusOverlay) {
+                statusOverlay.classList.remove('active');
+                if (reconnectInterval) clearInterval(reconnectInterval);
+            }
             if (e.target === donateOverlay) donateOverlay.classList.remove('active');
         });
 
@@ -210,9 +252,9 @@ class App {
         const observer = new MutationObserver(() => {
             const stTrystero = document.getElementById('st-trystero')?.textContent;
             const peersCount = document.getElementById('st-peers')?.textContent || '0';
-            const floatingCounter = document.getElementById('floating-peers-count');
+            const sidebarCounter = document.getElementById('sidebar-peers-count');
 
-            if (floatingCounter) floatingCounter.textContent = peersCount;
+            if (sidebarCounter) sidebarCounter.textContent = peersCount;
 
             badge.className = 'status-badge';
             if (stTrystero === 'Conectado') badge.classList.add('online');
@@ -736,6 +778,66 @@ class App {
             }
             deferredPrompt = null;
         });
+    }
+
+    /**
+     * Gerencia a exibição e ações dos FABs Mobile.
+     * Permite que as páginas se registrem para usar o botão de ação principal (+).
+     */
+    setupFABs() {
+        const fabContainer = document.getElementById('global-fab-container');
+        const fabMain = document.getElementById('global-fab-main');
+        const fabStatus = document.getElementById('global-fab-status');
+
+        if (!fabContainer) return;
+
+        // Limpa estado inicial
+        fabContainer.classList.add('hidden');
+        this.fabAction = null;
+
+        fabMain?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof this.fabAction === 'function') {
+                this.fabAction();
+            }
+        });
+
+        // Ouvinte de evento global para que as páginas configurem o FAB
+        window.addEventListener('update-fab', (e) => {
+            const { show, action, icon, title } = e.detail || {};
+
+            if (show) {
+                fabContainer.classList.remove('hidden');
+                this.fabAction = action;
+
+                if (fabMain) {
+                    if (icon) fabMain.innerHTML = `<i class="${icon}"></i>`;
+                    if (title) fabMain.title = title;
+                }
+            } else {
+                fabContainer.classList.add('hidden');
+                this.fabAction = null;
+            }
+        });
+
+        // Garante que o FAB de status esteja sempre disponível se o container estiver ativo
+        // ou se detectarmos que estamos em mobile.
+        const checkMobile = () => {
+            if (window.innerWidth <= 768) {
+                fabContainer.classList.remove('hidden');
+                // Se não houver ação de página, esconde apenas o botão principal (+)
+                if (!this.fabAction && fabMain) {
+                    fabMain.style.display = 'none';
+                } else if (fabMain) {
+                    fabMain.style.display = 'flex';
+                }
+            } else {
+                fabContainer.classList.add('hidden');
+            }
+        };
+
+        window.addEventListener('resize', checkMobile);
+        checkMobile();
     }
 }
 

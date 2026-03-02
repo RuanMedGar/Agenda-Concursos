@@ -94,17 +94,17 @@
 
             <!-- Sidebar Actions (Anteriormente Floating Actions) -->
             <div class="sidebar-actions">
-                <div class="floating-btn" id="btn-show-status" title="Status da Rede P2P">
+                <div class="sidebar-action-btn" id="btn-show-status" title="Status da Rede P2P">
                     <i class="ph-fill ph-globe"></i>
                     <div class="status-indicator">
                         <span class="status-badge" id="status-badge"></span>
-                        <span id="floating-peers-count">0</span>
+                        <span id="sidebar-peers-count">0</span>
                     </div>
                 </div>
-                <div class="floating-btn" id="btn-share-app-float" title="Compartilhar App">
+                <div class="sidebar-action-btn" id="btn-share-app-float" title="Compartilhar App">
                     <i class="ph-fill ph-share-network"></i>
                 </div>
-                <div class="floating-btn" id="btn-show-donate" title="Apoie o Projeto">
+                <div class="sidebar-action-btn" id="btn-show-donate" title="Apoie o Projeto">
                     <i class="ph-fill ph-heart"></i>
                 </div>
             </div>
@@ -135,15 +135,45 @@
                 <button class="modal-close" id="status-modal-close">&times;</button>
             </div>
             <div class="modal-body">
-                <div class="status-panel mb-4">
-                    <div class="status-item" id="st-item-trystero">
-                        <span class="status-dot"></span>
-                        Oedipa: <span id="st-trystero">Standby</span>
+                <!-- P2P Resilience Timeline -->
+                <div class="p2p-timeline" id="p2p-resilience-timeline">
+                    <div class="p2p-timeline-progress" id="p2p-timeline-bar"></div>
+
+                    <div class="timeline-step step-item" id="step-nostr" data-val="0">
+                        <div class="step-icon"><i class="ph-bold ph-bird"></i></div>
+                        <div class="step-label">Nostr</div>
+                        <div class="step-time">0s</div>
                     </div>
-                    <div class="status-item" id="st-item-strategy">
-                        <span class="status-dot"></span>
-                        Rede: <span id="st-strategy">Desconectado</span>
+
+                    <div class="timeline-step step-item" id="step-torrent" data-val="1">
+                        <div class="step-icon"><i class="ph-bold ph-magnet"></i></div>
+                        <div class="step-label">Torrent</div>
+                        <div class="step-time">1m</div>
                     </div>
+
+                    <div class="timeline-step step-item" id="step-supabase" data-val="2">
+                        <div class="step-icon"><i class="ph-bold ph-lightning"></i></div>
+                        <div class="step-label">Signaling</div>
+                        <div class="step-time">2m</div>
+                    </div>
+
+                    <div class="timeline-step step-item" id="step-cloud" data-val="3">
+                        <div class="step-icon"><i class="ph-bold ph-cloud-arrow-down"></i></div>
+                        <div class="step-label">Resgate</div>
+                        <div class="step-time">4m</div>
+                    </div>
+                </div>
+
+                <!-- Detalhes da Operação e Erros -->
+                <div id="p2p-status-details"
+                    class="mb-4 bg-gray-50 p-3 rounded-lg border border-gray-100 flex flex-col gap-1">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-bold uppercase text-muted tracking-wider">Status Atual</span>
+                        <span id="p2p-timer-badge" class="badge badge-warning text-[10px]">Aguardando peers...</span>
+                    </div>
+                    <div id="p2p-current-action" class="text-xs font-semibold text-primary">Inicializando rede Nostr...
+                    </div>
+                    <div id="p2p-error-log" class="text-[10px] text-danger mt-1 italic hidden"></div>
                 </div>
 
                 <div id="peers-list-container">
@@ -162,6 +192,9 @@
                 </div>
 
                 <div class="flex flex-col gap-2 mt-4 pt-3 border-t border-gray-100">
+                    <button id="btn-reconnect-p2p" class="btn btn-primary w-full justify-center mb-1 hidden">
+                        🔄 Reiniciar Rede P2P
+                    </button>
                     <button id="btn-open-logs" class="btn btn-secondary w-full justify-center">
                         📝 Ver Logs do Sistema
                     </button>
@@ -261,6 +294,13 @@
                     style="border: 1px solid rgba(255,255,255,0.2);">Limpar Logs</button>
             </div>
         </div>
+    </div>
+
+    <!-- Global FAB for mobile only (e.g. Add Certame, Add Stage) -->
+    <div id="global-fab-container" class="mobile-fab-container hidden">
+        <button id="global-fab-main" class="fab-btn fab-primary" title="Adicionar Novo">
+            <i class="ph-bold ph-plus"></i>
+        </button>
     </div>
 
     <!-- Application Logic (ES Modules) -->

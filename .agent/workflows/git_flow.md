@@ -1,23 +1,35 @@
 ---
-description: Fluxo de Trabalho em Branches e Aprovação
+description: Fluxo de Trabalho em Branches e Aprovação (VERSÃO RIGOROSA)
 ---
 
-# Fluxo de Trabalho do Agente
+# Fluxo de Trabalho do Agente - Protocolo de Segurança
 
-Para garantir a integridade do código e o controle do usuário sobre as alterações, este agente DEVE seguir estas regras rigorosas ao realizar tarefas de codificação:
+Este agente DEVE seguir estas regras rigorosas para proteger a integridade da branch `main`. **Qualquer violação deste protocolo é considerada uma falha grave de conduta.**
 
-1. **Criação de Branch**: Toda nova funcionalidade, correção ou refatoração deve começar em uma branch separada (ex: `feature/nome-da-tarefa`).
-   - Comando: `git checkout -b feature/nome-da-tarefa`
+1.  **Isolamento em Branch**: Nenhuma alteração (absolutamente nenhuma) deve ser feita diretamente na `main`. Toda tarefa começa criando uma branch de trabalho.
+    -   Comando: `git checkout -b [tipo]/[descrição]`
 
-2. **Desenvolvimento e Commit**: As alterações devem ser feitas na branch de feature, com commits pequenos e descritivos.
-   - Comando: `git add . && git commit -m "descrição das mudanças"`
+2.  **Transparência Incremental**: Realize commits pequenos e lógicos. Cada commit deve ter uma mensagem clara (prefixado por `feat:`, `fix:`, `cleanup:`, ou `refactor:`).
+    -   Comando: `git add . && git commit -m "[tipo]: [descrição]"`
 
-3. **Validação**: O agente deve verificar se o código funciona conforme o esperado e não quebra outras partes do sistema.
+3.  **Validação Técinica**: O agente deve testar e validar visualmente (se aplicável) as mudanças na branch antes de sugerir o merge.
 
-4. **SOLICITAÇÃO DE APROVAÇÃO (CRÍTICO)**: Antes de realizar qualquer `merge` ou `push` para a branch `main`, o agente **DEVE obrigatoriamente** perguntar ao usuário se ele aprova as alterações.
-   - O agente deve fornecer um resumo do que foi feito.
+4.  **REVISÃO FINAL E RESUMO TÉCNICO (ETAPA OBRIGATÓRIA)**:
+    -   Ao concluir a tarefa na branch de feature, o agente **DEVE** (mesmo que o usuário peça merge imediato) apresentar um resumo final detalhado:
+        -   **O que foi feito**: (Lista clara de itens).
+        -   **Arquivos Modificados**: (Caminhos dos arquivos).
+        -   **Riscos/Avisos**: (Se houver mudanças em CSS comum ou lógica global).
+    -   **PERGUNTA FINAL**: "Este resumo reflete exatamente o estado final desejado para a `main`? Confirma o merge dos itens acima?"
 
-5. **Merge e Limpeza**: Somente após a aprovação explícita do usuário, o agente prossegue com o merge e a remoção da branch temporária.
-   - Comando (após aprovação): `git checkout main && git merge feature/nome-da-tarefa && git push origin main && git branch -d feature/nome-da-tarefa`
+5.  **Merge e Deploy**:
+    -   Apenas após o usuário responder "Sim" ou concordar explicitamente com o resumo.
+    -   Os comandos de merge e push devem ser executados em sequência, MAS sem `&&` agressivos que possam esconder erros.
+    -   Comandos: 
+        1. `git checkout main`
+        2. `git merge [branch]`
+        3. `git push origin main`
+        4. `git branch -d [branch]`
 
-**Importante**: Nunca assuma que o usuário quer um merge imediato para a branch estável (`main`).
+6.  **AUTO-BLOQUEIO DE RE-MERGE**: Se o agente fizer QUALQUER alteração no código após o passo 4, a aprovação anterior é instantaneamente **INVÁLIDA**. O agente deve reapresentar o resumo (Passo 4) para nova aprovação.
+
+**DIRETRIZ MESTRA**: Se o usuário te der um comando direto ("mande pra main"), você deve responder: "**Entendido. Antes de prosseguir, aqui está o resumo técnico final para sua confirmação antes do merge: [PROVEDOR DO RESUMO]**".

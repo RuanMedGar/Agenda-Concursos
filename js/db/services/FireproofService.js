@@ -4,7 +4,7 @@
  * Gerencia a instancia do banco de dados e a sincronizacao P2P via Trystero.
  */
 
-import { room } from './NetworkService.js';
+import { room, peersMap } from './NetworkService.js';
 
 // O script IIFE do Fireproof expoem um objeto global 'Fireproof' (maiusculo)
 // que contem a funcao 'fireproof' (minusculo) dentro dele.
@@ -80,12 +80,27 @@ export const FireproofService = {
         // 1. Criar canal de comunicação no Trystero
         const [sendUpdate, receiveUpdate] = room.makeAction('fp-delta');
 
-        // 2. Escutar mudanças locais e enviar para os peers
+        // 2. Escutar mudanças locais e enviar para os peers P2P + Supabase (se isolado)
         this.db.subscribe(async (updates) => {
-            const peers = Object.keys(window.peersMap || {});
-            if (peers.length > 0) {
-                const root = await this.getRootCID();
-                if (root) sendUpdate({ root });
+            const root = await this.getRootCID();
+            if (root) {
+                const peers = Object.keys(peersMap || {});
+
+                if (peers.length > 0) {
+                    // 🌐 PRIORIDADE P2P: Se tem gente online, espalha por eles (custo zero)
+                    sendUpdate({ root });
+                    // console.log('[Ignifugus] 🤝 Sync P2P enviado (Backup Supabase evitado).');
+                } else {
+                    // 🛡️ MODO ISOLADO: Salva no Supabase para garantir resiliência global
+                    // E agora enviamos o arquivo completo (Storage) junto com o Beacon
+                    try {
+                        const { SupabaseService } = await import('./SupabaseService.js');
+                        const carBlob = await this.exportToCAR();
+                        await SupabaseService.saveSnapshot(root, carBlob);
+                    } catch (e) {
+                        console.warn('[Ignifugus] Falha ao preparar backup para Supabase:', e);
+                    }
+                }
             }
         }, true);
 
@@ -261,6 +276,65 @@ export const FireproofService = {
 
         if (toDelete.length > 0) {
             console.log(`[Fireproof] ✅ Limpeza concluída.`);
+        }
+    },
+
+    /**
+     * Exporta todo o banco de dados em formato CAR (Content Addressable Archive).
+     * @async
+     * @returns {Promise<Blob>} O arquivo consolidado.
+     */
+    async exportToCAR() {
+        if (!this.db) await this.init();
+        const chunks = [];
+        for await (const chunk of this.db.export()) {
+            chunks.push(chunk);
+        }
+        return new Blob(chunks, { type: 'application/car' });
+    },
+
+    /**
+     * Importa blocos de um arquivo CAR para o banco local.
+     * @async
+     * @param {Blob|ArrayBuffer} carData - O arquivo CAR.
+     */
+    async importFromCAR(carData) {
+        if (!this.db) await this.init();
+        console.log('[Ignifugus] 📦 Iniciando download de blocos via Storage...');
+        await this.db.import(carData);
+        console.log('[Ignifugus] ✅ Reconstituído via arquivo consolidado.');
+    },
+
+    /**
+     * Tenta resgatar os dados globais do Supabase se o usuário estiver isolado da rede P2P.
+     * @async
+     */
+    async recoverFromCloud() {
+        try {
+            const { SupabaseService } = await import('./SupabaseService.js');
+            const latestRoot = await SupabaseService.getLatestRoot();
+            const currentRoot = await this.getRootCID();
+
+            if (latestRoot && latestRoot !== currentRoot) {
+                console.log(`[Cloud Recovery] 🚁 Raiz global encontrada: ${latestRoot}`);
+
+                // 1. Tenta baixar o arquivo .car completo do Storage (Recuperação Rápida)
+                const carBlob = await SupabaseService.downloadSnapshot(latestRoot);
+                if (carBlob) {
+                    await this.importFromCAR(carBlob);
+                    // Após importar os dados, conecta o Root para atualizar a 'head' do CRDT
+                    await this.db.connect(latestRoot);
+                    console.log('[Cloud Recovery] ✅ Estado global reconstituído com sucesso.');
+                } else {
+                    // 2. Fallback: Tenta conectar apenas pelo CID (carregamento sob demanda bloco a bloco)
+                    console.log('[Cloud Recovery] 📡 Snapshot não encontrado. Tentando sincronia "lazy" pelo Root CID...');
+                    await this.db.connect(latestRoot);
+                }
+            } else {
+                console.log('[Cloud Recovery] ⛵ Estado sincronizado ou já atualizado localmente.');
+            }
+        } catch (e) {
+            console.error('[Cloud Recovery] ❌ Erro ao resgatar estado da nuvem:', e.message);
         }
     },
 

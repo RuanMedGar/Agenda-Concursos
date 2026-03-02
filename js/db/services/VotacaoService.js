@@ -14,7 +14,7 @@ import { EtapasDAO } from '../daos/EtapasDAO.js';
 import { ProgramasDAO } from '../daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from '../daos/CertameProgramasDAO.js';
 import { PerfisDAO } from '../daos/PerfisDAO.js';
-import { NetworkService } from './NetworkService.js';
+import { NetworkService, peerCount } from './NetworkService.js';
 import { IntegridadeService } from './IntegridadeService.js';
 import { Toast } from '../../components/Toast.js';
 
@@ -26,7 +26,7 @@ import { Toast } from '../../components/Toast.js';
  * @property {number} segundosExpiracao - Tempo de vida de uma proposta antes de ser considerada expirada.
  */
 const CONFIG_VOTACAO = {
-    minimoVotos: 1,
+    minimoVotos: 5,
     percentuais: {
         criar: 0.5,     // 1/2
         editar: 1 / 3,  // 1/3 exato
@@ -39,6 +39,24 @@ const CONFIG_VOTACAO = {
  * @namespace VotacaoService
  * @description Objeto que encapsula toda a lógica de negócio relacionada a votações e sincronização de estado.
  */
+const _lastActivity = {
+    propostas: [],
+    votos: []
+};
+
+const RATE_LIMIT_COUNT = 5;
+const RATE_LIMIT_WINDOW_MS = 60000; // 1 minuto
+
+function _isRateLimited(type) {
+    const now = Date.now();
+    _lastActivity[type] = _lastActivity[type].filter(t => now - t < RATE_LIMIT_WINDOW_MS);
+    return _lastActivity[type].length >= RATE_LIMIT_COUNT;
+}
+
+function _recordActivity(type) {
+    _lastActivity[type].push(Date.now());
+}
+
 export const VotacaoService = {
     /**
      * Inicializa o servico de votacao.
@@ -82,6 +100,11 @@ export const VotacaoService = {
      * @returns {Promise<Object>} A proposta de votacao criada e persistida.
      */
     async propor(entidade, operacao, dadosNovos, entidadeId = null, criadoPor, justificativa = null, opcoes = {}) {
+        // Anti-spam local
+        if (_isRateLimited('propostas')) {
+            throw new Error('Você está enviando propostas muito rápido. Aguarde um momento.');
+        }
+
         // Regra: Justificativa eh obrigatoria para qualquer proposta
         if (!justificativa || justificativa.trim().length < 5) {
             throw new Error('Uma justificativa detalhada (mínimo 5 caracteres) é obrigatória para enviar uma proposta.');
@@ -160,7 +183,14 @@ export const VotacaoService = {
         // Salva a proposta no banco de dados local
         const id = await VotacoesDAO.criar(votacao);
 
+        _recordActivity('propostas');
+
         // Notifica o restante da rede sobre a nova proposta
+        // Se estivermos sozinhos, tentamos uma reconexão rápida antes de desistir
+        if (peerCount === 0) {
+            console.warn('[VotacaoService] Sem peers online. Tentando restabelecer rede...');
+            NetworkService.reconnect();
+        }
         NetworkService.broadcastProposal(votacao);
 
         return { ...votacao, id };
@@ -195,6 +225,11 @@ export const VotacaoService = {
      * @returns {Promise<Object>} O objeto de votacao atualizado.
      */
     async votar(votacaoId, usuarioId, voto) {
+        // Anti-spam local
+        if (_isRateLimited('votos')) {
+            throw new Error('Você está votando muito rápido. Aguarde um momento.');
+        }
+
         // Tarefas de manutencao agendadas no momento do voto
         await this.finalizarExpiradas();
         await VotacoesDAO.limparAntigas();
@@ -217,7 +252,13 @@ export const VotacaoService = {
         // Processa o voto localmente e verifica condicoes de vitoria (aprovacao/rejeicao)
         await this._registrarVotoLocal(votacao, usuarioId, voto);
 
+        _recordActivity('votos');
+
         // Comunica o voto para os outros peers
+        if (peerCount === 0) {
+            console.warn('[VotacaoService] Sem peers online. Tentando restabelecer rede...');
+            NetworkService.reconnect();
+        }
         NetworkService.broadcastVote({ uid: votacao.uid, usuarioId, voto });
 
         return votacao;
