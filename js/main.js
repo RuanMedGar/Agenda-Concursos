@@ -268,12 +268,7 @@ class App {
                 });
             }
         });
-
-        const stLabel = document.getElementById('st-trystero');
         const peersLabel = document.getElementById('st-peers');
-        if (stLabel) {
-            observer.observe(stLabel, { characterData: true, childList: true, subtree: true });
-        }
         if (peersLabel) {
             observer.observe(peersLabel, { characterData: true, childList: true, subtree: true });
         }
@@ -620,7 +615,7 @@ class App {
      * Exibe um modal detalhado com a lista de peers online e usuarios vistos recentemente.
      * @param {Object} peers - Mapa de peers fornecido pelo NetworkService.
      */
-    mostrarListaPeers(peers) {
+    async mostrarListaPeers(peers) {
         const overlay = document.getElementById('modal-overlay');
         const title = document.getElementById('modal-title');
         const body = document.getElementById('modal-body');

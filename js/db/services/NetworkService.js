@@ -19,7 +19,7 @@
 /** @type {Object|null} Sala ativa do Trystero */
 export let room = null;
 
-/** @type {Object} Mapa de peers conectados: { [peerId]: { nick } } */
+/** @type {Object} Mapa de peers conectados: { [peerId]: { nick, usuarioId } } */
 export let peersMap = {};
 
 /** @type {number} Quantidade de peers conectados */
@@ -391,9 +391,17 @@ export const NetworkService = {
 
         // Handlers de recebimento → delegam para o VotacaoService
         receiveProposal((data, peerId) => {
+            // Proteção contra payload excessivo (Mitigação de inundação)
+            const payloadSize = JSON.stringify(data).length;
+            if (payloadSize > 500000) { // 500KB limite para propostas
+                console.warn(`[P2P] 🛡️ Payload de proposta recusado de ${peerId} (tamanho: ${payloadSize} bytes)`);
+                return;
+            }
+
             console.log(`[P2P] 📥 Proposal de ${peerId}`);
             onProposalReceived(data, peerId);
         });
+
         receiveVote((data, peerId) => onVoteReceived(data, peerId));
         receiveSyncReq((data, peerId) => onSyncRequest(data, peerId));
         receiveSyncRes((data, peerId) => onSyncResponse(data, peerId));
@@ -403,9 +411,13 @@ export const NetworkService = {
             // Suporta formato antigo (string) e novo (objeto { nick, usuarioId })
             const nick = typeof payload === 'string' ? payload : payload.nick;
             const usuarioId = typeof payload === 'object' ? payload.usuarioId : null;
+
             peersMap[peerId] = { ...peersMap[peerId], nick, usuarioId };
             console.log(`[P2P] 🪪 Identidade recebida de ${peerId}: nick=${nick}, usuarioId=${usuarioId}`);
             this.updatePeerCountUI(Object.keys(peersMap).length);
+
+            // Persistência de peers conhecidos (para Radar Offline e Banning)
+            this._salvarPeersRecentes(nick, peerId, usuarioId);
         });
 
         // Peer entrou
@@ -493,6 +505,23 @@ export const NetworkService = {
         } else if (errorEl) {
             errorEl.classList.add('hidden');
         }
+    },
+
+    /**
+     * Helper para persistir peers conhecidos em localStorage.
+     * @private
+     */
+    _salvarPeersRecentes(nick, peerId, usuarioId) {
+        const recent = JSON.parse(localStorage.getItem('recent_peers') || '[]');
+        const idx = recent.findIndex(p => p.usuarioId === usuarioId || p.peerId === peerId);
+
+        const peerData = { nick, peerId, usuarioId, lastSeen: Date.now() };
+
+        if (idx >= 0) recent[idx] = peerData;
+        else recent.unshift(peerData);
+
+        // Mantém top 50
+        localStorage.setItem('recent_peers', JSON.stringify(recent.slice(0, 50)));
     },
 
     /**
