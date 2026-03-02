@@ -409,10 +409,14 @@ export const NetworkService = {
             console.log(`[P2P] 🔴 Peer desconectou: ${peerId}`);
             delete peersMap[peerId];
             this.updatePeerCountUI(Object.keys(peersMap).length);
+
+            // Fase 4: Gatilho Oportunista (Rede Frágil)
+            this._checkFragileNetwork();
         });
     },
 
     // ── Helpers de UI ──────────────────────────────────────────────────────
+
 
     /**
      * Resolve a identidade completa de um peer pelo seu selfId Trystero.
@@ -470,6 +474,36 @@ export const NetworkService = {
             errorEl.classList.remove('hidden');
         } else if (errorEl) {
             errorEl.classList.add('hidden');
+        }
+    },
+
+    /**
+     * Fase 4: Oportunismo de Supernode.
+     * Salva o estado atual P2P no Supabase apenas se a rede ficar muito isolada (ex: sobrou apenas você e 1 mobile),
+     * removendo totalmente o gargalo do banco de dados na operação normal.
+     */
+    _checkFragileNetwork() {
+        // Se for um Mobile (Light Node), não tentamos ancorar a nuvem.
+        if (this.isMobile()) return;
+
+        // Se sobrou apenas 1 peer com você na rede (total de 2 na sala) 
+        // ou se a rede ficou vazia repentinamente.
+        if (peerCount <= 1) {
+            console.log('[NetworkService] ⚓ Fase 4 (Gatilho Oportunista): Supernode detectou rede frágil. Salvando malha no Supabase...');
+            import('./FireproofService.js').then(async m => {
+                const root = await m.FireproofService.getRootCID();
+                if (root) {
+                    const { SupabaseService } = await import('./SupabaseService.js');
+                    const carBlob = await m.FireproofService.exportToCAR();
+                    await SupabaseService.saveSnapshot(root, carBlob);
+                    console.log('[NetworkService] 🛡️ Backup emergencial concluído pelo Supernode.');
+
+                    // Restaura a Timeline indicando a nuvem (para o usuário saber visualmente que a Cloud assumiu)
+                    if (peerCount === 0) {
+                        this.updateTimeline('cloud', 'connected', 'Malha local caiu. Arquivamento a Frio salvo.');
+                    }
+                }
+            });
         }
     },
 

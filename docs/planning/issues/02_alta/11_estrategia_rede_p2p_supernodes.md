@@ -61,7 +61,7 @@ A seguir está a diretriz técnica de como implementaremos isso estruturalmente 
    - Forçar explicitamente a desconexão ou fechamento do WebSocket de sinalização (Tracker/Relay) que não estiver mais em uso. *(Nota técnica: teremos que avaliar como a biblioteca Trystero gerencia a derrubada dos WebSockets originais sem perder as vias WebRTC `DataChannel` estabelecidas. Pode ser necessário ajustar o wrapper interno se a biblioteca não oferecer um gatilho direto fácil para fechar "apenas" o servidor STUN/Signaling)*.
 3. Se o Light Node só encontrou *outros Light Nodes*, ativaremos o _Single-Channel Survivor_: nós matamos as outras estratégias, mas deixamos apenas uma aberta fazendo polling a cada poucos minutos para novos integrantes, economizando bateria o máximo que der sem murar a sala.
 
-### Fase 4: Integração com Supabase (O Fallback Extremo)
+### Fase 4: Integração com Supabase (O Fallback Extremo) ☑
 **Arquivos de impacto:**
 - `js/db/services/TrysteroService.js`
 - `js/db/services/SupabaseService.js`
@@ -72,7 +72,7 @@ A seguir está a diretriz técnica de como implementaremos isso estruturalmente 
    - O `isolationTimeout` que citamos na Fase 2 estoura no celular.
    - O `TrysteroService` emite um evento (ex: `network:status` `isolated`).
    - O controlador do app orienta o `SupabaseService` a fazer *pull* das modificações recentes (para o usuário receber os formulários novos).
-   - Em seguida, o banco IndexedDB lê as suas pendências internas não unificadas e instrui o `SupabaseService` a fazer um *push* (enviar para nuvem).
+   - Em seguida, o banco Fireproof lê as suas pendências internas não unificadas e instrui o `SupabaseService` a fazer um *push* (enviar para nuvem).
    - O Trystero continua rodando em background (em low duty-cycle). Assim que um `onPeerJoin` surgir provando que a rede reviveu, a flag desliga.
 2. **Gatilho Oportunista em Redes Frágeis (Apenas para Supernodes):**
    - O Supernode manterá um listener de contagem contínua de pares. 
@@ -88,7 +88,7 @@ A seguir está a diretriz técnica de como implementaremos isso estruturalmente 
    - Adicionar listeners nativos `document.addEventListener('visibilitychange')`.
    - Quando o status passar para `hidden`, dar a instrução ao `TrysteroService` para interromper ativamente e avisar os pares com os quais tem WebRTC: *"Estou dormindo"*. Isso evita que o celular fique pendurado zumbi na rede.
 2. **Reconexão Rápida (O Retorno)**: Quando voltar a `visible`, aciona imediatamente a "Corrida Inicial" (Fase 2). A experiência deve fazer parecer que nunca houve queda; o app simplesmente busca um Supernode nas vizinhas instantaneamente.
-3. **Background Sync para Offline**: Estudar a implementação nativa de `periodicSync` ou `Background Sync API` no `sw.js` para uma função bem específica: caso o usuário abra e feche o app no modo offline (Isolamento Total), o Service Worker pode ser autorizado pelo sistema operacional a acordar mais tarde, sozinho, quando o dispositivo pegar sinal Wi-Fi, exclusivamente para dar o "push" naquelas mudanças agendadas no IndexedDB para o Supabase.
+3. **Background Sync para Offline**: Estudar a implementação nativa de `periodicSync` ou `Background Sync API` no `sw.js` para uma função bem específica: caso o usuário abra e feche o app no modo offline (Isolamento Total), o Service Worker pode ser autorizado pelo sistema operacional a acordar mais tarde, sozinho, quando o dispositivo pegar sinal Wi-Fi, exclusivamente para dar o "push" naquelas mudanças agendadas no Fireproof para o Supabase.
 
 *OBS do Brainstorm: Outras saídas não normativas como Screen Wake Lock e Audio Invisível foram avaliadas e explicitamente **descartadas** por serem tóxicas à experiência do usuário e à sua bateria.*
 
