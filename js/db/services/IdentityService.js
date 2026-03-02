@@ -5,6 +5,7 @@
  */
 
 import { StorageService } from './StorageService.js';
+import { ANIMAL_EMOJIS } from '../utils/emojis.js';
 
 const APP_ID = 'agenda-residencia-sync';
 
@@ -76,8 +77,7 @@ export const IdentityService = {
 
         let emoji = localStorage.getItem('userEmoji');
         if (!emoji) {
-            const emojis = ['🥸', '🤓', '😎', '🤠', '👽', '👻', '🤖', '👾', '🦊', '🦉', '🐸', '🐢', '🦄', '🐝', '🐙', '🦖'];
-            emoji = emojis[Math.floor(Math.random() * emojis.length)];
+            emoji = ANIMAL_EMOJIS[Math.floor(Math.random() * ANIMAL_EMOJIS.length)];
             localStorage.setItem('userEmoji', emoji);
         }
 

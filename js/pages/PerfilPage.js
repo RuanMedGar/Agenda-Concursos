@@ -9,18 +9,7 @@ import { IdentityService } from '../db/services/IdentityService.js';
 import { Toast } from '../components/Toast.js';
 import { modal } from '../components/Modal.js';
 
-const ANIMAL_EMOJIS = [
-    '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯',
-    '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🐤', '🦆',
-    '🦅', '🦉', '🦇', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋',
-    '🐌', '🐞', '🐜', '🦟', '🐢', '🐍', '🦎', '🦖', '🐳', '🐬',
-    '🐟', '🐙', '🐚', '🦀', '🦐', '🦑', '🐘', '🦏', '🦛', '🐪',
-    '🐫', '🦘', '🦥', '🦦', '🦨', '🦡', '🐿️', '🦔', '🐈', '🐕',
-    '🐩', '🐎', '🦓', '🦌', '🐑', '🐐', '🦒', '🐁', '🐀', '🦃',
-    '🐓', '🐣', '🐤', '🐥', '🕊️', '🦢', '🦩', '🦜', '🐊', '🐲',
-    '🐠', '🐡', '🦈', '🦞', '🕷️', '🦂'
-];
-
+import { ANIMAL_EMOJIS } from '../utils/emojis.js';
 export class PerfilPage {
     constructor() {
         this.nomeAtual = localStorage.getItem('userDisplayName') || localStorage.getItem('usuarioId') || '';

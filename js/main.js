@@ -434,12 +434,14 @@ class App {
 
         let userEmoji = localStorage.getItem('userEmoji');
         if (!userEmoji) {
-            const emojis = ['🐶', '🐱', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🦉', '🦅', '🦆', '🦋', '🐢', '🦖', '🐳', '🐬', '🌲', '🌵', '🌻', '🍄', '🌍', '🌋', '⛺', '🚀'];
-            userEmoji = emojis[Math.floor(Math.random() * emojis.length)];
-            localStorage.setItem('userEmoji', userEmoji);
+            import('./utils/emojis.js').then(({ ANIMAL_EMOJIS }) => {
+                userEmoji = ANIMAL_EMOJIS[Math.floor(Math.random() * ANIMAL_EMOJIS.length)];
+                localStorage.setItem('userEmoji', userEmoji);
+                this._atualizarHeader(displayName, localStorage.getItem('userAvatar'));
+            });
+        } else {
+            this._atualizarHeader(displayName, localStorage.getItem('userAvatar'));
         }
-
-        this._atualizarHeader(displayName, localStorage.getItem('userAvatar'));
 
         document.body.classList.remove('welcome-mode');
         document.getElementById('modal-overlay').classList.remove('active');
