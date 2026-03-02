@@ -1,11 +1,11 @@
-import { APP_VERSION } from './js/version.js';
+import { APP_VERSION } from './js/utils/version.js';
 
 const CACHE_NAME = `agenda-residencia-${APP_VERSION}`;
 
 // Recursos estáticos estruturais importantes para carregamento offline (Shell)
 const ASSETS_TO_CACHE = [
     './',
-    './version.js',
+    './js/utils/version.js',
     './index.html',
     './style.css',
     './css/base.css',

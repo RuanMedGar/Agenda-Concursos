@@ -23,7 +23,7 @@ export class AboutPage {
      * @param {HTMLElement} container 
      */
     async render(container) {
-        const { APP_VERSION } = await import('../version.js');
+        const { APP_VERSION } = await import('../utils/version.js');
         container.innerHTML = `
             <div class="max-w-4xl mx-auto text-justify">
                 <div class="page-header">
@@ -314,7 +314,7 @@ export class AboutPage {
             modal.setBody(`<div class="changelog-container" style="max-height: 60vh; overflow-y: auto; padding-right: 0.5rem;">${html}</div>`);
         } catch (error) {
             console.warn('Erro ao carregar changelog via fetch:', error);
-            const { APP_VERSION } = await import('../version.js');
+            const { APP_VERSION } = await import('../utils/version.js');
             modal.setBody(`
                 <p class="text-danger">❌ Erro ao carregar changelog interno.</p>
                 <div class="mt-4">
