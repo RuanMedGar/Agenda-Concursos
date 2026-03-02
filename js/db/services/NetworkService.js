@@ -91,157 +91,99 @@ export const NetworkService = {
         }
 
         // 2. Entra na sala (Se já estiver em uma sala, ignoramos)
-        if (room) return;
+        if (room || roomTorrent) return;
 
-        try {
-            const r = joinRoom({
-                appId: APP_ID,
-                relayRedundancy: 2,
-                relayUrls: [
-                    'wss://relay.primal.net',
-                    'wss://relay.snort.social',
-                    'wss://nos.lol'
-                ].filter(url => url !== 'wss://nos.lol')
-            }, ROOM_NAME);
+        NetworkService.updateTimeline('nostr', 'searching', 'Iniciando Corrida de Sinalização (Nostr + Torrent)...');
 
-            NetworkService._setupRoom(r, 'primary');
-            NetworkService.updateTimeline('nostr', 'searching', 'Conectando aos relays Nostr...');
-            console.log(`[NetworkService] 📡 Conectado na sala "${ROOM_NAME}"`);
+        // Corrida Inicial: Disparamos as conexões simultaneamente sem usar 'await' bloqueante
+        const promessasSinalizacao = [];
 
-            // 3. Inicia timer de fallback progressivo
-            NetworkService.startFallbackTimer();
+        // 2.1 Nostr Room
+        promessasSinalizacao.push(new Promise((resolve) => {
+            try {
+                const rNostr = joinRoom({
+                    appId: APP_ID,
+                    relayRedundancy: 2,
+                    relayUrls: [
+                        'wss://relay.primal.net',
+                        'wss://relay.snort.social'
+                    ]
+                }, ROOM_NAME);
 
-            // 4. Listeners para Mobile Wake-Up e Reconexão
-            if (!this._reconnectListenersAdded) {
-                this._reconnectListenersAdded = true;
-
-                // Visibility Change: Trata o retorno ao foco de forma diferente por plataforma
-                document.addEventListener('visibilitychange', () => {
-                    if (document.visibilityState === 'visible') {
-                        const isMobile = this.isMobile();
-                        console.log(`[NetworkService] 👁️ Foco detectado (${isMobile ? 'Mobile' : 'Desktop'}). Verificando rede...`);
-
-                        if (peerCount === 0) {
-                            if (isMobile) {
-                                // Mobile: Se está sozinho ao voltar, reconecta (provável suspensão do sistema)
-                                this.reconnect();
-                            } else {
-                                // Desktop: Não faz nada, a conexão pode estar apenas em idle ou aguardando
-                                console.log('[NetworkService] 🖥️ Desktop em idle. Conexão mantida.');
-                            }
-                        } else {
-                            // Se tem gente, apenas pede sincronia
-                            this.requestSync();
-                        }
-                    }
-                });
-
-                // Reconexão automática em caso de detecção de internet
-                window.addEventListener('online', () => {
-                    console.warn(`[NetworkService] 🌐 Internet detectada. Forçando reconexão...`);
-                    this.reconnect();
-                });
+                NetworkService._setupRoom(rNostr, 'primary');
+                console.log(`[NetworkService] 📡 Nostr Signaling disparado na sala "${ROOM_NAME}"`);
+                resolve();
+            } catch (e) {
+                console.error('[NetworkService] ❌ Falha no Nostr Signaling:', e);
+                resolve();
             }
+        }));
 
+        // 2.2 Torrent Room
+        promessasSinalizacao.push(new Promise(async (resolve) => {
+            try {
+                const { joinRoom: joinRoomTorrentLib } = await import('https://esm.sh/trystero@0.22.0/torrent');
+                joinRoomTorrent = joinRoomTorrentLib;
+                const rTorrent = joinRoomTorrent({ appId: APP_ID }, ROOM_NAME);
+                NetworkService._setupRoom(rTorrent, 'torrent');
+                console.log(`[NetworkService] 🧲 Torrent Signaling disparado na sala "${ROOM_NAME}"`);
+                resolve();
+            } catch (e) {
+                console.error('[NetworkService] ❌ Falha no Torrent Signaling:', e);
+                resolve();
+            }
+        }));
 
-        } catch (e) {
-            console.error('[NetworkService] ❌ Falha ao entrar na sala:', e);
-            NetworkService.updateTimeline('nostr', 'error', 'Falha na conexão Nostr', e.message);
+        await Promise.all(promessasSinalizacao);
+
+        // 3. Inicia timer de segurança para Isolamento (10 segundos)
+        NetworkService.startIsolationTimer();
+
+        // 4. Listeners para Mobile Wake-Up e Reconexão
+        if (!this._reconnectListenersAdded) {
+            this._reconnectListenersAdded = true;
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    const isMobile = this.isMobile();
+                    console.log(`[NetworkService] 👁️ Foco detectado (${isMobile ? 'Mobile' : 'Desktop'}). Verificando rede...`);
+
+                    if (peerCount === 0) {
+                        if (isMobile) {
+                            this.reconnect();
+                        } else {
+                            console.log('[NetworkService] 🖥️ Desktop em idle. Conexão mantida.');
+                        }
+                    } else {
+                        this.requestSync();
+                    }
+                }
+            });
+
+            window.addEventListener('online', () => {
+                console.warn(`[NetworkService] 🌐 Internet detectada. Forçando reconexão...`);
+                this.reconnect();
+            });
         }
     },
 
     /**
-     * Inicia o cronômetro para fallback progressivo:
-     * 1. 30s -> Tenta via Bittorrent (Rede alternativa)
-     * 2. 2min -> Tenta via Supabase SIGNALING (Rede privada estável)
-     * 3. 4min -> Tenta via Supabase DATA (Resgate global de backup)
+     * Inicia o cronômetro para Isolamento Total:
+     * Disparado quando nenhuma resposta P2P chega em 10 segundos.
+     * Marca o nó como isolado, o que futuramente ativará o pull do Supabase.
      */
-    startFallbackTimer() {
+    startIsolationTimer() {
         if (fallbackTimer) clearTimeout(fallbackTimer);
-        if (cloudFallbackTimer) clearTimeout(cloudFallbackTimer);
-
-        let timeLeft = 60;
-        const updateCountdown = () => {
-            const el = document.getElementById('p2p-timer-badge');
-            if (el) el.textContent = peerCount > 0 ? 'Conectado' : `Next fallback em ${timeLeft}s`;
-            if (peerCount === 0 && timeLeft > 0) {
-                timeLeft--;
-                setTimeout(updateCountdown, 1000);
-            }
-        };
-        updateCountdown();
 
         fallbackTimer = setTimeout(async () => {
             if (peerCount === 0) {
-                console.log('[NetworkService] ⏳ 1 min sem pares. Acionando camada de resiliência híbrida...');
-                NetworkService.updateTimeline('torrent', 'searching', 'Buscando peers via BitTorrent DHT...');
+                console.warn('[NetworkService] ⏳ 10 segundos sem pares. Estado assumido: ISOLAMENTO TOTAL.');
+                NetworkService.updateTimeline('supabase', 'searching', 'Isolamento ativo (Preparando acesso ao Supabase)...');
 
-                // 1. Fallback via P2P Alternativo (Torrent Tracker)
-                NetworkService.initTorrentFallback();
-
-                // 2º Nível: Supabase Signaling
-                let signalingTimeLeft = 60;
-                const updateSignalingCountdown = () => {
-                    const el = document.getElementById('p2p-timer-badge');
-                    if (el) el.textContent = peerCount > 0 ? 'Conectado' : `Signaling em ${signalingTimeLeft}s`;
-                    if (peerCount === 0 && signalingTimeLeft > 0) {
-                        signalingTimeLeft--;
-                        setTimeout(updateSignalingCountdown, 1000);
-                    }
-                };
-                updateSignalingCountdown();
-
-                fallbackTimer = setTimeout(async () => {
-                    if (peerCount === 0) {
-                        const { SupabaseService, SUPABASE_CONFIG } = await import('./SupabaseService.js');
-                        if (SupabaseService.initialized || await SupabaseService.init()) {
-                            console.log('[NetworkService] 🚨 2min isolado. Ativando Signaling via Supabase...');
-                            NetworkService.updateTimeline('supabase', 'searching', 'Ativando sinalização via Supabase...');
-                            try {
-                                // Usamos Skypack para o adapter do Supabase para evitar bugs de aliasing no ESM.sh
-                                const { joinRoom: joinSupabase } = await import('https://cdn.skypack.dev/trystero/supabase');
-                                const r = joinSupabase({
-                                    // CRITICAL: Trystero Supabase adapter usa appId como a URL do Supabase internamente
-                                    appId: SUPABASE_CONFIG.url,
-                                    supabaseUrl: SUPABASE_CONFIG.url,
-                                    supabaseKey: SUPABASE_CONFIG.key,
-                                    url: SUPABASE_CONFIG.url,
-                                    key: SUPABASE_CONFIG.key
-                                }, ROOM_NAME);
-                                NetworkService._setupRoom(r, 'supabase');
-                                console.log('[NetworkService] ✅ Signaling via Supabase estabelecido.');
-                                NetworkService.updateTimeline('supabase', 'connected', 'Sinalização via Supabase ativa!');
-                            } catch (e) {
-                                NetworkService.updateTimeline('supabase', 'error', 'Erro no Signaling', e.message);
-                            }
-                        }
-                    }
-
-                    // 3º Nível: Resgate de Dados (Caminho final) - Porto Seguro aos 4min
-                    let cloudTimeLeft = 120;
-                    const updateCloudCountdown = () => {
-                        const el = document.getElementById('p2p-timer-badge');
-                        if (el) el.textContent = peerCount > 0 ? 'Conectado' : `Resgate em ${cloudTimeLeft}s`;
-                        if (peerCount === 0 && cloudTimeLeft > 0) {
-                            cloudTimeLeft--;
-                            setTimeout(updateCloudCountdown, 1000);
-                        }
-                    };
-                    updateCloudCountdown();
-
-                    cloudFallbackTimer = setTimeout(async () => {
-                        if (peerCount === 0) {
-                            console.warn('[NetworkService] 💀 4min isolado. Iniciando resgate de dados emergencial...');
-                            this.updateTimeline('cloud', 'searching', 'Baixando snapshot global (Cloud Resurrection)...');
-
-                            const { FireproofService } = await import('./FireproofService.js');
-                            await FireproofService.recoverFromCloud();
-                            NetworkService.updateTimeline('cloud', 'connected', 'Estado global recuperado com sucesso!');
-                        }
-                    }, 120000);
-                }, 60000);
+                // Emite evento para que a Main.js ou as Fases futuras executem a integração (Fase 4).
+                window.dispatchEvent(new CustomEvent('network:status', { detail: 'isolated' }));
             }
-        }, 60000);
+        }, 10000);
     },
 
     /**
@@ -308,20 +250,7 @@ export const NetworkService = {
 
 
 
-    /**
-     * Inicializa a estratégia concomitante via Torrent.
-     */
-    async initTorrentFallback() {
-        try {
-            const { joinRoom: joinRoomTorrent } = await import('https://esm.sh/trystero@0.22.0/torrent');
-            const r = joinRoomTorrent({ appId: APP_ID }, ROOM_NAME);
-            NetworkService._setupRoom(r, 'torrent');
-            console.log('[NetworkService] 🧲 Fallback via Torrent Ativo');
-        } catch (e) {
-            console.error('[NetworkService] ❌ Falha ao carregar Fallback Torrent:', e);
-            NetworkService.updateTimeline('torrent', 'error', 'Erro no Torrent', e.message);
-        }
-    },
+
 
     statusFallback() {
         this.updateTimeline('nostr', 'error', 'Falha na conexão P2P');

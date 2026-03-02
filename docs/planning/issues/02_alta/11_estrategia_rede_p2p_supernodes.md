@@ -40,7 +40,7 @@ A seguir está a diretriz técnica de como implementaremos isso estruturalmente 
    - *Decisão Adotada*: **Todo celular é forçosamente um Light Node.** Mesmo que o celular esteja conectado à tomada, o sistema operacional irá matar e suspender a rede no background da mesma forma de forma impiedosa, ferindo a malha P2P se ele for a âncora. Portanto, Supernodes são estritamente para desktop/nav. de computador.
 2. Injetar o status (`isSupernode: boolean`) nos dados de metadados do Trystero anunciados no pareamento ou trocados logo após o handshake WebRTC inicial. Desse modo, a malha saberá rapidamente quem são seus "pilares".
 
-### Fase 2: Corrida Inicial & Configuração Base do Trystero
+### Fase 2: Corrida Inicial & Configuração Base do Trystero ☑
 **Arquivos de impacto:**
 - `js/db/services/TrysteroService.js`
 - `js/config/*` (se houver configuração de relays/trackers)
