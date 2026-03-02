@@ -48,7 +48,7 @@ A seguir está a diretriz técnica de como implementaremos isso estruturalmente 
 **O que fazer:**
 1. Modificar o construtor ou a função init (`joinRoom`) da rede P2P para não ser linear. As instâncias usando Nostr e usando Torrent (ou qualquer outra estratégia no array) devem ser inicializadas simultaneamente (disparo não obstrutivo via `Promise.all` ou callbacks independentes).
 2. Guardar a referência viva de cada Tracker e Relay no estado do `TrysteroService`.
-3. Disparar um timer de segurança global (`const isolationTimeout = setTimeout(...)`) de, digamos, 10 segundos. Se o timer estourar e a quantidade de pares conectados via WebRTC for `0`, a rede assume o estado de **Isolamento Total**. Se a quantidade for `> 0` antes do estouro, cancelamos esse timer.
+3. Disparar um timer de segurança global (`const isolationTimeout = setTimeout(...)`) de 3 minutos. Se o timer estourar e a quantidade de pares conectados via WebRTC for `0`, a rede assume o estado de **Isolamento Total**. Se a quantidade for `> 0` antes do estouro, cancelamos esse timer.
 
 ### Fase 3: Desmame Dinâmico e "Single-Channel Survivor" no Mobile
 **Arquivos de impacto:**

@@ -169,7 +169,7 @@ export const NetworkService = {
 
     /**
      * Inicia o cronômetro para Isolamento Total:
-     * Disparado quando nenhuma resposta P2P chega em 10 segundos.
+     * Disparado quando nenhuma resposta P2P chega em 3 minutos.
      * Marca o nó como isolado, o que futuramente ativará o pull do Supabase.
      */
     startIsolationTimer() {
@@ -177,13 +177,13 @@ export const NetworkService = {
 
         fallbackTimer = setTimeout(async () => {
             if (peerCount === 0) {
-                console.warn('[NetworkService] ⏳ 10 segundos sem pares. Estado assumido: ISOLAMENTO TOTAL.');
+                console.warn('[NetworkService] ⏳ 3 minutos sem pares. Estado assumido: ISOLAMENTO TOTAL.');
                 NetworkService.updateTimeline('supabase', 'searching', 'Isolamento ativo (Preparando acesso ao Supabase)...');
 
                 // Emite evento para que a Main.js ou as Fases futuras executem a integração (Fase 4).
                 window.dispatchEvent(new CustomEvent('network:status', { detail: 'isolated' }));
             }
-        }, 10000);
+        }, 180000);
     },
 
     /**
