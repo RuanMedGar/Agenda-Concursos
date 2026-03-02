@@ -10,6 +10,8 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 
 export const SupabaseService = {
     client: null,
+    supabaseUrl: SUPABASE_URL,
+    supabaseKey: SUPABASE_KEY,
     initialized: false,
     lastWrite: 0,
     WRITE_COOLDOWN: 2 * 60 * 1000, // 2 minutos entre backups (mais seguro e ainda econômico)

@@ -201,8 +201,8 @@ export const NetworkService = {
                                 const { joinRoom: joinSupabase } = await import('https://esm.sh/trystero@0.22.0/supabase');
                                 const r = joinSupabase({
                                     appId: APP_ID,
-                                    supabaseUrl: SupabaseService.client.supabaseUrl,
-                                    supabaseKey: SupabaseService.client.supabaseKey
+                                    supabaseUrl: SupabaseService.supabaseUrl,
+                                    supabaseKey: SupabaseService.supabaseKey
                                 }, ROOM_NAME);
                                 NetworkService._setupRoom(r, 'supabase');
                             } catch (e) {
