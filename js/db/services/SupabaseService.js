@@ -4,28 +4,27 @@
  * Focado em economia de recursos e resiliência máxima.
  */
 
-// NOTA: Estas credenciais devem ser preenchidas para ativar o modo híbrido.
-const SUPABASE_URL = 'https://ylxrlzrcueqfpqhcbrgz.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlseHJsenJjdWVxZnBxaGNicmd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0MTIzOTMsImV4cCI6MjA4Nzk4ODM5M30.2KKTHA57BeNPnKt2bO1izlpF8aIgRLy0VFNq9dmYSe4';
+export const SUPABASE_CONFIG = {
+    url: 'https://ylxrlzrcueqfpqhcbrgz.supabase.co',
+    key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlseHJsenJjdWVxZnBxaGNicmd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0MTIzOTMsImV4cCI6MjA4Nzk4ODM5M30.2KKTHA57BeNPnKt2bO1izlpF8aIgRLy0VFNq9dmYSe4'
+};
 
 export const SupabaseService = {
     client: null,
-    supabaseUrl: SUPABASE_URL,
-    supabaseKey: SUPABASE_KEY,
     initialized: false,
     lastWrite: 0,
-    WRITE_COOLDOWN: 2 * 60 * 1000, // 2 minutos entre backups (mais seguro e ainda econômico)
+    WRITE_COOLDOWN: 2 * 60 * 1000, // 2 minutos entre backups
 
     /**
      * Inicializa o cliente Supabase apenas quando necessário.
      */
     async init() {
-        if (!SUPABASE_URL || !SUPABASE_KEY) return false;
+        if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.key) return false;
         if (this.initialized) return true;
 
         try {
             const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
-            this.client = createClient(SUPABASE_URL, SUPABASE_KEY);
+            this.client = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.key);
             this.initialized = true;
             console.log('[Supabase] ✅ Camada de resiliência inicializada.');
             return true;

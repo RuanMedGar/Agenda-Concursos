@@ -193,18 +193,24 @@ export const NetworkService = {
 
                 fallbackTimer = setTimeout(async () => {
                     if (peerCount === 0) {
-                        const { SupabaseService } = await import('./SupabaseService.js');
+                        const { SupabaseService, SUPABASE_CONFIG } = await import('./SupabaseService.js');
                         if (SupabaseService.initialized || await SupabaseService.init()) {
                             console.log('[NetworkService] 🚨 2min isolado. Ativando Signaling via Supabase...');
                             NetworkService.updateTimeline('supabase', 'searching', 'Ativando sinalização via Supabase...');
                             try {
-                                const { joinRoom: joinSupabase } = await import('https://esm.sh/trystero@0.22.0/supabase');
+                                // Usamos Skypack para o adapter do Supabase para evitar bugs de aliasing no ESM.sh
+                                const { joinRoom: joinSupabase } = await import('https://cdn.skypack.dev/trystero/supabase');
                                 const r = joinSupabase({
-                                    appId: APP_ID,
-                                    supabaseUrl: SupabaseService.supabaseUrl,
-                                    supabaseKey: SupabaseService.supabaseKey
+                                    // CRITICAL: Trystero Supabase adapter usa appId como a URL do Supabase internamente
+                                    appId: SUPABASE_CONFIG.url,
+                                    supabaseUrl: SUPABASE_CONFIG.url,
+                                    supabaseKey: SUPABASE_CONFIG.key,
+                                    url: SUPABASE_CONFIG.url,
+                                    key: SUPABASE_CONFIG.key
                                 }, ROOM_NAME);
                                 NetworkService._setupRoom(r, 'supabase');
+                                console.log('[NetworkService] ✅ Signaling via Supabase estabelecido.');
+                                NetworkService.updateTimeline('supabase', 'connected', 'Sinalização via Supabase ativa!');
                             } catch (e) {
                                 NetworkService.updateTimeline('supabase', 'error', 'Erro no Signaling', e.message);
                             }
