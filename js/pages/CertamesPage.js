@@ -35,7 +35,7 @@ export class CertamesPage {
         this.certames = [];
         this.instituicoes = [];
         this.programas = [];
-        this.filtros = { instituicaoSearch: '', programaSearch: '', ano: new Date().getFullYear().toString(), semestre: '', seguidosStatus: 'todos' };
+        this.filtros = { instituicaoSearch: '', programaSearch: '', ano: '', semestre: '', seguidosStatus: 'todos' };
         this.seguidos = new Set();
         this.selectedCertameId = null;
         this.mostrarConcluidas = false; // Manter por compatibilidade se necessário, mas usar filtrosCronograma
