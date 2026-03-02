@@ -1,35 +1,20 @@
-# Changelog
+# 🎉 Novidades da Agenda Residência
 
 ---
-## [2026-03-01 03:05] - Consolidação e Refinamento
-- **Perfil:** Reorganização profissional da página "Minhas Informações" (limpeza do avatar e novos layouts).
-- **Identidade:** Sidebar dinâmica com nome, sobrenome e emoji/foto atualizados em tempo real.
-- **Sincronia:** Melhoria visual no pareamento P2P (spinner, checkmark e QR Code centralizado).
-- **Dados:** Clarificação da contagem de "Vagas Selecionadas" e resumo estatístico.
-- **PWA:** Auditoria de cache e atualização do Service Worker (v6.1).
+## v20260302 (Versão Alpha)
+- **Segurança P2P:** Implementado um "Sistema Imune" que rejeita propostas inválidas automaticamente, protegendo sua agenda de dados corrompidos.
+- **Transparência:** Criada linha do tempo transparente evidenciando qual a versão em uso e as novidades mais recentes (esta tela!).
+- **Correções:** Melhorias gerais na velocidade e correções no controle de expiração de votos do pareamento local.
 
 ---
-## [2026-02-28 02:45] - Reorganização Arquitetural
-- **Arquitetura:** Separação clara entre Procedimentos (`.agent/workflows/`) e Conhecimento (`docs/`).
-- **Technical Docs:** Consolidado em `system_manual.md` (profundo) e `cheat_sheet.md` (rápido).
-- **Cleanup:** Exclusão de arquivos obsoletos (`guia_da_ia.md`, `index_tecnico_ia.md`, etc.).
-- **Workflow:** Novo `ia-behavior.md` centraliza diretrizes de comportamento.
+## v20260301 (Consolidação e Refinamento)
+- **Perfil Profissional:** Reorganização da página "Minhas Informações", incluindo limpeza de informações redundantes e um layout mais atrativo.
+- **Identidade Viva:** O nome, sobrenome e foto/emoji agora atualizam dinamicamente a sua barra lateral em tempo real.
+- **Sincronia Visual:** Aprimorados os feedbacks táteis ao parear dispositivos (QR Codes centralizados, animações de progresso e confirmação).
+- **Estatísticas:** A tela de resultados recebeu melhor dimensionamento e mais clareza para a contagem de "Vagas Selecionadas".
+- **Modo Offline:** O aplicativo em background (PWA) foi atualizado para carregar de forma mais rápida mesmo quando não há sinal de internet.
 
 ---
-## [2026-02-28 02:40] - Expansão de Base de Conhecimento
-- **Técnico:** Criado `docs/technical/tech_cheat_sheet.md` (Snippets, Componentes, Tokens).
-- **Git:** Criado `docs/planning/git_branches.md` para mapeamento de branches.
-- **Protocolo:** Implementada Limpeza Automática do Changelog (Janela de 5 sessões).
-
----
-## [2026-02-28 02:30] - Gestão de Conhecimento
-- **Git:** Criado `docs/planning/git_branches.md` para mapeamento de branches.
-- **Sentinela:** Index em arquivos >1500 linhas (Ex: `CertamesPage.js`).
-
----
-## [2026-02-28 02:25] - Modularização CSS v5
-- **Estruturação:** Divisão do `style.css` em módulos em `/css/`.
-- **PWA:** Cache v5 com novos módulos.
-
----
-**[Ver histórico completo](./archives/changelog_archive.md)**
+## v20260228 (Performance e Interface)
+- **Navegação Modular:** O visual do app recebeu uma repaginada interna para rodar mais fluído em celulares antigos.
+- **Aperfeiçoamentos:** Dezenas de pequenos botões reajustados para tornar a experiência de uso mais agradável e legível.

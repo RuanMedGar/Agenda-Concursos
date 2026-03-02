@@ -15,27 +15,29 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
   - *Foco:* Diálogo de confirmação para aceitar base de dados de terceiros.
 - [ ] **4. Auditoria de Expiração** ⏳
   - *Foco:* Remover a validade das votações (votos não expiram mais).
+- [ ] **5. Sistema Imune P2P e Cura por Consenso** 🛡️
+  - *Foco:* Impedir o recebimento de bad-data (validação de schema estrita), alertar nós vizinhos sobre comportamento anômalo e mecanismo onde um nó doente apaga os dados baseados na opinião da rede (Consenso ≥ 3).
 
 ### 🟠 1.2. ALTA (UX e Performance)
-- [ ] **5. Refatoração: Clean Code & SRP** 🧹
+- [ ] **6. Refatoração: Clean Code & SRP** 🧹
   - *Meta:* Seguir diretrizes de arquivos < 300 linhas e separação de lógica.
-- [ ] **6. Cadastro em Lote (Batch/IA)** 🦾
+- [ ] **7. Cadastro em Lote (Batch/IA)** 🦾
   - *Foco:* Importação via PDF/Edital -> JSON -> Validação automática.
-- [ ] **7. Ano em Branco por Padrão** 📅
+- [ ] **8. Ano em Branco por Padrão** 📅
   - *Local:* Filtros da lista de Certames (não deve vir preenchido).
-- [ ] **8. Certames: Categorização de Vagas** 🏥
+- [ ] **9. Certames: Categorização de Vagas** 🏥
   - *Foco:* Listar vagas por especialidade, apenas se a categoria existir no dado.
-- [ ] **9. Virtualização de Listas** ⚡
+- [ ] **10. Virtualização de Listas** ⚡
   - *Foco:* Renderizar centenas de itens sem queda de performance.
 
 ### 🟡 1.3. MÉDIA (PWA e Engajamento)
-- [ ] **10. Notificações PWA (Service Worker)** 🔔
+- [ ] **11. Notificações PWA (Service Worker)** 🔔
   - *Foco:* Implementar notificações push para novos votos e editais.
-- [ ] **11. Otimização Android Moderno** 📱
+- [ ] **12. Otimização Android Moderno** 📱
   - *Foco:* Corrigir alerta de "versão antiga do Android" otimizando manifest/start_url.
-- [ ] **12. Aba "Meus Votos"** 👤
+- [ ] **13. Aba "Meus Votos"** 👤
   - *Foco:* Listar propostas e votos criados pelo próprio usuário recentemente.
-- [ ] **13. Simulação de Testes Maliciosos** 🧪
+- [ ] **14. Simulação de Testes Maliciosos** 🧪
   - *Foco:* Scripts para testar limites de payload e inundação de rede.
 
 ---

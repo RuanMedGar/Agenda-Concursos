@@ -23,6 +23,7 @@ export class AboutPage {
      * @param {HTMLElement} container 
      */
     async render(container) {
+        const { APP_VERSION } = await import('../version.js');
         container.innerHTML = `
             <div class="max-w-4xl mx-auto text-justify">
                 <div class="page-header">
@@ -217,8 +218,8 @@ export class AboutPage {
                     </p>
                 </div>
                 <div class="text-center mt-8">
-                    <span id="btn-show-changelog" class="badge badge-info px-3 py-1 font-mono text-sm shadow-sm cursor-pointer hover:opacity-80 transition-opacity" style="background: var(--primary); color: white;">
-                        Versão 1.5.0 (Consolidação ✨)
+                    <span id="btn-show-changelog" class="badge badge-info px-3 py-1 font-mono text-sm shadow-sm cursor-pointer hover:opacity-80 transition-opacity" style="background: var(--primary); color: white;" title="Ver Histórico de Versões">
+                        Versão ${APP_VERSION}
                     </span>
                     <p class="text-muted text-xs mt-2">✨ MedCollab • ${new Date().getFullYear()}</p>
                 </div>
@@ -294,7 +295,7 @@ export class AboutPage {
 
         try {
             const response = await fetch('./docs/history/changelog.md');
-            if (!response.ok) throw new Error('Não foi possível carregar o arquivo.');
+            if (!response.ok) throw new Error('Não foi possível carregar o arquivo do changelog.');
 
             const markdown = await response.text();
 
@@ -313,11 +314,12 @@ export class AboutPage {
             modal.setBody(`<div class="changelog-container" style="max-height: 60vh; overflow-y: auto; padding-right: 0.5rem;">${html}</div>`);
         } catch (error) {
             console.warn('Erro ao carregar changelog via fetch:', error);
+            const { APP_VERSION } = await import('../version.js');
             modal.setBody(`
-                <p class="text-danger">❌ Erro ao carregar changelog do servidor.</p>
+                <p class="text-danger">❌ Erro ao carregar changelog interno.</p>
                 <div class="mt-4">
-                    <h3 class="text-primary font-bold">v1.5.0</h3>
-                    <p class="text-sm">Consolidação de interface, sidebar dinâmica e pareamento P2P refinado.</p>
+                    <h3 class="text-primary font-bold">${APP_VERSION}</h3>
+                    <p class="text-sm">O histórico detalhado não pôde ser carregado no momento.</p>
                 </div>
             `);
         }
