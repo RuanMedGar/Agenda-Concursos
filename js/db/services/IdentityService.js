@@ -5,7 +5,7 @@
  */
 
 import { StorageService } from './StorageService.js';
-import { ANIMAL_EMOJIS } from '../utils/emojis.js';
+import { ANIMAL_EMOJIS } from '../../utils/emojis.js';
 
 const APP_ID = 'agenda-residencia-sync';
 

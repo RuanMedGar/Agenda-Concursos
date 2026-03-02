@@ -88,9 +88,12 @@ self.addEventListener('fetch', event => {
         caches.match(event.request).then(cachedResponse => {
             // Se encontrou no cache, retorna. Em paralelo, disparar request pra baixar a versão mais nova no fundo
             const fetchPromise = fetch(event.request).then(networkResponse => {
-                if (networkResponse && networkResponse.status === 200) {
+                // Checa se resposta é válida para cache
+                if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+                    // Clone SÍNCRONO é obrigatório antes da Promise do cache.open resolver!
+                    const responseToCache = networkResponse.clone();
                     caches.open(CACHE_NAME).then(cache => {
-                        cache.put(event.request, networkResponse.clone());
+                        cache.put(event.request, responseToCache);
                     });
                 }
                 return networkResponse;
