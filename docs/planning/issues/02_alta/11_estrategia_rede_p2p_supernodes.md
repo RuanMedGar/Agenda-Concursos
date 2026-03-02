@@ -37,7 +37,7 @@ A seguir está a diretriz técnica de como implementaremos isso estruturalmente 
 **O que fazer:**
 1. Criar uma rotina para classificar o aparelho do usuário no startup:
    - Checar de forma robusta se a plataforma é **Desktop/PC** (geralmente Supernode) ou **Mobile** (geralmente Light Node).
-   - *Se possível*, consultar a API `navigator.getBattery()`. Caso a bateria de um celular/tablet esteja alta e/ou o dispositivo conectado à tomada, ele também pode ser promovido temporariamente a Supernode.
+   - *Decisão Adotada*: **Todo celular é forçosamente um Light Node.** Mesmo que o celular esteja conectado à tomada, o sistema operacional irá matar e suspender a rede no background da mesma forma de forma impiedosa, ferindo a malha P2P se ele for a âncora. Portanto, Supernodes são estritamente para desktop/nav. de computador.
 2. Injetar o status (`isSupernode: boolean`) nos dados de metadados do Trystero anunciados no pareamento ou trocados logo após o handshake WebRTC inicial. Desse modo, a malha saberá rapidamente quem são seus "pilares".
 
 ### Fase 2: Corrida Inicial & Configuração Base do Trystero

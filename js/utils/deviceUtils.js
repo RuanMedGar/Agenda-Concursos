@@ -20,20 +20,8 @@ export const DeviceUtils = {
             return true;
         }
 
-        // Se for Mobile, vamos checar a bateria se a API estiver disponível
-        if ('getBattery' in navigator) {
-            try {
-                const battery = await navigator.getBattery();
-                // Se a bateria estiver carregando ou acima de 80%, pode ser um Supernode temporário
-                if (battery.charging || battery.level >= 0.8) {
-                    return true;
-                }
-            } catch (error) {
-                console.warn('[DeviceUtils] Não foi possível ler o status da bateria:', error);
-            }
-        }
-
-        // Caso contrário, é um Light Node (para economizar bateria)
+        // Se for Mobile, retorna estritamente false. 
+        // Celulares sofrem suspensão agressiva de conexões pelo SO, não devem ancorar a rede.
         return false;
     }
 };
