@@ -30,14 +30,14 @@ export class AboutPage {
                 </div>
 
                 <div class="card mb-6">
-                    <h2 class="card-title mb-4">👨‍⚕️&&👨‍💻 Sobre o Autor: Oi, aqui é o Ruan!</h2>
+                    <h2 class="card-title mb-4">👨‍⚕️&&👨‍💻 Oi, aqui é o Ruan!</h2>
                     <p class="mb-4">
-                        Meu nome é <strong>Ruan Garcia de Medeiros</strong>, sou Médico 🩺, formado pela UFRN e, ao mesmo tempo, Desenvolvedor Web.
+                        Meu nome é <strong>Ruan Garcia de Medeiros</strong>, sou Médico 🩺, formado pela UFRN e, ao mesmo tempo, Desenvolvedor Web 💻.
                         Sempre gostei muito de cuidar dos meus pacientes. E sempre gostei de desenvolver aplicações nas horas vagas. 
                     </p>
                     <p class="mb-4">
                         Ter interesse por áreas tão distintas já foi motivo de conflito, afinal, o mundo faz pressão para que sejamos uma coisa só. Ultraespecialistas que chama. 
-                        Mas hoje eu entendo que essas duas áreas <strong>não são</strong> intrinsecamente separadas.
+                        Mas hoje eu entendo que essas duas áreas não são intrinsecamente separadas.
                         Ambas podem andar juntas 🤝. Ambas bebem de fontes semelhantes de conhecimento:
                     </p>
                     <ul class="space-y-2 mb-4 ml-4">
@@ -51,16 +51,18 @@ export class AboutPage {
                         </li>
                     </ul>
                     <p class="mb-4">
-                        E bem, se tem uma coisa que nossa área precisa é de <strong>bons sistemas de informação</strong>. Quantas vezes você já quis matar um sistema de prontuário? 😅
+                        E bem, se tem uma coisa que nossa área precisa é de <strong>bons sistemas de informação</strong>. Quantas vezes você já quis matar um sistema de prontuário? 😅 <br>
                         Foi nesse sentido que eu me <strong>reconciliei com minhas duas habilidades</strong>.
                     </p>
                     <p class="mb-4">
-                        Este ano fiz várias provas de residência. <strong>Estudei como nunca antes</strong>. 📚
-                        No entanto, percebi que, além da dificuldade inerente da prova, da competição cada vez mais acirrada e, de muitas vezes lutar comigo mesmo para continuar acreditando, eu tinha outro problema: <strong>lidar com editais</strong>. 
-                        <strong>MEU DEUS, cronogramas são um inferno!</strong> 🔥 Cheios de detalhes, nem todas etapas interessam pra todo mundo, cada edital tem o seu... Isso quando não muda de uma hora pra outra.
-                        Se você faz ao menos 3 provas, já tem um <strong>mar de datas</strong> pra dar conta. E vai gastar muito tempo lendo do edital, transferindo informação pra agenda... Atualizando página de certame. 
-                        E foi aí que percebi: <strong>Todo R0 faz isso. Over and over again.</strong> Essa é a motivação raiz deste projeto! 💡
-                        <strong>Não precisamos fazer isso sozinhos</strong>, podemos compartilhar essa carga entre nós e focar no que realmente importa: <strong>Bunda na cadeira</strong>. Bem, ao menos é isso que eu espero com a <strong>Agenda Residência</strong>. ✅
+                        Este ano fiz várias provas de residência. Estudei como nunca antes.
+                        No entanto, percebi que, além da dificuldade inerente da prova, da competição cada vez mais acirrada e, de muitas vezes lutar comigo mesmo para continuar acreditando, eu tinha outro problema: <strong>lidar com editais</strong>. <br>
+                    </p>
+                    <p class="mb-4">    
+                        MEU DEUS, <strong>cronogramas são um inferno! 🔥</strong> Cheios de detalhes, nem todas etapas interessam pra todo mundo, cada edital tem o seu... Isso quando não muda de uma hora pra outra.<br>
+                        Se você faz ao menos 3 provas, já tem um mar de datas pra dar conta. E vai gastar muito tempo lendo do edital, transferindo informação pra agenda... Atualizando página de certame. 
+                        E foi aí que percebi: <strong>Todo R0 faz isso.</strong> Over and over again. 😫<br>
+                        <strong>Não precisamos fazer isso sozinhos</strong>. Essa é a motivação raiz deste projeto! Podemos compartilhar essa carga entre nós e focar no que realmente importa: Bunda na cadeira... Bem, ao menos é isso que eu espero com a <strong>Agenda Residência</strong>. ✅
                     </p>
                 </div>
 
@@ -77,10 +79,45 @@ export class AboutPage {
                         Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong> e a sincronização ocorre conforme são editados, enquanto tem gente online ao mesmo tempo. 🌐
                     </p>
         
-                    <p class="mt-4">
-                       A <strong>Agenda residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de <strong>priorizar a colaboração</strong> e o <strong>conhecimento compartilhado</strong> entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo. ✨
-                       Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
+                </div>
+
+                
+                <div class="card mb-6">
+                    <h2 class="card-title mb-4">⚖️ Regras de Funcionamento</h2>
+                    <p class="mb-4">
+                        Toda mudança no ecossistema da Agenda é <strong>decidida pela comunidade</strong>. O sistema utiliza <strong>Consenso Distribuído</strong> com regras específicas para garantir a <strong>integridade dos dados</strong>:
                     </p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
+                            <span class="block text-xs uppercase text-muted mb-1">Criação</span>
+                            <span class="text-xl font-bold text-primary">50%</span>
+                            <span class="block text-[10px] text-muted mt-1">Metade dos votos</span>
+                        </div>
+                        <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
+                            <span class="block text-xs uppercase text-muted mb-1">Edição</span>
+                            <span class="text-xl font-bold text-primary">33%</span>
+                            <span class="block text-[10px] text-muted mt-1">1/3 dos votos</span>
+                        </div>
+                        <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
+                            <span class="block text-xs uppercase text-muted mb-1">Exclusão</span>
+                            <span class="text-xl font-bold text-primary">66%</span>
+                            <span class="block text-[10px] text-muted mt-1">2/3 dos votos</span>
+                        </div>
+                    </div>
+                    <ul class="space-y-3 text-sm">
+                        <li class="flex items-start gap-2">
+                            <span class="text-primary">●</span>
+                            <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>5 votos</strong>. 🗳️</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-primary">●</span>
+                            <span><strong>Duração e Consenso:</strong> As votações duram até 24h, mas são encerradas <strong>imediatamente</strong> assim que o quórum e o percentual necessário são atingidos. ⏱️</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-primary">●</span>
+                            <span><strong>Justificativa Técnica:</strong> É <strong>obrigatório</strong> descrever o motivo da alteração (máx. 140 caracteres) para orientar os pares. 📝</span>
+                        </li>
+                    </ul>
                 </div>
 
                 <div class="card mb-6">
@@ -125,43 +162,14 @@ export class AboutPage {
                 </div>
 
                 <div class="card mb-6">
-                    <h2 class="card-title mb-4">⚖️ Regras de Funcionamento</h2>
-                    <p class="mb-4">
-                        Toda mudança no ecossistema da Agenda é <strong>decidida pela comunidade</strong>. O sistema utiliza <strong>Consenso Distribuído</strong> com regras específicas para garantir a <strong>integridade dos dados</strong>:
+                    <h2 class="card-title mb-4">✨ MedCollab</h2>
+                    <p>
+                       A <strong>Agenda residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de <strong>priorizar a colaboração</strong> e o <strong>conhecimento compartilhado</strong> entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo. ✨
                     </p>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                        <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
-                            <span class="block text-xs uppercase text-muted mb-1">Criação</span>
-                            <span class="text-xl font-bold text-primary">50%</span>
-                            <span class="block text-[10px] text-muted mt-1">Metade dos votos</span>
-                        </div>
-                        <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
-                            <span class="block text-xs uppercase text-muted mb-1">Edição</span>
-                            <span class="text-xl font-bold text-primary">33%</span>
-                            <span class="block text-[10px] text-muted mt-1">1/3 dos votos</span>
-                        </div>
-                        <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
-                            <span class="block text-xs uppercase text-muted mb-1">Exclusão</span>
-                            <span class="text-xl font-bold text-primary">66%</span>
-                            <span class="block text-[10px] text-muted mt-1">2/3 dos votos</span>
-                        </div>
-                    </div>
-                    <ul class="space-y-3 text-sm">
-                        <li class="flex items-start gap-2">
-                            <span class="text-primary">●</span>
-                            <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>5 votos</strong>. 🗳️</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <span class="text-primary">●</span>
-                            <span><strong>Duração e Consenso:</strong> As votações duram até 24h, mas são encerradas <strong>imediatamente</strong> assim que o quórum e o percentual necessário são atingidos. ⏱️</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <span class="text-primary">●</span>
-                            <span><strong>Justificativa Técnica:</strong> É <strong>obrigatório</strong> descrever o motivo da alteração (máx. 140 caracteres) para orientar os pares. 📝</span>
-                        </li>
-                    </ul>
+                    <p class="mt-4">
+                       Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
+                    </p>
                 </div>
-
                 <div class="text-center mt-8">
                     <span id="btn-show-changelog" class="badge badge-info px-3 py-1 font-mono text-sm shadow-sm cursor-pointer hover:opacity-80 transition-opacity" style="background: var(--primary); color: white;">
                         Versão 1.5.0 (Consolidação ✨)
