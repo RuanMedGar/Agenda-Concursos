@@ -406,14 +406,15 @@ export const NetworkService = {
         receiveSyncReq((data, peerId) => onSyncRequest(data, peerId));
         receiveSyncRes((data, peerId) => onSyncResponse(data, peerId));
 
-        // Troca de identidade entre peers (nick + UUID do sistema)
+        // Troca de identidade entre peers (nick + UUID do sistema + tipo de nó)
         receiveNick((payload, peerId) => {
             // Suporta formato antigo (string) e novo (objeto { nick, usuarioId })
             const nick = typeof payload === 'string' ? payload : payload.nick;
             const usuarioId = typeof payload === 'object' ? payload.usuarioId : null;
+            const isSupernode = typeof payload === 'object' ? !!payload.isSupernode : false;
 
-            peersMap[peerId] = { ...peersMap[peerId], nick, usuarioId };
-            console.log(`[P2P] 🪪 Identidade recebida de ${peerId}: nick=${nick}, usuarioId=${usuarioId}`);
+            peersMap[peerId] = { ...peersMap[peerId], nick, usuarioId, isSupernode };
+            console.log(`[P2P] 🪪 Identidade recebida de ${peerId}: nick=${nick}, usuarioId=${usuarioId}, Supernode=${isSupernode}`);
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
             // Persistência de peers conhecidos (para Radar Offline e Banning)
@@ -423,13 +424,16 @@ export const NetworkService = {
         // Peer entrou
         r.onPeerJoin((peerId) => {
             console.log(`[P2P] 🟢 Peer conectado: ${peerId}`);
-            peersMap[peerId] = peersMap[peerId] || { nick: '...' };
+            peersMap[peerId] = peersMap[peerId] || { nick: '...', isSupernode: false };
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
-            // Envia nossa identidade completa para o novo peer (nick de exibição + UUID do sistema)
-            const meuNick = localStorage.getItem('userDisplayName') || 'Anon';
-            const meuUsuarioId = localStorage.getItem('usuarioId') || null;
-            sendNick({ nick: meuNick, usuarioId: meuUsuarioId }, peerId);
+            // Envia nossa identidade completa para o novo peer (nick, UUID e capacidade de Supernode)
+            import('../../utils/deviceUtils.js').then(async m => {
+                const isSupernode = await m.DeviceUtils.isSupernodeCapable();
+                const meuNick = localStorage.getItem('userDisplayName') || 'Anon';
+                const meuUsuarioId = localStorage.getItem('usuarioId') || null;
+                sendNick({ nick: meuNick, usuarioId: meuUsuarioId, isSupernode }, peerId);
+            });
 
             // Solicita sincronização enviando nosso estado atual (Bootstrapping)
             import('./FireproofService.js').then(async m => {

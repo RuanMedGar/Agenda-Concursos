@@ -29,7 +29,7 @@ O Supabase atuará como fallback extremo, removendo do usuário a carga de geren
 
 A seguir está a diretriz técnica de como implementaremos isso estruturalmente no código do projeto:
 
-### Fase 1: Identificação de Nó (Supernode vs. Light Node)
+### Fase 1: Identificação de Nó (Supernode vs. Light Node) ☑
 **Arquivos de impacto:**
 - `js/utils/deviceUtils.js` (a criar ou expandir)
 - `js/db/services/IdentityService.js` (para acoplar o tipo do nó à identidade anunciada)
