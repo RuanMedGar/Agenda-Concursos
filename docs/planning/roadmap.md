@@ -19,8 +19,8 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
   - *Foco:* Impedir o recebimento de bad-data (validação de schema estrita), alertar nós vizinhos sobre comportamento anômalo e mecanismo onde um nó doente apaga os dados baseados na opinião da rede (Consenso ≥ 3).
 
 ### 🟠 1.2. ALTA (UX e Performance)
-- [ ] **6. Refatoração: Clean Code & SRP** 🧹
-  - *Meta:* Seguir diretrizes de arquivos < 300 linhas e separação de lógica.
+- [ ] **6. Refatoração Arquitetural e Utils** 🧹
+  - *Foco:* Seguir diretrizes de arquivos < 300 linhas, movendo funções utilitárias (logger, pwa, helpers globais) do `main.js` para `js/utils/`. (Veja: *issue 07_refatoracao_utils_e_main*)
 - [ ] **7. Cadastro em Lote (Batch/IA)** 🦾
   - *Foco:* Importação via PDF/Edital -> JSON -> Validação automática.
 - [ ] **8. Ano em Branco por Padrão** 📅
