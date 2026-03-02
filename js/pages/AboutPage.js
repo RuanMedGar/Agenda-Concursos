@@ -11,6 +11,7 @@ export class AboutPage {
      * @param {HTMLElement} container 
      */
     async mount(container) {
+        this.container = container; // Armazenando referência para o bindEvents
         await this.render(container);
         this.bindEvents();
     }
@@ -29,28 +30,44 @@ export class AboutPage {
                 </div>
 
                 <div class="card mb-6">
-                    <h2 class="card-title mb-4">(👨‍⚕️&&👨‍💻) Sobre o Autor</h2>
+                    <h2 class="card-title mb-4">👨‍⚕️ (👨‍⚕️&&👨‍💻) Sobre o Autor (Oi, aqui é o Ruan!)</h2>
                     <p class="mb-4">
-                        Meu nome é <strong>Ruan Garcia de Medeiros</strong> e sou médico formado pela UFRN, ainda sem residência. Nas horas vagas atuo como desenvolvedor. No início, essa dualidade trazia certa dificuldade, mas hoje eu entendo como uma habilidade única minha.
+                        Meu nome é <strong>Ruan Garcia de Medeiros</strong>, sou <strong>Médico</strong>, formado pela <strong>UFRN</strong> e, ao mesmo tempo, <strong>Desenvolvedor Web</strong>. 🚀
+                        Sempre gostei muito de cuidar dos meus pacientes. E sempre gostei de desenvolver aplicações nas horas vagas. 
+                        Ter interesse por áreas tão distintas já foi motivo de conflito, afinal, o mundo faz pressão para que sejamos uma coisa só. <strong>Ultraespecialistas</strong> que chama. 
+                        Mas hoje eu entendo que essas duas áreas <strong>não são intrinsecamente separadas</strong>.
+                        Ambas podem andar juntas. Ambas bebem de fontes muito semelhantes de conhecimento: 🧠
+                        O que são <strong>protocolos clínicos</strong> se não <strong>algoritmos</strong> de como investigar e tratar doenças, por exemplo?
+                        O que é <strong>debugar</strong> se não uma <strong>investigação minuciosa</strong> em busca de um diagnóstico e tratamento em um <strong>código adoecido</strong>? 🩺
+                        E bem, se tem uma coisa que nossa área precisa é de <strong>bons sistemas de informação</strong>. Quantas vezes você já quis matar um sistema de prontuário? 😅
+                        Foi nesse sentido que eu me <strong>reconciliei com minhas duas habilidades</strong>.
                     </p>
                     <p class="mb-4">
-                        Este ano fiz várias provas de residência e percebi que minha principal dificuldade não era só a matéria, mas me organizar para estudar e acompanhar aquele mar de editais complexos. Essa é a motivação raiz deste projeto!
-                    </p>
-                    <p class="mb-4">
-                        A <strong>Agenda Residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de priorizar a colaboração e o conhecimento compartilhado entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo.
-                    </p>
-                    <p>
-                        Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
+                        Este ano fiz várias provas de residência. <strong>Estudei como nunca antes</strong>. 📚
+                        No entanto, percebi que, além da dificuldade inerente da prova, da competição cada vez mais acirrada e, de muitas vezes lutar comigo mesmo para continuar acreditando, eu tinha outro problema: <strong>lidar com editais</strong>. 
+                        <strong>MEU DEUS, cronogramas são um inferno!</strong> 🔥 Cheios de detalhes, nem todas etapas interessam pra todo mundo, cada edital tem o seu... Isso quando não muda de uma hora pra outra.
+                        Se você faz ao menos 3 provas, já tem um <strong>mar de datas</strong> pra dar conta. E vai gastar muito tempo lendo do edital, transferindo informação pra agenda... Atualizando página de certame. 
+                        E foi aí que percebi: <strong>Todo R0 faz isso. Over and over again.</strong> Essa é a motivação raiz deste projeto! 💡
+                        <strong>Não precisamos fazer isso sozinhos</strong>, podemos compartilhar essa carga entre nós e focar no que realmente importa: <strong>Bunda na cadeira</strong>. Bem, ao menos é isso que eu espero com a <strong>Agenda Residência</strong>. ✅
                     </p>
                 </div>
 
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">ℹ️ O que é a Agenda Residência?</h2>
-                    <p class="mb-4">
-                        A <strong>Agenda Residência</strong> é uma ferramenta descentralizada e colaborativa projetada para centralizar informações sobre os processos seletivos de residência médica no Brasil.
+                     <p class="mb-4">
+                        A <strong>Agenda Residência</strong> é isso, uma <strong>agenda compartilhada</strong> dos certames de residência do Brasil. Você <strong>edita uma vez, todos se beneficiam</strong>. Outra pessoa edita por você, você recebe <strong>mastigadinho</strong> na sua agenda resumida. 🤝
+                        Para evitar espertinhos, <strong>tudo é votado</strong> antes da aprovação. Basicamente, uma <strong>agenda por pares</strong>. ⚖️
+                    </p>
+                     <p class="mb-4">
+                        A <strong>Agenda Residência</strong> é uma ferramenta <strong>descentralizada e colaborativa</strong> projetada para reunir informações sobre os processos seletivos de residência médica no Brasil em um único lugar e <strong>encerrar o edital-hell</strong>. 🛡️
                     </p>
                     <p>
-                        Diferente de sistemas tradicionais, aqui não há servidor central. Os dados residem nos navegadores dos usuários via <strong>P2P</strong> e sincronização em tempo real.
+                        Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong> e a sincronização ocorre conforme são editados, enquanto tem gente online ao mesmo tempo. 🌐
+                    </p>
+        
+                    <p class="mt-4">
+                       A <strong>Agenda residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de <strong>priorizar a colaboração</strong> e o <strong>conhecimento compartilhado</strong> entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo. ✨
+                       Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
                     </p>
                 </div>
 
@@ -59,19 +76,19 @@ export class AboutPage {
                     <div class="space-y-4">
                         <div>
                             <h3 class="font-bold text-primary text-sm mb-1">📅 Minha Agenda</h3>
-                            <p class="text-sm text-muted">Acompanhe apenas os certames que você marcou interesse. Tenha uma linha do tempo clara de provas, inscrições e resultados personalizada para você.</p>
+                            <p class="text-sm text-muted">Acompanhe <strong>apenas os certames que você marcou interesse</strong>. Tenha uma <strong>linha do tempo clara</strong> de provas, inscrições e resultados personalizada para você.</p>
                         </div>
                         <div>
                             <h3 class="font-bold text-primary text-sm mb-1">🏠 Certames</h3>
-                            <p class="text-sm text-muted">Explore todos os editais disponíveis no ecossistema. Veja detalhes de instituições, programas oferecidos e datas críticas.</p>
+                            <p class="text-sm text-muted">Explore <strong>todos os editais disponíveis</strong> no ecossistema. Veja detalhes de instituições, programas oferecidos e <strong>datas críticas</strong>.</p>
                         </div>
                         <div>
                             <h3 class="font-bold text-primary text-sm mb-1">🗳️ Votações</h3>
-                            <p class="text-sm text-muted">O coração do app. Aqui você aprova ou rejeita propostas da comunidade. Participe ativamente da manutenção da qualidade dos dados.</p>
+                            <p class="text-sm text-muted">O <strong>coração do app</strong>. Aqui você <strong>aprova ou rejeita propostas</strong> da comunidade. Participe ativamente da manutenção da <strong>qualidade dos dados</strong>.</p>
                         </div>
                         <div>
                             <h3 class="font-bold text-primary text-sm mb-1">👤 Minhas Informações</h3>
-                            <p class="text-sm text-muted">Gerencie sua identidade na rede (apelido e avatar) e controle seus dados locais. No futuro, você poderá exportar e importar seu histórico completo aqui.</p>
+                            <p class="text-sm text-muted">Gerencie sua <strong>identidade na rede</strong> (apelido e avatar) e controle seus <strong>dados locais</strong>.</p>
                         </div>
                     </div>
                 </div>
@@ -79,26 +96,26 @@ export class AboutPage {
                 <div class="card mb-6 border-l-4 border-primary">
                     <h2 class="card-title mb-4">🔐 Privacidade e Sincronização</h2>
                     <p class="mb-4">
-                        Por ser uma aplicação focada em privacidade e sem um servidor central, seus dados pessoais (preferências da agenda, apelido e avatar) são armazenados <strong>exclusivamente no seu dispositivo atual</strong>.
+                        Por ser uma aplicação <strong>focada em privacidade</strong>, seus dados pessoais (preferências da agenda, apelido e avatar) são armazenados <strong>exclusivamente no seu dispositivo atual</strong>. 📱
                     </p>
                     <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg text-sm text-blue-800 mb-4">
-                        <strong>🌐 Natureza Replicativa:</strong> Por ser um sistema sem servidor central, as informações (como novos editais ou votos) se espalham quando os usuários se conectam entre si. Se você está offline ou sozinho na rede, poderá ver apenas os dados que já foram sincronizados anteriormente no seu dispositivo.
+                        <strong>🌐 Natureza Replicativa:</strong> As informações (como novos editais ou votos) se <strong>espalham</strong> quando os usuários se conectam entre si. Se você está <strong>offline</strong> ou sozinho na rede, poderá ver apenas os dados que já foram <strong>sincronizados anteriormente</strong> no seu dispositivo.
                     </div>
                     <div class="p-3 bg-white/5 rounded-lg border border-white/10 mb-4">
                         <h4 class="text-sm font-bold mb-2">⚠️ Limitação de Cross-Device</h4>
                         <p class="text-xs text-muted leading-relaxed">
-                            Se você acessar a Agenda em outro celular ou computador, suas informações pessoais não aparecerão automaticamente, pois não há uma conta centralizada nas nuvens monitorando você.
+                            Se você acessar a Agenda em outro celular ou computador, suas informações pessoais <strong>não aparecerão automaticamente</strong>, pois não há uma conta centralizada nas nuvens monitorando você. Mas você pode <strong>sincronizar ou exportar</strong> seus dados, afinal, <strong>eles são só seus</strong>. 🗝️
                         </p>
                     </div>
                     <p class="text-sm">
-                        Para solucionar isso, utilize a função de <strong>Exportar e Importar</strong> na página "Minhas Informações". Você pode gerar um arquivo com seus dados e carregá-lo em qualquer outro dispositivo para manter sua agenda sempre atualizada.
+                        Utilize a função de <strong>Exportar e Importar</strong> na página "Minhas Informações". Você pode gerar um arquivo com seus dados e carregá-lo em qualquer outro dispositivo para manter sua <strong>agenda sempre atualizada</strong>. 🔄
                     </p>
                 </div>
 
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">⚖️ Regras de Funcionamento</h2>
                     <p class="mb-4">
-                        Toda mudança no ecossistema da Agenda é decidida pela comunidade. O sistema utiliza <strong>Consenso Distribuído</strong> com regras específicas para garantir a integridade dos dados:
+                        Toda mudança no ecossistema da Agenda é <strong>decidida pela comunidade</strong>. O sistema utiliza <strong>Consenso Distribuído</strong> com regras específicas para garantir a <strong>integridade dos dados</strong>:
                     </p>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                         <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
@@ -120,15 +137,15 @@ export class AboutPage {
                     <ul class="space-y-3 text-sm">
                         <li class="flex items-start gap-2">
                             <span class="text-primary">●</span>
-                            <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>5 votos</strong>.</span>
+                            <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>5 votos</strong>. 🗳️</span>
                         </li>
                         <li class="flex items-start gap-2">
                             <span class="text-primary">●</span>
-                            <span><strong>Duração e Consenso:</strong> As votações duram até 24h, mas são encerradas <strong>imediatamente</strong> assim que o quórum e o percentual necessário são atingidos.</span>
+                            <span><strong>Duração e Consenso:</strong> As votações duram até 24h, mas são encerradas <strong>imediatamente</strong> assim que o quórum e o percentual necessário são atingidos. ⏱️</span>
                         </li>
                         <li class="flex items-start gap-2">
                             <span class="text-primary">●</span>
-                            <span><strong>Justificativa Técnica:</strong> É obrigatório descrever o motivo da alteração (máx. 140 caracteres) para orientar os pares.</span>
+                            <span><strong>Justificativa Técnica:</strong> É <strong>obrigatório</strong> descrever o motivo da alteração (máx. 140 caracteres) para orientar os pares. 📝</span>
                         </li>
                     </ul>
                 </div>
@@ -151,7 +168,6 @@ export class AboutPage {
     }
 
     async abrirChangelog() {
-        // Importacao dinamica para evitar dependencias circulares
         const { modal } = await import('../components/Modal.js');
         const { obfuscate } = await import('../utils/ui-obfuscator.js');
 
@@ -163,11 +179,10 @@ export class AboutPage {
 
             const markdown = await response.text();
 
-            // Simples parser de Markdown para o Changlog (Tópicos e Headers)
             let html = markdown
                 .split('\n')
                 .map(line => {
-                    line = obfuscate(line); // Aplica ofuscação (Stage 5)
+                    line = obfuscate(line);
                     if (line.startsWith('## ')) return `<h3 class="text-primary font-bold mt-4 mb-2">${line.replace('## ', '')}</h3>`;
                     if (line.startsWith('### ')) return `<h4 class="font-bold mt-3 mb-1 text-sm text-gray-300">${line.replace('### ', '')}</h4>`;
                     if (line.startsWith('- ')) return `<div class="flex gap-2 text-sm mb-1 text-gray-400"><span>•</span><span>${line.replace('- ', '')}</span></div>`;
@@ -180,7 +195,7 @@ export class AboutPage {
         } catch (error) {
             console.warn('Erro ao carregar changelog via fetch:', error);
             modal.setBody(`
-                <p class="text-danger">Erro ao carregar changelog do servidor.</p>
+                <p class="text-danger">❌ Erro ao carregar changelog do servidor.</p>
                 <div class="mt-4">
                     <h3 class="text-primary font-bold">v1.5.0</h3>
                     <p class="text-sm">Consolidação de interface, sidebar dinâmica e pareamento P2P refinado.</p>
