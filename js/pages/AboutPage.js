@@ -24,21 +24,33 @@ export class AboutPage {
      */
     async render(container) {
         container.innerHTML = `
-            <div class="max-w-4xl mx-auto">
+            <div class="max-w-4xl mx-auto text-justify">
                 <div class="page-header">
                     <h1 class="page-title">ℹ️ Sobre o Projeto</h1>
                 </div>
 
                 <div class="card mb-6">
-                    <h2 class="card-title mb-4">👨‍⚕️ (👨‍⚕️&&👨‍💻) Sobre o Autor (Oi, aqui é o Ruan!)</h2>
+                    <h2 class="card-title mb-4">👨‍⚕️&&👨‍💻 Sobre o Autor: Oi, aqui é o Ruan!</h2>
                     <p class="mb-4">
-                        Meu nome é <strong>Ruan Garcia de Medeiros</strong>, sou <strong>Médico</strong>, formado pela <strong>UFRN</strong> e, ao mesmo tempo, <strong>Desenvolvedor Web</strong>. 🚀
+                        Meu nome é <strong>Ruan Garcia de Medeiros</strong>, sou Médico 🩺, formado pela UFRN e, ao mesmo tempo, Desenvolvedor Web.
                         Sempre gostei muito de cuidar dos meus pacientes. E sempre gostei de desenvolver aplicações nas horas vagas. 
-                        Ter interesse por áreas tão distintas já foi motivo de conflito, afinal, o mundo faz pressão para que sejamos uma coisa só. <strong>Ultraespecialistas</strong> que chama. 
-                        Mas hoje eu entendo que essas duas áreas <strong>não são intrinsecamente separadas</strong>.
-                        Ambas podem andar juntas. Ambas bebem de fontes muito semelhantes de conhecimento: 🧠
-                        O que são <strong>protocolos clínicos</strong> se não <strong>algoritmos</strong> de como investigar e tratar doenças, por exemplo?
-                        O que é <strong>debugar</strong> se não uma <strong>investigação minuciosa</strong> em busca de um diagnóstico e tratamento em um <strong>código adoecido</strong>? 🩺
+                    </p>
+                    <p class="mb-4">
+                        Ter interesse por áreas tão distintas já foi motivo de conflito, afinal, o mundo faz pressão para que sejamos uma coisa só. Ultraespecialistas que chama. 
+                        Mas hoje eu entendo que essas duas áreas <strong>não são</strong> intrinsecamente separadas.
+                        Ambas podem andar juntas 🤝. Ambas bebem de fontes semelhantes de conhecimento:
+                    </p>
+                    <ul class="space-y-2 mb-4 ml-4">
+                        <li class="flex items-start gap-2">
+                            <span class="text-primary">●</span>
+                            <span>Protocolos clínicos são <strong>algoritmos</strong> de como investigar e tratar doenças.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-primary">●</span>
+                            <span>Debugar é uma investigação minuciosa em busca de um <strong>diagnóstico e tratamento</strong> em um código adoecido.</span>
+                        </li>
+                    </ul>
+                    <p class="mb-4">
                         E bem, se tem uma coisa que nossa área precisa é de <strong>bons sistemas de informação</strong>. Quantas vezes você já quis matar um sistema de prontuário? 😅
                         Foi nesse sentido que eu me <strong>reconciliei com minhas duas habilidades</strong>.
                     </p>
