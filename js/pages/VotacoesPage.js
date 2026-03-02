@@ -330,7 +330,7 @@ export class VotacoesPage {
                     <div style="flex: 1; min-width: 0;">
                         <h3 class="card-title text-truncate">${this.getTituloOperacao(votacao)}</h3>
                         <p class="text-muted text-xs text-break">
-                            Proposta enviada por: <strong class="text-primary">${this.escapeHtml(this.getNickname(votacao.criadoPor))}</strong> • ${this.formatarTempoRelativo(votacao.createdAt)}
+                            Proposta enviada por: <strong class="text-primary">${votacao.autorEmoji ? votacao.autorEmoji + ' ' : ''}${this.escapeHtml(votacao.autorNome || this.getNickname(votacao.criadoPor))}</strong> • ${this.formatarTempoRelativo(votacao.createdAt)}
                         </p>
                     </div>
                     <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">

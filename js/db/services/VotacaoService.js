@@ -26,7 +26,7 @@ import { Toast } from '../../components/Toast.js';
  * @property {number} segundosExpiracao - Tempo de vida de uma proposta antes de ser considerada expirada.
  */
 const CONFIG_VOTACAO = {
-    minimoVotos: 5,
+    minimoVotos: 2,
     percentuais: {
         criar: 0.5,     // 1/2
         editar: 1 / 3,  // 1/3 exato
@@ -155,6 +155,9 @@ export const VotacaoService = {
         // Calcula o percentual necessário baseado na operação
         const percentualAprovacaoBase = CONFIG_VOTACAO.percentuais[operacao] || 0.5;
 
+        const nomeAutor = localStorage.getItem('userDisplayName') || 'Membro da Rede';
+        const emojiAutor = localStorage.getItem('userEmoji') || '👤';
+
         // Criacao do objeto de votacao propriamente dito
         const uuidVotacao = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2);
         const votacao = {
@@ -168,12 +171,21 @@ export const VotacaoService = {
             status: 'pendente',
             justificativa,
             // O proponente ja inicia votando 'sim' automaticamente
-            votos: [{ usuarioId: criadoPor, voto: 'sim', justificativa: 'Proponente', data: new Date().toISOString() }],
+            votos: [{
+                usuarioId: criadoPor,
+                voto: 'sim',
+                justificativa: 'Proponente',
+                nome: nomeAutor,
+                emoji: emojiAutor,
+                data: new Date().toISOString()
+            }],
             totalSim: 1,
             totalNao: 0,
             minimoVotos: opcoes.minimoVotos ?? CONFIG_VOTACAO.minimoVotos,
             percentualAprovacao: opcoes.percentualAprovacao ?? percentualAprovacaoBase,
             criadoPor,
+            autorNome: nomeAutor,
+            autorEmoji: emojiAutor,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             // Calcula o momento em que a votacao deixara de ser valida
@@ -249,8 +261,11 @@ export const VotacaoService = {
         const votoExistente = votacao.votos.find(v => v.usuarioId === usuarioId);
         if (votoExistente) throw new Error('Você já votou nesta proposta');
 
+        const nomeVotante = localStorage.getItem('userDisplayName') || 'Membro da Rede';
+        const emojiVotante = localStorage.getItem('userEmoji') || '👤';
+
         // Processa o voto localmente e verifica condicoes de vitoria (aprovacao/rejeicao)
-        await this._registrarVotoLocal(votacao, usuarioId, voto);
+        await this._registrarVotoLocal(votacao, usuarioId, voto, { nome: nomeVotante, emoji: emojiVotante });
 
         _recordActivity('votos');
 
@@ -259,7 +274,13 @@ export const VotacaoService = {
             console.warn('[VotacaoService] Sem peers online. Tentando restabelecer rede...');
             NetworkService.reconnect();
         }
-        NetworkService.broadcastVote({ uid: votacao.uid, usuarioId, voto });
+        NetworkService.broadcastVote({
+            uid: votacao.uid,
+            usuarioId,
+            voto,
+            nome: nomeVotante,
+            emoji: emojiVotante
+        });
 
         return votacao;
     },
@@ -272,9 +293,15 @@ export const VotacaoService = {
      * @param {string} usuarioId - Identificador do votante.
      * @param {string} voto - Valor do voto ('sim'/'nao').
      */
-    async _registrarVotoLocal(votacao, usuarioId, voto) {
+    async _registrarVotoLocal(votacao, usuarioId, voto, metadados = {}) {
         // Adiciona à lista de votos
-        votacao.votos.push({ usuarioId, voto, data: new Date().toISOString() });
+        votacao.votos.push({
+            usuarioId,
+            voto,
+            nome: metadados.nome || 'Membro da Rede',
+            emoji: metadados.emoji || '👤',
+            data: new Date().toISOString()
+        });
 
         // Atualiza contadores
         if (voto === 'sim') votacao.totalSim++;
@@ -302,7 +329,8 @@ export const VotacaoService = {
         if (resultado === 'aprovada') {
             try {
                 await this._aplicarOperacao(votacao);
-                Toast.success(`Proposta aprovada e aplicada: ${votacao.entidade}`);
+                const autorMsg = votacao.autorNome ? `${votacao.autorEmoji} ${votacao.autorNome}` : votacao.criadoPor.substring(0, 8);
+                Toast.success(`Proposta de ${autorMsg} aprovada e aplicada!`);
             } catch (err) {
                 console.error('Erro ao aplicar operação aprovada:', err);
                 Toast.error('Erro ao aplicar proposta aprovada');
@@ -571,15 +599,16 @@ export const VotacaoService = {
         }
 
         // Feedback visual e atualizacao de IU
-        Toast.info(`Nova proposta de ${votacao.criadoPor}: ${votacao.entidade}`);
+        const autorMsg = votacao.autorNome ? `${votacao.autorEmoji} ${votacao.autorNome}` : votacao.criadoPor;
+        Toast.info(`Nova proposta de ${autorMsg}: ${votacao.entidade}`);
     },
 
     /**
      * Tratamento de um voto vindo de outro peer.
      * @async
-     * @param {Object} payload - Contem uid da votacao, usuarioId, o voto ('sim'/'nao') e a justificativa.
+     * @param {Object} payload - Contem uid da votacao, usuarioId, o voto ('sim'/'nao'), nome e emoji.
      */
-    async receberVotoDaRede({ uid, usuarioId, voto }, peerId) {
+    async receberVotoDaRede({ uid, usuarioId, voto, nome, emoji }, peerId) {
         // Resolve o UUID real do sistema a partir do trysteroId (peerId da sessão)
         // Se o peer já tiver enviado seu usuarioId via nick_sync, usamos ele.
         // Caso contrário, o usuarioId enviado no payload já é o UUID correto.
@@ -601,9 +630,13 @@ export const VotacaoService = {
         const votoExistente = votacao.votos.find(v => v.usuarioId === idResolvido);
         if (votoExistente) return;
 
-        console.log(`🗳️ Voto recebido via rede para ${uid}: ${voto} de ${idResolvido}`);
+        console.log(`🗳️ Voto recebido via rede para ${uid}: ${voto} de ${nome || idResolvido}`);
 
-        await this._registrarVotoLocal(votacao, idResolvido, voto);
+        // Notificação humanizada de voto vindo da rede
+        const votanteMsg = nome ? `${emoji} ${nome}` : idResolvido.substring(0, 8);
+        Toast.info(`Novo voto por "${voto.toUpperCase()}" de ${votanteMsg}`);
+
+        await this._registrarVotoLocal(votacao, idResolvido, voto, { nome, emoji });
     },
 
     /**

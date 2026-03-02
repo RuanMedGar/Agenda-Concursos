@@ -29,7 +29,7 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
   - *Foco:* Priorizar na fila o que tem mais seguidores ou o que está mais próximo de expirar.
 - [ ] **7. Skeleton Loaders Globais** 
   - *Arquivo:* `docs/planning/issues/02_alta/10_skeleton_loaders_globais.md`
-  - *Foco:* Implementar estados de carregamento (shimmer) para evitar "pulos" de layout (CLS).
+  - *Foco:* Substituir textos "Carregando..." por componentes de Skeleton (shimmer) reais para evitar "pulos" de layout (CLS).
 
 ### 🟡 1.3. MÉDIA (Engajamento e PWA)
 - [ ] **8. PWA Install Prompt** 
@@ -70,6 +70,12 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 - [ ] **22. Identidade por Chaves Criptográficas** 
   - *Arquivo:* `docs/planning/issues/01_critico/02_identidade_chaves_cripto.md`
   - *Foco:* Migrar de UUID simples para Par de Chaves (Web Crypto API). Assinar digitalmente cada voto.
+- [ ] **23. Suporte a Dark Mode (Modo Escuro)**
+  - *Foco:* Implementar tema escuro nativo via variáveis semânticas e toggle na sidebar.
+- [ ] **24. Modularização do style.css**
+  - *Foco:* Decompor arquivo crítico (>2300 linhas) em CSS modular (base, components, pages).
+- [ ] **25. [BUG] Espaços no Hash de URL**
+  - *Foco:* Corrigir links de compartilhamento em `CertamesPage.js` removendo espaços extras no fragmento URL.
 
 ---
 
@@ -97,4 +103,4 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 - [ ] **Micro-interações de Feedback:** Animações e feedback tátil para confirmar ações da rede.
 
 ---
-*Última Atualização: 2026-03-01 03:45*
+*Última Atualização: 2026-03-02 20:07*
