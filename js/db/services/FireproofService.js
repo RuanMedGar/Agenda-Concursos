@@ -95,8 +95,7 @@ export const FireproofService = {
                     // E agora enviamos o arquivo completo (Storage) junto com o Beacon
                     try {
                         const { SupabaseService } = await import('./SupabaseService.js');
-                        const carBlob = await this.exportToCAR();
-                        await SupabaseService.saveSnapshot(root, carBlob);
+                        await SupabaseService.saveSnapshot(root);
                     } catch (e) {
                         console.warn('[Ignifugus] Falha ao preparar backup para Supabase:', e);
                     }
@@ -318,18 +317,10 @@ export const FireproofService = {
             if (latestRoot && latestRoot !== currentRoot) {
                 console.log(`[Cloud Recovery] 🚁 Raiz global encontrada: ${latestRoot}`);
 
-                // 1. Tenta baixar o arquivo .car completo do Storage (Recuperação Rápida)
-                const carBlob = await SupabaseService.downloadSnapshot(latestRoot);
-                if (carBlob) {
-                    await this.importFromCAR(carBlob);
-                    // Após importar os dados, conecta o Root para atualizar a 'head' do CRDT
-                    await this.db.connect(latestRoot);
-                    console.log('[Cloud Recovery] ✅ Estado global reconstituído com sucesso.');
-                } else {
-                    // 2. Fallback: Tenta conectar apenas pelo CID (carregamento sob demanda bloco a bloco)
-                    console.log('[Cloud Recovery] 📡 Snapshot não encontrado. Tentando sincronia "lazy" pelo Root CID...');
-                    await this.db.connect(latestRoot);
-                }
+                // 1. Tenta conectar apenas pelo CID. O motor de blocos interno via Web/Conector baixará se os blocos estiverem no storage atrelado
+                console.log('[Cloud Recovery] 📡 Snapshot encontrado na nuvem sob demanda. Sincronizando raiz...');
+                await this.db.connect(latestRoot);
+                console.log('[Cloud Recovery] ✅ Estado global reconstituído com sucesso.');
             } else {
                 console.log('[Cloud Recovery] ⛵ Estado sincronizado ou já atualizado localmente.');
             }

@@ -494,8 +494,7 @@ export const NetworkService = {
                 const root = await m.FireproofService.getRootCID();
                 if (root) {
                     const { SupabaseService } = await import('./SupabaseService.js');
-                    const carBlob = await m.FireproofService.exportToCAR();
-                    await SupabaseService.saveSnapshot(root, carBlob);
+                    await SupabaseService.saveSnapshot(root);
                     console.log('[NetworkService] 🛡️ Backup emergencial concluído pelo Supernode.');
 
                     // Restaura a Timeline indicando a nuvem (para o usuário saber visualmente que a Cloud assumiu)
