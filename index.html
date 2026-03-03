@@ -324,6 +324,7 @@
                             const newWorker = registration.installing;
                             newWorker.addEventListener('statechange', async () => {
                                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    localStorage.setItem('update_pending_changelog', 'true');
                                     const { Toast } = await import('./js/components/Toast.js');
                                     Toast.info('🚀🚀🚀 Nova versão do app instalada em segundo plano! Recarregue a página (F5 ou deslize para baixo) para aplicar as novidades. 🔄', 15000);
                                 }

@@ -7,12 +7,7 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 ## 🚀 1. Backlog Alpha (Prioridades)
 
 ### 🟢 1.1. RÁPIDO & FÁCIL (Quick Wins)
-- [ ] **01. Exportação de Logs (Copiar/Baixar)** DONE - *Ver Concluído*
 - [ ] **02. Impressão de Cronograma via Blob** 💡 - *Issue 02*
-- [ ] **03. Otimização Android Moderno e Manifest** 📱 - *Issue 03*
-- [ ] **23. Ajuste de Fontes: Página Sobre** 🎨 - *Issue 23*
-- [ ] **24. Modal de Changelog Auto-Update** 🔄 - *Issue 24*
-- [ ] **25. Renomear "Marcos" para "Etapas"** 📝 - *Issue 25*
 
 ### 🔴 1.2. CRÍTICO (Segurança e Core)
 - [ ] **04. Identidade por Chaves Criptográficas** 🔐 - *Issue 04*
@@ -59,6 +54,10 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 ---
 
 ## ✅ 3. Concluído Recentemente
+- [x] **03. Otimização Android Moderno e Manifest** 📱 - *Issue 03*
+- [x] **23. Ajuste de Fontes: Página Sobre** 🎨 - *Issue 23*
+- [x] **24. Modal de Changelog Auto-Update** 🔄 - *Issue 24*
+- [x] **25. Renomear "Marcos" para "Etapas"** 📝 - *Issue 25*
 - [x] **Redesign da UI de Votações** (Diff inteligente, feedback de quórum, modularização CSS, desfazimento)
 - [x] **Exportação de Logs** (Botões para copiar e baixar logs do sistema em .txt)
 - [x] **Estilização de Barras de Rolagem** (Customização global com suporte a Firefox e variáveis de tema)
@@ -68,4 +67,4 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 - [x] **Humanização de Propostas** (Autor, Emoji e Nome em Toasts)
 
 ---
-*Última Atualização: 2026-03-03 06:20*
+*Última Atualização: 2026-03-03 13:10*

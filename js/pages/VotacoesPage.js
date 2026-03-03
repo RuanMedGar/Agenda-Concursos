@@ -277,8 +277,8 @@ export class VotacoesPage {
         if (temSeguidos) {
             abas.push('seguidos');
         }
-        // Só exibe a aba Comunidade se houver votações ativas para ela, ou se o banco inteiro estiver vazio (fallback)
-        if (temComunidade || this.votacoes.length === 0) {
+        // Só exibe a aba Comunidade se houver votações ativas específicas para ela
+        if (temComunidade) {
             abas.push('pendente');
         }
         abas.push('aprovada', 'rejeitada');
@@ -493,9 +493,9 @@ export class VotacoesPage {
         const quorumMinimo = 3; // Pode ser mapeado no futuro de acordo com a regra de consenso da rede P2P
 
         const shareBtn = `<button class="btn-share-votation" style="background:transparent; border:none; cursor:pointer; color:var(--text-muted); padding:0 0 0 8px;" title="Copiar link da votação" data-id="${votacao.id || votacao._id}"><i class="ph ph-share-network" style="font-size: 1.25rem;"></i></button>`;
-        const cancelBtn = (isOwner && votacao.status === 'pendente') ? `
-            <button class="btn-cancel-votation" style="background:transparent; border:none; cursor:pointer; color:var(--danger, #ef4444); padding:0 0 0 8px;" title="Cancelar minha proposta" data-id="${votacao.id || votacao._id}">
-                <i class="ph ph-trash" style="font-size: 1.25rem;"></i>
+        const cancelBtn = (isOwner && votacao.status === 'pendente' && totalVotos === 0) ? `
+            <button class="btn-cancel-votation" style="background:transparent; border:none; cursor:pointer; color:var(--danger, #ef4444); padding:0 0 0 8px;" title="Cancelar minha proposta (mover para o Tombstone)" data-id="${votacao.id || votacao._id}">
+                <i class="ph ph-x" style="font-size: 1.25rem;"></i>
             </button>` : '';
 
         const timerHtml = votacao.status === 'pendente' ? `
@@ -504,8 +504,8 @@ export class VotacoesPage {
                     <span class="timer-text">Calculando...</span>
                     <div class="timer-bar-wrap"><div class="timer-bar-fill"></div></div>
                 </div>
-                ${cancelBtn}
                 ${shareBtn}
+                ${cancelBtn}
             </div>
         ` : `
             <div style="display: flex; align-items: center;">
@@ -764,6 +764,9 @@ export class VotacoesPage {
         if (valor === null || valor === undefined || valor === '') return '<span class="text-xs italic text-gray-500">(vazio)</span>';
 
         switch (campo) {
+            case 'etapas':
+                let tipoReg = 'das Etapas'; // This variable is not used elsewhere in the provided snippet, but keeping it as per instruction.
+                break;
             case 'dataInicio':
             case 'dataFim':
                 return formatarData(valor);
@@ -977,7 +980,7 @@ export class VotacoesPage {
                 const targetBtn = e.currentTarget;
                 const votacaoId = targetBtn.dataset.id;
 
-                if (!confirm('Tem certeza que deseja cancelar esta proposta? Esta ação não pode ser desfeita e será propagada para toda a rede.')) {
+                if (!confirm('Tem certeza que deseja cancelar esta proposta? Esta ação não pode ser desfeita.')) {
                     return;
                 }
 
@@ -991,7 +994,7 @@ export class VotacoesPage {
                     this.refresh();
                 } catch (error) {
                     Toast.error(error.message);
-                    targetBtn.innerHTML = '<i class="ph ph-trash" style="font-size: 1.25rem;"></i>';
+                    targetBtn.innerHTML = '<i class="ph ph-x" style="font-size: 1.25rem;"></i>';
                     targetBtn.style.opacity = '1';
                     targetBtn.style.pointerEvents = 'auto';
                 }

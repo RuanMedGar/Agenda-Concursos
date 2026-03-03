@@ -85,6 +85,19 @@ class App {
                     }
                 });
             }
+            // Verificar se há uma atualização pendente para mostrar o Changelog
+            if (localStorage.getItem('update_pending_changelog') === 'true') {
+                localStorage.removeItem('update_pending_changelog');
+
+                // Abre o changelog instanciando a página AboutPage silenciosamente para usar o método abrirChangelog()
+                setTimeout(async () => {
+                    const { AboutPage } = await import('./pages/AboutPage.js');
+                    const about = new AboutPage();
+                    // Precisamos registrar um container dummy se não estiver na página Sobre
+                    about.container = document.createElement('div');
+                    about.abrirChangelog();
+                }, 1000); // 1s de delay para a UI carregar completamente antes de mostrar o modal
+            }
 
             console.log('✅ Aplicação pronta.');
         } catch (error) {

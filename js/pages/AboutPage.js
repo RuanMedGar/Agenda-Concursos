@@ -25,7 +25,7 @@ export class AboutPage {
     async render(container) {
         const { APP_VERSION } = await import('../utils/version.js');
         container.innerHTML = `
-            <div class="max-w-4xl mx-auto text-justify">
+            <div class="max-w-4xl mx-auto text-justify text-[1rem] leading-relaxed">
                 <div class="page-header">
                     <h1 class="page-title">ℹ️ Sobre o Projeto</h1>
                 </div>
@@ -88,22 +88,22 @@ export class AboutPage {
                     </p>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                         <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
-                            <span class="block text-xs uppercase text-muted mb-1">Criação</span>
-                            <span class="text-xl font-bold text-primary">50%</span>
-                            <span class="block text-[10px] text-muted mt-1">Metade dos votos</span>
+                            <span class="block uppercase text-muted mb-1">Criação</span>
+                            <span class="font-bold text-primary">50%</span>
+                            <span class="block text-muted mt-1">Metade dos votos</span>
                         </div>
                         <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
-                            <span class="block text-xs uppercase text-muted mb-1">Edição</span>
-                            <span class="text-xl font-bold text-primary">33%</span>
-                            <span class="block text-[10px] text-muted mt-1">1/3 dos votos</span>
+                            <span class="block uppercase text-muted mb-1">Edição</span>
+                            <span class="font-bold text-primary">33%</span>
+                            <span class="block text-muted mt-1">1/3 dos votos</span>
                         </div>
                         <div class="p-3 bg-white/5 rounded-lg border border-white/10 text-center">
-                            <span class="block text-xs uppercase text-muted mb-1">Exclusão</span>
-                            <span class="text-xl font-bold text-primary">66%</span>
-                            <span class="block text-[10px] text-muted mt-1">2/3 dos votos</span>
+                            <span class="block uppercase text-muted mb-1">Exclusão</span>
+                            <span class="font-bold text-primary">66%</span>
+                            <span class="block text-muted mt-1">2/3 dos votos</span>
                         </div>
                     </div>
-                    <ul class="space-y-3 text-sm">
+                    <ul class="space-y-3">
                         <li class="flex items-start gap-2">
                             <span class="text-primary">●</span>
                             <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>5 votos</strong>. 🗳️</span>
@@ -125,8 +125,8 @@ export class AboutPage {
                             <i class="ph-bold ph-download-simple text-2xl"></i>
                         </div>
                         <div class="flex-1">
-                            <h2 class="card-title text-base mb-1">Instalar Aplicativo (PWA)</h2>
-                            <p class="text-xs text-muted">Acesse a Agenda com um clique pela sua tela de início, com carregamento instantâneo e ícone dedicado.</p>
+                            <h2 class="card-title mb-1">Instalar Aplicativo (PWA)</h2>
+                            <p class="text-muted">Acesse a Agenda com um clique pela sua tela de início, com carregamento instantâneo e ícone dedicado.</p>
                         </div>
                         <button id="btn-install-pwa-about" class="btn btn-primary btn-sm px-4">Instalar</button>
                     </div>
@@ -136,20 +136,20 @@ export class AboutPage {
                     <h2 class="card-title mb-4">🚀 Principais Funcionalidades</h2>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <h3 class="font-bold text-primary text-sm mb-1">📅 Minha Agenda</h3>
-                            <p class="text-xs text-muted">Acompanhe <strong>apenas os certames que você marcou interesse</strong>. Tenha uma <strong>linha do tempo clara</strong> de provas e inscrições personalizada.</p>
+                            <h3 class="font-bold text-primary mb-1">📅 Minha Agenda</h3>
+                            <p class="text-muted">Acompanhe <strong>apenas os certames que você marcou interesse</strong>. Tenha uma <strong>linha do tempo clara</strong> de provas e inscrições personalizada.</p>
                         </div>
                         <div>
-                            <h3 class="font-bold text-primary text-sm mb-1">🏠 Certames</h3>
-                            <p class="text-xs text-muted">Explore <strong>todos os editais disponíveis</strong> no ecossistema. Veja detalhes de instituições e programas.</p>
+                            <h3 class="font-bold text-primary mb-1">🏠 Certames</h3>
+                            <p class="text-muted">Explore <strong>todos os editais disponíveis</strong> no ecossistema. Veja detalhes de instituições e programas.</p>
                         </div>
                         <div>
-                            <h3 class="font-bold text-primary text-sm mb-1">🗳️ Votações</h3>
-                            <p class="text-xs text-muted">O <strong>coração do app</strong>. Aqui você <strong>aprova ou rejeita propostas</strong> da comunidade.</p>
+                            <h3 class="font-bold text-primary mb-1">🗳️ Votações</h3>
+                            <p class="text-muted">O <strong>coração do app</strong>. Aqui você <strong>aprova ou rejeita propostas</strong> da comunidade.</p>
                         </div>
                         <div>
-                            <h3 class="font-bold text-primary text-sm mb-1">👤 Minhas Informações</h3>
-                            <p class="text-xs text-muted">Gerencie sua <strong>identidade na rede</strong> e controle seus <strong>dados locais</strong>.</p>
+                            <h3 class="font-bold text-primary mb-1">👤 Minhas Informações</h3>
+                            <p class="text-muted">Gerencie sua <strong>identidade na rede</strong> e controle seus <strong>dados locais</strong>.</p>
                         </div>
                     </div>
                 </div>
@@ -159,12 +159,12 @@ export class AboutPage {
                     <p class="mb-4">
                         Por ser uma aplicação <strong>focada em privacidade</strong>, seus dados pessoais (preferências da agenda, apelido e avatar) são armazenados <strong>exclusivamente no seu dispositivo atual</strong>. 📱
                     </p>
-                    <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg text-sm text-blue-800 mb-4">
+                    <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg text-blue-800 mb-4">
                         <strong>🌐 Natureza Replicativa:</strong> As informações (como novos editais ou votos) se <strong>espalham</strong> quando os usuários se conectam entre si. Se você está <strong>offline</strong> ou sozinho na rede, poderá ver apenas os dados que já foram <strong>sincronizados anteriormente</strong> no seu dispositivo.
                     </div>
                     <div class="p-3 bg-white/5 rounded-lg border border-white/10 mb-4">
-                        <h4 class="text-sm font-bold mb-2">⚠️ Limitação de Cross-Device</h4>
-                        <p class="text-xs text-muted leading-relaxed">
+                        <h4 class="font-bold mb-2">⚠️ Limitação de Cross-Device</h4>
+                        <p class="text-muted leading-relaxed">
                             Se você acessar a Agenda em outro celular ou computador, suas informações pessoais <strong>não aparecerão automaticamente</strong>, pois não há uma conta centralizada nas nuvens monitorando você. Mas você pode <strong>sincronizar ou exportar</strong> seus dados, afinal, <strong>eles são só seus</strong>. 🗝️
                         </p>
                     </div>
@@ -172,50 +172,50 @@ export class AboutPage {
 
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">🌐 Modos de Conexão</h2>
-                    <p class="mb-4 text-sm">
+                    <p class="mb-4">
                         O sistema utiliza uma arquitetura híbrida para garantir que você nunca fique sem informação:
                     </p>
                     <div class="space-y-4">
                         <div class="flex gap-3">
                             <div class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
-                                <span class="text-green-700 font-bold text-xs">P2P</span>
+                                <span class="text-green-700 font-bold">P2P</span>
                             </div>
                             <div>
-                                <h4 class="text-sm font-bold text-primary">Conexão Direta</h4>
-                                <p class="text-[11px] text-muted leading-relaxed">
+                                <h4 class="font-bold text-primary">Conexão Direta</h4>
+                                <p class="text-muted leading-relaxed">
                                     É o estado ideal. Seus dados são trocados diretamente com outros usuários online agora. É a forma mais rápida, segura e privada de colaborar.
                                 </p>
                             </div>
                         </div>
                         <div class="flex gap-3">
                             <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                                <span class="text-blue-700 font-bold text-xs">☁️</span>
+                                <span class="text-blue-700 font-bold">☁️</span>
                             </div>
                             <div>
-                                <h4 class="text-sm font-bold text-primary">Modo Nuvem</h4>
-                                <p class="text-[11px] text-muted leading-relaxed">
+                                <h4 class="font-bold text-primary">Modo Nuvem</h4>
+                                <p class="text-muted leading-relaxed">
                                     Se você estiver sozinho na rede, o sistema busca na nuvem as atualizações enviadas por outros usuários anteriormente, garantindo que nada escape.
                                 </p>
                             </div>
                         </div>
                         <div class="flex gap-3">
                             <div class="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center flex-shrink-0">
-                                <span class="text-yellow-700 font-bold text-xs">🔍</span>
+                                <span class="text-yellow-700 font-bold">🔍</span>
                             </div>
                             <div>
-                                <h4 class="text-sm font-bold text-primary">Single-Channel Survivor</h4>
-                                <p class="text-[11px] text-muted leading-relaxed">
+                                <h4 class="font-bold text-primary">Single-Channel Survivor</h4>
+                                <p class="text-muted leading-relaxed">
                                     Nosso motor de rede inteligente desliga conexões desnecessárias em celulares para <strong>economizar sua bateria</strong>, mantendo apenas o mínimo para não perder o contato com a malha.
                                 </p>
                             </div>
                         </div>
                         <div class="flex gap-3">
                             <div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
-                                <span class="text-purple-700 font-bold text-xs">💻</span>
+                                <span class="text-purple-700 font-bold">💻</span>
                             </div>
                             <div>
-                                <h4 class="text-sm font-bold text-primary">Supernodes (Desktops)</h4>
-                                <p class="text-[11px] text-muted leading-relaxed">
+                                <h4 class="font-bold text-primary">Supernodes (Desktops)</h4>
+                                <p class="text-muted leading-relaxed">
                                     Computadores atuam como pilares da rede, mantendo sinalizações constantes para ajudar novos usuários a se encontrarem, permitindo que os celulares descansem.
                                 </p>
                             </div>
@@ -233,10 +233,10 @@ export class AboutPage {
                     </p>
                 </div>
                 <div class="text-center mt-8">
-                    <span id="btn-show-changelog" class="badge badge-info px-3 py-1 font-mono text-sm shadow-sm cursor-pointer hover:opacity-80 transition-opacity" style="background: var(--primary); color: white;" title="Ver Histórico de Versões">
+                    <span id="btn-show-changelog" class="badge badge-info px-3 py-1 font-mono shadow-sm cursor-pointer hover:opacity-80 transition-opacity" style="background: var(--primary); color: white;" title="Ver Histórico de Versões">
                         Versão ${APP_VERSION}
                     </span>
-                    <p class="text-muted text-xs mt-2">✨ MedCollab • ${new Date().getFullYear()}</p>
+                    <p class="text-muted mt-2">✨ MedCollab • ${new Date().getFullYear()}</p>
                 </div>
             </div>
         `;
@@ -285,10 +285,10 @@ export class AboutPage {
                     if (!trimmedLine) return '';
                     if (trimmedLine.startsWith('# ')) return `<h2 class="text-xl font-bold mb-4 text-primary border-b border-primary/20 pb-2">${obfuscate(trimmedLine.replace('# ', ''))}</h2>`;
                     if (trimmedLine.startsWith('## ')) return `<h3 class="text-lg font-bold mt-6 mb-2 text-primary flex items-center gap-2">🚀 ${obfuscate(trimmedLine.replace('## ', ''))}</h3>`;
-                    if (trimmedLine.startsWith('### ')) return `<h4 class="font-bold mt-4 mb-2 text-sm text-slate-800 ml-1">${obfuscate(trimmedLine.replace('### ', ''))}</h4>`;
-                    if (trimmedLine.startsWith('- ')) return `<div class="flex gap-2 text-sm mb-2 text-slate-700 ml-4"><span class="text-primary">•</span><span>${obfuscate(trimmedLine.replace('- ', ''))}</span></div>`;
+                    if (trimmedLine.startsWith('### ')) return `<h4 class="font-bold mt-4 mb-2 text-slate-800 ml-1">${obfuscate(trimmedLine.replace('### ', ''))}</h4>`;
+                    if (trimmedLine.startsWith('- ')) return `<div class="flex gap-2 mb-2 text-slate-700 ml-4"><span class="text-primary">•</span><span>${obfuscate(trimmedLine.replace('- ', ''))}</span></div>`;
                     if (trimmedLine === '---') return '<hr class="my-6 border-slate-200">';
-                    return `<p class="text-sm text-slate-600 leading-relaxed mb-2 ml-1">${obfuscate(trimmedLine)}</p>`;
+                    return `<p class="text-slate-600 leading-relaxed mb-2 ml-1">${obfuscate(trimmedLine)}</p>`;
                 })
                 .join('');
 
@@ -300,7 +300,7 @@ export class AboutPage {
                 <p class="text-danger">❌ Erro ao carregar changelog interno.</p>
                 <div class="mt-4">
                     <h3 class="text-primary font-bold">${APP_VERSION}</h3>
-                    <p class="text-sm">O histórico detalhado não pôde ser carregado no momento.</p>
+                    <p>O histórico detalhado não pôde ser carregado no momento.</p>
                 </div>
             `);
         }
