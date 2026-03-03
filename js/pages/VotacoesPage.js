@@ -561,6 +561,7 @@ export class VotacoesPage {
                 </div>
 
                 <div class="voting-console mt-4">
+                    ${votacao.status === 'pendente' ? `
                     <div class="voting-stats">
                         <span>Quórum Atual: ${totalVotos} voto${totalVotos === 1 ? '' : 's'}</span>
                         <span>Meta p/ Aprovar: ${votacao.operacao === 'criar' ? '> 50%' : votacao.operacao === 'editar' ? '> 33% (1/3)' : '> 66% (2/3)'}</span>
@@ -580,7 +581,9 @@ export class VotacoesPage {
                         `}
                         
                         <div class="voting-bar-fill sim" style="width: ${percentSim}%;"></div>
+                        <div class="voting-bar-fill nao" style="width: ${percentNao}%;"></div>
                     </div>
+                    ` : ''}
 
                     ${votacao.status !== 'pendente' ? `
                     <div class="voting-feedback ${votacao.status === 'aprovada' ? 'sim' : 'nao'} mt-3" style="background:#f1f5f9; color:#475569; flex-direction: column; gap: 0.25rem;">
@@ -695,8 +698,8 @@ export class VotacoesPage {
         if (diffs.length === 0) return '<p class="text-muted">Proposta sem alterações efetivas detectadas.</p>';
 
         return `
-    < div class="diff-container" >
-        ${diffs.map(d => `
+            <div class="diff-container">
+                ${diffs.map(d => `
                     <div class="diff-row">
                         <div class="diff-label">${this.getLabel(d.campo)}</div>
                         <div class="diff-value">
@@ -704,10 +707,9 @@ export class VotacoesPage {
                             <span class="diff-new">${d.novo}</span>
                         </div>
                     </div>
-                `).join('')
-            }
-            </div >
-    `;
+                `).join('')}
+            </div>
+        `;
     }
 
     /**
