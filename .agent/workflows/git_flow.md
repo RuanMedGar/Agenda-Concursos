@@ -21,15 +21,20 @@ Este agente DEVE seguir estas regras rigorosas para proteger a integridade da br
         -   **Riscos/Avisos**: (Se houver mudanças em CSS comum ou lógica global).
     -   **PERGUNTA FINAL**: "Este resumo reflete exatamente o estado final desejado para a `main`? Confirma o merge dos itens acima?"
 
-5.  **Merge e Deploy**:
+5.  **Arquivamento de Temporários (Passo Crucial)**:
+    -   Arquivos que não pertencem ao código de produção (testes, docs de conclusão, mocks, funcionalidades desativadas) **NUNCA** devem ser mesclados na `main`.
+    -   Antes do merge, mova-os para uma branch isolada de arquivo:
+        -   Comando: `git checkout --orphan archive/[nome-da-task]`
+    -   Após o push da branch de arquivo, remova-os da branch de trabalho original antes de prosseguir com o merge.
+
+6.  **Merge e Deploy**:
     -   Apenas após o usuário responder "Sim" ou concordar explicitamente com o resumo.
-    -   Os comandos de merge e push devem ser executados em sequência, MAS sem `&&` agressivos que possam esconder erros.
     -   Comandos: 
         1. `git checkout main`
         2. `git merge [branch]`
         3. `git push origin main`
         4. `git branch -d [branch]`
 
-6.  **AUTO-BLOQUEIO DE RE-MERGE**: Se o agente fizer QUALQUER alteração no código após o passo 4, a aprovação anterior é instantaneamente **INVÁLIDA**. O agente deve reapresentar o resumo (Passo 4) para nova aprovação.
+7.  **AUTO-BLOQUEIO DE RE-MERGE**: Se o agente fizer QUALQUER alteração no código após o passo 4, a aprovação anterior é instantaneamente **INVÁLIDA**. O agente deve reapresentar o resumo (Passo 4) para nova aprovação.
 
 **DIRETRIZ MESTRA**: Se o usuário te der um comando direto ("mande pra main"), você deve responder: "**Entendido. Antes de prosseguir, aqui está o resumo técnico final para sua confirmação antes do merge: [PROVEDOR DO RESUMO]**".
