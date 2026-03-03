@@ -9,7 +9,7 @@ Permitir que um mesmo usuário utilize a aplicação em diferentes dispositivos 
 1. Gerar e persistir um `deviceId` único no IndexedDB/LocalStorage de cada instância.
 2. Vincular ações (votos, propostas) tanto ao `userId` quanto ao `deviceId`.
 3. Implementar lógica de reconciliação de estado entre dispositivos do mesmo usuário.
-
+{a gente já permite a sincronização efêmera. poderíamos começar a pensar num mecanismo de sincronização permanente.}
 ## Sugestão Técnica (UCAN)
 1. **Gerenciamento de Chaves**: Cada dispositivo gera seu próprio par de chaves ED25519.
 2. **UCAN (User Controlled Authorization Networks)**: Implementar o padrão recomendado pelo Fireproof para autorização distribuída. O dispositivo principal 'autoriza' os secundários via tokens UCAN.
