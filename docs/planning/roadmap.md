@@ -7,12 +7,8 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 ## 🚀 1. Backlog Alpha (Prioridades)
 
 ### 🔴 1.1. CRÍTICO (Core e Estabilidade)
-- [x] ~~**2. Novo Layout de Votações** 🗳️~~
-  ~~- *Foco:* Redesenhar a interface de propostas para melhor legibilidade e usabilidade (Review Visual).~~
 - [ ] **3. Autorização de Sincronia P2P** 🔐
   - *Foco:* Diálogo de confirmação para aceitar base de dados de terceiros.
-- [x] ~~**4. Auditoria de Expiração** ⏳~~
-  ~~- *Foco:* Remover a validade das votações (votos não expiram mais).~~
 - [ ] **5. Sistema Imune P2P e Cura por Consenso** 🛡️
   - *Foco:* Impedir o recebimento de bad-data (validação de schema estrita), alertar nós vizinhos sobre comportamento anômalo e mecanismo onde um nó doente apaga os dados baseados na opinião da rede (Consenso ≥ 3).
 
@@ -31,8 +27,6 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
   - *Foco:* Implementar notificações push para novos votos e editais.
 - [ ] **12. Otimização Android Moderno** 📱
   - *Foco:* Corrigir alerta de "versão antiga do Android" otimizando manifest/start_url.
-- [x] ~~**13. Aba "Meus Votos"** 👤~~
-  ~~- *Foco:* Listar propostas e votos criados pelo próprio usuário recentemente.~~
 - [ ] **14. Simulação de Testes Maliciosos** 🧪
   - *Foco:* Scripts para testar limites de payload e inundação de rede.
 
