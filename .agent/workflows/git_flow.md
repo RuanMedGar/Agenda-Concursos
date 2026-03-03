@@ -9,8 +9,8 @@ Este agente DEVE seguir estas regras rigorosas para proteger a integridade da br
 1.  **Isolamento em Branch**: Nenhuma alteração (absolutamente nenhuma) deve ser feita diretamente na `main`. Toda tarefa começa criando uma branch de trabalho.
     -   Comando: `git checkout -b [tipo]/[descrição]`
 
-2.  **Transparência Incremental**: Realize commits pequenos e lógicos. Cada commit deve ter uma mensagem clara (prefixado por `feat:`, `fix:`, `cleanup:`, ou `refactor:`).
-    -   Comando: `git add . && git commit -m "[tipo]: [descrição]"`
+2.  **Transparência Incremental e Sincronização**: Realize commits pequenos e lógicos **a cada modificação significativa do código**. Cada commit deve ter uma mensagem clara (prefixado por `feat:`, `fix:`, `cleanup:`, ou `refactor:`) e deve ser enviado imediatamente para o repositório remoto na branch atual.
+    -   Comando: `git add . && git commit -m "[tipo]: [descrição]" && git push origin [minha-branch-atual]`
 
 3.  **Validação Técinica**: O agente deve testar e validar visualmente (se aplicável) as mudanças na branch antes de sugerir o merge.
 

@@ -37,24 +37,60 @@ export const IdentityService = {
         const { joinRoom } = await import('https://esm.sh/trystero@0.22.0');
 
         this.room = joinRoom({ appId: APP_ID }, codigoLimpo);
+
+        // Canais de negociação e transferência
+        const [sendPropose, receivePropose] = this.room.makeAction('sync_propose');
         const [sendSync, receiveSync] = this.room.makeAction('sync_data');
 
         this.room.onPeerJoin(async (peerId) => {
-            onStatus('Dispositivo pareado! Trocando dados...');
-            const myPayload = await this.gerarPayload();
-            sendSync(myPayload, peerId);
+            onStatus('Dispositivo pareado! Aguardando autorização...');
 
-            // Permite um tempo para que os pacotes WebRTC da outra ponta também cheguem
-            setTimeout(() => {
-                this.room.leave();
-                onStatus('Sincronia bidirecional concluída!');
-                setTimeout(() => window.location.reload(), 2000);
-            }, 3000);
+            // Em vez de enviar os dados direto, enviamos uma proposta com nossa identidade
+            const myId = localStorage.getItem('usuarioId');
+            const myNick = localStorage.getItem('userDisplayName') || 'Dispositivo Remoto';
+            const myEmoji = localStorage.getItem('userEmoji') || '📱';
+
+            sendPropose({ usuarioId: myId, nick: myNick, emoji: myEmoji }, peerId);
         });
 
-        receiveSync(async (payload) => {
-            onStatus('Mesclando dados...');
+        // Recebe uma proposta de sincronia
+        receivePropose(async (proposta, peerId) => {
+            console.log('[IdentityService] Proposta de sincronia recebida:', proposta);
+
+            // Dispara evento global para a UI mostrar o diálogo de confirmação
+            window.dispatchEvent(new CustomEvent('sync:request', {
+                detail: {
+                    peerId,
+                    proposta,
+                    // Callback para quando o usuário aceitar
+                    accept: async () => {
+                        onStatus('Sincronizando dados...');
+                        const myPayload = await this.gerarPayload();
+                        sendSync(myPayload, peerId);
+                    }
+                }
+            }));
+        });
+
+        // Recebe os dados propriamente ditos
+        receiveSync(async (payload, peerId) => {
+            onStatus('Recebendo e mesclando dados...');
             await this.aplicarMergePayload(payload);
+
+            // Se nós ainda não enviamos nossos dados (porque fomos os "aceitadores"),
+            // enviamos agora para completar o merge bidirecional.
+            if (!this._sentPayloads) this._sentPayloads = new Set();
+
+            if (!this._sentPayloads.has(peerId)) {
+                this._sentPayloads.add(peerId);
+                const myPayload = await this.gerarPayload();
+                sendSync(myPayload, peerId);
+            }
+
+            setTimeout(() => {
+                onStatus('Sincronia concluída com sucesso!');
+                setTimeout(() => window.location.reload(), 1500);
+            }, 1000);
         });
     },
 

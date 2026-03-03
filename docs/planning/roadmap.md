@@ -7,8 +7,6 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 ## 🚀 1. Backlog Alpha (Prioridades)
 
 ### 🔴 1.1. CRÍTICO (Core e Estabilidade)
-- [ ] **1. Estabilização da Rede (Trystero)** 🌐
-  - *Foco:* Garantir que a conexão P2P seja perene e resiliente a trocas de aba e hibernação mobile.
 - [ ] **2. Novo Layout de Votações** 🗳️
   - *Foco:* Redesenhar a interface de propostas para melhor legibilidade e usabilidade (Review Visual).
 - [ ] **3. Autorização de Sincronia P2P** 🔐
@@ -23,8 +21,6 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
   - *Foco:* Seguir diretrizes de arquivos < 300 linhas, movendo funções utilitárias (logger, pwa, helpers globais) do `main.js` para `js/utils/`. (Veja: *issue 07_refatoracao_utils_e_main*)
 - [ ] **7. Cadastro em Lote (Batch/IA)** 🦾
   - *Foco:* Importação via PDF/Edital -> JSON -> Validação automática.
-- [ ] **8. Ano em Branco por Padrão** 📅
-  - *Local:* Filtros da lista de Certames (não deve vir preenchido).
 - [ ] **9. Certames: Categorização de Vagas** 🏥
   - *Foco:* Listar vagas por especialidade, apenas se a categoria existir no dado.
 - [ ] **10. Virtualização de Listas** ⚡
