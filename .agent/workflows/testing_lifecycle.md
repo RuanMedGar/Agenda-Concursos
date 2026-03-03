@@ -10,7 +10,13 @@ Sempre que uma nova funcionalidade ou correção exigir validação automatizada
 - Coloque TODOS os arquivos relacionados a esses testes (scripts, mocks, arquivos HTML de teste) dentro desta pasta.
 - **NUNCA** misture arquivos de teste com arquivos de produção nas pastas `js/` ou `css/`.
 
-### 2. Desenvolvimento e Validação
+### 2. Modelos de Teste Recomendados (Stack de Validação)
+Para garantir a integridade entre dispositivos e redes, utilize os seguintes modelos:
+- **Playwright (Python/JS)**: Principal ferramenta para testes de **Sincronia e P2P**. Utilize para simular múltiplos agentes (Supernodes e Light Nodes), latência de rede, e estados de bateria/visibilidade (Fase 1 a 6).
+- **Vitest/Jest**: Para testes unitários de lógica pura de banco de dados (CRDTs) e utilitários.
+- **Manual Debug**: Quando envolver QR Codes, Bluetooth ou hardware mobile específico não emulável.
+
+### 3. Desenvolvimento e Validação
 - Utilize os arquivos em `tests/` para garantir que a funcionalidade cumpre os requisitos.
 - Mantenha esses arquivos versionados na branch de feature atual.
 
@@ -19,7 +25,7 @@ Assim que a funcionalidade for considerada finalizada e o merge para a branch `m
 // turbo
 - Remova todos os arquivos da pasta `tests/`.
 // turbo
-- Remova a pasta `tests/` do sistema de arquivos.
+- Remova a pasta `tests/` do sistema de arquivos (ou mantenha-a ocultada/excluída do bundle final).
 - Somente após essa limpeza, realize o commit final de consolidação ou o merge na `main`.
 
 ---
