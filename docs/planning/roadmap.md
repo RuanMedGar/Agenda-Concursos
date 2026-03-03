@@ -31,8 +31,8 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
   - *Foco:* Implementar notificações push para novos votos e editais.
 - [ ] **12. Otimização Android Moderno** 📱
   - *Foco:* Corrigir alerta de "versão antiga do Android" otimizando manifest/start_url.
-- [ ] **13. Aba "Meus Votos"** 👤
-  - *Foco:* Listar propostas e votos criados pelo próprio usuário recentemente.
+- [x] ~~**13. Aba "Meus Votos"** 👤~~
+  ~~- *Foco:* Listar propostas e votos criados pelo próprio usuário recentemente.~~
 - [ ] **14. Simulação de Testes Maliciosos** 🧪
   - *Foco:* Scripts para testar limites de payload e inundação de rede.
 

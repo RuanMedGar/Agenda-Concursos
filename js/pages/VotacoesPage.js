@@ -184,10 +184,43 @@ export class VotacoesPage {
     iniciarTimers() {
         this.pararTimers();
         this.timerInterval = setInterval(() => {
-            document.querySelectorAll('.countdown-timer').forEach(span => {
-                const expiresAt = span.dataset.expires;
-                if (expiresAt) {
-                    span.textContent = this.formatarTempoRestante(expiresAt);
+            document.querySelectorAll('.countdown-timer-wrap').forEach(wrap => {
+                const expiresAt = wrap.dataset.expires;
+                if (!expiresAt) return;
+
+                const span = wrap.querySelector('.timer-text');
+                const fill = wrap.querySelector('.timer-bar-fill');
+
+                if (span) span.textContent = this.formatarTempoRestante(expiresAt);
+
+                if (fill) {
+                    const dataFim = new Date(expiresAt).getTime();
+                    const dataInicio = wrap.dataset.created ? new Date(wrap.dataset.created).getTime() : dataFim - 24 * 60 * 60 * 1000;
+                    const horaAtual = new Date().getTime();
+
+                    const duration = dataFim - dataInicio;
+                    const remaining = dataFim - horaAtual;
+
+                    let percent = (remaining / duration) * 100;
+                    if (percent < 0) percent = 0;
+                    if (percent > 100) percent = 100;
+
+                    fill.style.width = `${percent}%`;
+
+                    // Cleanup e Aplicacao de classes CSS
+                    span.classList.remove('safe', 'warning', 'danger');
+                    fill.classList.remove('safe', 'warning', 'danger');
+
+                    if (remaining > 6 * 60 * 60 * 1000) {
+                        span.classList.add('safe');
+                        fill.classList.add('safe');
+                    } else if (remaining > 1 * 60 * 60 * 1000) {
+                        span.classList.add('warning');
+                        fill.classList.add('warning');
+                    } else {
+                        span.classList.add('danger');
+                        fill.classList.add('danger');
+                    }
                 }
             });
         }, 1000); // Atualiza a cada segundo
@@ -433,85 +466,120 @@ export class VotacoesPage {
      */
     renderVotacaoCard(votacao) {
         const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-        // Determina se o usuario logado ja registrou seu voto nesta proposta
         const votoUsuario = votacao.votos.find(v => v.usuarioId === usuarioId);
         const podeVotar = votacao.status === 'pendente' && !votoUsuario;
 
-        // Gera a visualizacao das mudancas propostas
         const diffHTML = this.renderDiff(votacao);
 
-        // Atribui classe CSS baseada no resultado final ou estado atual
-        const statusClass = votacao.status === 'aprovada' ? 'approved' :
-            votacao.status === 'rejeitada' ? 'rejected' :
-                votacao.status === 'expirada' ? 'expired' : 'pending';
+        let badgeClass = '';
+        let badgeText = '';
+        if (votacao.operacao === 'criar') { badgeClass = 'criar'; badgeText = 'Novo Registro'; }
+        else if (votacao.operacao === 'editar') { badgeClass = 'editar'; badgeText = 'Alteração'; }
+        else if (votacao.operacao === 'deletar') { badgeClass = 'deletar'; badgeText = 'Exclusão'; }
+        else { badgeClass = 'criar'; badgeText = 'Votação'; }
+
+        // Metas exatas baseadas na operacao
+        let meta = 0.5;
+        if (votacao.operacao === 'editar') meta = 0.3333; // 1/3
+        if (votacao.operacao === 'deletar') meta = 0.6666; // 2/3
 
         const totalVotos = votacao.votos.length;
-        const percentual = totalVotos > 0 ? (votacao.totalSim / totalVotos) * 100 : 0;
+        const totalSim = votacao.totalSim || 0;
+        const totalNao = votacao.totalNao || 0;
+        const percentSim = totalVotos > 0 ? (totalSim / totalVotos) * 100 : 0;
+        const percentNao = totalVotos > 0 ? (totalNao / totalVotos) * 100 : 0;
+
+        const quorumMinimo = 3; // Pode ser mapeado no futuro de acordo com a regra de consenso da rede P2P
+
+        const timerHtml = votacao.status === 'pendente' ? `
+            <div class="timer-info countdown-timer-wrap" data-expires="${votacao.expiresAt}" data-created="${votacao.createdAt}">
+                <span class="timer-text">Calculando...</span>
+                <div class="timer-bar-wrap"><div class="timer-bar-fill"></div></div>
+            </div>
+        ` : `
+            <div class="timer-info">
+                <span class="timer-text" style="color:var(--text-muted)">Encerrada</span>
+            </div>
+        `;
+
+        // Narrativa de votos
+        const quorumParaVencerSim = Math.max(Math.ceil(quorumMinimo * meta), Math.ceil((totalVotos + 1) * meta));
+        const quorumParaVencerNao = Math.max(Math.ceil(quorumMinimo * (1 - meta)), Math.ceil((totalVotos + 1) * (1 - meta)));
+        const faltamSim = Math.max(0, quorumParaVencerSim - totalSim);
+        const faltamNao = Math.max(0, quorumParaVencerNao - totalNao);
+
+        let narrative = `Aguardando votos... (Mínimo de ${quorumMinimo} na rede)`;
+        if (faltamSim < faltamNao) narrative = `Vencendo para APROVAR! Faltam <strong>${faltamSim} voto${faltamSim > 1 ? 's' : ''}</strong> para confirmar a aprovação.`;
+        else if (faltamNao < faltamSim) narrative = `Rejeição liderando! Falta <strong>${faltamNao} voto${faltamNao > 1 ? 's' : ''}</strong> para bloquear a proposta.`;
+        else if (faltamSim > 0 && faltamSim === faltamNao) narrative = `Equilibrado. Faltam <strong>${faltamSim} voto${faltamSim > 1 ? 's' : ''}</strong> para desempatar rumo ao alvo de ${Math.round(meta * 100)}%.`;
+        if (votacao.status !== 'pendente') narrative = `Votação concluída com sucesso! Status final: ${votacao.status.toUpperCase()}`;
+
+        const proposerInfo = `${votacao.autorEmoji ? votacao.autorEmoji + ' ' : ''}${this.escapeHtml(votacao.autorNome || this.getNickname(votacao.criadoPor))}`;
 
         return `
-            <div class="card vote-card ${statusClass}" data-id="${votacao.id}">
-                <div class="card-header">
-                    <div style="flex: 1; min-width: 0;">
-                        <h3 class="card-title text-truncate">${this.getTituloOperacao(votacao)}</h3>
-                        <p class="text-muted text-xs text-break">
-                            Proposta enviada por: <strong class="text-primary">${votacao.autorEmoji ? votacao.autorEmoji + ' ' : ''}${this.escapeHtml(votacao.autorNome || this.getNickname(votacao.criadoPor))}</strong> • ${this.formatarTempoRelativo(votacao.createdAt)}
-                        </p>
+            <div class="votacao-card ${votacao.status}" data-id="${votacao.id || votacao._id}">
+                <div class="votacao-header">
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <span class="badge ${badgeClass}">${badgeText}</span>
+                        ${votacao.status !== 'pendente' ? `<span class="badge ${votacao.status === 'aprovada' ? 'criar' : 'deletar'}" style="margin-left:5px;">${votacao.status.toUpperCase()}</span>` : ''}
                     </div>
-                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
-                    <span class="vote-status ${votacao.status}">${votacao.status.toUpperCase()}</span>
-                    <button class="btn-share-votation" title="Copiar link da proposta" data-id="${votacao.id || votacao._id}">
-                        <i class="ph ph-share-network"></i>
-                    </button>
+                    ${timerHtml}
                 </div>
-            </div>
                 
-                <div class="card-body" style="padding-top: 0.25rem;">
-                    ${this.renderContextoRegistro(votacao)}
-
+                <div class="votacao-body">
+                    <h3>${this.getTituloOperacao(votacao)} <button class="btn-share-votation" style="background:transparent; border:none; cursor:pointer; color:var(--text-muted); float:right; padding:5px;" title="Copiar link" data-id="${votacao.id || votacao._id}"><i class="ph ph-share-network"></i></button></h3>
+                    <p class="proposer-info">Proposto por <strong>${proposerInfo}</strong></p>
+                    
                     ${votacao.justificativa ? `
-                        <p class="text-xs italic mt-2" style="color: var(--neutral); border-left: 2px solid var(--border); padding-left: 0.5rem;">
-                            "${this.escapeHtml(votacao.justificativa)}"
-                        </p>
+                    <div class="justificativa-box">
+                        <strong>Motivo: </strong>"${this.escapeHtml(votacao.justificativa)}"
+                    </div>
                     ` : ''}
                     
                     ${diffHTML}
                     ${votacao.operacao === 'deletar' && votacao.entidade === 'etapas'
-                ? '<p class="text-warning text-xs mt-2">⚠️ Atenção: Esta exclusão é em cascata (afetará subetapas).</p>'
+                ? '<p class="text-warning text-xs mt-2" style="color:#b91c1c;">⚠️ Atenção: Esta exclusão é em cascata e afetará subetapas.</p>'
                 : ''}
                 </div>
 
-                ${votacao.status === 'pendente' ? `
-                    <div class="vote-info">
-                        <div class="vote-counts">
-                            <span class="vote-count sim" title="Aprovações">✅ ${votacao.totalSim}</span>
-                            <div class="progress-bar">
-                                <div class="progress-fill" style="width: ${percentual}%"></div>
-                            </div>
-                            <span class="vote-count nao" title="Rejeições">❌ ${votacao.totalNao}</span>
-                        </div>
-                        <div class="vote-expiration mt-2 text-center">
-                            <p class="text-xs text-muted mb-1">Tempo restante para decisão:</p>
-                            <span class="countdown-timer font-bold text-sm" data-expires="${votacao.expiresAt}">
-                                ${this.formatarTempoRestante(votacao.expiresAt)}
-                            </span>
-                        </div>
-                        <div class="card-actions mt-2">
-                            ${podeVotar ? `
-                                <button class="btn btn-sm btn-success btn-votar-sim" data-voto="sim">Votar Sim</button>
-                                <button class="btn btn-sm btn-danger btn-votar-nao" data-voto="nao">Votar Não</button>
-                            ` : votoUsuario ? `
-                                <span class="text-muted text-sm">Seu voto: <strong>${votoUsuario.voto === 'sim' ? 'SIM ✅' : 'NÃO ❌'}</strong></span>
-                            ` : ''}
-                        </div>
+                <div class="voting-console mt-4">
+                    <div class="voting-stats">
+                        <span>Quórum Atual: ${totalVotos} voto${totalVotos === 1 ? '' : 's'}</span>
+                        <span>Meta p/ Aprovar: ${votacao.operacao === 'criar' ? '> 50%' : votacao.operacao === 'editar' ? '> 33% (1/3)' : '> 66% (2/3)'}</span>
                     </div>
-                ` : `
-                    <div class="vote-info">
-                        <div class="vote-counts">
-                            <span class="vote-count sim">✅ ${votacao.totalSim} (Sim)</span>
-                            <span class="vote-count nao">❌ ${votacao.totalNao} (Não)</span>
-                        </div>
+
+                    <div class="voting-narrative">
+                        ${narrative}
                     </div>
-                `}
+
+                    <div class="voting-bar-container mt-2">
+                        ${votacao.operacao === 'criar' ? `
+                            <div class="voting-bar-target ${meta === 0.5 ? 'unico' : 'sim-target'}" style="left: ${meta * 100}%;"></div>
+                            ${meta !== 0.5 ? `<div class="voting-bar-target nao-target" style="right: ${meta * 100}%;"></div>` : ''}
+                        ` : `
+                            <div class="voting-bar-target sim-target" style="left: ${meta * 100}%;"></div>
+                            <div class="voting-bar-target nao-target" style="right: ${meta * 100}%;"></div>
+                        `}
+                        
+                        <div class="voting-bar-fill sim" style="width: ${percentSim}%;"></div>
+                        <div class="voting-bar-fill nao" style="width: ${percentNao}%;"></div>
+                    </div>
+
+                    ${podeVotar ? `
+                    <div class="voting-actions mt-3">
+                        <button class="btn btn-sim btn-votar-sim" data-voto="sim">👍 ${votacao.operacao === 'deletar' ? 'Votar para excluir' : 'Aprovar (Sim)'}</button>
+                        <button class="btn btn-nao btn-votar-nao" data-voto="nao">👎 ${votacao.operacao === 'deletar' ? 'Bloquear Exclusão' : 'Rejeitar (Não)'}</button>
+                    </div>
+                    ` : votoUsuario ? `
+                    <div class="voting-feedback ${votoUsuario.voto === 'sim' ? 'sim' : 'nao'} mt-3">
+                        ${votoUsuario.voto === 'sim' ? '✅ Você votou "Aprovar"' : '❌ Você votou "Rejeitar"'} nesta proposta. Aguardando conclusão...
+                    </div>
+                    ` : votacao.status !== 'pendente' ? `
+                    <div class="voting-feedback ${votacao.status === 'aprovada' ? 'sim' : 'nao'} mt-3" style="background:#f1f5f9; color:#475569;">
+                        Votação consolidada pelo sistema com ${percentSim.toFixed(0)}% de viés favorável.
+                    </div>
+                    ` : ''}
+                </div>
             </div>
         `;
     }
