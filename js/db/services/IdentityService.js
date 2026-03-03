@@ -7,6 +7,7 @@
 import { StorageService } from './StorageService.js';
 import { ANIMAL_EMOJIS } from '../../utils/emojis.js';
 import { modal } from '../../components/Modal.js';
+import { NetworkService } from './NetworkService.js';
 
 const APP_ID = 'agenda-residencia-sync';
 
@@ -35,6 +36,10 @@ export const IdentityService = {
     async conectarSalaSync(codigo, onStatus) {
         const codigoLimpo = codigo.trim().toUpperCase();
         onStatus('Conectando à rede de sincronia (Torrent)...');
+
+        // 🚨 NOVO: Desconecta dos pares da rede pública para evitar conflitos de sincronia
+        try { NetworkService.stop(); } catch (e) { console.warn('Falha ao parar rede pública:', e); }
+
         const { joinRoom } = await import('https://esm.sh/trystero@0.22.0/torrent');
 
         this.room = joinRoom({ appId: APP_ID }, codigoLimpo);
@@ -51,6 +56,7 @@ export const IdentityService = {
             const myNick = localStorage.getItem('userDisplayName') || 'Dispositivo Remoto';
             const myEmoji = localStorage.getItem('userEmoji') || '📱';
 
+            console.log('[IdentityService] Enviando proposta para:', peerId);
             sendPropose({ usuarioId: myId, nick: myNick, emoji: myEmoji }, peerId);
         });
 
@@ -85,8 +91,10 @@ export const IdentityService = {
             const btnDecline = document.getElementById('btn-sync-decline');
 
             btnAccept?.addEventListener('click', async () => {
+                console.log('[IdentityService] Aceitando pareamento com:', peerId);
                 onStatus('Sincronizando...');
                 const myPayload = await this.gerarPayload();
+                console.log('[IdentityService] Enviando Payload para:', peerId);
                 sendSync(myPayload, peerId);
                 modal.close();
             });
@@ -99,6 +107,7 @@ export const IdentityService = {
 
         // Recebe os dados propriamente ditos
         receiveSync(async (payload, peerId) => {
+            console.log('[IdentityService] Payload recebido de:', peerId);
             onStatus('Sincronizando...');
             await this.aplicarMergePayload(payload);
 
@@ -112,10 +121,10 @@ export const IdentityService = {
                 sendSync(myPayload, peerId);
             }
 
+            onStatus('Concluído!');
             setTimeout(() => {
-                onStatus('Concluído!');
-                setTimeout(() => window.location.reload(), 1500);
-            }, 1000);
+                window.location.reload();
+            }, 1500);
         });
     },
 
@@ -127,6 +136,10 @@ export const IdentityService = {
             this.room.leave();
             this.room = null;
             console.log('[IdentityService] Canal de sincronização encerrado.');
+
+            // 🚨 NOVO: Restaura a rede pública ao encerrar a sincronia privada, 
+            // caso o usuário tenha apenas cancelado.
+            try { NetworkService.init(); } catch (e) { console.error('Erro ao reiniciar rede publica:', e); }
         }
     },
 

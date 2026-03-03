@@ -324,10 +324,11 @@ export class PerfilPage {
 
             IdentityService.desconectarSala();
             IdentityService.conectarSalaSync(code, (status) => {
+                console.log('[PerfilPage] Status callback:', status);
                 const statusDisplay = document.getElementById('sync-status-display');
                 if (statusDisplay) statusDisplay.textContent = status.toUpperCase();
 
-                if (status.includes('concluída')) {
+                if (status.toLowerCase().includes('concluído')) {
                     Toast.success('Sincronia realizada!');
                     this.syncStatus = 'done';
                     this.render();
@@ -442,7 +443,7 @@ export class PerfilPage {
                 }
             }
 
-            if (status.includes('concluída')) {
+            if (status.toLowerCase().includes('concluído')) {
                 Toast.success('Sincronia concluída!');
                 this.syncStatus = 'done';
                 this.render();
