@@ -144,8 +144,9 @@ export const NetworkService = {
             this._reconnectListenersAdded = true;
 
             document.addEventListener('visibilitychange', () => {
+                const isMobile = this.isMobile();
+
                 if (document.visibilityState === 'visible') {
-                    const isMobile = this.isMobile();
                     console.log(`[NetworkService] 👁️ Foco detectado (${isMobile ? 'Mobile' : 'Desktop'}). Verificando rede...`);
 
                     if (peerCount === 0) {
@@ -155,7 +156,14 @@ export const NetworkService = {
                             console.log('[NetworkService] 🖥️ Desktop em idle. Conexão mantida.');
                         }
                     } else {
+                        // Se já tem pares, apenas solicita uma sincronização de rotina
                         this.requestSync();
+                    }
+                } else if (document.visibilityState === 'hidden') {
+                    // 1. Derrubada Graciosa no Background (Fase 5)
+                    if (isMobile) {
+                        console.warn('[NetworkService] 🛌 Mobile em background. Interrompendo rede para economizar bateria...');
+                        this.stop();
                     }
                 }
             });
@@ -200,13 +208,13 @@ export const NetworkService = {
     },
 
     /**
-     * Tenta restabelecer a conexão de rede do zero.
-     * Útil para mobile wake-up ou quando a rede parece morta.
+     * Interrompe o motor de rede e libera recursos.
+     * Útil para poupar bateria no background ou resetar o estado.
      */
-    async reconnect() {
-        console.warn('[NetworkService] 🔄 Reiniciando motor de rede...');
+    stop() {
+        console.warn('[NetworkService] 🛑 Parando motor de rede...');
 
-        // Limpa estado anterior se existir
+        // 1. Abandona as salas Trystero (Notifica os pares automaticamente)
         if (room && typeof room.leave === 'function') {
             try { room.leave(); } catch (e) { }
         }
@@ -214,15 +222,29 @@ export const NetworkService = {
             try { roomTorrent.leave(); } catch (e) { }
         }
 
+        // 2. Limpa referências e estados
         room = null;
         roomTorrent = null;
         peersMap = {};
-        this._teardownLock = false; // Religa o portão do desmame
-        NetworkService.updatePeerCountUI(0);
+        this._teardownLock = false;
 
+        // 3. Cancela timers pendentes
         if (fallbackTimer) clearTimeout(fallbackTimer);
         if (cloudFallbackTimer) clearTimeout(cloudFallbackTimer);
 
+        // 4. Notifica UI
+        NetworkService.updatePeerCountUI(0);
+        this.updateTimeline('nostr', 'idle', 'Rede interrompida (Sleeping)');
+    },
+
+    /**
+     * Tenta restabelecer a conexão de rede do zero.
+
+     * Útil para mobile wake-up ou quando a rede parece morta.
+     */
+    async reconnect() {
+        console.warn('[NetworkService] 🔄 Reiniciando motor de rede...');
+        this.stop();
         return NetworkService.init();
     },
 
@@ -457,16 +479,28 @@ export const NetworkService = {
         if (!stepEl || !barEl || !actionEl) return;
 
         // Limpa estados de outros passos (apenas um ativo por vez no progresso visual)
-        document.querySelectorAll('.step-item').forEach(el => el.classList.remove('active', 'searching'));
+        document.querySelectorAll('.step-item').forEach(el => {
+            el.classList.remove('active', 'searching', 'connected', 'error', 'idle');
+        });
 
-        stepEl.classList.add('step-item', 'active', status);
+        // Adiciona o estado atual
+        stepEl.classList.add('step-item', status);
+        if (status === 'searching' || status === 'connected') {
+            stepEl.classList.add('active');
+        }
 
         // Atualiza Progresso da Barra
-        const progressMap = { nostr: '0%', torrent: '33%', supabase: '66%', cloud: '100%' };
+        const progressMap = { nostr: '12%', torrent: '38%', supabase: '63%', cloud: '88%' };
         barEl.style.width = progressMap[step] || '0%';
 
         // Atualiza Mensagem de Ação
         actionEl.textContent = message;
+
+        // Sincroniza o Badge do Header/Sidebar (Pill resumo)
+        const mainBadge = document.getElementById('status-badge');
+        if (mainBadge) {
+            mainBadge.className = 'status-badge ' + status;
+        }
 
         // Trata Log de Erro
         if (errorMsg && errorEl) {

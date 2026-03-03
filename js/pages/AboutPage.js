@@ -11,7 +11,7 @@ export class AboutPage {
      * @param {HTMLElement} container 
      */
     async mount(container) {
-        this.container = container; // Armazenando referência para o bindEvents
+        this.container = container;
         await this.render(container);
         this.bindEvents();
     }
@@ -56,7 +56,7 @@ export class AboutPage {
                         Foi nesse sentido que eu me <strong>reconciliei com minhas duas habilidades</strong>.
                     </p>
                     <p class="mb-4">
-                        Este ano fiz várias provas de residência. Estudei como nunca antes.
+                        Este ano fez várias provas de residência. Estudei como nunca antes.
                         No entanto, percebi que, além da dificuldade inerente da prova, da competição cada vez mais acirrada e, de muitas vezes lutar comigo mesmo para continuar acreditando, eu tinha outro problema: <strong>lidar com editais</strong>. <br>
                     </p>
                     <p class="mb-4">    
@@ -79,7 +79,6 @@ export class AboutPage {
                     <p>
                         Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong> e a sincronização ocorre conforme são editados, enquanto tem gente online ao mesmo tempo. 🌐
                     </p>
-        
                 </div>
 
                 <div class="card mb-6">
@@ -155,40 +154,6 @@ export class AboutPage {
                     </div>
                 </div>
 
-                <!-- HUB TÉCNICO: Status da Rede -->
-                <div class="card mb-6 overflow-hidden">
-                    <div class="flex justify-between items-center mb-4">
-                        <h2 class="card-title">🌐 Status da Rede (HUB Técnico)</h2>
-                        <span id="about-status-badge-detail" class="status-badge online block"></span>
-                    </div>
-                    
-                    <div class="p2p-timeline mb-6" id="about-p2p-timeline">
-                        <div class="p2p-timeline-progress" id="about-p2p-timeline-bar" style="width: 0%"></div>
-                        <div class="timeline-step step-item" id="about-step-nostr"><div class="step-icon"><i class="ph-bold ph-bird"></i></div></div>
-                        <div class="timeline-step step-item" id="about-step-torrent"><div class="step-icon"><i class="ph-bold ph-magnet"></i></div></div>
-                        <div class="timeline-step step-item" id="about-step-supabase"><div class="step-icon"><i class="ph-bold ph-lightning"></i></div></div>
-                        <div class="timeline-step step-item" id="about-step-cloud"><div class="step-icon"><i class="ph-bold ph-cloud-arrow-down"></i></div></div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="p-3 bg-white/5 rounded-lg border border-white/10">
-                            <span class="block text-[10px] uppercase text-muted mb-1 font-bold">Estratégia Ativa</span>
-                            <span id="about-p2p-current-action" class="text-xs font-semibold text-primary truncate">Conectando...</span>
-                        </div>
-                        <div class="p-3 bg-white/5 rounded-lg border border-white/10">
-                            <span class="block text-[10px] uppercase text-muted mb-1 font-bold">Peers Conectados</span>
-                            <span id="about-peers-count" class="text-xs font-semibold text-primary">0 par(es)</span>
-                        </div>
-                    </div>
-
-                    <div id="about-p2p-error-log" class="mt-4 p-2 bg-red-500/10 border border-red-500/20 rounded text-[10px] text-red-400 hidden italic"></div>
-                    
-                    <div class="mt-4 pt-4 border-t border-white/5 flex gap-2">
-                         <button id="about-btn-reconnect" class="btn btn-sm btn-secondary flex-1">🔄 Reiniciar P2P</button>
-                         <button id="about-btn-logs" class="btn btn-sm btn-secondary flex-1">📝 Ver Logs</button>
-                    </div>
-                </div>
-
                 <div class="card mb-6 border-l-4 border-primary">
                     <h2 class="card-title mb-4">🔐 Privacidade e Sincronização</h2>
                     <p class="mb-4">
@@ -233,28 +198,9 @@ export class AboutPage {
             btnChangelog.addEventListener('click', () => this.abrirChangelog());
         }
 
-        // Eventos do HUB Técnico
-        const btnReconnect = this.container.querySelector('#about-btn-reconnect');
-        if (btnReconnect) {
-            btnReconnect.addEventListener('click', async () => {
-                const { NetworkService } = await import('../db/services/NetworkService.js');
-                await NetworkService.reconnect();
-                Toast.info('Reiniciando rede P2P...');
-            });
-        }
-
-        const btnLogs = this.container.querySelector('#about-btn-logs');
-        if (btnLogs) {
-            btnLogs.addEventListener('click', () => {
-                document.getElementById('btn-open-logs')?.click();
-            });
-        }
-
-        // PWA Install
         const btnInstall = this.container.querySelector('#btn-install-pwa-about');
         const pwaCard = this.container.querySelector('#about-pwa-card');
 
-        // Verifica se o prompt de instalação está disponível (compartilhado via window)
         if (window.deferredPrompt && pwaCard) {
             pwaCard.classList.remove('hidden');
             btnInstall?.addEventListener('click', async () => {
@@ -268,23 +214,6 @@ export class AboutPage {
                 }
             });
         }
-
-        // Atualização inicial do status da rede se já estiver carregado
-        const { NetworkService, peerCount } = await import('../db/services/NetworkService.js');
-        if (NetworkService) {
-            this.atualizarStatusRede(peerCount);
-        }
-    }
-
-    /**
-     * Atualiza os elementos visuais do HUB técnico na página.
-     * Chamado externamente pelo NetworkService ou no bindEvents.
-     */
-    atualizarStatusRede(count) {
-        const elCount = this.container.querySelector('#about-peers-count');
-        const elBadge = this.container.querySelector('#about-status-badge-detail');
-        if (elCount) elCount.textContent = `${count} par(es)`;
-        if (elBadge) elBadge.className = `status-badge ${count > 0 ? 'online' : 'offline'} block`;
     }
 
     async abrirChangelog() {

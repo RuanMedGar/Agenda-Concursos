@@ -78,7 +78,7 @@ A seguir está a diretriz técnica de como implementaremos isso estruturalmente 
    - O Supernode manterá um listener de contagem contínua de pares. 
    - Essa função consolida os dados P2P locais e aciona o push via SDK do Supabase em lote. Assim, a sala em modo de emergência não perde nenhum dado sem que nenhum Light Node gaste meio mAh de bateria subindo pacotes.
 
-### Fase 5: Manejando a Queda (O Fio da Navalha do PWA)
+### Fase 5: Manejando a Queda (O Fio da Navalha do PWA) ☑
 **Arquivos de impacto:**
 - `sw.js` (Service Worker)
 - `js/main.js` ou `js/db/services/TrysteroService.js` (listeners de window/document)
@@ -92,7 +92,7 @@ A seguir está a diretriz técnica de como implementaremos isso estruturalmente 
 
 *OBS do Brainstorm: Outras saídas não normativas como Screen Wake Lock e Audio Invisível foram avaliadas e explicitamente **descartadas** por serem tóxicas à experiência do usuário e à sua bateria.*
 
-### Fase 6: Interface e UX de Rede
+### Fase 6: Interface e UX de Rede ☑
 **Arquivos de impacto:**
 - `js/components/NetworkModal.js` ou equivalente que gere o modal invocado pelo Pill de rede no header.
 - `js/pages/AboutPage.js` (Remover menção/status de rede daqui).

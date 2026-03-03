@@ -100,12 +100,27 @@
     box-shadow: 0 0 8px var(--success);
 }
 
-.status-badge.offline {
-    background: var(--danger);
+.status-badge.searching {
+    background: var(--warning);
+    animation: pulse 2s infinite;
 }
 
-.status-badge.connecting {
-    background: var(--warning);
+.status-badge.connected {
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+}
+
+.status-badge.idle,
+.status-badge.error {
+    background: #94a3b8;
+}
+
+.status-badge.online {
+    background: var(--success);
+}
+
+.status-badge.offline {
+    background: var(--danger);
 }
 
 #floating-peers-count {
