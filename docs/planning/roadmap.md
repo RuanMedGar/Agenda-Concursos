@@ -7,12 +7,12 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 ## 🚀 1. Backlog Alpha (Prioridades)
 
 ### 🔴 1.1. CRÍTICO (Core e Estabilidade)
-- [ ] **2. Novo Layout de Votações** 🗳️
-  - *Foco:* Redesenhar a interface de propostas para melhor legibilidade e usabilidade (Review Visual).
+- [x] ~~**2. Novo Layout de Votações** 🗳️~~
+  ~~- *Foco:* Redesenhar a interface de propostas para melhor legibilidade e usabilidade (Review Visual).~~
 - [ ] **3. Autorização de Sincronia P2P** 🔐
   - *Foco:* Diálogo de confirmação para aceitar base de dados de terceiros.
-- [ ] **4. Auditoria de Expiração** ⏳
-  - *Foco:* Remover a validade das votações (votos não expiram mais).
+- [x] ~~**4. Auditoria de Expiração** ⏳~~
+  ~~- *Foco:* Remover a validade das votações (votos não expiram mais).~~
 - [ ] **5. Sistema Imune P2P e Cura por Consenso** 🛡️
   - *Foco:* Impedir o recebimento de bad-data (validação de schema estrita), alertar nós vizinhos sobre comportamento anômalo e mecanismo onde um nó doente apaga os dados baseados na opinião da rede (Consenso ≥ 3).
 
@@ -49,9 +49,11 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 ---
 
 ## ✅ 3. Concluído Recentemente
+- [x] **Redesign da UI de Votações** (Diff inteligente, feedback de quórum, modularização CSS, desfazimento)
+- [x] **Auditoria de Expiração** (Validade de votações removidas)
 - [x] **Mitigação de Payload (Size Limits)** (500KB cap implementado: NetworkService.js)
 - [x] **Remoção de Scroll Simulado** (Foco em scroll nativo de sistema)
 - [x] **Humanização de Propostas** (Autor, Emoji e Nome em Toasts)
 
 ---
-*Última Atualização: 2026-03-02 17:50*
+*Última Atualização: 2026-03-03 01:30*
