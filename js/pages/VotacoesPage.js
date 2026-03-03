@@ -588,11 +588,13 @@ export class VotacoesPage {
                         <button class="btn btn-nao btn-votar-nao" data-voto="nao">👎 ${votacao.operacao === 'deletar' ? 'Bloquear Exclusão' : 'Rejeitar (Não)'}</button>
                     </div>
                     ` : votoUsuario ? `
-                    <div class="voting-feedback ${votoUsuario.voto === 'sim' ? 'sim' : 'nao'} mt-3 btn-desfazer-voto" data-voto="${votoUsuario.voto}" style="flex-direction: column; gap: 0.25rem;">
+                    <div class="voting-feedback ${votoUsuario.voto === 'sim' ? 'sim' : 'nao'} mt-3 ${votacao.status === 'pendente' ? 'btn-desfazer-voto' : ''}" data-voto="${votoUsuario.voto}" style="flex-direction: column; gap: 0.25rem;">
                         <div class="feedback-text">
                            <span>${votoUsuario.voto === 'sim' ? '✅ Você votou "Aprovar"' : '❌ Você votou "Rejeitar"'} nesta proposta.</span>
                         </div>
-                        <div class="feedback-reason" style="font-size: 0.8rem; font-weight: 500; opacity: 0.85;">⏳ ${motivoAguardando}</div>
+                        <div class="feedback-reason" style="font-size: 0.8rem; font-weight: 500; opacity: 0.85;">
+                            ${votacao.status === 'pendente' ? `⏳ ${motivoAguardando}` : `🔒 Votação encerrada consolidada com ${percentSim.toFixed(0)}% de aprovação.`}
+                        </div>
                     </div>
                     ` : votacao.status !== 'pendente' ? `
                     <div class="voting-feedback ${votacao.status === 'aprovada' ? 'sim' : 'nao'} mt-3" style="background:#f1f5f9; color:#475569;">
