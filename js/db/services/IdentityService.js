@@ -57,6 +57,7 @@ export const IdentityService = {
         // Recebe uma proposta de sincronia
         receivePropose(async (proposta, peerId) => {
             console.log('[IdentityService] Proposta de sincronia recebida:', proposta);
+            onStatus('Autorizando...');
 
             // Abre o modal de autorização diretamente
             modal.open(
@@ -84,20 +85,21 @@ export const IdentityService = {
             const btnDecline = document.getElementById('btn-sync-decline');
 
             btnAccept?.addEventListener('click', async () => {
-                onStatus('Sincronizando dados...');
+                onStatus('Sincronizando...');
                 const myPayload = await this.gerarPayload();
                 sendSync(myPayload, peerId);
                 modal.close();
             });
 
             btnDecline?.addEventListener('click', () => {
+                onStatus('Pareamento recusado.');
                 modal.close();
             });
         });
 
         // Recebe os dados propriamente ditos
         receiveSync(async (payload, peerId) => {
-            onStatus('Recebendo e mesclando dados...');
+            onStatus('Sincronizando...');
             await this.aplicarMergePayload(payload);
 
             // Se nós ainda não enviamos nossos dados (porque fomos os "aceitadores"),
@@ -111,7 +113,7 @@ export const IdentityService = {
             }
 
             setTimeout(() => {
-                onStatus('Sincronia concluída com sucesso!');
+                onStatus('Concluído!');
                 setTimeout(() => window.location.reload(), 1500);
             }, 1000);
         });

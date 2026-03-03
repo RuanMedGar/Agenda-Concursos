@@ -225,8 +225,8 @@ export class PerfilPage {
                 <div class="w-full bg-blue-50/50 p-5 rounded-2xl border border-blue-100 shadow-sm">
                     <label class="font-bold text-xs uppercase text-blue-800 block text-center mb-3">Ou digite o código do outro dispositivo</label>
                     <div class="flex shadow-sm bg-white rounded-xl overflow-hidden border border-blue-200 focus-within:ring-2 focus-within:ring-primary/20 transition-all">
-                        <input type="text" id="input-sync-code" class="form-input text-center text-xl font-bold tracking-widest uppercase flex-1 border-none m-0 py-3" placeholder="6 DÍGITOS" maxlength="6">
-                        <button class="btn btn-primary rounded-none border-none px-6" id="btn-sync-confirmar">
+                        <input type="text" id="input-sync-code" class="form-input text-center text-xl font-bold tracking-widest uppercase flex-1 border-none m-0 py-3" placeholder="6 DÍGITOS" maxlength="6" ${this.syncStatus === 'connecting' ? 'disabled' : ''}>
+                        <button class="btn btn-primary rounded-none border-none px-6" id="btn-sync-confirmar" ${this.syncStatus === 'connecting' ? 'disabled' : ''}>
                             <i class="ph-bold ph-arrow-right"></i>
                         </button>
                     </div>
