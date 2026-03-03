@@ -317,12 +317,29 @@ export const FireproofService = {
             if (latestRoot && latestRoot !== currentRoot) {
                 console.log(`[Cloud Recovery] 🚁 Raiz global encontrada: ${latestRoot}`);
 
-                // 1. Tenta conectar apenas pelo CID. O motor de blocos interno via Web/Conector baixará se os blocos estiverem no storage atrelado
+                // 1. Conecta e mescla
                 console.log('[Cloud Recovery] 📡 Snapshot encontrado na nuvem sob demanda. Sincronizando raiz...');
                 await this.db.connect(latestRoot);
-                console.log('[Cloud Recovery] ✅ Estado global reconstituído com sucesso.');
+                console.log('[Cloud Recovery] ✅ Estado global reconstituído e mesclado.');
+
+                // 2. Após o merge, o CID local mudou. Precisamos garantir que este par "sozinho"
+                // carimbe a nuvem com o novo estado unificado para o próximo que chegar.
+                const newRoot = await this.getRootCID();
+                if (newRoot && newRoot !== latestRoot) {
+                    console.log(`[Cloud Recovery] ⚓ Mesclagem gerou nova raiz: ${newRoot}. Atualizando farol da nuvem...`);
+                    // Bypass temporário no cooldown para garantir este carimbo vital de sincronia inicial
+                    const originalCooldown = SupabaseService.WRITE_COOLDOWN;
+                    SupabaseService.WRITE_COOLDOWN = 0;
+                    await SupabaseService.saveSnapshot(newRoot);
+                    SupabaseService.WRITE_COOLDOWN = originalCooldown;
+                }
             } else {
                 console.log('[Cloud Recovery] ⛵ Estado sincronizado ou já atualizado localmente.');
+
+                // Mesmo que as raízes sejam iguais, se estamos em isolamento total, 
+                // garantimos um push preventivo caso o par local tenha algo que a nuvem não viu (raro, mas possível)
+                const finalRoot = await this.getRootCID();
+                if (finalRoot) await SupabaseService.saveSnapshot(finalRoot);
             }
         } catch (e) {
             console.error('[Cloud Recovery] ❌ Erro ao resgatar estado da nuvem:', e.message);

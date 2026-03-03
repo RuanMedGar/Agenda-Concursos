@@ -73,7 +73,7 @@ export const NetworkService = {
     async init() {
         console.log('[NetworkService] 🌐 Inicializando v2...');
         lastInitTime = Date.now();
-        NetworkService.updateTimeline('nostr', 'searching', 'Iniciando rede...');
+        NetworkService.updateTimeline('nostr', 'searching', 'Iniciando Conexão de Rede...');
 
         // 1. Carrega Trystero (idempotente via cache)
         try {
@@ -86,14 +86,14 @@ export const NetworkService = {
             }
         } catch (e) {
             console.error('[NetworkService] ❌ Falha ao carregar Trystero:', e);
-            NetworkService.updateTimeline('nostr', 'error', 'Erro ao carregar lib P2P', e.message);
+            NetworkService.updateTimeline('nostr', 'error', 'Falha na Conexão', e.message);
             return;
         }
 
         // 2. Entra na sala (Se já estiver em uma sala, ignoramos)
         if (room || roomTorrent) return;
 
-        NetworkService.updateTimeline('nostr', 'searching', 'Iniciando Corrida de Sinalização (Nostr + Torrent)...');
+        NetworkService.updateTimeline('nostr', 'searching', 'Buscando usuários (Nostr + Torrent)...');
 
         // Corrida Inicial: Disparamos as conexões simultaneamente sem usar 'await' bloqueante
         const promessasSinalizacao = [];
@@ -276,7 +276,7 @@ export const NetworkService = {
 
 
     statusFallback() {
-        this.updateTimeline('nostr', 'error', 'Falha na conexão P2P');
+        this.updateTimeline('nostr', 'error', 'Falha na Conexão Direta');
     },
 
     /**
@@ -475,10 +475,11 @@ export const NetworkService = {
         const barEl = document.getElementById('p2p-timeline-bar');
         const actionEl = document.getElementById('p2p-current-action');
         const errorEl = document.getElementById('p2p-error-log');
+        const modeBadge = document.getElementById('p2p-connection-mode');
 
         if (!stepEl || !barEl || !actionEl) return;
 
-        // Limpa estados de outros passos (apenas um ativo por vez no progresso visual)
+        // Limpa estados de outros passos
         document.querySelectorAll('.step-item').forEach(el => {
             el.classList.remove('active', 'searching', 'connected', 'error', 'idle');
         });
@@ -493,13 +494,30 @@ export const NetworkService = {
         const progressMap = { nostr: '12%', torrent: '38%', supabase: '63%', cloud: '88%' };
         barEl.style.width = progressMap[step] || '0%';
 
-        // Atualiza Mensagem de Ação
+        // Atualiza Mensagem de Ação e Badge de Modo
         actionEl.textContent = message;
+
+        if (modeBadge) {
+            const labelMap = {
+                searching: '🔍 Buscando Pares...',
+                connected: '🤝 Conexão Direta',
+                error: '❌ Erro de Rede',
+                idle: '🛌 Modo Economia'
+            };
+            modeBadge.textContent = labelMap[status] || 'Sincronizando...';
+            modeBadge.className = `badge badge-${status === 'connected' ? 'success' : (status === 'searching' ? 'warning' : 'danger')} text-[10px]`;
+        }
 
         // Sincroniza o Badge do Header/Sidebar (Pill resumo)
         const mainBadge = document.getElementById('status-badge');
         if (mainBadge) {
             mainBadge.className = 'status-badge ' + status;
+        }
+
+        // Caso especial: se o passo for cloud e o status for connected, mudamos o modo para "Nuvem"
+        if (step === 'cloud' && status === 'connected' && modeBadge) {
+            modeBadge.textContent = '☁️ Modo Nuvem (Resiliência)';
+            modeBadge.className = 'badge badge-info text-[10px]';
         }
 
         // Trata Log de Erro
@@ -558,19 +576,29 @@ export const NetworkService = {
     },
 
     /**
-     * Atualiza contador de peers na UI.
+     * Atualiza a UI com o número de peers.
      */
     updatePeerCountUI(count) {
         peerCount = count;
 
         // Atualiza o pill button na sidebar
         const elSidebarCount = document.getElementById('sidebar-peers-count');
-        if (elSidebarCount) elSidebarCount.textContent = count;
+        const elFloat = document.getElementById('floating-peers-count');
+        const modeBadge = document.getElementById('p2p-connection-mode');
 
-        // Atualiza o badge de status (cor)
-        const badge = document.getElementById('status-badge');
-        if (badge) {
-            badge.className = `status-badge ${count > 0 ? 'online' : 'offline'}`;
+        if (elSidebarCount) elSidebarCount.textContent = count;
+        if (elFloat) elFloat.textContent = count;
+
+        // Atualiza Badge do Header/Sidebar
+        const mainBadge = document.getElementById('status-badge');
+        if (mainBadge) {
+            mainBadge.className = 'status-badge ' + (count > 0 ? 'connected' : 'searching');
+        }
+
+        // Se encontrou alguém, atualiza o rótulo de modo
+        if (count > 0 && modeBadge) {
+            modeBadge.textContent = `🤝 Usuários Ativos (${count})`;
+            modeBadge.className = 'badge badge-success text-[10px]';
         }
 
         if (count > 0) {

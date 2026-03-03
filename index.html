@@ -94,7 +94,7 @@
 
             <!-- Sidebar Actions (Anteriormente Floating Actions) -->
             <div class="sidebar-actions">
-                <div class="sidebar-action-btn" id="btn-show-status" title="Status da Rede P2P">
+                <div class="sidebar-action-btn" id="btn-show-status" title="Status da Conexão de Rede">
                     <i class="ph-fill ph-globe"></i>
                     <div class="status-indicator">
                         <span class="status-badge" id="status-badge"></span>
@@ -131,7 +131,7 @@
     <div class="modal-overlay" id="status-modal-overlay">
         <div class="modal" id="status-modal" style="max-width: 450px;">
             <div class="modal-header">
-                <h3 class="modal-title">Rede P2P</h3>
+                <h3 class="modal-title">Conexão de Rede</h3>
                 <button class="modal-close" id="status-modal-close">&times;</button>
             </div>
             <div class="modal-body">
@@ -169,7 +169,7 @@
                     class="mb-4 bg-gray-50 p-3 rounded-lg border border-gray-100 flex flex-col gap-1">
                     <div class="flex justify-between items-center">
                         <span class="text-[10px] font-bold uppercase text-muted tracking-wider">Status Atual</span>
-                        <span id="p2p-timer-badge" class="badge badge-warning text-[10px]">Aguardando peers...</span>
+                        <span id="p2p-connection-mode" class="badge badge-warning text-[10px]">Buscando...</span>
                     </div>
                     <div id="p2p-current-action" class="text-xs font-semibold text-primary">Inicializando rede Nostr...
                     </div>
@@ -179,9 +179,9 @@
                 <div id="peers-list-container">
                     <h4
                         style="font-size: 0.65rem; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem;">
-                        Pares Conectados</h4>
+                        Usuários Ativos</h4>
                     <div id="status-peers-list" style="margin-bottom: 1rem;">
-                        <p style="font-size: 0.875rem; color: #6b7280;">Buscando pares...</p>
+                        <p style="font-size: 0.875rem; color: #6b7280;">Buscando usuários...</p>
                     </div>
                 </div>
 
@@ -193,7 +193,7 @@
 
                 <div class="flex flex-col gap-2 mt-4 pt-3 border-t border-gray-100">
                     <button id="btn-reconnect-p2p" class="btn btn-primary w-full justify-center mb-1 hidden">
-                        🔄 Reiniciar Rede P2P
+                        🔄 Reiniciar Conexão de Rede
                     </button>
                     <button id="btn-open-logs" class="btn btn-secondary w-full justify-center">
                         📝 Ver Logs do Sistema

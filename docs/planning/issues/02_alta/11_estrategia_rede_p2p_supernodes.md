@@ -1,9 +1,9 @@
-# Definição e Otimização da Estratégia de Rede P2P e Bateria
+# Definição e Otimização da Estratégia de Conexão de Rede e Bateria
 
 > **Aviso de Implementação**: Por restrição de cotas e para garantir o acompanhamento estrito das entregas, **toda modificação validada na base de código correspondente a uma Fase abaixo deve ser acompanhada de uma marcação ☑ (checkbox) neste arquivo**, e em seguida, o assistente deverá realizar um `git commit` imediatamente na branch específica deste recurso, garantindo que o progresso seja salvo etapa por etapa. **Não** deve haver merge pull para a branch `main`.
 
 
-**Contexto**: A rede P2P tende a cair frequentemente em dispositivos móveis (devido ao SO suspender o PWA) e gasta muita bateria com conexões ativas de sinalização. Precisamos de uma arquitetura que equilibre a necessidade de descoberta de pares com a economia de recursos nativa dos celulares, usando o Supabase estritamente como fallback.
+**Contexto**: A Conexão de Rede (P2P + Nuvem) tende a cair frequentemente em dispositivos móveis (devido ao SO suspender o PWA) e gasta muita bateria com conexões ativas de sinalização. Precisamos de uma arquitetura que equilibre a necessidade de descoberta de pares com a economia de recursos nativa dos celulares, usando o Supabase estritamente como fallback.
 
 ## 1. A Corrida Inicial (Parallel Signaling)
 - **Tática**: Quando o app entra em *foreground*, iniciamos a sinalização no Nostr e Torrent simultaneamente.
@@ -100,7 +100,7 @@ A seguir está a diretriz técnica de como implementaremos isso estruturalmente 
 **O que fazer:**
 1. A interface de rede ("Status da Rede") não deve ser replicada como uma seção grande na página 'Sobre'. Toda essa interface vai ficar restrita ao **Modal de Rede**, que deve ser acessado clicando no "pill" de status no cabeçalho do app.
 2. Os Badges de rede (Nostr, Torrent, Supabase) precisam refletir fielmente o novo fluxo (*Corrida, Desmame, Isolamento*). As cores sugeridas são:
-   - **Verde**: Conectado e fluindo com sucesso em um par.
-   - **Amarelo**: Em busca/Sinalizando ativamente (como na "Corrida Inicial").
-   - **Cinza**: Desconectado, desmamado (fechado para poupar bateria) ou falha de timeout.
+   - **Verde (Sucesso)**: Conectado e fluindo com sucesso com outros usuários.
+   - **Amarelo (Atenção)**: Em busca de sinal ou sincronizando (Corrida Inicial).
+   - **Vermelho (Inativo)**: Desconectado para poupar bateria (Sleep), falha de rede ou isolamento sem sinal.
 3. O pill do cabeçalho também deve refletir um resumo desse estado geral (ex: amarelo ao acordar o celular e tentar reconectar, para que o usuário sinta que "algo está acontecendo").
