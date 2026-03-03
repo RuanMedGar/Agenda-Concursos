@@ -491,14 +491,22 @@ export class VotacoesPage {
 
         const quorumMinimo = 3; // Pode ser mapeado no futuro de acordo com a regra de consenso da rede P2P
 
+        const shareBtn = `<button class="btn-share-votation" style="background:transparent; border:none; cursor:pointer; color:var(--text-muted); padding:0 0 0 8px;" title="Copiar link da votação" data-id="${votacao.id || votacao._id}"><i class="ph ph-share-network" style="font-size: 1.25rem;"></i></button>`;
+
         const timerHtml = votacao.status === 'pendente' ? `
-            <div class="timer-info countdown-timer-wrap" data-expires="${votacao.expiresAt}" data-created="${votacao.createdAt}">
-                <span class="timer-text">Calculando...</span>
-                <div class="timer-bar-wrap"><div class="timer-bar-fill"></div></div>
+            <div style="display: flex; align-items: center;">
+                <div class="timer-info countdown-timer-wrap" data-expires="${votacao.expiresAt}" data-created="${votacao.createdAt}">
+                    <span class="timer-text">Calculando...</span>
+                    <div class="timer-bar-wrap"><div class="timer-bar-fill"></div></div>
+                </div>
+                ${shareBtn}
             </div>
         ` : `
-            <div class="timer-info">
-                <span class="timer-text" style="color:var(--text-muted)">Encerrada</span>
+            <div style="display: flex; align-items: center;">
+                <div class="timer-info">
+                    <span class="timer-text" style="color:var(--text-muted)">Encerrada</span>
+                </div>
+                ${shareBtn}
             </div>
         `;
 
@@ -527,7 +535,7 @@ export class VotacoesPage {
                 </div>
                 
                 <div class="votacao-body">
-                    <h3>${this.getTituloOperacao(votacao)} <button class="btn-share-votation" style="background:transparent; border:none; cursor:pointer; color:var(--text-muted); float:right; padding:5px;" title="Copiar link" data-id="${votacao.id || votacao._id}"><i class="ph ph-share-network"></i></button></h3>
+                    <h3>${this.getTituloOperacao(votacao)}</h3>
                     <p class="proposer-info">Proposto por <strong>${proposerInfo}</strong></p>
                     
                     ${votacao.justificativa ? `
@@ -591,11 +599,11 @@ export class VotacoesPage {
      */
     renderDiff(votacao) {
         if (votacao.operacao === 'criar') {
-            return this.renderCampos(votacao.dadosNovos, 'Propriedades do novo registro');
+            return this.renderCampos(votacao.dadosNovos, 'Propriedades do novo registro', 'criar');
         }
 
         if (votacao.operacao === 'deletar') {
-            return this.renderCampos(votacao.dadosAntigos, 'Dados que serão removidos do sistema');
+            return this.renderCampos(votacao.dadosAntigos, 'Dados que serão removidos do sistema', 'deletar');
         }
 
         if (votacao.operacao === 'editar') {
@@ -610,7 +618,7 @@ export class VotacoesPage {
      * @param {Object} dados 
      * @param {string} titulo 
      */
-    renderCampos(dados, titulo) {
+    renderCampos(dados, titulo, operacao = 'criar') {
         if (!dados) return '';
 
         // Filtra campos internos que nao fazem sentido para o usuario final
@@ -621,17 +629,21 @@ export class VotacoesPage {
 
         if (campos.length === 0) return '<p class="text-muted">Sem metadados adicionais.</p>';
 
+        const isDeletar = operacao === 'deletar';
+
         return `
-            <div class="diff-view mt-3">
-                <p class="font-semibold mb-2 text-xs text-gray-400 uppercase letter-spacing-wide">${titulo}:</p>
-                <div class="diff-grid rounded-lg border border-white/10 overflow-hidden">
-                    ${campos.map(([campo, valor]) => `
-                        <div class="diff-row flex flex-col sm:flex-row border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors p-2">
-                            <span class="text-[10px] uppercase font-bold text-gray-400 sm:w-1/3 mb-1 sm:mb-0">${this.getLabel(campo)}</span>
-                            <span class="text-xs text-break sm:flex-1" style="color: var(--text-color);">${this.formatarValor(campo, valor)}</span>
-                        </div>
-                    `).join('')}
-                </div>
+            <div class="diff-container ${!isDeletar ? 'diff-added' : ''}" ${isDeletar ? 'style="background-color: #fef2f2;"' : ''}>
+                ${campos.map(([campo, valor]) => {
+            let val = this.formatarValor(campo, valor);
+            if (!isDeletar && typeof val === 'string' && !val.includes('<span') && !val.includes('<div') && val.trim() !== '') {
+                val = '+ ' + val;
+            }
+            return `
+                    <div class="diff-row">
+                        <div class="diff-label" ${isDeletar ? 'style="background: transparent; color: #b91c1c;"' : ''}>${this.getLabel(campo)}</div>
+                        <div class="diff-value ${isDeletar ? 'diff-old' : 'diff-new'}">${val}</div>
+                    </div>`;
+        }).join('')}
             </div>
         `;
     }
@@ -669,20 +681,16 @@ export class VotacoesPage {
         if (diffs.length === 0) return '<p class="text-muted">Proposta sem alterações efetivas detectadas.</p>';
 
         return `
-            <div class="diff-view mt-3">
-                <p class="font-semibold mb-2 text-xs text-gray-400 uppercase letter-spacing-wide">Mudanças sugeridas:</p>
-                <div class="diff-grid rounded-lg border border-white/10 overflow-hidden">
-                    ${diffs.map(d => `
-                        <div class="diff-row border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors p-2 text-xs">
-                            <div class="text-[10px] uppercase font-bold text-gray-400 mb-1">${this.getLabel(d.campo)}</div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-gray-500 line-through text-xs text-break flex-1">${d.antigo}</span>
-                                <i class="ph ph-arrow-right text-[10px] text-gray-600"></i>
-                                <span class="font-bold text-success text-xs text-break flex-1">${d.novo}</span>
-                            </div>
+            <div class="diff-container">
+                ${diffs.map(d => `
+                    <div class="diff-row">
+                        <div class="diff-label">${this.getLabel(d.campo)}</div>
+                        <div class="diff-value">
+                            <span class="diff-old">${d.antigo}</span>
+                            <span class="diff-new">${d.novo}</span>
                         </div>
-                    `).join('')}
-                </div>
+                    </div>
+                `).join('')}
             </div>
         `;
     }

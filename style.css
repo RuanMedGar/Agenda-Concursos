@@ -7,6 +7,7 @@
 @import url('css/p2p-timeline.css');
 @import url('css/animations.css');
 @import url('css/responsive.css');
+@import url('css/components/votacao-card.css');
 
 /* Customizations or overrides can go here */
 .hidden {
