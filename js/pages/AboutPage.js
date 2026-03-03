@@ -168,9 +168,48 @@ export class AboutPage {
                             Se você acessar a Agenda em outro celular ou computador, suas informações pessoais <strong>não aparecerão automaticamente</strong>, pois não há uma conta centralizada nas nuvens monitorando você. Mas você pode <strong>sincronizar ou exportar</strong> seus dados, afinal, <strong>eles são só seus</strong>. 🗝️
                         </p>
                     </div>
-                    <p class="text-sm">
-                        Utilize a função de <strong>Exportar e Importar</strong> na página "Minhas Informações". Você pode gerar um arquivo com seus dados e carregá-lo em qualquer outro dispositivo para manter sua <strong>agenda sempre atualizada</strong>. 🔄
+                </div>
+
+                <div class="card mb-6">
+                    <h2 class="card-title mb-4">🌐 Modos de Conexão</h2>
+                    <p class="mb-4 text-sm">
+                        O sistema utiliza uma arquitetura híbrida para garantir que você nunca fique sem informação:
                     </p>
+                    <div class="space-y-4">
+                        <div class="flex gap-3">
+                            <div class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                                <span class="text-green-700 font-bold text-xs">P2P</span>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-primary">Conexão Direta (P2P)</h4>
+                                <p class="text-[11px] text-muted leading-relaxed">
+                                    É o estado ideal. Seus dados são trocados diretamente com outros usuários online agora. É a forma mais rápida, segura e privada de colaborar.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                                <span class="text-blue-700 font-bold text-xs">☁️</span>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-primary">Modo Nuvem (Resiliência)</h4>
+                                <p class="text-[11px] text-muted leading-relaxed">
+                                    Se você estiver sozinho na rede, o sistema busca na nuvem (Supabase) as atualizações enviadas por outros usuários anteriormente, garantindo que nada escape.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <div class="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center flex-shrink-0">
+                                <span class="text-yellow-700 font-bold text-xs">🔍</span>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-primary">Single-Channel Survivor</h4>
+                                <p class="text-[11px] text-muted leading-relaxed">
+                                    Nosso motor de rede inteligente desliga conexões desnecessárias em celulares para <strong>economizar sua bateria</strong>, mantendo apenas o mínimo para não perder o contato com a malha.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="card mb-6">
