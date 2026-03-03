@@ -1,6 +1,6 @@
 # Mapa de Branches (v1)
 *Data: 2026-02-28*
-
+{tenho que fazer uma limpeza de branchs legadas}
 ## Estáveis
 - **`main`**: Produção. Identidade Visual v5 (Modularizada), PWA Configurado.
 
