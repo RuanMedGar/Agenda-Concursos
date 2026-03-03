@@ -580,7 +580,6 @@ export class VotacoesPage {
                         `}
                         
                         <div class="voting-bar-fill sim" style="width: ${percentSim}%;"></div>
-                        <div class="voting-bar-fill nao" style="width: ${percentNao}%;"></div>
                     </div>
 
                     ${podeVotar ? `
@@ -589,18 +588,21 @@ export class VotacoesPage {
                         <button class="btn btn-nao btn-votar-nao" data-voto="nao">👎 ${votacao.operacao === 'deletar' ? 'Bloquear Exclusão' : 'Rejeitar (Não)'}</button>
                     </div>
                     ` : votoUsuario ? `
-                    <div class="voting-feedback ${votoUsuario.voto === 'sim' ? 'sim' : 'nao'} mt-3" style="flex-direction: column; gap: 0.25rem;">
-                        <div>${votoUsuario.voto === 'sim' ? '✅ Você votou "Aprovar"' : '❌ Você votou "Rejeitar"'} nesta proposta.</div>
-                        <div style="font-size: 0.8rem; font-weight: 500; opacity: 0.85;">⏳ ${motivoAguardando}</div>
+                    <div class="voting-feedback ${votoUsuario.voto === 'sim' ? 'sim' : 'nao'} mt-3 btn-desfazer-voto" data-voto="${votoUsuario.voto}" style="flex-direction: column; gap: 0.25rem;">
+                        <div class="feedback-text">
+                           <span>${votoUsuario.voto === 'sim' ? '✅ Você votou "Aprovar"' : '❌ Você votou "Rejeitar"'} nesta proposta.</span>
+                        </div>
+                        <div class="feedback-reason" style="font-size: 0.8rem; font-weight: 500; opacity: 0.85;">⏳ ${motivoAguardando}</div>
                     </div>
                     ` : votacao.status !== 'pendente' ? `
                     <div class="voting-feedback ${votacao.status === 'aprovada' ? 'sim' : 'nao'} mt-3" style="background:#f1f5f9; color:#475569;">
                         Votação consolidada pelo sistema com ${percentSim.toFixed(0)}% de viés favorável.
                     </div>
-                    ` : ''}
+                    ` : ''
+            }
                 </div>
-            </div>
-        `;
+            </div >
+    `;
     }
 
     /**
@@ -643,8 +645,8 @@ export class VotacoesPage {
         const isDeletar = operacao === 'deletar';
 
         return `
-            <div class="diff-container ${!isDeletar ? 'diff-added' : ''}" ${isDeletar ? 'style="background-color: #fef2f2;"' : ''}>
-                ${campos.map(([campo, valor]) => {
+    < div class="diff-container ${!isDeletar ? 'diff-added' : ''}" ${isDeletar ? 'style="background-color: #fef2f2;"' : ''}>
+        ${campos.map(([campo, valor]) => {
             let val = this.formatarValor(campo, valor);
             if (!isDeletar && typeof val === 'string' && !val.includes('<span') && !val.includes('<div') && val.trim() !== '') {
                 val = '+ ' + val;
@@ -654,9 +656,10 @@ export class VotacoesPage {
                         <div class="diff-label" ${isDeletar ? 'style="background: transparent; color: #b91c1c;"' : ''}>${this.getLabel(campo)}</div>
                         <div class="diff-value ${isDeletar ? 'diff-old' : 'diff-new'}">${val}</div>
                     </div>`;
-        }).join('')}
-            </div>
-        `;
+        }).join('')
+            }
+            </div >
+    `;
     }
 
     /**
@@ -692,8 +695,8 @@ export class VotacoesPage {
         if (diffs.length === 0) return '<p class="text-muted">Proposta sem alterações efetivas detectadas.</p>';
 
         return `
-            <div class="diff-container">
-                ${diffs.map(d => `
+    < div class="diff-container" >
+        ${diffs.map(d => `
                     <div class="diff-row">
                         <div class="diff-label">${this.getLabel(d.campo)}</div>
                         <div class="diff-value">
@@ -701,9 +704,10 @@ export class VotacoesPage {
                             <span class="diff-new">${d.novo}</span>
                         </div>
                     </div>
-                `).join('')}
-            </div>
-        `;
+                `).join('')
+            }
+            </div >
+    `;
     }
 
     /**
@@ -757,28 +761,28 @@ export class VotacoesPage {
                 return formatarDataHora(valor);
             case 'preRequisitoId':
                 const prog = this.programas.find(p => p.id === valor || p.id == valor);
-                return prog ? formatarCadeiaPreRequisito(prog.id, this.programas) : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
+                return prog ? formatarCadeiaPreRequisito(prog.id, this.programas) : `< span class="text-xs italic text-gray-500" > ID ${this._truncateId(valor)}</span > `;
             case 'preRequisitosIds':
                 if (!Array.isArray(valor)) return String(valor);
                 return valor.map(id => {
                     const p = this.programas.find(pr => pr.id === id || pr.id == id);
-                    return p ? p.especialidade : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(id)}</span>`;
+                    return p ? p.especialidade : `< span class="text-xs italic text-gray-500" > ID ${this._truncateId(id)}</span > `;
                 }).join(' ou ');
             case 'programaId':
                 const programa = this.programas.find(p => p.id === valor || p.id == valor);
-                return programa ? programa.especialidade : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
+                return programa ? programa.especialidade : `< span class="text-xs italic text-gray-500" > ID ${this._truncateId(valor)}</span > `;
             case 'certameId':
                 const certame = this.certames.find(c => c.id === valor || c.id == valor);
                 if (certame) {
                     const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
-                    return `${inst?.nome || '???'} - ${formatarSemestre(certame.ano, certame.semestre)}`;
+                    return `${inst?.nome || '???'} - ${formatarSemestre(certame.ano, certame.semestre)} `;
                 }
-                return `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
+                return `< span class="text-xs italic text-gray-500" > ID ${this._truncateId(valor)}</span > `;
             case 'etapaPaiId':
-                return `<span class="text-xs italic text-gray-500">ID Etapa ${this._truncateId(valor)}</span>`;
+                return `< span class="text-xs italic text-gray-500" > ID Etapa ${this._truncateId(valor)}</span > `;
             case 'instituicaoId':
                 const inst = this.instituicoes.find(i => i.id === valor || i.id == valor);
-                return inst ? inst.nome : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
+                return inst ? inst.nome : `< span class="text-xs italic text-gray-500" > ID ${this._truncateId(valor)}</span > `;
             case 'acessoDireto':
                 return valor ? 'Habilitado' : 'Não Habilitado';
             case 'vagas':
@@ -786,14 +790,15 @@ export class VotacoesPage {
             case 'distribuicaoVagas':
                 if (typeof valor !== 'object') return String(valor);
                 return `
-                    <div class="text-xs space-y-1 bg-black/20 p-2 rounded mt-1">
-                        ${Object.entries(valor).map(([id, qtd]) => {
+    < div class="text-xs space-y-1 bg-black/20 p-2 rounded mt-1" >
+        ${Object.entries(valor).map(([id, qtd]) => {
                     if (id === 'ampla') return `<div><strong>Ampla Concorrência:</strong> ${qtd}</div>`;
                     const perf = this.perfis.find(p => p.id === id);
                     return `<div><strong>${perf ? perf.nome : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(id)}</span>`}:</strong> ${qtd}</div>`;
-                }).join('')}
-                    </div>
-                `;
+                }).join('')
+                    }
+                    </div >
+    `;
             case 'perfil':
                 if (Array.isArray(valor)) return valor.join(', ');
                 return String(valor);
@@ -824,7 +829,7 @@ export class VotacoesPage {
         const acao = acoes[votacao.operacao] || 'Operação em';
         const entidade = entidades[votacao.entidade] || votacao.entidade;
 
-        return `${acao} ${entidade}`;
+        return `${acao} ${entidade} `;
     }
 
     /**
@@ -840,9 +845,9 @@ export class VotacoesPage {
         const hours = Math.floor(minutes / 60);
         const days = Math.floor(hours / 24);
 
-        if (days > 0) return `há ${days} dia${days > 1 ? 's' : ''}`;
-        if (hours > 0) return `há ${hours} hora${hours > 1 ? 's' : ''}`;
-        if (minutes > 0) return `há ${minutes} minuto${minutes > 1 ? 's' : ''}`;
+        if (days > 0) return `há ${days} dia${days > 1 ? 's' : ''} `;
+        if (hours > 0) return `há ${hours} hora${hours > 1 ? 's' : ''} `;
+        if (minutes > 0) return `há ${minutes} minuto${minutes > 1 ? 's' : ''} `;
         return 'agora mesmo';
     }
 
@@ -894,12 +899,46 @@ export class VotacoesPage {
             });
         });
 
+        // Clique para desfazer voto
+        document.querySelectorAll('.btn-desfazer-voto').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                const targetBtn = e.currentTarget;
+                const card = targetBtn.closest('.votacao-card');
+                const votacaoId = card.dataset.id;
+
+                targetBtn.classList.add('btn-loading');
+                const textEl = targetBtn.querySelector('.feedback-text');
+                const originalText = textEl.innerHTML;
+                textEl.innerHTML = `⏳ Desfazendo...`;
+
+                try {
+                    const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+                    await VotacaoService.desfazerVoto(votacaoId, usuarioId);
+                    Toast.success('Vote retirado com sucesso.');
+
+                    if (this.abaAtiva === 'minhas') {
+                        card.style.opacity = '0';
+                        card.style.transform = 'scale(0.95)';
+                        setTimeout(() => card.remove(), 300);
+                    } else {
+                        // Força re-render para mostrar botões de voto novamente
+                        this.render(this.container);
+                        this.bindEvents();
+                    }
+                } catch (error) {
+                    Toast.error(error.message);
+                    targetBtn.classList.remove('btn-loading');
+                    textEl.innerHTML = originalText;
+                }
+            });
+        });
+
         // Botão de compartilhar votação
         document.querySelectorAll('.btn-share-votation').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const id = btn.dataset.id;
-                const url = `${window.location.origin}${window.location.pathname}#/votacoes?id=${id}`;
+                const url = `${window.location.origin}${window.location.pathname}# / votacoes ? id = ${id} `;
 
                 navigator.clipboard.writeText(url).then(() => {
                     Toast.success('Link da proposta copiado! 🔗');
@@ -937,10 +976,10 @@ export class VotacoesPage {
         const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
 
-        if (days > 0) return `${days}d ${this.formatarTempo(hours)}h ${this.formatarTempo(minutes)}m`;
-        if (hours > 0) return `${this.formatarTempo(hours)}h ${this.formatarTempo(minutes)}m ${this.formatarTempo(seconds)}s`;
-        if (minutes > 0) return `${this.formatarTempo(minutes)}m ${this.formatarTempo(seconds)}s`;
-        return `${seconds}s`;
+        if (days > 0) return `${days}d ${this.formatarTempo(hours)}h ${this.formatarTempo(minutes)} m`;
+        if (hours > 0) return `${this.formatarTempo(hours)}h ${this.formatarTempo(minutes)}m ${this.formatarTempo(seconds)} s`;
+        if (minutes > 0) return `${this.formatarTempo(minutes)}m ${this.formatarTempo(seconds)} s`;
+        return `${seconds} s`;
     }
 
     /**
@@ -963,13 +1002,13 @@ export class VotacoesPage {
         // Contexto de Instituição (quando a entidade é a própria instituição)
         if (votacao.entidade === 'instituicoes') {
             const inst = this.instituicoes.find(i => i.id === votacao.entidadeId || i.id == votacao.entidadeId) || dados;
-            html += `<div class="mt-1 text-[10px] text-muted"><strong>🏢 Instituição:</strong> ${this.escapeHtml(inst.nome || inst.sigla || '???')}</div>`;
+            html += `< div class="mt-1 text-[10px] text-muted" > <strong>🏢 Instituição:</strong> ${this.escapeHtml(inst.nome || inst.sigla || '???')}</div > `;
         }
 
         // Contexto de Programa (quando a entidade é o próprio programa)
         if (votacao.entidade === 'programas') {
             const prog = this.programas.find(p => p.id === votacao.entidadeId || p.id == votacao.entidadeId) || dados;
-            html += `<div class="mt-1 text-[10px] text-muted"><strong>🩺 Programa:</strong> ${this.escapeHtml(prog.especialidade || '???')}</div>`;
+            html += `< div class="mt-1 text-[10px] text-muted" > <strong>🩺 Programa:</strong> ${this.escapeHtml(prog.especialidade || '???')}</div > `;
         }
 
         // Contexto de Certame (quando o registro pertence a um certame)
@@ -977,7 +1016,7 @@ export class VotacoesPage {
             const cert = this.certames.find(c => c.id === dados.certameId);
             if (cert) {
                 const inst = this.instituicoes.find(i => i.id === cert.instituicaoId);
-                html += `<div class="mt-1 text-[10px] text-muted"><strong>📍 Certame:</strong> ${inst ? inst.nome : '???'} (${formatarSemestre(cert.ano, cert.semestre)})</div>`;
+                html += `< div class="mt-1 text-[10px] text-muted" > <strong>📍 Certame:</strong> ${inst ? inst.nome : '???'} (${formatarSemestre(cert.ano, cert.semestre)})</div > `;
             }
         }
 
@@ -985,16 +1024,16 @@ export class VotacoesPage {
         if (dados.programaId) {
             const prog = this.programas.find(p => p.id === dados.programaId);
             if (prog) {
-                html += `<div class="mt-0.5 text-[10px] text-muted"><strong>🩺 Especialidade:</strong> ${prog.especialidade}</div>`;
+                html += `< div class="mt-0.5 text-[10px] text-muted" > <strong>🩺 Especialidade:</strong> ${prog.especialidade}</div > `;
             }
         }
 
         // Contexto de Nome (para Etapas e Perfis)
         if (votacao.operacao === 'editar' && (votacao.entidade === 'etapas' || votacao.entidade === 'perfis')) {
-            html += `<div class="mt-0.5 text-[10px] text-muted"><strong>🏷️ Registro:</strong> ${this.escapeHtml(dados.nome || 'Sem nome')}</div>`;
+            html += `< div class="mt-0.5 text-[10px] text-muted" > <strong>🏷️ Registro:</strong> ${this.escapeHtml(dados.nome || 'Sem nome')}</div > `;
         }
 
-        return html ? `<div class="context-box border-l-2 border-primary/30 pl-2 bg-white/5 rounded-r mt-2">${html}</div>` : '';
+        return html ? `< div class="context-box border-l-2 border-primary/30 pl-2 bg-white/5 rounded-r mt-2" > ${html}</div > ` : '';
     }
 
     /**
@@ -1004,7 +1043,7 @@ export class VotacoesPage {
     _truncateId(id) {
         const s = String(id);
         if (s.length <= 12) return s;
-        return `${s.substring(0, 5)}...${s.substring(s.length - 5)}`;
+        return `${s.substring(0, 5)}...${s.substring(s.length - 5)} `;
     }
 
     /**

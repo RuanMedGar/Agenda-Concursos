@@ -286,6 +286,50 @@ export const VotacaoService = {
     },
 
     /**
+     * Remove um voto do usuario atual em uma proposta existente.
+     * @async
+     * @param {string} votacaoId - O ID (UID) da votacao.
+     * @param {string} usuarioId - O ID do usuario/peer que esta retirando o voto.
+     * @throws {Error} Se a votacao ja foi finalizada.
+     */
+    async desfazerVoto(votacaoId, usuarioId) {
+        if (_isRateLimited('votos')) {
+            throw new Error('Muitas requisições. Aguarde um momento.');
+        }
+
+        const votacao = await VotacoesDAO.buscarPorId(votacaoId);
+        if (!votacao) throw new Error('Votação não encontrada');
+
+        if (votacao.status !== 'pendente') {
+            throw new Error(`Esta votação já está resolvda e não aceita mais mudanças.`);
+        }
+
+        const votoExistente = votacao.votos.find(v => v.usuarioId === usuarioId);
+        if (!votoExistente) throw new Error('Você não votou nesta proposta.');
+
+        await this._registrarRetiradaLocal(votacao, usuarioId);
+
+        _recordActivity('votos');
+
+        if (peerCount === 0) {
+            NetworkService.reconnect();
+        }
+
+        const nomeVotante = localStorage.getItem('userDisplayName') || 'Membro da Rede';
+        const emojiVotante = localStorage.getItem('userEmoji') || '👤';
+
+        NetworkService.broadcastVote({
+            uid: votacao.uid,
+            usuarioId,
+            voto: 'retirar',
+            nome: nomeVotante,
+            emoji: emojiVotante
+        });
+
+        return votacao;
+    },
+
+    /**
      * Processa a logica de adicao de um voto e transicao de status da votacao.
      * @private
      * @async
@@ -335,6 +379,22 @@ export const VotacaoService = {
                 console.error('Erro ao aplicar operação aprovada:', err);
                 Toast.error('Erro ao aplicar proposta aprovada');
             }
+        }
+    },
+
+    /**
+     * Remove o voto localmente caso o usuario desista (seja possivel na base local de regras).
+     */
+    async _registrarRetiradaLocal(votacao, usuarioId) {
+        const idx = votacao.votos.findIndex(v => v.usuarioId === usuarioId);
+        if (idx > -1) {
+            const votoRemovido = votacao.votos[idx];
+            votacao.votos.splice(idx, 1);
+            if (votoRemovido.voto === 'sim') votacao.totalSim--;
+            else votacao.totalNao--;
+
+            votacao.updatedAt = new Date().toISOString();
+            await VotacoesDAO.atualizar(votacao);
         }
     },
 
@@ -626,6 +686,12 @@ export const VotacaoService = {
         }
 
         if (votacao.status !== 'pendente') return;
+
+        if (voto === 'retirar') {
+            console.log(`🗳️ Retirada de voto recebida via rede para ${uid} de ${nome || idResolvido}`);
+            await this._registrarRetiradaLocal(votacao, idResolvido);
+            return;
+        }
 
         const votoExistente = votacao.votos.find(v => v.usuarioId === idResolvido);
         if (votoExistente) return;
