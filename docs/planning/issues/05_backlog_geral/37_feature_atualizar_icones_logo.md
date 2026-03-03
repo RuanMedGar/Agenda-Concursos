@@ -5,6 +5,8 @@
 ## Qual a motivação desta funcionalidade?
 No futuro, a logomarca da aplicação (atualmente o arquivo `logo.svg`) será refatorada ou completamente substituída para refletir melhor o escopo da plataforma. Quando isso ocorrer, os ícones gerados estaticamente para o PWA (`icon_192.png` e `icon_512.png`) ficarão desatualizados e precisarão ser recriados a partir do novo vetor.
 
+{a gente já resolveu isso. esse tipo de conhecimento do passado pertence à branch de arquivamento}
+
 ## Como resolvermos isto no passado?
 Devido a restrições de ferramentas no ambiente local (ausência de Node.js, Imagemagick ou engines de renderização binárias em terminal), contornamos o problema usando uma técnica de **Client-side Rendering via Canvas API**:
 1. Criamos um arquivo HTML temporário chamado `gerar_icones.html`
