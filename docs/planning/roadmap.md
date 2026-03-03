@@ -1,34 +1,42 @@
 # 🗺️ Roadmap de Lançamento (Alpha)
 
-Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agenda Residência, ordenadas por criticidade.
+Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agenda Residência, agora com correspondência 1:1 com as issues.
 
 ---
 
 ## 🚀 1. Backlog Alpha (Prioridades)
 
-{comentário do usuário. a issue 17 de logs é fácil e rápida de fazer}
+### 🟢 1.1. RÁPIDO & FÁCIL (Quick Wins)
+- [ ] **01. Exportação de Logs (Copiar/Baixar)** DONE - *Ver Concluído*
+- [ ] **02. Impressão de Cronograma via Blob** 💡 - *Issue 02*
+- [ ] **03. Otimização Android Moderno e Manifest** 📱 - *Issue 03*
 
-### 🔴 1.1. CRÍTICO (Core e Estabilidade)
-- [ ] **5. Sistema Imune P2P e Cura por Consenso** 🛡️
-  - *Foco:* Impedir o recebimento de bad-data (validação de schema estrita), alertar nós vizinhos sobre comportamento anômalo e mecanismo onde um nó doente apaga os dados baseados na opinião da rede (Consenso ≥ 3).
+### 🔴 1.2. CRÍTICO (Segurança e Core)
+- [ ] **04. Identidade por Chaves Criptográficas** 🔐 - *Issue 04*
+- [ ] **05. Sistema Imune P2P (Validação e Consenso)** 🛡️ - *Issue 05*
+- [ ] **06. Mitigação de Comportamentos Maliciosos** 🛡️ - *Issue 06*
 
-### 🟠 1.2. ALTA (UX e Performance)
-- [ ] **6. Refatoração Arquitetural e Utils** 🧹
-  - *Foco:* Seguir diretrizes de arquivos < 300 linhas, movendo funções utilitárias (logger, pwa, helpers globais) do `main.js` para `js/utils/`. (Veja: *issue 07_refatoracao_utils_e_main*)
-- [ ] **7. Cadastro em Lote (Batch/IA)** 🦾
-  - *Foco:* Importação via PDF/Edital -> JSON -> Validação automática.
-- [ ] **9. Certames: Categorização de Vagas** 🏥
-  - *Foco:* Listar vagas por especialidade, apenas se a categoria existir no dado.
-- [ ] **10. Virtualização de Listas** ⚡
-  - *Foco:* Renderizar centenas de itens sem queda de performance.
+### 🟠 1.3. ALTA (Performance e Arquitetura)
+- [ ] **07. Refatoração Utils e Limpeza do Main** 🧹 - *Issue 07*
+- [ ] **08. Virtualização de Tabelas Grandes** ⚡ - *Issue 08*
+- [ ] **09. UI Cards Mobile (Tabelas)** 📱 - *Issue 09*
+- [ ] **10. Cadastro em Lote (Batch/IA)** 🦾 - *Issue 10*
+- [ ] **11. Categorização de Vagas (Especialidade)** 🏥 - *Issue 11*
+- [ ] **12. Skeleton Loaders Globais** 🎨 - *Issue 12*
 
-### 🟡 1.3. MÉDIA (PWA e Engajamento)
-- [ ] **11. Notificações PWA (Service Worker)** 🔔
-  - *Foco:* Implementar notificações push para novos votos e editais.
-- [ ] **12. Otimização Android Moderno** 📱
-  - *Foco:* Corrigir alerta de "versão antiga do Android" otimizando manifest/start_url.
-- [ ] **14. Simulação de Testes Maliciosos** 🧪
-  - *Foco:* Scripts para testar limites de payload e inundação de rede.
+### 🟡 1.4. MÉDIA (UX e Engajamento)
+- [ ] **13. Notificações Push para Certames** 🔔 - *Issue 13*
+- [ ] **14. Onboarding Interativo (Welcome Guide)** ✨ - *Issue 14*
+- [ ] **15. Popularidade e Seguidores de Certames** 💡 - *Issue 15*
+
+### ⚪ 1.5. BAIXA & BACKLOG (Futuro)
+- [ ] **16. Sincronia Permanente (UCAN)** � - *Issue 16*
+- [ ] **17. Manual de Uso (Central de Ajuda)** 📄 - *Issue 17*
+- [ ] **18. Backup Independente Offline (.car)** 💾 - *Issue 18*
+- [ ] **19. PoC com M-LD (Datalog)** 💡 - *Issue 19*
+- [ ] **20. PoC Atualização Offline (P2P Update)** 💡 - *Issue 20*
+- [ ] **21. Resumos Técnicos de Infraestrutura** 📚 - *Issue 21*
+- [ ] **22. Derivações do Projeto** 📝 - *Issue 22*
 
 ---
 
@@ -44,10 +52,12 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 
 ## ✅ 3. Concluído Recentemente
 - [x] **Redesign da UI de Votações** (Diff inteligente, feedback de quórum, modularização CSS, desfazimento)
+- [x] **Exportação de Logs** (Botões para copiar e baixar logs do sistema em .txt)
+- [x] **Estilização de Barras de Rolagem** (Customização global com suporte a Firefox e variáveis de tema)
 - [x] **Auditoria de Expiração** (Validade de votações removidas)
 - [x] **Mitigação de Payload (Size Limits)** (500KB cap implementado: NetworkService.js)
 - [x] **Remoção de Scroll Simulado** (Foco em scroll nativo de sistema)
 - [x] **Humanização de Propostas** (Autor, Emoji e Nome em Toasts)
 
 ---
-*Última Atualização: 2026-03-03 01:30*
+*Última Atualização: 2026-03-03 06:15*

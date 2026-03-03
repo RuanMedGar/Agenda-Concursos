@@ -1,4 +1,4 @@
-# 08 - 📱 UI: Visualização "Card-Like" para Tabelas no Mobile
+# 09 - 📱 UI: Visualização "Card-Like" para Tabelas no Mobile
 
 **Labels:** `enhancement`, `ux`, `mobile`
 

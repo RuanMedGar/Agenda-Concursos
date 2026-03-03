@@ -1,4 +1,4 @@
-# 26 - 💡 Feature: PoC Atualização Offline (P2P Update)
+# 20 - 💡 Feature: PoC Atualização Offline (P2P Update)
 
 **Labels:** `enhancement`, `research`, `architecture`
 
