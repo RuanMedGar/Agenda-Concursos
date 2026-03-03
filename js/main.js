@@ -626,15 +626,13 @@ class App {
                 const EDGE_THRESHOLD = 80; // Margem de 80px a partir do canto esquerdo da tela
 
                 // Swipe para a Direita (Abrir)
-                if (diffX > SWIPE_THRESHOLD && touchStartX < EDGE_THRESHOLD) {
-                    sidebar.classList.add('open');
-                    mainContent.classList.remove('expanded');
+                if (diffX > SWIPE_THRESHOLD && touchStartX < EDGE_THRESHOLD && !sidebar.classList.contains('open')) {
+                    toggleSidebar();
                 }
 
                 // Swipe para a Esquerda (Fechar)
                 if (diffX < -SWIPE_THRESHOLD && sidebar.classList.contains('open')) {
-                    sidebar.classList.remove('open');
-                    mainContent.classList.add('expanded');
+                    toggleSidebar();
                 }
             }
         }, { passive: true });
