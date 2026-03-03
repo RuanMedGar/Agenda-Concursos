@@ -582,29 +582,28 @@ export class VotacoesPage {
                         <div class="voting-bar-fill sim" style="width: ${percentSim}%;"></div>
                     </div>
 
-                    ${podeVotar ? `
+                    ${votacao.status !== 'pendente' ? `
+                    <div class="voting-feedback ${votacao.status === 'aprovada' ? 'sim' : 'nao'} mt-3" style="background:#f1f5f9; color:#475569; flex-direction: column; gap: 0.25rem;">
+                        <div>🔒 Votação encerrada consolidada com ${percentSim.toFixed(0)}% de aprovação.</div>
+                    </div>
+                    ` : podeVotar ? `
                     <div class="voting-actions mt-3">
                         <button class="btn btn-sim btn-votar-sim" data-voto="sim">👍 ${votacao.operacao === 'deletar' ? 'Votar para excluir' : 'Aprovar (Sim)'}</button>
                         <button class="btn btn-nao btn-votar-nao" data-voto="nao">👎 ${votacao.operacao === 'deletar' ? 'Bloquear Exclusão' : 'Rejeitar (Não)'}</button>
                     </div>
                     ` : votoUsuario ? `
-                    <div class="voting-feedback ${votoUsuario.voto === 'sim' ? 'sim' : 'nao'} mt-3 ${votacao.status === 'pendente' ? 'btn-desfazer-voto' : ''}" data-voto="${votoUsuario.voto}" style="flex-direction: column; gap: 0.25rem;">
+                    <div class="voting-feedback ${votoUsuario.voto === 'sim' ? 'sim' : 'nao'} mt-3 btn-desfazer-voto" data-voto="${votoUsuario.voto}" style="flex-direction: column; gap: 0.25rem;">
                         <div class="feedback-text">
                            <span>${votoUsuario.voto === 'sim' ? '✅ Você votou "Aprovar"' : '❌ Você votou "Rejeitar"'} nesta proposta.</span>
                         </div>
                         <div class="feedback-reason" style="font-size: 0.8rem; font-weight: 500; opacity: 0.85;">
-                            ${votacao.status === 'pendente' ? `⏳ ${motivoAguardando}` : `🔒 Votação encerrada consolidada com ${percentSim.toFixed(0)}% de aprovação.`}
+                            ⏳ ${motivoAguardando}
                         </div>
                     </div>
-                    ` : votacao.status !== 'pendente' ? `
-                    <div class="voting-feedback ${votacao.status === 'aprovada' ? 'sim' : 'nao'} mt-3" style="background:#f1f5f9; color:#475569;">
-                        Votação consolidada pelo sistema com ${percentSim.toFixed(0)}% de viés favorável.
-                    </div>
-                    ` : ''
-            }
+                    ` : ''}
                 </div>
-            </div >
-    `;
+            </div>
+        `;
     }
 
     /**
@@ -647,8 +646,8 @@ export class VotacoesPage {
         const isDeletar = operacao === 'deletar';
 
         return `
-    < div class="diff-container ${!isDeletar ? 'diff-added' : ''}" ${isDeletar ? 'style="background-color: #fef2f2;"' : ''}>
-        ${campos.map(([campo, valor]) => {
+            <div class="diff-container ${!isDeletar ? 'diff-added' : ''}" ${isDeletar ? 'style="background-color: #fef2f2;"' : ''}>
+                ${campos.map(([campo, valor]) => {
             let val = this.formatarValor(campo, valor);
             if (!isDeletar && typeof val === 'string' && !val.includes('<span') && !val.includes('<div') && val.trim() !== '') {
                 val = '+ ' + val;
@@ -658,10 +657,9 @@ export class VotacoesPage {
                         <div class="diff-label" ${isDeletar ? 'style="background: transparent; color: #b91c1c;"' : ''}>${this.getLabel(campo)}</div>
                         <div class="diff-value ${isDeletar ? 'diff-old' : 'diff-new'}">${val}</div>
                     </div>`;
-        }).join('')
-            }
-            </div >
-    `;
+        }).join('')}
+            </div>
+        `;
     }
 
     /**

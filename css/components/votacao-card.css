@@ -304,8 +304,8 @@
 }
 
 .btn-sim:hover {
-    background-color: #d1fae5;
-    color: #047857;
+    background-color: #10b981;
+    color: #ffffff;
     border-color: #059669 !important;
 }
 
@@ -316,8 +316,8 @@
 }
 
 .btn-nao:hover {
-    background-color: #fee2e2;
-    color: #b91c1c;
+    background-color: #ef4444;
+    color: #ffffff;
     border-color: #dc2626 !important;
 }
 
