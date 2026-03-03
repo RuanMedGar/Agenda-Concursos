@@ -6,12 +6,12 @@
 
 const DICTIONARY = {
     'Fireproof': 'Banco Local',
-    'Trystero': 'Rede P2P',
+    'Trystero': 'Conexão de Rede',
     'CID': 'ID de Versão',
     'Peer': 'Usuário',
     'Payload': 'Dados',
     'WebRTC': 'Conexão Direta',
-    'Bittorrent': 'Rede Compartilhada',
+    'Bittorrent': 'Malha Replicada',
     'Oedipa': 'Sincronização',
     'Inteligência Artificial': 'Engenharia de Software',
     'IA': 'Equipe',

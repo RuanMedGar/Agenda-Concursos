@@ -281,16 +281,18 @@ export class AboutPage {
             let html = markdown
                 .split('\n')
                 .map(line => {
-                    line = obfuscate(line);
-                    if (line.startsWith('## ')) return `<h3 class="text-primary font-bold mt-4 mb-2">${line.replace('## ', '')}</h3>`;
-                    if (line.startsWith('### ')) return `<h4 class="font-bold mt-3 mb-1 text-sm text-gray-300">${line.replace('### ', '')}</h4>`;
-                    if (line.startsWith('- ')) return `<div class="flex gap-2 text-sm mb-1 text-gray-400"><span>•</span><span>${line.replace('- ', '')}</span></div>`;
-                    if (line.trim() === '---') return '<hr class="my-4 border-white/5">';
-                    return line ? `<p class="text-sm text-gray-400">${line}</p>` : '';
+                    const trimmedLine = line.trim();
+                    if (!trimmedLine) return '';
+                    if (trimmedLine.startsWith('# ')) return `<h2 class="text-xl font-bold mb-4 text-primary border-b border-primary/20 pb-2">${obfuscate(trimmedLine.replace('# ', ''))}</h2>`;
+                    if (trimmedLine.startsWith('## ')) return `<h3 class="text-lg font-bold mt-6 mb-2 text-primary flex items-center gap-2">🚀 ${obfuscate(trimmedLine.replace('## ', ''))}</h3>`;
+                    if (trimmedLine.startsWith('### ')) return `<h4 class="font-bold mt-4 mb-2 text-sm text-gray-200 ml-1">${obfuscate(trimmedLine.replace('### ', ''))}</h4>`;
+                    if (trimmedLine.startsWith('- ')) return `<div class="flex gap-2 text-sm mb-2 text-gray-300 ml-4"><span>•</span><span>${obfuscate(trimmedLine.replace('- ', ''))}</span></div>`;
+                    if (trimmedLine === '---') return '<hr class="my-6 border-white/5">';
+                    return `<p class="text-sm text-gray-400 leading-relaxed mb-2 ml-1">${obfuscate(trimmedLine)}</p>`;
                 })
                 .join('');
 
-            modal.setBody(`<div class="changelog-container" style="max-height: 60vh; overflow-y: auto; padding-right: 0.5rem;">${html}</div>`);
+            modal.setBody(`<div class="changelog-container scroll-beauty" style="max-height: 70vh; overflow-y: auto; padding-right: 1.5rem; text-align: left;">${html}</div>`);
         } catch (error) {
             console.warn('Erro ao carregar changelog via fetch:', error);
             const { APP_VERSION } = await import('../utils/version.js');

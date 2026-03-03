@@ -1,6 +1,13 @@
 # 🎉 Novidades da Agenda Residência
 
 ---
+## v20260303 (Conexão Híbrida & Bateria)
+- **Modos de Rede:** Nova central de "Conexão de Rede" com suporte híbrido (Direto + Nuvem). Nunca mais perca sincronia, mesmo se estiver sozinho na sala.
+- **Inteligência de Bateria:** Os celulares agora entram em "Sleep Mode" automaticamente ao irem para segundo plano, poupando energia sem desconectar você do fluxo de dados.
+- **Supernodes:** Seus dispositivos desktop agora atuam como pilares da rede, sustentando a malha e permitindo que os dispositivos móveis descansem.
+- **UX Refinada:** Linha do tempo visual detalhando cada etapa da conexão e novos rótulos amigáveis para facilitar o entendimento técnico.
+
+---
 ## v20260302 (Versão Alpha)
 - **Segurança P2P:** Implementado um "Sistema Imune" que rejeita propostas inválidas automaticamente, protegendo sua agenda de dados corrompidos.
 - **Transparência:** Criada linha do tempo transparente evidenciando qual a versão em uso e as novidades mais recentes (esta tela!).
