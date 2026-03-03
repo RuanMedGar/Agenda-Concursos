@@ -515,11 +515,7 @@ export const VotacaoService = {
             }
         }
 
-        // Logica especial para delecao de Etapas (Cascata manual)
-        if (entidade === 'etapas' && operacao === 'deletar') {
-            await this._deletarEtapaComDescendentes(entidadeId, dadosNovos.certameId);
-            return;
-        }
+
 
         // Roteamento para o DAO correspondente para persistencia final
         switch (entidade) {

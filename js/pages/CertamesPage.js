@@ -1087,7 +1087,7 @@ export class CertamesPage {
         const instituicao = this.instituicoes.find(i => {
             const nome = (i.nome || '').toLowerCase();
             const sigla = (i.sigla || '').toLowerCase();
-            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''} `;
+            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''}`;
             return nome === nomeBusca || sigla === nomeBusca || completo === nomeBusca;
         });
         const instituicaoId = instituicao ? instituicao.id : null;
