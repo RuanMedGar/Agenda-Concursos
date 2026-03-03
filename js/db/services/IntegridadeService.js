@@ -50,7 +50,7 @@ export const IntegridadeService = {
      * @param {Object} dados 
      * @returns {Promise<{valido: boolean, motivo?: string}>}
      */
-    async validarDados(entidade, operacao, dados) {
+    async validarDados(entidade, operacao, dados, entidadeId = null) {
         if (!dados) return { valido: true };
 
         // 1. Verificação de Tamanho (Proteção contra Flooding/Spam)
@@ -64,11 +64,11 @@ export const IntegridadeService = {
             try {
                 switch (entidade) {
                     case 'instituicoes':
-                        return await this._validarInstituicaoUnica(dados);
+                        return await this._validarInstituicaoUnica(dados, entidadeId);
                     case 'programas':
-                        return await this._validarProgramaUnico(dados);
+                        return await this._validarProgramaUnico(dados, entidadeId);
                     case 'certames':
-                        return await this._validarCertameUnico(dados);
+                        return await this._validarCertameUnico(dados, entidadeId);
                 }
             } catch (error) {
                 console.error(`[IntegridadeService] Erro ao validar colisão:`, error);
@@ -161,22 +161,22 @@ export const IntegridadeService = {
         return { pode: true };
     },
 
-    async _validarInstituicaoUnica(dados) {
+    async _validarInstituicaoUnica(dados, entidadeId) {
         if (!dados.sigla) return { valido: true };
         const existe = await InstituicoesDAO.buscarPorSigla(dados.sigla);
         // Se existe outro registro (ID diferente) com a mesma sigla, é uma colisão
-        if (existe && existe.id !== dados.id) {
+        if (existe && existe.id !== entidadeId && existe.id !== dados.id) {
             return { valido: false, motivo: `Colisão de dados: Já existe uma instituição com a sigla ${dados.sigla}.` };
         }
         return { valido: true };
     },
 
-    async _validarProgramaUnico(dados) {
+    async _validarProgramaUnico(dados, entidadeId) {
         if (!dados.especialidade) return { valido: true };
 
         // 1. Unicidade de Nome
         const existe = await ProgramasDAO.buscarPorEspecialidade(dados.especialidade);
-        if (existe && existe.id !== dados.id) {
+        if (existe && existe.id !== entidadeId && existe.id !== dados.id) {
             return { valido: false, motivo: `Colisão de dados: Já existe um programa com a especialidade ${dados.especialidade}.` };
         }
 
@@ -192,12 +192,13 @@ export const IntegridadeService = {
         return { valido: true };
     },
 
-    async _validarCertameUnico(dados) {
+    async _validarCertameUnico(dados, entidadeId) {
         if (!dados.instituicaoId || !dados.ano || !dados.semestre) return { valido: true };
         const certames = await CertamesDAO.listarPorInstituicao(dados.instituicaoId);
         const duplicado = certames.find(c =>
             c.ano == dados.ano &&
             c.semestre == dados.semestre &&
+            c.id !== entidadeId &&
             c.id !== dados.id
         );
         if (duplicado) {

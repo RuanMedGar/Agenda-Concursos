@@ -139,7 +139,7 @@ export const VotacaoService = {
         }
 
         // 3. Validação de Colisão/Integridade Semântica (P2P Security - Etapa 5)
-        const validacao = await IntegridadeService.validarDados(entidade, operacao, dadosNovos);
+        const validacao = await IntegridadeService.validarDados(entidade, operacao, dadosNovos, entidadeId);
         if (!validacao.valido) {
             throw new Error(validacao.motivo);
         }
@@ -636,7 +636,7 @@ export const VotacaoService = {
         if (existe) return;
 
         // Validação de segurança para propostas vindas da rede (P2P Integrity)
-        const v = await IntegridadeService.validarDados(votacao.entidade, votacao.operacao, votacao.dadosNovos);
+        const v = await IntegridadeService.validarDados(votacao.entidade, votacao.operacao, votacao.dadosNovos, votacao.entidadeId);
         if (!v.valido) {
             console.warn(`[VotacaoService] 🛡️ Proposta da rede rejeitada por integridade: ${v.motivo}`, votacao);
             return;
