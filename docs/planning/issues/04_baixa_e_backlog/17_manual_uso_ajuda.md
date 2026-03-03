@@ -1,4 +1,4 @@
-# 22 - 📄 Docs: Manual de Uso (Central de Ajuda)
+# 17 - 📄 Docs: Manual de Uso (Central de Ajuda)
 
 **Labels:** `documentation`, `ux`
 

@@ -7,6 +7,7 @@
 - **Conselho Transparente:** As estatísticas e narrativas de quórum agora dizem extamente o real status da votação (Faltam 2 votos, Rejeição Ganhando, etc).
 - **Modularização de CSS:** A parte CSS foi isolada em `votacao-card.css` para maior facilidade de manutenção futura.
 - **Interatividade:** Adicionadas funções para animação de clique, loading de votos, e desfazimento dinâmico de opiniões já submetidas.
+- **Diagnostics:** Implementada exportação de logs do sistema na Central de Conexão, permitindo copiar para o clipboard ou baixar como arquivo .txt.
 
 ---
 ## v20260303 (Conexão Híbrida & Bateria)

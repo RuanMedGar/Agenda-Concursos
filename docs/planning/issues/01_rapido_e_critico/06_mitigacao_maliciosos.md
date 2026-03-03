@@ -1,4 +1,4 @@
-# 03 - 🛡️ Segurança: Mitigação de Comportamentos Maliciosos na Rede P2P
+# 06 - 🛡️ Segurança: Mitigação de Comportamentos Maliciosos na Rede P2P
 
 **Labels:** `security`, `p2p`, `enhancement`
 

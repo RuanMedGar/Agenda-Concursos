@@ -1,4 +1,4 @@
-# 06 - 🛡️ Sistema Imune P2P: Validação de Schema e Cura por Consenso
+# 05 - 🛡️ Sistema Imune P2P: Validação de Schema e Cura por Consenso
 
 **Labels:** `security`, `p2p`, `architecture`, `critical`
 

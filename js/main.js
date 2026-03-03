@@ -218,6 +218,38 @@ class App {
             if (logsContent) logsContent.innerHTML = '';
         });
 
+        // Exportação de Logs
+        document.getElementById('btn-copy-logs')?.addEventListener('click', async () => {
+            if (!logsContent) return;
+            try {
+                await navigator.clipboard.writeText(logsContent.innerText);
+                Toast.success('Logs copiados para a área de transferência!');
+            } catch (err) {
+                Toast.error('Erro ao copiar logs.');
+                console.error(err);
+            }
+        });
+
+        document.getElementById('btn-download-logs')?.addEventListener('click', () => {
+            if (!logsContent) return;
+            try {
+                const blob = new Blob([logsContent.innerText], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const data = new Date().toISOString().split('T')[0];
+                a.href = url;
+                a.download = `agenda-residencia-logs-${data}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                Toast.success('Download dos logs iniciado.');
+            } catch (err) {
+                Toast.error('Erro ao baixar logs.');
+                console.error(err);
+            }
+        });
+
         // Donate Modal
         const donateOverlay = document.getElementById('donate-modal-overlay');
         const btnShowDonate = document.getElementById('btn-show-donate');

@@ -1,4 +1,4 @@
-# Feature: Notificações Push para Certames
+# 13 - 🔔 Feature: Notificações Push para Certames
 
 **Contexto**: Como estamos limitando ao máximo as conexões background permanentes por questões de gasto energético do PWA e uso restritivo do Supabase, nós perdemos a capacidade de "escutar" tempo real em segundo plano. Contudo, há necessidades críticas eventuais, como a modificação de datas ou do edital de um Certame.
 

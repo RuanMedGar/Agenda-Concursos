@@ -1,4 +1,4 @@
-# 10 - 🎨 UX/UI: Implementar Skeleton Loaders globais (Substitutos para Loading Spinners)
+# 12 - 🎨 UX/UI: Implementar Skeleton Loaders globais (Substitutos para Loading Spinners)
 
 **Labels:** `ux`, `frontend`, `enhancement`
 

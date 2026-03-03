@@ -289,9 +289,14 @@
                 <pre id="logs-content"
                     style="color: #a3e635; padding: 15px; margin: 0; height: 350px; overflow-y: auto; font-family: monospace; font-size: 0.8rem; white-space: pre-wrap; word-wrap: break-word;"></pre>
             </div>
-            <div class="modal-footer" style="background: transparent;">
-                <button class="btn btn-secondary" id="btn-clear-logs"
-                    style="border: 1px solid rgba(255,255,255,0.2);">Limpar Logs</button>
+            <div class="modal-footer" style="background: transparent; display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap;">
+                <button class="btn btn-secondary border border-gray-100/20" id="btn-copy-logs" title="Copiar para área de transferência">
+                    <i class="ph ph-copy"></i> Copiar
+                </button>
+                <button class="btn btn-secondary border border-gray-100/20" id="btn-download-logs" title="Baixar logs como .txt">
+                    <i class="ph ph-download"></i> Baixar
+                </button>
+                <button class="btn btn-secondary border border-gray-100/20" id="btn-clear-logs">Limpar</button>
             </div>
         </div>
     </div>

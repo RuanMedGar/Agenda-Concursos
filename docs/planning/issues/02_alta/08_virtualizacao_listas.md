@@ -1,4 +1,4 @@
-# 07 - 💡 Sugestão de Melhoria - Tabelas Grandes
+# 08 - ⚡ Performance: Virtualização de Tabelas Grandes
 
 **Labels:** `enhancement`, `ui`
 

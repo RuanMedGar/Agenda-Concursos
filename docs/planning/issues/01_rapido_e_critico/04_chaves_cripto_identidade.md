@@ -1,4 +1,4 @@
-# 02 - 🔐 Feature/Security: Migrar `usuarioId` para Par de Chaves Criptográficas (Criptografia Assimétrica)
+# 04 - 🔐 Feature/Security: Migrar `usuarioId` para Par de Chaves Criptográficas (Criptografia Assimétrica)
 
 **Labels:** `security`, `p2p`, `backend`
 
