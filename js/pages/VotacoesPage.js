@@ -851,7 +851,7 @@ export class VotacoesPage {
         // Botoes de voto (Sim/Nao)
         document.querySelectorAll('.btn-votar-sim, .btn-votar-nao').forEach(btn => {
             btn.addEventListener('click', async (e) => {
-                const card = e.target.closest('.card');
+                const card = e.target.closest('.votacao-card');
                 const votacaoId = card.dataset.id;
                 const voto = btn.dataset.voto;
 
