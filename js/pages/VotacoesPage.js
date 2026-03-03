@@ -466,6 +466,7 @@ export class VotacoesPage {
      */
     renderVotacaoCard(votacao) {
         const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+        const isOwner = votacao.criadoPor === usuarioId;
         const votoUsuario = votacao.votos.find(v => v.usuarioId === usuarioId);
         const podeVotar = votacao.status === 'pendente' && !votoUsuario;
 
@@ -492,6 +493,10 @@ export class VotacoesPage {
         const quorumMinimo = 3; // Pode ser mapeado no futuro de acordo com a regra de consenso da rede P2P
 
         const shareBtn = `<button class="btn-share-votation" style="background:transparent; border:none; cursor:pointer; color:var(--text-muted); padding:0 0 0 8px;" title="Copiar link da votação" data-id="${votacao.id || votacao._id}"><i class="ph ph-share-network" style="font-size: 1.25rem;"></i></button>`;
+        const cancelBtn = (isOwner && votacao.status === 'pendente') ? `
+            <button class="btn-cancel-votation" style="background:transparent; border:none; cursor:pointer; color:var(--danger, #ef4444); padding:0 0 0 8px;" title="Cancelar minha proposta" data-id="${votacao.id || votacao._id}">
+                <i class="ph ph-trash" style="font-size: 1.25rem;"></i>
+            </button>` : '';
 
         const timerHtml = votacao.status === 'pendente' ? `
             <div style="display: flex; align-items: center;">
@@ -499,6 +504,7 @@ export class VotacoesPage {
                     <span class="timer-text">Calculando...</span>
                     <div class="timer-bar-wrap"><div class="timer-bar-fill"></div></div>
                 </div>
+                ${cancelBtn}
                 ${shareBtn}
             </div>
         ` : `
@@ -520,7 +526,9 @@ export class VotacoesPage {
         if (faltamSim < faltamNao) narrative = `Vencendo para APROVAR! Faltam <strong>${faltamSim} voto${faltamSim > 1 ? 's' : ''}</strong> para confirmar a aprovação.`;
         else if (faltamNao < faltamSim) narrative = `Rejeição liderando! Falta <strong>${faltamNao} voto${faltamNao > 1 ? 's' : ''}</strong> para bloquear a proposta.`;
         else if (faltamSim > 0 && faltamSim === faltamNao) narrative = `Equilibrado. Faltam <strong>${faltamSim} voto${faltamSim > 1 ? 's' : ''}</strong> para desempatar rumo ao alvo de ${Math.round(meta * 100)}%.`;
-        if (votacao.status !== 'pendente') narrative = `Votação concluída com sucesso! Status final: ${votacao.status.toUpperCase()}`;
+
+        if (votacao.status === 'cancelada') narrative = `Esta proposta foi ⛔ <strong>CANCELADA</strong> pelo autor.`;
+        else if (votacao.status !== 'pendente') narrative = `Votação concluída com sucesso! Status final: ${votacao.status.toUpperCase()}`;
 
         const proposerInfo = `${votacao.autorEmoji ? votacao.autorEmoji + ' ' : ''}${this.escapeHtml(votacao.autorNome || this.getNickname(votacao.criadoPor))}`;
 
@@ -539,7 +547,7 @@ export class VotacoesPage {
                 <div class="votacao-header">
                     <div style="display: flex; gap: 0.5rem; align-items: center;">
                         <span class="badge ${badgeClass}">${badgeText}</span>
-                        ${votacao.status !== 'pendente' ? `<span class="badge ${votacao.status === 'aprovada' ? 'criar' : 'deletar'}" style="margin-left:5px;">${votacao.status.toUpperCase()}</span>` : ''}
+                        ${votacao.status !== 'pendente' ? `<span class="badge ${votacao.status === 'aprovada' ? 'criar' : (votacao.status === 'cancelada' ? 'cancelada' : 'deletar')}" style="margin-left:5px;">${votacao.status.toUpperCase()}</span>` : ''}
                     </div>
                     ${timerHtml}
                 </div>
@@ -940,7 +948,7 @@ export class VotacoesPage {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const id = btn.dataset.id;
-                const url = `${window.location.origin}${window.location.pathname}# / votacoes ? id = ${id} `;
+                const url = `${window.location.origin}${window.location.pathname}#/votacoes?id=${id}`;
 
                 navigator.clipboard.writeText(url).then(() => {
                     Toast.success('Link da proposta copiado! 🔗');
@@ -959,6 +967,34 @@ export class VotacoesPage {
                     console.error('Erro ao copiar link:', err);
                     Toast.error('Não foi possível copiar o link.');
                 });
+            });
+        });
+
+        // Botão de cancelar proposta (Apenas autor)
+        document.querySelectorAll('.btn-cancel-votation').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const targetBtn = e.currentTarget;
+                const votacaoId = targetBtn.dataset.id;
+
+                if (!confirm('Tem certeza que deseja cancelar esta proposta? Esta ação não pode ser desfeita e será propagada para toda a rede.')) {
+                    return;
+                }
+
+                targetBtn.innerHTML = '⏳';
+                targetBtn.style.opacity = '0.5';
+                targetBtn.style.pointerEvents = 'none';
+
+                try {
+                    const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+                    await VotacaoService.cancelarProposta(votacaoId, usuarioId);
+                    this.refresh();
+                } catch (error) {
+                    Toast.error(error.message);
+                    targetBtn.innerHTML = '<i class="ph ph-trash" style="font-size: 1.25rem;"></i>';
+                    targetBtn.style.opacity = '1';
+                    targetBtn.style.pointerEvents = 'auto';
+                }
             });
         });
     }

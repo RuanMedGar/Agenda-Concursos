@@ -63,11 +63,12 @@ export const NetworkService = {
     /**
      * Registra os callbacks de rede usados pelo VotacaoService.
      */
-    setupHandlers({ onProposal, onVote, onSyncReq, onSyncRes }) {
+    setupHandlers({ onProposal, onVote, onSyncReq, onSyncRes, onProposalCancel }) {
         onProposalReceived = onProposal;
         onVoteReceived = onVote;
         onSyncRequest = onSyncReq;
         onSyncResponse = onSyncRes;
+        this.onProposalCancelReceived = onProposalCancel;
     },
 
     /**
@@ -319,12 +320,17 @@ export const NetworkService = {
         const [sendSyncReq, receiveSyncReq] = r.makeAction('sync_req');
         const [sendSyncRes, receiveSyncRes] = r.makeAction('sync_res');
         const [sendNick, receiveNick] = r.makeAction('nick_sync');
+        const [sendProposalCancel, receiveProposalCancel] = r.makeAction('proposal_cancel');
 
         // Define broadcasts combinados se as duas salas existirem
         const originalProposal = this.broadcastProposal;
         this.broadcastProposal = (data) => {
             if (originalProposal && type === 'torrent') originalProposal(data);
             sendProposal(data);
+        };
+
+        this.broadcastProposalCancel = (data) => {
+            sendProposalCancel(data);
         };
 
         const originalVote = this.broadcastVote;
@@ -361,6 +367,9 @@ export const NetworkService = {
         receiveVote((data, peerId) => onVoteReceived(data, peerId));
         receiveSyncReq((data, peerId) => onSyncRequest(data, peerId));
         receiveSyncRes((data, peerId) => onSyncResponse(data, peerId));
+        receiveProposalCancel((data, peerId) => {
+            if (this.onProposalCancelReceived) this.onProposalCancelReceived(data, peerId);
+        });
 
         // Troca de identidade entre peers (nick + UUID do sistema + tipo de nó)
         receiveNick((payload, peerId) => {
@@ -624,6 +633,7 @@ export const NetworkService = {
     // Placeholders (sobrescritos em _setupRoom)
     broadcastProposal: () => { },
     broadcastVote: () => { },
+    broadcastProposalCancel: () => { },
     requestSync: () => { },
     sendSyncData: () => { }
 };

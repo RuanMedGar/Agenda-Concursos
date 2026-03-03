@@ -73,7 +73,8 @@ export const VotacaoService = {
             onProposal: (data) => this.receberPropostaDaRede(data),
             onVote: (data, peerId) => this.receberVotoDaRede(data, peerId),
             onSyncReq: (data, peerId) => this.enviarEstadoParaPeer(peerId, data),
-            onSyncRes: (data) => this.processarSincronizacao(data)
+            onSyncRes: (data) => this.processarSincronizacao(data),
+            onProposalCancel: (data) => this.receberCancelamentoDaRede(data)
         });
 
         // Tenta estabelecer conexão com a rede P2P
@@ -326,6 +327,36 @@ export const VotacaoService = {
             emoji: emojiVotante
         });
 
+        return votacao;
+    },
+
+    /**
+     * Permite que o criador de uma proposta a cancele se ainda estiver pendente.
+     * @async
+     * @param {string} votacaoId 
+     * @param {string} usuarioId 
+     */
+    async cancelarProposta(votacaoId, usuarioId) {
+        const votacao = await VotacoesDAO.buscarPorId(votacaoId);
+        if (!votacao) throw new Error('Votação não encontrada');
+
+        if (votacao.status !== 'pendente') {
+            throw new Error(`Esta votação já está finalizada como ${votacao.status} e não pode ser cancelada.`);
+        }
+
+        if (votacao.criadoPor !== usuarioId) {
+            throw new Error('Apenas o criador da proposta pode cancelá-la.');
+        }
+
+        votacao.status = 'cancelada';
+        votacao.updatedAt = new Date().toISOString();
+
+        await VotacoesDAO.atualizar(votacao);
+
+        // Notifica a rede
+        NetworkService.broadcastProposalCancel({ uid: votacao.uid, canceladoPor: usuarioId });
+
+        Toast.success('Proposta cancelada com sucesso.');
         return votacao;
     },
 
@@ -657,6 +688,27 @@ export const VotacaoService = {
         // Feedback visual e atualizacao de IU
         const autorMsg = votacao.autorNome ? `${votacao.autorEmoji} ${votacao.autorNome}` : votacao.criadoPor;
         Toast.info(`Nova proposta de ${autorMsg}: ${votacao.entidade}`);
+    },
+
+    /**
+     * Processa um cancelamento de proposta vindo de outro peer.
+     * @async
+     * @param {Object} payload { uid, canceladoPor }
+     */
+    async receberCancelamentoDaRede({ uid, canceladoPor }) {
+        const votacao = await VotacoesDAO.buscarPorUid(uid);
+        if (!votacao) return;
+
+        if (votacao.status === 'pendente') {
+            console.log(`[P2P] 🚫 Proposta ${uid} cancelada pelo autor.`);
+            votacao.status = 'cancelada';
+            votacao.updatedAt = new Date().toISOString();
+            await VotacoesDAO.atualizar(votacao);
+
+            // Avisa o usuário local (opcional, mas bom para feedback)
+            const autorMsg = votacao.autorNome ? `${votacao.autorEmoji} ${votacao.autorNome}` : canceladoPor.substring(0, 8);
+            Toast.info(`A proposta de ${autorMsg} foi retirada.`);
+        }
     },
 
     /**

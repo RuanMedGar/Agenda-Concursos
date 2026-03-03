@@ -143,8 +143,8 @@ export const VotacoesDAO = {
             const dataRef = new Date(v.updatedAt || v.createdAt);
             let deveExcluir = false;
 
-            if (v.status === 'expirada' || v.status === 'rejeitada') {
-                // Se expirou por tempo ou foi rejeitada, mantemos apenas por 7 dias
+            if (v.status === 'expirada' || v.status === 'rejeitada' || v.status === 'cancelada') {
+                // Se expirou por tempo, foi rejeitada ou cancelada, mantemos apenas por 7 dias
                 const dataExpiracaoEfetiva = v.status === 'expirada' ? new Date(v.expiresAt) : dataRef;
                 deveExcluir = dataExpiracaoEfetiva < limiteSemanas;
             } else if (v.status === 'aprovada') {
