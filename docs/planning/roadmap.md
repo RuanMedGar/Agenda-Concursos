@@ -7,8 +7,6 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 ## 🚀 1. Backlog Alpha (Prioridades)
 
 ### 🔴 1.1. CRÍTICO (Core e Estabilidade)
-- [ ] **3. Autorização de Sincronia P2P** 🔐
-  - *Foco:* Diálogo de confirmação para aceitar base de dados de terceiros.
 - [ ] **5. Sistema Imune P2P e Cura por Consenso** 🛡️
   - *Foco:* Impedir o recebimento de bad-data (validação de schema estrita), alertar nós vizinhos sobre comportamento anômalo e mecanismo onde um nó doente apaga os dados baseados na opinião da rede (Consenso ≥ 3).
 
