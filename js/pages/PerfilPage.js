@@ -161,18 +161,6 @@ export class PerfilPage {
                                 ${this.syncAtivo ? this._renderSyncActive() : this._renderSyncPlaceholder()}
                             </div>
 
-                            <hr class="border-gray-50">
-
-                            <!-- Backup (Minimalista) -->
-                            <div class="flex items-center justify-between">
-                                <span class="text-[10px] uppercase font-bold text-muted">Backup Manual (JSON)</span>
-                                <div class="flex gap-2">
-                                    <button class="btn btn-xs btn-secondary" id="btn-exportar" title="Exportar Backup"><i class="ph ph-download-simple"></i></button>
-                                    <label class="btn btn-xs btn-secondary cursor-pointer" title="Importar Backup">
-                                        <i class="ph ph-upload-simple"></i>
-                                        <input type="file" id="input-importar" accept=".json" style="display: none;">
-                                    </label>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -342,34 +330,6 @@ export class PerfilPage {
                     }, 3000);
                 }
             });
-        });
-
-        // Backup
-        document.getElementById('btn-exportar')?.addEventListener('click', async () => {
-            try {
-                const data = await StorageService.exportarDados();
-                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `backup_agenda_${this.nomeAtual.split(' ')[0].toLowerCase()}.json`;
-                a.click();
-                Toast.success('Exportação concluída.');
-            } catch (e) { Toast.error('Erro ao exportar.'); }
-        });
-
-        document.getElementById('input-importar')?.addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = async (event) => {
-                try {
-                    await StorageService.importarDados(JSON.parse(event.target.result));
-                    Toast.success('Dados importados! Recarregando...');
-                    setTimeout(() => window.location.reload(), 1500);
-                } catch (err) { Toast.error('Arquivo inválido.'); }
-            };
-            reader.readAsText(file);
         });
     }
 
