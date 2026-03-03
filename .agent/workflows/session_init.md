@@ -6,6 +6,9 @@ description: Sincronização e Comparação Inicial da Sessão (Evitar Conflitos
 
 Este workflow deve ser acionado **Obrigatoriamente** no início de cada nova sessão de desenvolvimento.
 
+## Passo 0: Revisão de Regras de Branching
+Leia obrigatoriamente as instruções do workflow `/git_flow` (usando ferramenta de ler arquivo no `.agent/workflows/git_flow.md`) para garantir que você está ciente das regras de criação de branch para a nova sessão.
+
 ## Passo 1: Captura de Estado Remoto
 // turbo
 1. Execute `git fetch origin` para atualizar as referências remotas sem alterar o código local.

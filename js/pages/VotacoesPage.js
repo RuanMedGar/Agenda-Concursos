@@ -33,12 +33,8 @@ export class VotacoesPage {
         /** @type {Array<Object>} Cache de perfis */
         this.perfis = [];
 
-        /** @type {Array<string>} Categorias de status para as abas */
-        this.abas = ['pendente', 'votado', 'aprovada', 'rejeitada', 'expirada'];
         /** @type {string} Aba selecionada atualmente */
-        this.abaAtiva = 'pendente';
-        /** @type {string} Filtro de certames seguidos */
-        this.filtroSeguidos = 'todos';
+        this.abaAtiva = 'minhas';
     }
 
     /**
@@ -59,9 +55,29 @@ export class VotacoesPage {
                 if (v) {
                     const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
                     const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+                    const isAutor = v.criadoPor === usuarioId;
+                    const dataFim = new Date(v.updatedAt || v.expiresAt).getTime();
+                    const recente = (new Date().getTime() - dataFim) <= 6 * 60 * 60 * 1000;
 
-                    if (v.status === 'pendente') {
-                        this.abaAtiva = jaVotou ? 'votado' : 'pendente';
+                    if (isAutor || jaVotou) {
+                        if (v.status === 'pendente' || recente) {
+                            this.abaAtiva = 'minhas';
+                        } else {
+                            this.abaAtiva = v.status;
+                        }
+                    } else if (v.status === 'pendente') {
+                        let idCertame = null;
+                        if (v.entidade === 'certames') idCertame = v.entidadeId;
+                        else {
+                            const dados = v.dadosAntigos || v.dadosNovos;
+                            idCertame = dados?.certameId || null;
+                        }
+
+                        if (idCertame && this.seguidos && this.seguidos.includes(idCertame)) {
+                            this.abaAtiva = 'seguidos';
+                        } else {
+                            this.abaAtiva = 'pendente';
+                        }
                     } else {
                         this.abaAtiva = v.status;
                     }
@@ -189,71 +205,167 @@ export class VotacoesPage {
 
     render(container) {
         const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+        const horaAtual = new Date().getTime();
+        const SEIS_HORAS_MS = 6 * 60 * 60 * 1000;
 
-        // Filtra a lista principal de acordo com o status da aba selecionada e filtro
-        let votacoesFiltradas = this.votacoes.filter(v => {
-            // Lógica customizada para abas de pendentes (não votados vs já votados)
-            if (this.abaAtiva === 'pendente') {
-                const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
-                if (v.status !== 'pendente' || jaVotou) return false;
-            } else if (this.abaAtiva === 'votado') {
-                const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
-                if (v.status !== 'pendente' || !jaVotou) return false;
-            } else {
-                // Outras abas (aprovada, rejeitada, expirada)
-                if (v.status !== this.abaAtiva) return false;
-            }
+        let minhasCriadas = [];
+        let minhasParticipadas = [];
+        let votacoesFiltradas = [];
+        let temSeguidos = false;
+        let temComunidade = false;
 
-            if (this.filtroSeguidos !== 'todos') {
+        // Pré-processamento: Varrer para separar "Minhas" primeiro e saber se devemos renderizar a aba
+        this.votacoes.forEach(v => {
+            const isAutor = v.criadoPor === usuarioId;
+            const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+            const dataFim = new Date(v.updatedAt || v.expiresAt).getTime();
+            const recente = (horaAtual - dataFim) <= SEIS_HORAS_MS;
+
+            const taEmMinhas = (isAutor || jaVotou) && (v.status === 'pendente' || recente);
+
+            if (taEmMinhas) {
+                if (isAutor) minhasCriadas.push(v);
+                else minhasParticipadas.push(v);
+            } else if (v.status === 'pendente') {
                 const idCertame = this._getCertameIdRelacionado(v);
-                const isSeguido = idCertame && this.seguidos.includes(idCertame);
-                if (this.filtroSeguidos === 'seguidos' && !isSeguido) return false;
-                if (this.filtroSeguidos === 'nao-seguidos' && isSeguido) return false;
+                const isSeguido = idCertame && this.seguidos && this.seguidos.includes(idCertame);
+                if (isSeguido) temSeguidos = true;
+                else temComunidade = true;
             }
-            return true;
         });
 
-        // Ordenação
-        if (this.abaAtiva === 'pendente' || this.abaAtiva === 'votado') {
-            votacoesFiltradas.sort((a, b) => {
-                const idA = this._getCertameIdRelacionado(a);
-                const idB = this._getCertameIdRelacionado(b);
-                const segueA = idA && this.seguidos.includes(idA) ? 1 : 0;
-                const segueB = idB && this.seguidos.includes(idB) ? 1 : 0;
+        const temMinhas = minhasCriadas.length > 0 || minhasParticipadas.length > 0;
 
-                // 1. O usuário segue aquele certame
-                if (segueA !== segueB) return segueB - segueA;
+        // Construir abas dinamicamente
+        const abas = [];
+        if (temMinhas) {
+            abas.push('minhas');
+        }
+        if (temSeguidos) {
+            abas.push('seguidos');
+        }
+        // Só exibe a aba Comunidade se houver votações ativas para ela, ou se o banco inteiro estiver vazio (fallback)
+        if (temComunidade || this.votacoes.length === 0) {
+            abas.push('pendente');
+        }
+        abas.push('aprovada', 'rejeitada');
 
-                // 2. Menor tempo restante para votar
+        // Define a aba ativa padrão caso não haja nenhuma compatível ou estejamos chegando do zero
+        if (!abas.includes(this.abaAtiva)) {
+            this.abaAtiva = abas[0];
+        }
+
+        // Segunda varredura: Preencher `votacoesFiltradas` para as abas gerais, 
+        // caso o usuário nao esteja na tela de 'minhas'.
+        if (this.abaAtiva !== 'minhas') {
+            this.votacoes.forEach(v => {
+                const isAutor = v.criadoPor === usuarioId;
+                const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+                const dataFim = new Date(v.updatedAt || v.expiresAt).getTime();
+                const recente = (horaAtual - dataFim) <= SEIS_HORAS_MS;
+                const taEmMinhas = (isAutor || jaVotou) && (v.status === 'pendente' || recente);
+
+                if (taEmMinhas) return; // Se está em "Minhas", não flutua para outras abas (comunidade)
+
+                const idCertame = this._getCertameIdRelacionado(v);
+                const isSeguido = idCertame && this.seguidos && this.seguidos.includes(idCertame);
+
+                if (this.abaAtiva === 'seguidos') {
+                    if (v.status === 'pendente' && isSeguido) {
+                        votacoesFiltradas.push(v);
+                    }
+                } else if (this.abaAtiva === 'pendente') {
+                    if (v.status === 'pendente' && !isSeguido) {
+                        votacoesFiltradas.push(v);
+                    }
+                } else if (v.status === this.abaAtiva) {
+                    votacoesFiltradas.push(v);
+                }
+            });
+        }
+
+        const sortVotacoes = (a, b) => {
+            if (a.status === 'pendente' && b.status !== 'pendente') return -1;
+            if (a.status !== 'pendente' && b.status === 'pendente') return 1;
+
+            if (a.status === 'pendente' && b.status === 'pendente') {
+                // 1. Prioridade por tipo de operação (editar > criar > deletar)
+                const opPeso = { 'editar': 1, 'criar': 2, 'deletar': 3 };
+                const pesoA = opPeso[a.operacao] || 99;
+                const pesoB = opPeso[b.operacao] || 99;
+
+                if (pesoA !== pesoB) {
+                    return pesoA - pesoB;
+                }
+
+                // 2. Desempate por proximidade de expiração (quanto mais perto do fim das 24h, mais para cima na lista)
                 const expA = new Date(a.expiresAt).getTime();
                 const expB = new Date(b.expiresAt).getTime();
                 return expA - expB;
-            });
+            }
+
+            // Para propostas resolvidas, ordenar pelas mais recentemente concluídas
+            const d1 = new Date(a.updatedAt || a.expiresAt).getTime();
+            const d2 = new Date(b.updatedAt || b.expiresAt).getTime();
+            return d2 - d1;
+        };
+
+        if (this.abaAtiva === 'minhas') {
+            minhasCriadas.sort(sortVotacoes);
+            minhasParticipadas.sort(sortVotacoes);
         } else {
-            // Abas concluídas: Mais recentes primeiro (pela data de atualização/fechamento)
-            votacoesFiltradas.sort((a, b) => {
-                const d1 = new Date(a.updatedAt || a.expiresAt).getTime();
-                const d2 = new Date(b.updatedAt || b.expiresAt).getTime();
-                return d2 - d1;
-            });
+            votacoesFiltradas.sort(sortVotacoes);
+        }
+
+
+
+        let contentHTML = '';
+        if (this.abaAtiva === 'minhas') {
+            if (!temMinhas) {
+                contentHTML = '<div class="empty-state"><div class="empty-state-icon">👤</div><div class="empty-state-title">Nenhuma votação recente ou em andamento vinculada a você.</div></div>';
+            } else {
+                if (minhasCriadas.length > 0) {
+                    contentHTML += minhasCriadas.map(v => this.renderVotacaoCard(v)).join('');
+                }
+
+                if (minhasParticipadas.length > 0) {
+                    if (minhasCriadas.length > 0) {
+                        contentHTML += `<div class="divider-text mt-8 mb-4 text-center border-b border-gray-100 pb-2">
+                                            <span class="text-xs uppercase font-bold text-muted tracking-wide" style="display:inline-block; transform:translateY(12px); background:var(--background, #f1f5f9); padding: 0 10px;">— Participações em Andamento e Recentes —</span>
+                                        </div>`;
+                    }
+                    contentHTML += minhasParticipadas.map(v => this.renderVotacaoCard(v)).join('');
+                }
+            }
+        } else {
+            if (votacoesFiltradas.length === 0) {
+                contentHTML = '<div class="empty-state"><div class="empty-state-icon">🗳️</div><div class="empty-state-title">Nenhuma votação nesta categoria</div></div>';
+            } else {
+                contentHTML = votacoesFiltradas.map(v => this.renderVotacaoCard(v)).join('');
+            }
         }
 
         container.innerHTML = `
             <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
                 <h1 class="page-title">🗳️ Votações</h1>
-                <select class="form-select" id="filtro-votacoes-seguidos" style="max-width: 250px;">
-                    <option value="todos" ${this.filtroSeguidos === 'todos' ? 'selected' : ''}>Todos os Certames</option>
-                    <option value="seguidos" ${this.filtroSeguidos === 'seguidos' ? 'selected' : ''}>⭐ Seguidos</option>
-                    <option value="nao-seguidos" ${this.filtroSeguidos === 'nao-seguidos' ? 'selected' : ''}>Não Seguidos</option>
-                </select>
             </div>
             
-            <div class="tabs">
-                ${this.abas.map(aba => {
-            const count = aba === 'pendente' ? this.contarNaoVotados() : '';
+            <div class="tabs" style="overflow-x: auto; white-space: nowrap; padding-bottom: 5px;">
+                ${abas.map(aba => {
+            let count = '';
+            if (aba === 'minhas' && temMinhas) {
+                const countPendentes = [...minhasCriadas, ...minhasParticipadas].filter(v => v.status === 'pendente').length;
+                if (countPendentes > 0) count = `<span class="badge badge-info" style="margin-left: 0.5rem; position: static;">${countPendentes}</span>`;
+            } else if (aba === 'seguidos') {
+                count = this.contarPendentesSeguidos();
+            } else if (aba === 'pendente') {
+                count = this.contarNaoVotados('geral');
+            }
 
             let label = aba.charAt(0).toUpperCase() + aba.slice(1);
-            if (aba === 'votado') label = 'Aguardando';
+            if (aba === 'minhas') label = '👑 Minhas Votações';
+            else if (aba === 'seguidos') label = '⭐ Seguidos';
+            else if (aba === 'pendente') label = 'Comunidade';
             else label += 's';
 
             return `
@@ -265,10 +377,7 @@ export class VotacoesPage {
         }).join('')}
             </div>
 
-            ${votacoesFiltradas.length === 0
-                ? '<div class="empty-state"><div class="empty-state-icon">🗳️</div><div class="empty-state-title">Nenhuma votação nesta categoria</div></div>'
-                : votacoesFiltradas.map(v => this.renderVotacaoCard(v)).join('')
-            }
+            ${contentHTML}
         `;
     }
 
@@ -283,23 +392,38 @@ export class VotacoesPage {
     }
 
     /**
-     * Retorna um badge com a contagem de propostas pendentes onde o usuário ainda NÃO votou.
-     * @returns {string} Fragmento HTML.
+     * Retorna um badge com a contagem de propostas pendentes onde o usuário ainda NÃO votou na aba geral.
      */
-    contarNaoVotados() {
+    contarNaoVotados(tipo = 'geral') {
         const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-        const count = this.votacoes.filter(v => v.status === 'pendente' && !v.votos.some(voto => voto.usuarioId === usuarioId)).length;
+        const count = this.votacoes.filter(v => {
+            if (v.status !== 'pendente') return false;
+            const isAutor = v.criadoPor === usuarioId;
+            const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+            if (isAutor || jaVotou) return false;
+
+            const idCertame = this._getCertameIdRelacionado(v);
+            const isSeguido = idCertame && this.seguidos && this.seguidos.includes(idCertame);
+
+            if (tipo === 'geral') return !isSeguido;
+            return false;
+        }).length;
+
         return count > 0 ? `<span class="pending-badge" style="margin-left: 0.5rem; position: static;">${count}</span>` : '';
     }
 
-    /**
-     * Retorna um badge com a contagem de propostas pendentes onde o usuário JÁ votou.
-     * @returns {string} Fragmento HTML.
-     */
-    contarVotados() {
+    contarPendentesSeguidos() {
         const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-        const count = this.votacoes.filter(v => v.status === 'pendente' && v.votos.some(voto => voto.usuarioId === usuarioId)).length;
-        return count > 0 ? `<span class="badge badge-info">${count}</span>` : '';
+        const count = this.votacoes.filter(v => {
+            if (v.status !== 'pendente') return false;
+            const isAutor = v.criadoPor === usuarioId;
+            const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+            if (isAutor || jaVotou) return false;
+
+            const idCertame = this._getCertameIdRelacionado(v);
+            return idCertame && this.seguidos && this.seguidos.includes(idCertame);
+        }).length;
+        return count > 0 ? `<span class="badge badge-warning" style="margin-left: 0.5rem;">${count}</span>` : '';
     }
 
     /**
@@ -646,13 +770,6 @@ export class VotacoesPage {
                 this.render(this.container);
                 this.bindEvents();
             });
-        });
-
-        // Filtro de Seguidos
-        document.getElementById('filtro-votacoes-seguidos')?.addEventListener('change', (e) => {
-            this.filtroSeguidos = e.target.value;
-            this.render(this.container);
-            this.bindEvents();
         });
 
         // Botoes de voto (Sim/Nao)

@@ -6,11 +6,10 @@
 Atualmente, as votações pendentes são mostradas em uma lista simples. Para um usuário que segue apenas alguns certames, pode ser difícil encontrar os votos que realmente importam para ele em meio a centenas de propostas de outros certames.
 
 ## Requisitos Técnicos
-1. **Prioridade por Seguidores:** Colocar no topo as votações de certames que o usuário marcou como "seguido" (estrela).
-2. **Prioridade por Tempo:** Votações próximas de expirar (quórum quase batido ou timer acabando) devem subir na lista.
-3. **Prioridade por Tipo:** Votos de "Exclusão" (mais sensíveis) devem ter destaque visual ou de ordenação sobre "Criação".
-4. **Filtro de Visualização:** Permitir que o usuário alterne entre "Todos os Votos" e "Votos de Certames Seguidos".
+- [x] ~~**Prioridade por Seguidores (Resolvido nas Abas)**: Certames que o usuário marcou como seguidos saíram do pool e ganharam a aba própria em outra feature.~~
+- [x] ~~**Prioridade por Tipo:** Aplicar a regra onde "Edição" é a mais prioritária, seguida de "Criação", com "Deleção" (mais sensível, demanda mais consenso prolongado) por último na ordenação visual para propostas de um mesmo ciclo/aba.~~
+- [x] ~~**Prioridade por Tempo (Desempate):** Para itens do mesmo tipo operadcional, as votações mais próximas de expirar continuam subindo para o topo (cronômetro pressionando decisão).~~
+- [x] ~~**Filtro de Visualização:** O alternador antigo foi totalmente removido, o usuário agora viaja entre "Todos os Votos" (Aba Comunidade) e "Seguidos" por abas fixas.~~
 
 ## Passos para Implementação
-- Alterar o `VotacoesPage.js` para incluir a lógica de `sort()` baseada nos critérios acima.
-- Integrar com o `StorageService.listarSeguidos()` para obter os IDs de interesse do usuário.
+- [x] ~~Alterar o `VotacoesPage.js` para incluir a lógica final de `sort()` baseada em Operação > Expiração.~~
