@@ -10,6 +10,9 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 - [ ] **01. Exportação de Logs (Copiar/Baixar)** DONE - *Ver Concluído*
 - [ ] **02. Impressão de Cronograma via Blob** 💡 - *Issue 02*
 - [ ] **03. Otimização Android Moderno e Manifest** 📱 - *Issue 03*
+- [ ] **23. Ajuste de Fontes: Página Sobre** 🎨 - *Issue 23*
+- [ ] **24. Modal de Changelog Auto-Update** 🔄 - *Issue 24*
+- [ ] **25. Renomear "Marcos" para "Etapas"** 📝 - *Issue 25*
 
 ### 🔴 1.2. CRÍTICO (Segurança e Core)
 - [ ] **04. Identidade por Chaves Criptográficas** 🔐 - *Issue 04*
@@ -23,20 +26,25 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 - [ ] **10. Cadastro em Lote (Batch/IA)** 🦾 - *Issue 10*
 - [ ] **11. Categorização de Vagas (Especialidade)** 🏥 - *Issue 11*
 - [ ] **12. Skeleton Loaders Globais** 🎨 - *Issue 12*
+- [ ] **26. Redesign do Modal de Conexão (P2P)** 🌐 - *Issue 26*
+- [ ] **27. Reedição e Reinício de Votações** 🗳️ - *Issue 27*
 
 ### 🟡 1.4. MÉDIA (UX e Engajamento)
 - [ ] **13. Notificações Push para Certames** 🔔 - *Issue 13*
 - [ ] **14. Onboarding Interativo (Welcome Guide)** ✨ - *Issue 14*
 - [ ] **15. Popularidade e Seguidores de Certames** 💡 - *Issue 15*
+- [ ] **28. Preferências de Notificação e Participação** ⚙️ - *Issue 28*
 
 ### ⚪ 1.5. BAIXA & BACKLOG (Futuro)
-- [ ] **16. Sincronia Permanente (UCAN)** � - *Issue 16*
+- [ ] **16. Sincronia Permanente (UCAN)** 🔄 - *Issue 16*
 - [ ] **17. Manual de Uso (Central de Ajuda)** 📄 - *Issue 17*
 - [ ] **18. Backup Independente Offline (.car)** 💾 - *Issue 18*
 - [ ] **19. PoC com M-LD (Datalog)** 💡 - *Issue 19*
 - [ ] **20. PoC Atualização Offline (P2P Update)** 💡 - *Issue 20*
 - [ ] **21. Resumos Técnicos de Infraestrutura** 📚 - *Issue 21*
-- [ ] **22. Derivações do Projeto** 📝 - *Issue 22*
+- [ ] **22. Derivações: Framework de Processos Seletivos** 📝 - *Issue 22*
+- [ ] **29. Mensagens do Autor (Áudio/Vídeo)** 🎙️ - *Issue 29*
+- [ ] **30. Gamificação e Recompensas P2P** 🏆 - *Issue 30*
 
 ---
 
@@ -60,4 +68,4 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 - [x] **Humanização de Propostas** (Autor, Emoji e Nome em Toasts)
 
 ---
-*Última Atualização: 2026-03-03 06:15*
+*Última Atualização: 2026-03-03 06:20*
