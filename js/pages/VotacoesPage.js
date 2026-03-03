@@ -524,6 +524,16 @@ export class VotacoesPage {
 
         const proposerInfo = `${votacao.autorEmoji ? votacao.autorEmoji + ' ' : ''}${this.escapeHtml(votacao.autorNome || this.getNickname(votacao.criadoPor))}`;
 
+        let motivoAguardando = '';
+        if (totalVotos < quorumMinimo) {
+            const f = quorumMinimo - totalVotos;
+            motivoAguardando = `Falta${f > 1 ? 'm' : ''} ${f} voto${f > 1 ? 's' : ''} para atingir o quórum mínimo da rede.`;
+        } else if (faltamSim > 0 && faltamNao > 0) {
+            motivoAguardando = `Quórum atingido. Aguardando desempate ou consolidação da maioria.`;
+        } else {
+            motivoAguardando = `Aguardando janela temporal de encerramento da rede.`;
+        }
+
         return `
             <div class="votacao-card ${votacao.status}" data-id="${votacao.id || votacao._id}">
                 <div class="votacao-header">
@@ -579,8 +589,9 @@ export class VotacoesPage {
                         <button class="btn btn-nao btn-votar-nao" data-voto="nao">👎 ${votacao.operacao === 'deletar' ? 'Bloquear Exclusão' : 'Rejeitar (Não)'}</button>
                     </div>
                     ` : votoUsuario ? `
-                    <div class="voting-feedback ${votoUsuario.voto === 'sim' ? 'sim' : 'nao'} mt-3">
-                        ${votoUsuario.voto === 'sim' ? '✅ Você votou "Aprovar"' : '❌ Você votou "Rejeitar"'} nesta proposta. Aguardando conclusão...
+                    <div class="voting-feedback ${votoUsuario.voto === 'sim' ? 'sim' : 'nao'} mt-3" style="flex-direction: column; gap: 0.25rem;">
+                        <div>${votoUsuario.voto === 'sim' ? '✅ Você votou "Aprovar"' : '❌ Você votou "Rejeitar"'} nesta proposta.</div>
+                        <div style="font-size: 0.8rem; font-weight: 500; opacity: 0.85;">⏳ ${motivoAguardando}</div>
                     </div>
                     ` : votacao.status !== 'pendente' ? `
                     <div class="voting-feedback ${votacao.status === 'aprovada' ? 'sim' : 'nao'} mt-3" style="background:#f1f5f9; color:#475569;">
