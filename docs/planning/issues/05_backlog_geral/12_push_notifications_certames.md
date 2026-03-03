@@ -14,3 +14,5 @@ Investigar uma implementação de notificações Web Push nativas para o usuári
 5. **O Acordo do Service Worker**: O iOS/Android exibe a Notificação nativa. Ao tocá-la, o Service Worker desperta, inicializa a "Corrida Inicial" da rede P2P para baixar o novo edital do Supernode, ou faz o fetch do Supabase se o painel estiver completamente vazio.
 
 *Nota das limitações de recursos*: Este item não é de prioridade crítica imediata, mas é armazenado aqui para que possamos retomar a discussão de um serviço complementar de Web Push quando precisarmos resolver problemas de urgência passiva.
+
+{acho que temos que dar mais atenção a isso aqui. apesar de gastar mais recurso do supabase... adiciona muito valor ao usuário, que será notificado de mudanças relevantes nos certames que segue}
