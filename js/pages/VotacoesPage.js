@@ -862,9 +862,16 @@ export class VotacoesPage {
         // Botoes de voto (Sim/Nao)
         document.querySelectorAll('.btn-votar-sim, .btn-votar-nao').forEach(btn => {
             btn.addEventListener('click', async (e) => {
-                const card = e.target.closest('.votacao-card');
+                const targetBtn = e.currentTarget;
+                const card = targetBtn.closest('.votacao-card');
                 const votacaoId = card.dataset.id;
-                const voto = btn.dataset.voto;
+                const voto = targetBtn.dataset.voto;
+
+                // Animação de Carregamento Preventiva
+                const parentActions = targetBtn.closest('.voting-actions');
+                const allBtns = parentActions.querySelectorAll('.btn');
+                allBtns.forEach(b => b.classList.add('btn-loading'));
+                targetBtn.innerHTML = `⏳ Processando...`;
 
                 try {
                     const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
@@ -873,9 +880,16 @@ export class VotacoesPage {
                     Toast.success(`Voto por "${voto.toUpperCase()}" computado com sucesso!`);
 
                     // Remove visualmente o card se o usuario ja votou, mantendo a lista limpa
-                    if (this.abaAtiva === 'pendente') card.remove();
+                    if (this.abaAtiva === 'pendente') {
+                        card.style.opacity = '0';
+                        card.style.transform = 'scale(0.95)';
+                        setTimeout(() => card.remove(), 300);
+                    }
                 } catch (error) {
                     Toast.error(error.message);
+                    // Restaura estado em caso de erro
+                    allBtns.forEach(b => b.classList.remove('btn-loading'));
+                    targetBtn.innerHTML = targetBtn.dataset.originalText || (voto === 'sim' ? '👍 Aprovar (Sim)' : '👎 Rejeitar (Não)');
                 }
             });
         });
