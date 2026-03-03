@@ -1,6 +1,14 @@
 # 🎉 Novidades da Agenda Residência
 
 ---
+## v20260303 (Redesign da UI de Votações)
+- **Visual Reformulado:** Cartões de votação remodelados com design moderno, dinâmico e suporte a animações visuais.
+- **Diff Inteligente:** Ao invés de blocos crus de JSON, as propostas agora geram visuais comparativos amigáveis de "Dado Removido" vs "Dado Adicionado" (Diff Container).
+- **Conselho Transparente:** As estatísticas e narrativas de quórum agora dizem extamente o real status da votação (Faltam 2 votos, Rejeição Ganhando, etc).
+- **Modularização de CSS:** A parte CSS foi isolada em `votacao-card.css` para maior facilidade de manutenção futura.
+- **Interatividade:** Adicionadas funções para animação de clique, loading de votos, e desfazimento dinâmico de opiniões já submetidas.
+
+---
 ## v20260303 (Conexão Híbrida & Bateria)
 - **Modos de Rede:** Nova central de "Conexão de Rede" com suporte híbrido (Direto + Nuvem). Nunca mais perca sincronia, mesmo se estiver sozinho na sala.
 - **Inteligência de Bateria:** Os celulares agora entram em "Sleep Mode" automaticamente ao irem para segundo plano, poupando energia sem desconectar você do fluxo de dados.
