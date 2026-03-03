@@ -322,6 +322,10 @@ export const FireproofService = {
                 await this.db.connect(latestRoot);
                 console.log('[Cloud Recovery] ✅ Estado global reconstituído e mesclado.');
 
+                // Atualiza UI para Modo Nuvem
+                const { NetworkService } = await import('./NetworkService.js');
+                NetworkService.updateTimeline('cloud', 'connected', 'Conectado via Nuvem (Sobrevivente Único)');
+
                 // 2. Após o merge, o CID local mudou. Precisamos garantir que este par "sozinho"
                 // carimbe a nuvem com o novo estado unificado para o próximo que chegar.
                 const newRoot = await this.getRootCID();
@@ -335,6 +339,9 @@ export const FireproofService = {
                 }
             } else {
                 console.log('[Cloud Recovery] ⛵ Estado sincronizado ou já atualizado localmente.');
+
+                const { NetworkService } = await import('./NetworkService.js');
+                NetworkService.updateTimeline('cloud', 'connected', 'Sincronizado via Nuvem');
 
                 // Mesmo que as raízes sejam iguais, se estamos em isolamento total, 
                 // garantimos um push preventivo caso o par local tenha algo que a nuvem não viu (raro, mas possível)

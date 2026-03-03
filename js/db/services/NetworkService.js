@@ -25,6 +25,9 @@ export let peersMap = {};
 /** @type {number} Quantidade de peers conectados */
 export let peerCount = 0;
 
+/** @type {boolean} Indica se o nó está operando via resiliência de nuvem (fallback) */
+export let isCloudMode = false;
+
 /** @type {string|null} selfId extraído do Trystero */
 export let selfId = null;
 /** @type {Object|null} Sala P2P via Torrent */
@@ -72,6 +75,7 @@ export const NetworkService = {
      */
     async init() {
         console.log('[NetworkService] 🌐 Inicializando v2...');
+        isCloudMode = false;
         lastInitTime = Date.now();
         NetworkService.updateTimeline('nostr', 'searching', 'Iniciando Conexão de Rede...');
 
@@ -516,8 +520,11 @@ export const NetworkService = {
 
         // Caso especial: se o passo for cloud e o status for connected, mudamos o modo para "Nuvem"
         if (step === 'cloud' && status === 'connected' && modeBadge) {
+            isCloudMode = true;
             modeBadge.textContent = '☁️ Modo Nuvem (Resiliência)';
             modeBadge.className = 'badge badge-info text-[10px]';
+        } else if (status === 'connected') {
+            isCloudMode = false;
         }
 
         // Trata Log de Erro
@@ -597,6 +604,7 @@ export const NetworkService = {
 
         // Se encontrou alguém, atualiza o rótulo de modo
         if (count > 0 && modeBadge) {
+            isCloudMode = false;
             modeBadge.textContent = `🤝 Usuários Ativos (${count})`;
             modeBadge.className = 'badge badge-success text-[10px]';
         }

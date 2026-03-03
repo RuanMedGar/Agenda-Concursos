@@ -168,15 +168,15 @@ class App {
         let reconnectInterval = null;
 
         const updateReconnectButton = async () => {
-            const { NetworkService, peerCount } = await import('./db/services/NetworkService.js');
+            const { NetworkService, isCloudMode } = await import('./db/services/NetworkService.js');
             const { can, remaining } = NetworkService.canReconnect();
             if (btnReconnect) {
-                // Só mostra o botão se estiver sem pares
-                btnReconnect.classList.toggle('hidden', peerCount > 0);
+                // Só mostra o botão se estiver no modo nuvem (isolado mas com dados da nuvem)
+                btnReconnect.classList.toggle('hidden', !isCloudMode);
 
                 btnReconnect.disabled = !can;
                 btnReconnect.innerHTML = can
-                    ? '🔄 Reiniciar Rede P2P'
+                    ? '🔄 Reiniciar Conexão de Rede'
                     : `⏳ Aguarde ${remaining}s...`;
             }
         };
