@@ -36,7 +36,9 @@ export function obfuscate(text) {
     if (!text) return '';
     let result = text;
     Object.entries(DICTIONARY).forEach(([tech, friendly]) => {
-        const regex = new RegExp(tech, 'gi');
+        // Usa word boundary (\b) para termos curtos (IA, AI, CID) para evitar bugs como "baterequipe"
+        const pattern = tech.length <= 3 ? `\\b${tech}\\b` : tech;
+        const regex = new RegExp(pattern, 'gi');
         result = result.replace(regex, friendly);
     });
     return result;
