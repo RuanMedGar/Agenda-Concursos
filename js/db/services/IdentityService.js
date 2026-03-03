@@ -34,8 +34,8 @@ export const IdentityService = {
      */
     async conectarSalaSync(codigo, onStatus) {
         const codigoLimpo = codigo.trim().toUpperCase();
-        onStatus('Conectando à rede de sincronia...');
-        const { joinRoom } = await import('https://esm.sh/trystero@0.22.0');
+        onStatus('Conectando à rede de sincronia (Torrent)...');
+        const { joinRoom } = await import('https://esm.sh/trystero@0.22.0/torrent');
 
         this.room = joinRoom({ appId: APP_ID }, codigoLimpo);
 
