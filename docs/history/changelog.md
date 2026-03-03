@@ -9,7 +9,7 @@
 
 ---
 ## v20260302 (Versão Alpha)
-- **Segurança P2P:** Implementado um "Sistema Imune" que rejeita propostas inválidas automaticamente, protegendo sua agenda de dados corrompidos.
+- **Segurança P2P (Alpha):** Iniciada implementação do "Sistema Imune" com filtros básicos de integridade e rejeição de payloads malformados.
 - **Transparência:** Criada linha do tempo transparente evidenciando qual a versão em uso e as novidades mais recentes (esta tela!).
 - **Correções:** Melhorias gerais na velocidade e correções no controle de expiração de votos do pareamento local.
 
