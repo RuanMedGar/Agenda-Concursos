@@ -6,6 +6,7 @@
 
 import { StorageService } from './StorageService.js';
 import { ANIMAL_EMOJIS } from '../../utils/emojis.js';
+import { modal } from '../../components/Modal.js';
 
 const APP_ID = 'agenda-residencia-sync';
 
@@ -57,19 +58,41 @@ export const IdentityService = {
         receivePropose(async (proposta, peerId) => {
             console.log('[IdentityService] Proposta de sincronia recebida:', proposta);
 
-            // Dispara evento global para a UI mostrar o diálogo de confirmação
-            window.dispatchEvent(new CustomEvent('sync:request', {
-                detail: {
-                    peerId,
-                    proposta,
-                    // Callback para quando o usuário aceitar
-                    accept: async () => {
-                        onStatus('Sincronizando dados...');
-                        const myPayload = await this.gerarPayload();
-                        sendSync(myPayload, peerId);
-                    }
-                }
-            }));
+            // Abre o modal de autorização diretamente
+            modal.open(
+                '🔐 Autorização de Pareamento',
+                `
+                <div style="text-align: center; padding: 1rem;">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">${proposta.emoji || '📱'}</div>
+                    <p style="font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem;">${proposta.nick}</p>
+                    <p style="color: #6b7280; font-size: 0.875rem;">Este dispositivo deseja se parear para copiar seus dados privados (Favoritos, Perfis e Calendário).</p>
+                    <p style="color: var(--danger); font-size: 0.8rem; font-weight: 600; margin-top: 1rem;">⚠️ Atenção: Ao aceitar, o seu Nome e Avatar poderão ser alterados para os dados do outro dispositivo.</p>
+                    <div style="background: #f3f4f6; padding: 0.75rem; border-radius: 0.5rem; margin-top: 1rem; font-family: monospace; font-size: 0.75rem; color: #9ca3af;">
+                        ID: ${proposta.usuarioId.slice(0, 18)}...
+                    </div>
+                </div>
+                `,
+                `
+                <div style="display: flex; gap: 0.5rem; width: 100%;">
+                    <button class="btn btn-secondary flex-1" id="btn-sync-decline">Recusar</button>
+                    <button class="btn btn-primary flex-1" id="btn-sync-accept">Aceitar e Parear</button>
+                </div>
+                `
+            );
+
+            const btnAccept = document.getElementById('btn-sync-accept');
+            const btnDecline = document.getElementById('btn-sync-decline');
+
+            btnAccept?.addEventListener('click', async () => {
+                onStatus('Sincronizando dados...');
+                const myPayload = await this.gerarPayload();
+                sendSync(myPayload, peerId);
+                modal.close();
+            });
+
+            btnDecline?.addEventListener('click', () => {
+                modal.close();
+            });
         });
 
         // Recebe os dados propriamente ditos

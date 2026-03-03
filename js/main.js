@@ -60,9 +60,6 @@ class App {
             // Gerencia os FABs (Floating Action Buttons) globais para Mobile
             this.setupFABs();
 
-            // Gerencia autorizações de pareamento de dispositivos (Sincronia Privada)
-            this.setupSyncAuth();
-
             // Sincronia de Queda Global (Fase 4 da Estratégia de Rede)
             window.addEventListener('network:status', async (e) => {
                 if (e.detail === 'isolated') {
@@ -849,54 +846,6 @@ class App {
         window.addEventListener('resize', checkMobile);
         checkMobile();
     }
-
-    /**
-     * Configura o ouvinte de autorização para pareamento de dispositivos (Sincronia Privada).
-     * Exibe um modal de confirmação antes de qualquer troca de dados confidenciais.
-     */
-    setupSyncAuth() {
-        window.addEventListener('sync:request', (e) => {
-            const { proposta, accept } = e.detail;
-            const overlay = document.getElementById('modal-overlay');
-            const title = document.getElementById('modal-title');
-            const body = document.getElementById('modal-body');
-            const footer = document.getElementById('modal-footer');
-
-            if (!overlay || !title || !body || !footer) return;
-
-            title.textContent = '🔐 Autorização de Pareamento';
-            body.innerHTML = `
-                <div style="text-align: center; padding: 1rem;">
-                    <div style="font-size: 3rem; margin-bottom: 1rem;">${proposta.emoji || '📱'}</div>
-                    <p style="font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem;">${proposta.nick}</p>
-                    <p style="color: #6b7280; font-size: 0.875rem;">Este dispositivo deseja se parear para copiar seus dados privados (Favoritos, Perfis e Calendário).</p>
-                    <p style="color: var(--danger); font-size: 0.8rem; font-weight: 600; margin-top: 1rem;">⚠️ Atenção: Ao aceitar, o seu Nome e Avatar poderão ser alterados para os dados do outro dispositivo.</p>
-                    <div style="background: #f3f4f6; padding: 0.75rem; border-radius: 0.5rem; margin-top: 1rem; font-family: monospace; font-size: 0.75rem; color: #9ca3af;">
-                        ID: ${proposta.usuarioId.slice(0, 18)}...
-                    </div>
-                </div>
-            `;
-            footer.innerHTML = `
-                <button class="btn btn-secondary" id="btn-sync-decline">Recusar</button>
-                <button class="btn btn-primary" id="btn-sync-accept">Aceitar e Parear</button>
-            `;
-
-            overlay.classList.add('active');
-
-            const btnAccept = document.getElementById('btn-sync-accept');
-            const btnDecline = document.getElementById('btn-sync-decline');
-
-            btnAccept?.addEventListener('click', () => {
-                accept();
-                overlay.classList.remove('active');
-            });
-
-            btnDecline?.addEventListener('click', () => {
-                overlay.classList.remove('active');
-            });
-        });
-    }
-
 }
 
 document.addEventListener('DOMContentLoaded', () => {
