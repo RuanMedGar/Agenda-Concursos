@@ -509,11 +509,11 @@ export const VotacaoService = {
         const { entidade, operacao, entidadeId, dadosNovos } = votacao;
 
         // 1. Verificacao de existencia para edicoes e delecoes
-        // Se a entidade foi deletada por outra votacao concorrente, nao fazemos nada.
+        // Se a entidade já sumiu, a operação de editar ou deletar é considerada concluída (idempotência).
         if (entidadeId && (operacao === 'editar' || operacao === 'deletar')) {
             const existe = await this._buscarEntidade(entidade, entidadeId);
-            if (!existe && operacao === 'editar') {
-                console.warn(`Entidade ${entidadeId} não encontrada para edição (talvez já deletada). Ignorando.`);
+            if (!existe) {
+                console.log(`[VotacaoService] Entidade ${entidadeId} já não existe. Operação '${operacao}' considerada concluída.`);
                 return;
             }
         }

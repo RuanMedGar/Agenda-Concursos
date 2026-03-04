@@ -9,10 +9,21 @@
         content="Sistema de acompanhamento de certames e provas de residência de forma colaborativa P2P.">
     <title>Agenda Residência - Cronograma de Residência Médica</title>
     <link rel="icon" type="image/svg+xml" href="./logo.svg">
+    <script type="importmap">
+    {
+        "imports": {
+            "fireproof": "https://esm.sh/@fireproof/core@0.24.12",
+            "trystero": "https://esm.sh/trystero@0.20.1",
+            "trystero/torrent": "https://esm.sh/trystero@0.20.1/torrent",
+            "qrcode": "https://esm.sh/qrcode@1.5.4",
+            "supabase": "https://esm.sh/@supabase/supabase-js@2",
+            "trystero/supabase": "https://esm.sh/trystero@0.20.1/supabase"
+        }
+    }
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@fireproof/core/dist/browser/fireproof.iife.js"></script>
     <!-- Phosphor Icons -->
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.2"></script>
     <link rel="stylesheet" href="style.css">
 
     <!-- PWA -->
@@ -289,11 +300,14 @@
                 <pre id="logs-content"
                     style="color: #a3e635; padding: 15px; margin: 0; height: 350px; overflow-y: auto; font-family: monospace; font-size: 0.8rem; white-space: pre-wrap; word-wrap: break-word;"></pre>
             </div>
-            <div class="modal-footer" style="background: transparent; display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap;">
-                <button class="btn btn-secondary border border-gray-100/20" id="btn-copy-logs" title="Copiar para área de transferência">
+            <div class="modal-footer"
+                style="background: transparent; display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap;">
+                <button class="btn btn-secondary border border-gray-100/20" id="btn-copy-logs"
+                    title="Copiar para área de transferência">
                     <i class="ph ph-copy"></i> Copiar
                 </button>
-                <button class="btn btn-secondary border border-gray-100/20" id="btn-download-logs" title="Baixar logs como .txt">
+                <button class="btn btn-secondary border border-gray-100/20" id="btn-download-logs"
+                    title="Baixar logs como .txt">
                     <i class="ph ph-download"></i> Baixar
                 </button>
                 <button class="btn btn-secondary border border-gray-100/20" id="btn-clear-logs">Limpar</button>

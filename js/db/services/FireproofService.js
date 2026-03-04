@@ -4,12 +4,8 @@
  * Gerencia a instancia do banco de dados e a sincronizacao P2P via Trystero.
  */
 
+import { fireproof, index } from '../../deps.js';
 import { room, peersMap } from './NetworkService.js';
-
-// O script IIFE do Fireproof expoem um objeto global 'Fireproof' (maiusculo)
-// que contem a funcao 'fireproof' (minusculo) dentro dele.
-const fireproof = window.Fireproof && window.Fireproof.fireproof;
-const index = window.Fireproof && window.Fireproof.index;
 
 /**
  * @namespace FireproofService
@@ -173,14 +169,35 @@ export const FireproofService = {
     },
 
     /**
+     * Remove recursivamente valores 'undefined' de um objeto,
+     * pois o modelo de dados IPLD (Fireproof) não os suporta.
+     * @private
+     */
+    _sanitize(obj) {
+        if (Array.isArray(obj)) {
+            return obj.map(v => this._sanitize(v));
+        } else if (obj !== null && typeof obj === 'object') {
+            const newObj = {};
+            for (const key in obj) {
+                if (obj[key] !== undefined) {
+                    newObj[key] = this._sanitize(obj[key]);
+                }
+            }
+            return newObj;
+        }
+        return obj;
+    },
+
+    /**
      * Atalho para salvar um documento.
      * @param {Object} doc - Documento JSON.
      */
     async put(doc) {
         if (!this.db) await this.init();
 
-        // Garante compatibilidade entre 'id' (usado pelo app) e '_id' (usado pelo Fireproof)
-        const document = { ...doc };
+        // 1. Sanitiza contra 'undefined' (IPLD fix)
+        // 2. Garante compatibilidade entre 'id' (app) e '_id' (Fireproof)
+        const document = this._sanitize(doc);
         if (document.id && !document._id) {
             document._id = document.id;
         }

@@ -8,6 +8,7 @@ import { StorageService } from './StorageService.js';
 import { ANIMAL_EMOJIS } from '../../utils/emojis.js';
 import { modal } from '../../components/Modal.js';
 import { NetworkService } from './NetworkService.js';
+import { Trystero, QRCode } from '../../deps.js';
 
 const APP_ID = 'agenda-residencia-sync';
 
@@ -40,7 +41,7 @@ export const IdentityService = {
         // 🚨 NOVO: Desconecta dos pares da rede pública para evitar conflitos de sincronia
         try { NetworkService.stop(); } catch (e) { console.warn('Falha ao parar rede pública:', e); }
 
-        const { joinRoom } = await import('https://esm.sh/trystero@0.22.0/torrent');
+        const joinRoom = Trystero.torrent.joinRoom;
 
         this.room = joinRoom({ appId: APP_ID }, codigoLimpo);
 

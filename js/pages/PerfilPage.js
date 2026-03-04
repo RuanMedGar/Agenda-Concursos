@@ -10,6 +10,7 @@ import { Toast } from '../components/Toast.js';
 import { modal } from '../components/Modal.js';
 
 import { ANIMAL_EMOJIS } from '../utils/emojis.js';
+import { QRCode } from '../deps.js';
 export class PerfilPage {
     constructor() {
         this.nomeAtual = localStorage.getItem('userDisplayName') || localStorage.getItem('usuarioId') || '';
@@ -369,25 +370,26 @@ export class PerfilPage {
     async startHostingRoom() {
         if (!this.syncAtivo || this.syncStatus === 'connecting' || this.syncStatus === 'done') return;
 
-        if (!window.QRCode) {
-            const script = document.createElement('script');
-            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
-            document.head.appendChild(script);
-            await new Promise(r => script.onload = r);
-        }
-
         const qrContainer = document.getElementById('sync-qrcode');
         if (qrContainer) {
             qrContainer.innerHTML = '';
             const syncUrl = `${window.location.origin}${window.location.pathname}?sync=${this.myRoomCode}`;
-            new QRCode(qrContainer, {
-                text: syncUrl,
-                width: 160,
-                height: 160,
-                colorDark: "#4f46e5",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H
-            });
+            const canvas = document.createElement('canvas');
+            qrContainer.appendChild(canvas);
+
+            try {
+                await QRCode.toCanvas(canvas, syncUrl, {
+                    width: 160,
+                    margin: 2,
+                    color: {
+                        dark: "#4f46e5",
+                        light: "#ffffff"
+                    }
+                });
+            } catch (err) {
+                console.error('[QRCode] Erro ao gerar:', err);
+                qrContainer.textContent = 'Erro ao gerar QR Code';
+            }
         }
 
         IdentityService.conectarSalaSync(this.myRoomCode, (status) => {

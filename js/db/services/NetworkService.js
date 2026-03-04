@@ -14,6 +14,8 @@
  *   - peersMap
  */
 
+import { Trystero } from '../../deps.js';
+
 // ── Estado global ──────────────────────────────────────────────────────────
 
 /** @type {Object|null} Sala ativa do Trystero */
@@ -30,21 +32,18 @@ export let isCloudMode = false;
 
 /** @type {string|null} selfId extraído do Trystero */
 export let selfId = null;
+
 /** @type {Object|null} Sala P2P via Torrent */
 export let roomTorrent = null;
+
 /** @type {number|null} ID do timer de fallback Torrent */
 let fallbackTimer = null;
+
 /** @type {number|null} ID do timer de resgate Cloud (Porto Seguro) */
 let cloudFallbackTimer = null;
+
 /** @type {number} Timestamp da última inicialização bem-sucedida */
 let lastInitTime = 0;
-
-/** @type {Function} joinRoom do Trystero (carregado dinamicamente) */
-let joinRoom = null;
-let joinRoomTorrent = null;
-
-/** @type {Object|null} Cache do módulo carregado */
-let trysteroModule = null;
 
 // Callbacks configurados pelo VotacaoService
 let onProposalReceived = () => { };
@@ -80,17 +79,13 @@ export const NetworkService = {
         lastInitTime = Date.now();
         NetworkService.updateTimeline('nostr', 'searching', 'Iniciando Conexão de Rede...');
 
-        // 1. Carrega Trystero (idempotente via cache)
+        // 1. Configura identidades baseadas no Trystero
         try {
-            if (!trysteroModule) {
-                trysteroModule = await this._loadTrystero();
-                joinRoom = trysteroModule.joinRoom;
-                const maybeSelf = trysteroModule.selfId;
-                selfId = typeof maybeSelf === 'function' ? maybeSelf() : maybeSelf;
-                console.log('[NetworkService] ✅ Trystero carregado. selfId:', selfId);
-            }
+            const maybeSelf = Trystero.selfId;
+            selfId = typeof maybeSelf === 'function' ? maybeSelf() : maybeSelf;
+            console.log('[NetworkService] ✅ Trystero pronto. selfId:', selfId);
         } catch (e) {
-            console.error('[NetworkService] ❌ Falha ao carregar Trystero:', e);
+            console.error('[NetworkService] ❌ Erro ao configurar Trystero (SSOT):', e);
             NetworkService.updateTimeline('nostr', 'error', 'Falha na Conexão', e.message);
             return;
         }
@@ -106,7 +101,7 @@ export const NetworkService = {
         // 2.1 Nostr Room
         promessasSinalizacao.push(new Promise((resolve) => {
             try {
-                const rNostr = joinRoom({
+                const rNostr = Trystero.joinRoom({
                     appId: APP_ID,
                     relayRedundancy: 2,
                     relayUrls: [
@@ -127,9 +122,7 @@ export const NetworkService = {
         // 2.2 Torrent Room
         promessasSinalizacao.push(new Promise(async (resolve) => {
             try {
-                const { joinRoom: joinRoomTorrentLib } = await import('https://esm.sh/trystero@0.22.0/torrent');
-                joinRoomTorrent = joinRoomTorrentLib;
-                const rTorrent = joinRoomTorrent({ appId: APP_ID }, ROOM_NAME);
+                const rTorrent = Trystero.torrent.joinRoom({ appId: APP_ID }, ROOM_NAME);
                 NetworkService._setupRoom(rTorrent, 'torrent');
                 console.log(`[NetworkService] 🧲 Torrent Signaling disparado na sala "${ROOM_NAME}"`);
                 resolve();
@@ -206,7 +199,7 @@ export const NetworkService = {
     async initSupabaseFallback(url, key) {
         // Mantido apenas para compatibilidade se invocado diretamente, mas preferimos o fluxo do timer.
         try {
-            const { joinRoom: joinSupabase } = await import('https://esm.sh/trystero@0.22.0/supabase');
+            const joinSupabase = Trystero.supabase.joinRoom;
             const r = joinSupabase({ appId: APP_ID, supabaseUrl: url, supabaseKey: key }, ROOM_NAME);
             this._setupRoom(r, 'supabase');
         } catch (e) { }
@@ -284,27 +277,7 @@ export const NetworkService = {
         this.updateTimeline('nostr', 'error', 'Falha na Conexão Direta');
     },
 
-    /**
-     * Carrega o módulo Trystero com fallback de CDN.
-     * @private
-     */
-    async _loadTrystero() {
-        // CRITICAL: NÃO ALTERAR OS LINKS ABAIXO. Outros CDNs (Skypack/Unpkg) falham ao construir dependências WebRTC.
-        const sources = [
-            'https://esm.sh/trystero@0.22.0',
-            'https://esm.sh/trystero@0.22.0/nostr'
-        ];
-        let lastErr;
-        for (const src of sources) {
-            try {
-                return await import(src);
-            } catch (e) {
-                console.warn(`[NetworkService] CDN ${src} falhou:`, e.message);
-                lastErr = e;
-            }
-        }
-        throw lastErr;
-    },
+    // Carregamento agora é via Import Map / SSOT (deps.js)
 
     /**
      * Configura os canais de comunicação e handlers de peer join/leave.

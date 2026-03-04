@@ -4,6 +4,8 @@
  * Focado em economia de recursos e resiliência máxima.
  */
 
+import { createClient } from '../../deps.js';
+
 export const SUPABASE_CONFIG = {
     url: 'https://ylxrlzrcueqfpqhcbrgz.supabase.co',
     key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlseHJsenJjdWVxZnBxaGNicmd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0MTIzOTMsImV4cCI6MjA4Nzk4ODM5M30.2KKTHA57BeNPnKt2bO1izlpF8aIgRLy0VFNq9dmYSe4'
@@ -23,7 +25,6 @@ export const SupabaseService = {
         if (this.initialized) return true;
 
         try {
-            const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
             this.client = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.key);
             this.initialized = true;
             console.log('[Supabase] ✅ Camada de resiliência inicializada.');

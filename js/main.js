@@ -448,7 +448,7 @@ class App {
             if (n && s) {
                 this.salvarUsuario(`${n} ${s}`);
             } else {
-                import('../components/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome.'));
+                import('./components/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome.'));
             }
         };
 
@@ -473,7 +473,7 @@ class App {
         const partes = displayName ? displayName.split(' ').filter(p => p.length > 0) : [];
 
         if (partes.length < 2) {
-            import('../components/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome para continuar.'));
+            import('./components/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome para continuar.'));
             return;
         }
 
@@ -501,7 +501,7 @@ class App {
         document.body.classList.remove('welcome-mode');
         document.getElementById('modal-overlay').classList.remove('active');
 
-        import('../components/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${displayName}!`));
+        import('./components/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${displayName}!`));
     }
 
     /**
@@ -770,14 +770,21 @@ class App {
             }
         };
 
+        // Debounce para evitar sobrecarga durante sincronizações massivas (ex: 100+ votos chegando)
+        let debounceTimer;
+        const debouncedAtualizarBadges = () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(atualizarBadges, 1000);
+        };
+
         // Execucao inicial
         atualizarBadges();
 
         // Atualizacao periodica em background (Polling de 30s)
         setInterval(atualizarBadges, 30000);
 
-        // Reacao imediata a mudanças no banco via Fireproof Subscriptions
-        FireproofService.subscribe(atualizarBadges);
+        // Reacao imediata a mudanças no banco via Fireproof Subscriptions (com debounce)
+        FireproofService.subscribe(debouncedAtualizarBadges);
     }
 
     /**
