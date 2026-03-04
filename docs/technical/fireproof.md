@@ -50,7 +50,6 @@ A infraestrutura Supabase é essencial para o funcionamento do conector S3:
 - **Dados não aparecem:** Verifique se o `root` CID foi propagado corretamente e se o peer remoto tem acesso ao S3 para buscar os blocos faltantes.
 
 ---
-[« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](arquitetura.md) | [🔥 Fireproof](fireproof.md) | [🧲 Trystero](trystero.md) | [📑 Resumos Técnicos](resumos_tecnicos.md)
 
-> [!IMPORTANT]
-> Este é o **Ponto Único de Verdade** para o Fireproof neste projeto. Qualquer alteração ou nova descoberta técnica deve ser registrada aqui.
+--- 
+[« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](../technical/arquitetura.md) | [🔥 Fireproof](../technical/fireproof.md) | [🧲 Trystero](../technical/trystero.md) | [🤖 Guia da IA](../process/GUIA_IA.md)

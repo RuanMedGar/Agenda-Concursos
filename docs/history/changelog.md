@@ -31,6 +31,6 @@
 - **Modo Offline:** O aplicativo em background (PWA) foi atualizado para carregar de forma mais rápida mesmo quando não há sinal de internet.
 
 ---
-## v20260228 (Performance e Interface)
-- **Navegação Modular:** O visual do app recebeu uma repaginada interna para rodar mais fluído em celulares antigos.
-- **Aperfeiçoamentos:** Dezenas de pequenos botões reajustados para tornar a experiência de uso mais agradável e legível.
+
+--- 
+[« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](../technical/arquitetura.md) | [🔥 Fireproof](../technical/fireproof.md) | [🧲 Trystero](../technical/trystero.md) | [🤖 Guia da IA](../process/GUIA_IA.md)

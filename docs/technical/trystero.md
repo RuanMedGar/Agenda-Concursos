@@ -18,7 +18,6 @@ A sala de comunicação é instanciada no `NetworkService.js` utilizando IDs ún
 - **Payload Limits:** Implementamos uma mitigação de 500KB para evitar ataques de inundação via P2P.
 
 ---
-[« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](arquitetura.md) | [🔥 Fireproof](fireproof.md) | [📑 Resumos Técnicos](resumos_tecnicos.md)
 
-> [!TIP]
-> Para detalhes sobre a integração desta camada com o banco de dados, consulte o [Documento do Fireproof](fireproof.md).
+--- 
+[« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](../technical/arquitetura.md) | [🔥 Fireproof](../technical/fireproof.md) | [🧲 Trystero](../technical/trystero.md) | [🤖 Guia da IA](../process/GUIA_IA.md)

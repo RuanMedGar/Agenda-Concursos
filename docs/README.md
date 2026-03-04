@@ -1,36 +1,73 @@
-# 📚 Documentação Master — Agenda Residência (SSOT)
+# 📚 Documentação — Agenda Residência
 
-Bem-vindo ao Ponto Único de Verdade (SSOT) do projeto. Esta estrutura organiza o conhecimento técnico, de processo e de planejamento para garantir consistência entre humanos e agentes de IA.
-
----
-
-## 🗺️ Mapa de Navegação
-
-### 1. 🏗️ Arquitetura e Engenharia
-Visão do sistema, stack tecnológico e fluxos de dados.
-- [**Arquitetura Geral**](technical/arquitetura.md): Filosofia descentralizada e híbrida.
-- [**Fireproof**](technical/fireproof.md): Motor de dados e sincronismo.
-- [**Trystero**](technical/trystero.md): Camada de transporte WebRTC e P2P.
-- [**Segurança P2P**](technical/p2p_security_mitigation.md): Mitigação de ataques e integridade.
-
-### 2. ⚡ Processos e Workflows (IA & Humano)
-Regras de conduta, padrões de código e ciclos de vida.
-- [**Guia da IA**](process/guia_da_ia.md): Regras de comportamento e interação.
-- [**Diretrizes de Testes**](technical/diretrizes_testes_ia.md): Como validar funcionalidades.
-- [**Convenções de Código**](Aditional%20workflows/technical/ia-behavior.md): Estilo e padrões (Clean Code).
-
-### 3. � Planejamento e Roadmap
-O que estamos construindo e qual o status atual.
-- [**Roadmap Alpha**](planning/roadmap.md): Prioridades e marcos de lançamento.
-- [**Backlog de Issues**](planning/issues/): Detalhamento de tarefas pendentes.
-- [**Handoff de Sessão**](planning/SESSION_NEXT.md): O que fazer a seguir.
+Ponto de entrada único para toda a documentação do projeto.
 
 ---
 
-## �️ Guia de Manutenção
-- **Conventional Commits**: Siga o padrão para mensagens de commit.
-- **PWA Updates**: Sempre incremente a versão em `sw.js` ao alterar assets.
-- **SSOT First**: Antes de criar um novo documento, verifique se ele já não existe ou se pode ser consolidado em um item acima.
+## 🗂️ Estrutura
 
-> [!NOTE]
-> Esta estrutura substitui os antigos índices distribuídos. Se encontrar um link quebrado ou duplicidade, corrija-o imediatamente para manter o SSOT.
+```
+docs/
+├── README.md               ← você está aqui
+├── agent/                  ← Regras e referências para agentes de IA
+├── technical/              ← Arquitetura e tecnologias do sistema
+├── planning/               ← Roadmap, issues e planejamento
+└── history/                ← Changelog e registro histórico
+```
+
+---
+
+## 🤖 Para IAs (Leitura Obrigatória no Início de Sessão)
+
+| Arquivo | Propósito |
+|---|---|
+| [`agent/GUIA.md`](agent/GUIA.md) | **PRINCIPAL.** Regras de comportamento, Clean Code, MDC, commits, pontos críticos. |
+| [`agent/cheat_sheet.md`](agent/cheat_sheet.md) | Referência rápida: APIs dos serviços, classes CSS, estrutura de pastas. |
+| [`agent/index_tecnico.md`](agent/index_tecnico.md) | Assinaturas de API das libs (Fireproof, Trystero) e gotchas técnicos. |
+| [`agent/diretrizes_testes.md`](agent/diretrizes_testes.md) | Regras de ouro para testes: isolamento, mocking, Browser Subagent. |
+
+---
+
+## 🏗️ Técnico
+
+| Arquivo | Propósito |
+|---|---|
+| [`technical/arquitetura.md`](technical/arquitetura.md) | Visão geral, filosofia P2P, estrutura de código e fluxo de dados. |
+| [`technical/resumos_tecnicos.md`](technical/resumos_tecnicos.md) | Resumos aprofundados de Trystero, Fireproof e IndexedDB. |
+| [`technical/fireproof_sync_api.md`](technical/fireproof_sync_api.md) | Pesquisa técnica sobre API de sync do Fireproof v0.13.1 com Supabase. |
+| [`technical/p2p_security.md`](technical/p2p_security.md) | Mitigações de segurança implementadas e roadmap de segurança P2P. |
+
+---
+
+## 🗺️ Planejamento
+
+| Arquivo | Propósito |
+|---|---|
+| [`planning/roadmap.md`](planning/roadmap.md) | Backlog Alpha: tarefas pendentes por prioridade, com referência às issues. |
+| [`planning/SESSION_NEXT.md`](planning/SESSION_NEXT.md) | Handoff da última sessão: onde paramos e sugestão para próxima sessão. |
+| [`planning/issues/`](planning/issues/) | Issues abertas por prioridade (`01_rapido`, `02_alta`, `03_media`, `04_baixa`). |
+
+---
+
+## 📋 Histórico
+
+| Arquivo | Propósito |
+|---|---|
+| [`history/changelog.md`](history/changelog.md) | Registro de versões e mudanças (ordem cronológica decrescente). |
+
+---
+
+## ⚙️ Workflows (Agente)
+
+Localizados em `.agent/workflows/`. Acionar com `/nome`:
+
+| Workflow | Quando usar |
+|---|---|
+| `/session_init` | **Obrigatório** no início de cada sessão. |
+| `/protocolo_interacao` | Regras de consentimento e autorização. |
+| `/git_flow` | Regras rígidas de branching e merge. |
+| `/testing_lifecycle` | Ciclo de vida de testes de novas features. |
+| `/divergent_merge_resolution` | Quando branches divergiram drasticamente. |
+
+---
+*Última atualização: 2026-03-04*

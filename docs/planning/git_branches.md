@@ -1,20 +1,23 @@
-# Mapa de Branches (v1)
-*Data: 2026-02-28*
-{tenho que fazer uma limpeza de branchs legadas}
-## Estáveis
-- **`main`**: Produção. Identidade Visual v5 (Modularizada), PWA Configurado.
+# 🌿 Mapa de Branches (Auditado)
+*Sincronizado: 2026-03-04*
 
-## Em Desenvolvimento
-- **`fix/ui-polish-collection`**: Polimento de scrolls internos e barras de rolagem.
-- **`feature/ui-cards-tabelas-mobile`**: Conversão de tabelas para cards no mobile + Skeletons.
-- **`freature/compartilharcertame`**: Geração de links para compartilhar certames específicos.
-- **`feature/votacoes-detalhe-certame`**: Integração de propostas de voto na página de detalhes.
-- **`feature/multi-select-and-prerequisites`**: Lógica de pré-requisitos entre etapas.
+Este documento reflete o estado real do repositório após a grande limpeza de março.
 
-## Experimentos & POCs
-- **`poc/fireproof-trystero-adapter`**: Teste de integração direta entre DB e P2P.
+---
 
-## Backlog / Remotas
-- **`feature/multi-device`**: Sincronização entre múltiplos perfis.
-- **`feature/deep-linking-certames`**: Navegação via hash direta para IDs.
-- **`bugfix/inconsistencia-mobile`**: Ajustes finos de layout em dispositivos variados.
+## 🏆 Branch Principal
+- **`main`**: SSOT do código de produção.
+- **`docs-ssot`**: (VOCÊ ESTÁ AQUI) Central de documentação órfã.
+
+## 🛠️ Manutenção e Meta
+- **`meta/git-workflow`**: Regras de governança.
+- **`recover-docs-workflows`**: Backup de fluxos históricos.
+
+## 🌐 Remotas e Backups
+- **`origin/feature/fireproof-sync-v0.24`**: Registro da migração técnica.
+- **`origin/feature/malicious-mitigation`**: Proteções de rede.
+
+---
+
+--- 
+[« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](../technical/arquitetura.md) | [🔥 Fireproof](../technical/fireproof.md) | [🧲 Trystero](../technical/trystero.md) | [🤖 Guia da IA](../process/GUIA_IA.md)

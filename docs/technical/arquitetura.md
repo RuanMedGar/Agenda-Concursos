@@ -1,39 +1,47 @@
-# 🏗️ Arquitetura do Sistema — Agenda Residência
+# Arquitetura — Agenda Residência
 
-Esta seção descreve a engenharia por trás do Agenda Residência, focada em descentralização, resiliência e colaboração P2P.
+Visão técnica do sistema: filosofia, estrutura de código, fluxo de dados e stack.
+
+---
+
+## 1. Visão Geral e Filosofia
+
+O **Agenda Residência** gerencia cronogramas de processos seletivos de Residências Médicas de forma **totalmente descentralizada**. Não há backend centralizado nem autoridade única de dados. Cada usuário é também um nó da rede (Peer-to-Peer).
+
+**Resiliência Híbrida:** O sistema utiliza o **Supabase** como camada passiva (*Passive Sink*) e relay de sinalização, garantindo persistência global sem perder a soberania P2P.
 
 ---
 
-## 1. Filosofia de Design
-O projeto adota uma abordagem **Local-First** e **Serverless**.
-- **Soberania do Usuário**: Os dados pertencem ao dispositivo do usuário e são compartilhados via rede P2P.
-- **Resiliência Híbrida**: O Supabase atua como uma camada passiva de backup (S3) e relay de sinalização, mas não é a autoridade central.
+## 2. Estrutura do Código (`js/`)
 
-## 2. Fluxo de Dados e Consenso
-Diferente de apps tradicionais, transformamos escritas em **propostas** que exigem validação da rede.
-
-```mermaid
-graph TD
-    UI[Interface] -- Proposta --> VS[VotacaoService]
-    VS -- Broadcast --> NS[NetworkService - Trystero]
-    NS -- Votos Peers --> VS
-    VS -- Consenso --> DAO[DAO]
-    DAO -- Escrita --> FP[(Fireproof DB)]
-    FP -- Sync --> UI
-```
-
-## 3. Camadas de Sincronização
-1.  **L1 - Local (IndexedDB)**: Persistência imediata com Fireproof.
-2.  **L2 - P2P (WebRTC/Trystero)**: Sincronização entre usuários online.
-3.  **L3 - Cloud (S3/Supabase)**: Backup de blocos Merkle (.car) para recuperação e persistência de longo prazo.
-
-## 4. Organização do Código (`js/`)
-- **`/db/services`**: Lógica de rede (Network), persistência (Fireproof) e consenso (Votacao).
-- **`/db/daos`**: Abstração de acesso a dados por entidade (Certames, Instituições, etc).
-- **`/components`**: UI Reutilizável (Router, Toasts, EtapaTree).
+| Pasta | Responsabilidade |
+|---|---|
+| `/components` | UI Reutilizável: `Router`, `Toast`, `EtapaTree`. |
+| `/db` | Serviços core: `FireproofService`, `NetworkService`, `VotacaoService`. |
+| `/db/daos` | *Data Access Objects*: Isolam leitura/escrita por entidade. |
+| `/pages` | Telas individuais carregadas sob demanda. |
+| `main.js` | Orquestrador de inicialização. |
 
 ---
-[« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](arquitetura.md) | [🔥 Fireproof](fireproof.md) | [🧲 Trystero](trystero.md) | [📑 Resumos Técnicos](resumos_tecnicos.md)
 
-> [!TIP]
-> Para detalhes sobre cada tecnologia (Trystero, Fireproof), consulte os [Resumos Técnicos](resumos_tecnicos.md).
+## 3. Fluxo de Dados e Consenso
+
+Toda alteração estrutural no sistema segue este fluxo:
+1. **Geração da Proposta** (Local).
+2. **Propagação P2P** (via Trystero).
+3. **Quórum de Votação** (via VotacaoService).
+4. **Escrita Imutável** (via Fireproof).
+
+---
+
+## 4. Stack Tecnológico
+
+- **Vanilla JS (ES6+)**: Performance sem dependências pesadas.
+- **Fireproof**: Banco de dados Merkle CRDT local-first.
+- **Trystero**: Camada de transporte WebRTC distribuída.
+- **Supabase Edge Functions**: Gateway seguro para assinaturas S3.
+
+---
+
+--- 
+[« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](../technical/arquitetura.md) | [🔥 Fireproof](../technical/fireproof.md) | [🧲 Trystero](../technical/trystero.md) | [🤖 Guia da IA](../process/GUIA_IA.md)
