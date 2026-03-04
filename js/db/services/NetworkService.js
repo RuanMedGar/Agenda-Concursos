@@ -295,6 +295,22 @@ export const NetworkService = {
         const [sendNick, receiveNick] = r.makeAction('nick_sync');
         const [sendProposalCancel, receiveProposalCancel] = r.makeAction('prop_cancel');
 
+        // 🔥 Fireproof P2P Transport (Fase 6)
+        const [sendGetBlock, receiveGetBlock] = r.makeAction('fp-get-block');
+        const [sendCarChunk, receiveCarChunk] = r.makeAction('fp-car-chunk');
+
+        // Exposição para o FireproofService
+        this.requestBlock = (cid, targetId) => sendGetBlock({ cid }, targetId);
+        this.deliverBlock = (data, targetId, metadata) => sendCarChunk(data, targetId, metadata);
+
+        receiveGetBlock((data, peerId) => {
+            if (this.onBlockRequested) this.onBlockRequested(data.cid, peerId);
+        });
+
+        receiveCarChunk((data, peerId, metadata) => {
+            if (this.onBlockReceived) this.onBlockReceived(data, metadata, peerId);
+        });
+
         // Define broadcasts combinados se as duas salas existirem
         const originalProposal = this.broadcastProposal;
         this.broadcastProposal = (data) => {
@@ -610,5 +626,13 @@ export const NetworkService = {
     broadcastVote: () => { },
     broadcastProposalCancel: () => { },
     requestSync: () => { },
-    sendSyncData: () => { }
+    sendSyncData: () => { },
+
+    // Placeholders Fireproof (Fase 6)
+    requestBlock: () => { },
+    deliverBlock: () => { },
+    onBlockRequested: null,
+    onBlockReceived: null,
+
+    onBlockReceived: null
 };

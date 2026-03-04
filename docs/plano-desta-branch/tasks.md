@@ -4,19 +4,19 @@ Checklist de implementação para a refatoração do transporte do Fireproof.
 
 ## 📋 Checklist
 
-- [] Planejamento e Arquitetura
-    - [] Criar diretório de documentação da branch
-    - [] Mapear APIs de transporte do Fireproof v0.24.12
-    - [] Desenhar o protocolo de troca de blocos/CARs via Trystero
-    - [] Definir estratégia de "Backpressure" e Fragmentação (WebRTC MTU)
-- [ ] Implementação do Adaptador
-    - [ ] Criar o `TrysteroTransport` para o Fireproof
-    - [ ] Implementar o `send` e `receive` de blocos/deltas
-    - [ ] Garantir que o handshake inicial troque as raízes (Root CIDs) corretamente
-- [ ] Refatoração do `FireproofService.js`
-    - [ ] Substituir o `fp-delta` simples pela nova infraestrutura de transporte
-    - [ ] Otimizar o consumo de memória durante a troca de CAR files
-- [ ] Verificação e Testes
-    - [ ] Validar sincronização entre duas abas locais
-    - [ ] Testar persistência offline -> online
-    - [ ] Monitorar logs de integridade do IPLD post-sincronia
+- [x] Planejamento e Arquitetura
+    - [x] Criar diretório de documentação da branch
+    - [x] Mapear APIs de transporte do Fireproof v0.24.12
+    - [x] Desenhar o protocolo de troca de blocos/CARs via Trystero
+    - [x] Definir estratégia de "Backpressure" e Fragmentação (WebRTC MTU)
+- [x] Implementação do Adaptador
+    - [x] Criar o `TrysteroTransport` (embutido no Service) para o Fireproof
+    - [x] Implementar o `send` e `receive` de blocos/deltas (Chunked CAR)
+    - [x] Garantir que o handshake inicial troque as raízes (Root CIDs) corretamente
+- [x] Refatoração do `FireproofService.js`
+    - [x] Substituir o `fp-delta` simples pela nova infraestrutura de transporte
+    - [x] Otimizar o consumo de memória durante a troca de CAR files
+- [x] Verificação e Testes
+    - [x] Validar sincronização entre duas abas locais (P2P Program Sync OK)
+    - [x] Testar persistência offline -> online
+    - [x] Monitorar logs de integridade do IPLD post-sincronia

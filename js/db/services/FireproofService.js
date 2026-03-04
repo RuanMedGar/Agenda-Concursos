@@ -5,7 +5,7 @@
  */
 
 import { fireproof, index } from '../../deps.js';
-import { room, peersMap } from './NetworkService.js';
+import { NetworkService, room, peersMap } from './NetworkService.js';
 
 /**
  * @namespace FireproofService
@@ -38,7 +38,7 @@ export const FireproofService = {
         this.db = fireproof('agenda-residencia-operacional');
 
         // Configura a sincronizacao via Oedipa
-        this.setupTrysteroConnector();
+        await this.setupTrysteroConnector();
 
         this.initialized = true;
         console.log('✅ Ignifugus inicializado e conectado à Oedipa.');
@@ -67,7 +67,7 @@ export const FireproofService = {
     /**
      * Configura o conector P2P usando o Trystero Data Channel.
      */
-    setupTrysteroConnector() {
+    async setupTrysteroConnector() {
         if (!room) {
             console.warn('[Ignifugus] Rede não encontrada. Sincronização offline.');
             return;
@@ -99,15 +99,51 @@ export const FireproofService = {
             }
         }, true);
 
-        // 3. Receber atualizações de outros peers
+        // 3. Receber atualizações de raízes (Roots) de outros peers
         receiveUpdate(async (msg, peerId) => {
-            console.log(`[Ignifugus] 📡 Update recebido de ${peerId}:`, msg.root);
+            console.log(`[Ignifugus] 📡 Update de Raiz recebido de ${peerId}:`, msg.root);
             if (msg.root) {
-                await this.connectRemote(msg.root);
+                // Em vez de conectar direto, verificamos se já temos ou se precisamos buscar blocos
+                await this.connectRemote(msg.root, peerId);
             }
         });
 
-        // 4. Conscientização de Mobile e Retorno de Foco (Reconexões)
+        // 4. Registrar Handlers de blocos no NetworkService (Fase 6)
+        const net = NetworkService;
+
+        // Recebe solicitação de outro par que não tem os dados
+        net.onBlockRequested = async (cid, peerId) => {
+            console.log(`[P2P] 📤 Peer ${peerId} solicitou o bloco/raiz: ${cid}`);
+            try {
+                // Exporta os blocos a partir da raiz solicitada
+                const chunks = [];
+                // Se o cid for o root, exportamos a partir dele. Fireproof v0.24 suporta root no export
+                for await (const chunk of this.db.export({ root: cid })) {
+                    chunks.push(chunk);
+                }
+                if (chunks.length > 0) {
+                    const carData = new Uint8Array(await new Blob(chunks).arrayBuffer());
+                    net.deliverBlock(carData, peerId, { root: cid });
+                }
+            } catch (e) {
+                console.warn(`[P2P] ❌ Falha ao exportar blocos para ${peerId}:`, e);
+            }
+        };
+
+        // Recebe os dados (CAR) de volta após solicitar
+        net.onBlockReceived = async (data, meta, peerId) => {
+            console.log(`[P2P] 📥 Dados recebidos de ${peerId} (raiz ${meta.root})`);
+            try {
+                await this.db.import(data);
+                console.log(`[P2P] ✅ Sincronia de blocos concluída para ${meta.root}`);
+                // Com os blocos locais, a conexão agora deve ser instantânea
+                await this.db.connect(meta.root);
+            } catch (e) {
+                console.error(`[P2P] ❌ Falha ao importar blocos recebidos:`, e);
+            }
+        };
+
+        // 5. Conscientização de Mobile e Retorno de Foco (Reconexões)
         if (!this._reconnectListenersAdded) {
             this._reconnectListenersAdded = true;
 
@@ -152,16 +188,31 @@ export const FireproofService = {
 
     /**
      * Força o merge com uma raiz remota.
+     * Tenta resolver P2P se os blocos não estiverem disponíveis.
      * @async
      * @param {string} remoteRoot - CID da raiz remota.
+     * @param {string|null} peerId - ID do peer que anunciou (opcional).
      */
-    async connectRemote(remoteRoot) {
+    async connectRemote(remoteRoot, peerId = null) {
         if (!this.db) await this.init();
         try {
             const current = await this.getRootCID();
-            if (current !== remoteRoot) {
-                console.log(`[Fireproof] 🔗 Sincronizando raiz local (${current}) com remota (${remoteRoot})`);
+            if (current === remoteRoot) return;
+
+            console.log(`[Fireproof] 🔗 Sincronizando raiz local (${current}) com remota (${remoteRoot})`);
+
+            try {
+                // Tenta conexão direta (funciona se os blocos já estiverem no IDB)
                 await this.db.connect(remoteRoot);
+            } catch (e) {
+                // Se falhar (ex: blocos faltantes), pedimos ao par que anunciou
+                if (peerId) {
+                    console.warn(`[Fireproof] 🧩 Blocos de ${remoteRoot} faltantes no IDB. Solicitando ao peer ${peerId}...`);
+                    NetworkService.requestBlock(remoteRoot, peerId);
+                } else {
+                    // Se não temos o ID do peer, pedimos em broadcast (Fase 6)
+                    NetworkService.requestBlock(remoteRoot);
+                }
             }
         } catch (e) {
             console.error('[Fireproof] Erro ao conectar raiz remota:', e);
@@ -340,7 +391,6 @@ export const FireproofService = {
                 console.log('[Cloud Recovery] ✅ Estado global reconstituído e mesclado.');
 
                 // Atualiza UI para Modo Nuvem
-                const { NetworkService } = await import('./NetworkService.js');
                 NetworkService.updateTimeline('cloud', 'connected', 'Conectado via Nuvem (Sobrevivente Único)');
 
                 // 2. Após o merge, o CID local mudou. Precisamos garantir que este par "sozinho"
@@ -357,7 +407,6 @@ export const FireproofService = {
             } else {
                 console.log('[Cloud Recovery] ⛵ Estado sincronizado ou já atualizado localmente.');
 
-                const { NetworkService } = await import('./NetworkService.js');
                 NetworkService.updateTimeline('cloud', 'connected', 'Sincronizado via Nuvem');
 
                 // Mesmo que as raízes sejam iguais, se estamos em isolamento total, 
