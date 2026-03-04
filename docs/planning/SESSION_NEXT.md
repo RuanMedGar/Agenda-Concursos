@@ -28,3 +28,6 @@ Este documento serve como ponte para a nossa próxima jornada de código, garant
 
 ---
 *Documento atualizado em 02/03/2026 às 20:10 (Sessão de Consolidação de Backlog).*
+
+---
+[« Voltar ao Índice Master](../README.md) | [🗺️ Roadmap](roadmap.md) | [🚀 Próxima Sessão](SESSION_NEXT.md) | [🌿 Git Branches](git_branches.md)

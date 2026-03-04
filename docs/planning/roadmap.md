@@ -68,3 +68,6 @@ Este documento centraliza as tarefas pendentes para a versão **Alpha** da Agend
 
 ---
 *Última Atualização: 2026-03-03 13:10*
+
+---
+[« Voltar ao Índice Master](../README.md) | [🗺️ Roadmap](roadmap.md) | [🚀 Próxima Sessão](SESSION_NEXT.md) | [🌿 Git Branches](git_branches.md)

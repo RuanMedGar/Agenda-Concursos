@@ -7,3 +7,6 @@ description: Session Docs & Planning
    - Resumo em `docs/history/discussao_de_projeto.md` (Tópicos + Timestamp).
    - Update `docs/planning/proximos_passos.md` (Prioridades: Alta, Média, Baixa).
 3. Issues: Se amadurecido, crie arquivo em `docs/planning/issues/`.
+
+---
+[« Voltar ao Índice Master](../../README.md)

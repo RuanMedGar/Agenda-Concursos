@@ -34,3 +34,6 @@ Ao desenhar a task para o subagent:
 ---
 
 > _"Em testes de interface, às vezes você só precisa simular a interface." - O Usuário original._
+
+---
+[« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](arquitetura.md) | [🧪 Diretrizes de Teste](diretrizes_testes_ia.md)

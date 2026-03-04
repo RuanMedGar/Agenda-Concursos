@@ -9,3 +9,6 @@ description: Sync Old Machine
 3. `git reset --hard origin/main`.
 // turbo
 4. `git clean -fd` (se solicitado).
+
+---
+[« Voltar ao Índice Master](../../README.md)

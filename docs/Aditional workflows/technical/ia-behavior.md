@@ -13,3 +13,6 @@ description: IA Behavioral Rules & Guidelines
 7. **PWA:** Incrementa versão do cache em `sw.js` ao mudar CSS/JS.
 8. **Interação:** Pausas para explicar ações (resumo de 1 frase), continuando apenas após aprovação.
 
+
+---
+[« Voltar ao Índice Master](../../README.md)

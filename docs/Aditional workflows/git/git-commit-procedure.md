@@ -8,3 +8,6 @@ description: Git Commit
 3. Padrão: `type: descrição`
    - `feature`, `bugfix`, `hotfix`, `refactor`, `docs`, `chore`.
 4. Ex: `git commit -m "feature: resumo"`
+
+---
+[« Voltar ao Índice Master](../../README.md)

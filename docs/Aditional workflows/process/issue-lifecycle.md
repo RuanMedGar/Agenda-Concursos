@@ -8,3 +8,6 @@ description: Issue Lifecycle
 4. Codifique: TDD + Clean Code.
 5. Fim: Valide, Update Changelog.
 6. Delete issue file após confirmação e commit.
+
+---
+[« Voltar ao Índice Master](../../README.md)

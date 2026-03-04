@@ -8,3 +8,6 @@ description: Bug & Feature Workflow
 4. Valide.
 5. Atualize `changelog.md`.
 6. Com permissão, delete o arquivo da issue.
+
+---
+[« Voltar ao Índice Master](../../README.md)

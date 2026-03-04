@@ -24,3 +24,6 @@ Atividades futuras planejadas para mitigar maliciosos:
 1.  **Autorização de P2P Sync:** Adicionar uma etapa de confirmação manual ou baseada em confiança antes de aceitar uma sincronização (`SyncReq`) de um peer desconhecido.
 2.  **Rate Limiting:** Limitar a frequência de propostas enviadas por um único `peerId` em uma única sessão.
 3.  **Assinatura Digital (ED25519):** Verificar a integridade e autoria de cada proposta através de criptografia de chave pública, garantindo que o autor declarado é realmente quem enviou os dados.
+
+---
+[« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](arquitetura.md) | [🔥 Fireproof](fireproof.md) | [🧲 Trystero](trystero.md) | [📑 Resumos Técnicos](resumos_tecnicos.md)

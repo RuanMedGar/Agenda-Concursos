@@ -6,13 +6,10 @@ Este documento consolida o conhecimento técnico sobre as tecnologias fundamenta
 
 ## 1. 🧲 Trystero (Epistulae Oedipae)
 
-O **Trystero** é a camada de transporte P2P que permite a comunicação serverless entre navegadores.
+O Trystero é o motor de conectividade P2P do sistema.
 
-- **Mecanismo de Matchmaking:** Utiliza canais descentralizados (BitTorrent Trackers, Nostr, MQTT) apenas para o "aperto de mão" (signaling) inicial. Dados reais nunca passam por estes serviços.
-- **Protocolo:** Baseia-se em **WebRTC Data Channels**. Uma vez estabelecida a conexão, os pares trocam dados criptografados de ponta a ponta.
-- **Estratégia BitTorrent:** Piggybacking em trackers públicos. É a estratégia padrão de fallback quando relays específicos (como Nostr) falham.
-- **Documentação Oficial:** [GitHub - Trystero](https://github.com/dmotz/trystero)
-- **Limitações:** A velocidade de conexão inicial pode variar conforme a saúde dos trackers públicos. Em redes corporativas restritas, pode exigir servidores TURN (não incluídos por padrão).
+> [!IMPORTANT]
+> A documentação detalhada de Trystero foi movida para seu próprio SSOT: [**docs/technical/trystero.md**](trystero.md).
 
 ## 2. 🔥 Fireproof (Ignifugus)
 
@@ -38,4 +35,4 @@ O **IndexedDB** é a base de armazenamento persistente dentro do navegador.
 ---
 
 > [!NOTE]
-> Para mais detalhes sobre a integração destes componentes no app, consulte a [Documentação do App](file:///d:/Bridge/Codex/Agenda-Residencia/docs/documentacao_do_app.md).
+> Para mais detalhes sobre a integração destes componentes no app, consulte o [Documento Mestre de Arquitetura](../README.md).
