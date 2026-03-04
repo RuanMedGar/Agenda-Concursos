@@ -320,7 +320,7 @@ export const NetworkService = {
         const [sendSyncReq, receiveSyncReq] = r.makeAction('sync_req');
         const [sendSyncRes, receiveSyncRes] = r.makeAction('sync_res');
         const [sendNick, receiveNick] = r.makeAction('nick_sync');
-        const [sendProposalCancel, receiveProposalCancel] = r.makeAction('proposal_cancel');
+        const [sendProposalCancel, receiveProposalCancel] = r.makeAction('prop_cancel');
 
         // Define broadcasts combinados se as duas salas existirem
         const originalProposal = this.broadcastProposal;
@@ -329,7 +329,9 @@ export const NetworkService = {
             sendProposal(data);
         };
 
+        const originalCancel = this.broadcastProposalCancel;
         this.broadcastProposalCancel = (data) => {
+            if (originalCancel && type === 'torrent') originalCancel(data);
             sendProposalCancel(data);
         };
 
