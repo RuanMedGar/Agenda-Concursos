@@ -1,11 +1,10 @@
 # 🌿 Mapa de Branches (Auditado)
-*Sincronizado: 2026-03-05 03:45:00Z*
+*Sincronizado: 2026-03-05 04:05:00Z*
 
 ## 🏆 Branch Principal
-- **`main`**: SSOT do código de produção (Refatoração Nativa Fireproof v0.24).
+- **`main`**: SSOT do código de produção (Trystero Modular v0.22.0 + Fireproof v0.24).
 
 ## 🚀 Desenvolvimento Ativo e Features
-- **`refactor/trystero-modular-adapter`**: Modernização e desacoplamento do transporte Trystero.
 - **`feature/batch-ia-parser`**: Cadastro massivo e IA parser (Issue 10).
 
 ## 🧪 Experimentos e POCs
@@ -14,6 +13,7 @@
 - **`previous-fire-trys`**: Versão anterior ao adaptador unificado.
 
 ## 📦 Arquivo e Histórico (Snapshots)
+- **`archive/before-modular-trystero`**: Estado antes da modularização do Trystero (v0.20).
 - **`archive/before-native-fireproof`**: Código antes da simplificação v0.24.
 - **`archive/manual-backup-json`**: Backup legado do Perfil.
 - **`archive/testing-p2p`**: Conclusões de testes de autorização.
