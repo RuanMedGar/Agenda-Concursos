@@ -137,6 +137,9 @@ export const NetworkService = {
         // 3. Inicia timer de segurança para Isolamento (10 segundos)
         NetworkService.startIsolationTimer();
 
+        // 3.5. Invoca a configuração do Fireproof após a sala P2P ser montada
+        import('./FireproofService.js').then(m => m.FireproofService.setupTrysteroConnector());
+
         // 4. Listeners para Mobile Wake-Up e Reconexão
         if (!this._reconnectListenersAdded) {
             this._reconnectListenersAdded = true;

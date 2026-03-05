@@ -68,10 +68,14 @@ export const FireproofService = {
      * Configura o conector P2P usando o Trystero Data Channel.
      */
     async setupTrysteroConnector() {
+        if (this._trysteroSetup) return;
+
         if (!room) {
             console.warn('[Ignifugus] Rede não encontrada. Sincronização offline.');
             return;
         }
+
+        this._trysteroSetup = true;
 
         // 1. Criar canal de comunicação no Trystero
         const [sendUpdate, receiveUpdate] = room.makeAction('fp-delta');
