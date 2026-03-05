@@ -14,7 +14,7 @@
  *   - peersMap
  */
 
-import { Trystero } from '../../deps.js';
+import { TrysteroAdapter } from './TrysteroAdapter.js';
 
 // ── Estado global ──────────────────────────────────────────────────────────
 
@@ -81,8 +81,7 @@ export const NetworkService = {
 
         // 1. Configura identidades baseadas no Trystero
         try {
-            const maybeSelf = Trystero.selfId;
-            selfId = typeof maybeSelf === 'function' ? maybeSelf() : maybeSelf;
+            selfId = TrysteroAdapter.getSelfId();
             console.log('[NetworkService] ✅ Trystero pronto. selfId:', selfId);
         } catch (e) {
             console.error('[NetworkService] ❌ Erro ao configurar Trystero (SSOT):', e);
@@ -101,14 +100,9 @@ export const NetworkService = {
         // 2.1 Nostr Room
         promessasSinalizacao.push(new Promise((resolve) => {
             try {
-                const rNostr = Trystero.joinRoom({
-                    appId: APP_ID,
-                    relayRedundancy: 2,
-                    relayUrls: [
-                        'wss://relay.primal.net',
-                        'wss://relay.snort.social'
-                    ]
-                }, ROOM_NAME);
+                const rNostr = TrysteroAdapter.joinRoom('nostr', {
+                    relayRedundancy: 2
+                });
 
                 NetworkService._setupRoom(rNostr, 'primary');
                 console.log(`[NetworkService] 📡 Nostr Signaling disparado na sala "${ROOM_NAME}"`);
@@ -122,7 +116,7 @@ export const NetworkService = {
         // 2.2 Torrent Room
         promessasSinalizacao.push(new Promise(async (resolve) => {
             try {
-                const rTorrent = Trystero.torrent.joinRoom({ appId: APP_ID }, ROOM_NAME);
+                const rTorrent = TrysteroAdapter.joinRoom('torrent');
                 NetworkService._setupRoom(rTorrent, 'torrent');
                 console.log(`[NetworkService] 🧲 Torrent Signaling disparado na sala "${ROOM_NAME}"`);
                 resolve();
@@ -202,8 +196,7 @@ export const NetworkService = {
     async initSupabaseFallback(url, key) {
         // Mantido apenas para compatibilidade se invocado diretamente, mas preferimos o fluxo do timer.
         try {
-            const joinSupabase = Trystero.supabase.joinRoom;
-            const r = joinSupabase({ appId: APP_ID, supabaseUrl: url, supabaseKey: key }, ROOM_NAME);
+            const r = TrysteroAdapter.joinRoom('supabase', { supabaseUrl: url, supabaseKey: key });
             this._setupRoom(r, 'supabase');
         } catch (e) { }
     },
@@ -223,15 +216,17 @@ export const NetworkService = {
             try { roomTorrent.leave(); } catch (e) { }
         }
 
+        // 1.5. Notifica o Fireproof para parar comunicações P2P e limpar assinaturas
+        import('./FireproofService.js').then(m => m.FireproofService.teardownTrysteroConnector());
+
         // 2. Limpa referências e estados
         room = null;
         roomTorrent = null;
         peersMap = {};
         this._teardownLock = false;
 
-        // 3. Cancela timers pendentes
-        if (fallbackTimer) clearTimeout(fallbackTimer);
-        if (cloudFallbackTimer) clearTimeout(cloudFallbackTimer);
+        // 3. Pausa reconexões automáticas de relays (Battery Saving v0.22.0)
+        TrysteroAdapter.pauseReconnection();
 
         // 4. Notifica UI
         NetworkService.updatePeerCountUI(0);
@@ -245,6 +240,7 @@ export const NetworkService = {
      */
     async reconnect() {
         console.warn('[NetworkService] 🔄 Reiniciando motor de rede...');
+        TrysteroAdapter.resumeReconnection();
         this.stop();
         return NetworkService.init();
     },

@@ -5,6 +5,7 @@
 - **`main`**: SSOT do código de produção (Refatoração Nativa Fireproof v0.24).
 
 ## 🚀 Desenvolvimento Ativo e Features
+- **`refactor/trystero-modular-adapter`**: Modernização e desacoplamento do transporte Trystero.
 - **`feature/batch-ia-parser`**: Cadastro massivo e IA parser (Issue 10).
 
 ## 🧪 Experimentos e POCs

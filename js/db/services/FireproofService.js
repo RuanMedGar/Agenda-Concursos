@@ -5,7 +5,8 @@
  */
 
 import { fireproof, index } from '../../deps.js';
-import { NetworkService, room, peersMap } from './NetworkService.js';
+import { NetworkService, peersMap } from './NetworkService.js';
+import { TrysteroAdapter } from './TrysteroAdapter.js';
 
 /**
  * @namespace FireproofService
@@ -16,6 +17,12 @@ export const FireproofService = {
 
     /** @type {boolean} Flag de inicializacao */
     initialized: false,
+
+    /** @type {Function|null} Funcao de desassinatura do Fireproof subscribe */
+    _unsubscribe: null,
+
+    /** @type {boolean} Trava para evitar multiplos setups */
+    _trysteroSetup: false,
 
     /**
      * Inicializa o Fireproof e o conector Trystero.
@@ -42,46 +49,52 @@ export const FireproofService = {
 
         this.initialized = true;
         console.log('✅ Ignifugus inicializado e conectado à Oedipa.');
-
-        // Dispara limpeza de tombstones (GC) se nao rodou ultimamente
-        this.triggerAutoCleanup();
     },
 
-    /**
-     * Dispara o Garbage Collection se o ultimo cleanup foi ha mais de 24h.
-     */
-    async triggerAutoCleanup() {
-        const lastCleanup = localStorage.getItem('fp_last_cleanup');
-        const now = Date.now();
-        const interval = 24 * 60 * 60 * 1000; // 24h
 
-        if (!lastCleanup || (now - parseInt(lastCleanup)) > interval) {
-            // Executa em background para nao travar o init
-            setTimeout(async () => {
-                await this.cleanupTombstones();
-                localStorage.setItem('fp_last_cleanup', now.toString());
-            }, 5000); // Delay de 5s para estabilizar o app primeiro
-        }
-    },
 
     /**
      * Configura o conector P2P usando o Trystero Data Channel.
      */
     async setupTrysteroConnector() {
-        if (this._trysteroSetup) return;
+        // 0. Limpa conexao anterior se existir (Preve vazamento de bufferedAmount)
+        this.teardownTrysteroConnector();
 
-        if (!room) {
-            console.warn('[Ignifugus] Rede não encontrada. Sincronização offline.');
+        // Tenta obter as salas do NetworkService (que agora as gerencia via Adapter)
+        const { room, roomTorrent } = await import('./NetworkService.js');
+
+        if (!room && !roomTorrent) {
+            // console.log('[Ignifugus] Conectores suspensos: Nenhuma sala ativa.');
             return;
         }
 
         this._trysteroSetup = true;
 
         // 1. Criar canal de comunicação no Trystero
-        const [sendUpdate, receiveUpdate] = room.makeAction('fp-delta');
+        // 1. Criar canal de comunicação em todas as salas ativas
+        const rooms = [room, roomTorrent].filter(Boolean);
+        const senders = [];
+
+        rooms.forEach(r => {
+            const [sendUpdate, receiveUpdate] = r.makeAction('fp-delta');
+            senders.push(sendUpdate);
+
+            // 3. Receber atualizações de raízes (Roots) de outros peers nesta sala
+            receiveUpdate(async (msg, peerId) => {
+                console.log(`[Ignifugus] 📡 Update de Raiz recebido de ${peerId}:`, msg.root);
+                if (msg.root) {
+                    await this.connectRemote(msg.root, peerId);
+                }
+            });
+        });
+
+        // Interface unificada para broadcast de deltas
+        const sendUpdateAll = (data) => senders.forEach(send => {
+            try { send(data); } catch (e) { }
+        });
 
         // 2. Escutar mudanças locais e enviar para os peers P2P + Supabase (se isolado)
-        this.db.subscribe(async (updates) => {
+        this._unsubscribe = this.db.subscribe(async (updates) => {
             const root = await this.getRootCID();
 
             // Avisa a UI de forma genérica e emite eventos detalhados
@@ -90,23 +103,33 @@ export const FireproofService = {
             // Reage a mudanças emitindo 'dao-update' para cada documento modificado (útil para a UI)
             if (Array.isArray(updates)) {
                 updates.forEach(doc => {
-                    const action = doc._d ? 'del' : 'put';
+                    // No Fireproof v0.24 nativo, deleções podem ser identificadas por _deleted
+                    const action = doc._deleted ? 'del' : 'put';
+                    // Mantemos a compatibilidade visual de 'id' nos eventos
+                    const docId = doc._id || doc.id;
+                    if (docId) doc.id = docId;
+
                     window.dispatchEvent(new CustomEvent('dao-update', {
-                        detail: { action, collection: doc.type, id: doc._id || doc.id, data: doc }
+                        detail: { action, collection: doc.type, id: docId, data: doc }
                     }));
                 });
             }
 
-            if (root) {
+            if (root && room) { // Verifica se a sala ainda existe antes de tentar enviar
                 const peers = Object.keys(peersMap || {});
 
                 if (peers.length > 0) {
-                    // 🌐 PRIORIDADE P2P: Se tem gente online, espalha por eles (custo zero)
-                    sendUpdate({ root });
-                    // console.log('[Ignifugus] 🤝 Sync P2P enviado (Backup Supabase evitado).');
+                    try {
+                        // 🌐 PRIORIDADE P2P: Se tem gente online, espalha por eles
+                        // Checagem extra de nulidade para evitar bufferedAmount crash
+                        if (typeof sendUpdateAll === 'function') {
+                            sendUpdateAll({ root });
+                        }
+                    } catch (err) {
+                        console.warn('[Ignifugus] Falha ao enviar update P2P (Conexão possivelmente fechada):', err.message);
+                    }
                 } else {
                     // 🛡️ MODO ISOLADO: Salva no Supabase para garantir resiliência global
-                    // E agora enviamos o arquivo completo (Storage) junto com o Beacon
                     try {
                         const { SupabaseService } = await import('./SupabaseService.js');
                         await SupabaseService.saveSnapshot(root);
@@ -116,15 +139,6 @@ export const FireproofService = {
                 }
             }
         }, true);
-
-        // 3. Receber atualizações de raízes (Roots) de outros peers
-        receiveUpdate(async (msg, peerId) => {
-            console.log(`[Ignifugus] 📡 Update de Raiz recebido de ${peerId}:`, msg.root);
-            if (msg.root) {
-                // Em vez de conectar direto, verificamos se já temos ou se precisamos buscar blocos
-                await this.connectRemote(msg.root, peerId);
-            }
-        });
 
         // 4. Registrar Handlers de blocos no NetworkService (Fase 6)
         const net = NetworkService;
@@ -243,13 +257,21 @@ export const FireproofService = {
      * @private
      */
     _sanitize(obj) {
+        if (obj === undefined) return null;
+        if (obj === null) return null;
+
+        if (obj instanceof Date) {
+            return obj.toISOString();
+        }
+
         if (Array.isArray(obj)) {
             return obj.map(v => this._sanitize(v));
-        } else if (obj !== null && typeof obj === 'object') {
+        } else if (typeof obj === 'object') {
             const newObj = {};
             for (const key in obj) {
-                if (obj[key] !== undefined) {
-                    newObj[key] = this._sanitize(obj[key]);
+                const val = obj[key];
+                if (val !== undefined) {
+                    newObj[key] = this._sanitize(val);
                 }
             }
             return newObj;
@@ -283,14 +305,12 @@ export const FireproofService = {
         if (!this.db) await this.init();
         try {
             const doc = await this.db.get(id);
-            // Simula "não encontrado" se o documento possuir o timestamp de deleção (_d)
-            if (doc && doc._d) {
-                const error = new Error('not_found');
-                error.status = 404;
-                throw error;
-            }
+            // Garante que o documento tenha sempre a propriedade 'id' (compatibilidade com a app)
+            if (doc && !doc.id) doc.id = doc._id;
             return doc;
         } catch (e) {
+            // Se o Fireproof retornar 404 (documento deletado nativamente ou inexistente)
+            if (e.status === 404) return null;
             throw e;
         }
     },
@@ -304,65 +324,31 @@ export const FireproofService = {
         if (!this.db) await this.init();
         const result = await this.db.query(field, options);
 
-        // Filtra documentos deletados (que possuem o campo _d)
+        // Garante que todos os docs retornados tenham a propriedade 'id'
         if (result && result.rows) {
-            result.rows = result.rows.filter(row => {
-                if (row.doc && row.doc._d) return false;
-                return true;
+            result.rows.forEach(row => {
+                if (row.doc && !row.doc.id) row.doc.id = row.doc._id;
             });
         }
         return result;
     },
 
     /**
-     * Deleta um documento.
+     * Deleta um documento nativamente.
      * @param {string} id 
      */
     async del(id) {
         if (!this.db) await this.init();
         try {
-            const doc = await this.db.get(id);
-            // Substitui o documento original por um Tombstone Mínimo com timestamp
-            // Usamos o campo _d para guardar o timestamp de deleção (Flag + Data)
-            const tombstone = {
-                _id: doc._id,
-                _d: Date.now()
-            };
-            return await this.db.put(tombstone);
+            // O db.del(id) do Fireproof v0.24 é nativo e eficiente
+            return await this.db.del(id);
         } catch (e) {
             if (e.status === 404) return; // Já não existe
             throw e;
         }
     },
 
-    /**
-     * Limpa fisicamente (hard delete) os documentos marcados como deletados (tombstones)
-     * que ja passaram do tempo de vida util (TTL).
-     * @param {number} maxAge - Idade maxima em milissegundos (default: 5 anos).
-     */
-    async cleanupTombstones(maxAge = 5 * 12 * 30 * 24 * 60 * 60 * 1000) {
-        if (!this.db) await this.init();
-        const cutoff = Date.now() - maxAge;
-        const allDocs = await this.db.query('_id'); // Busca todos
 
-        const toDelete = allDocs.rows.filter(row =>
-            row.doc && row.doc._d && row.doc._d < cutoff
-        );
-
-        console.log(`[Fireproof] 🧹 Iniciando limpeza de ${toDelete.length} tombstones antigos...`);
-
-        for (const row of toDelete) {
-            try {
-                await this.db.del(row.doc._id);
-            } catch (e) {
-                console.warn(`[Fireproof] Falha ao deletar tombstone ${row.doc._id}:`, e);
-            }
-        }
-
-        if (toDelete.length > 0) {
-            console.log(`[Fireproof] ✅ Limpeza concluída.`);
-        }
-    },
 
     /**
      * Exporta todo o banco de dados em formato CAR (Content Addressable Archive).
@@ -434,6 +420,28 @@ export const FireproofService = {
             }
         } catch (e) {
             console.error('[Cloud Recovery] ❌ Erro ao resgatar estado da nuvem:', e.message);
+        }
+    },
+
+    /**
+     * Desliga o conector Trystero e limpa as assinaturas do banco.
+     * Chamado pelo NetworkService.stop() para evitar erros de bufferedAmount.
+     */
+    teardownTrysteroConnector() {
+        if (this._unsubscribe) {
+            console.log('[Ignifugus] 🔌 Desconectando assinaturas P2P...');
+            try {
+                this._unsubscribe();
+            } catch (e) {
+                console.warn('[Ignifugus] Erro ao desassinar:', e);
+            }
+            this._unsubscribe = null;
+        }
+        this._trysteroSetup = false;
+        // Limpa handlers globais injetados no NetworkService
+        if (NetworkService) {
+            NetworkService.onBlockRequested = null;
+            NetworkService.onBlockReceived = null;
         }
     },
 

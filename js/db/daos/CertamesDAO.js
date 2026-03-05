@@ -34,9 +34,7 @@ export const CertamesDAO = {
      */
     async buscarPorId(id) {
         try {
-            const doc = await FireproofService.get(id);
-            if (doc && !doc.id) doc.id = doc._id;
-            return doc;
+            return await FireproofService.get(id);
         } catch (e) {
             return undefined;
         }
@@ -59,10 +57,7 @@ export const CertamesDAO = {
             docs = result.rows.map(r => r.doc);
         }
 
-        const certames = docs.map(doc => {
-            if (!doc.id) doc.id = doc._id;
-            return doc;
-        });
+        const certames = docs;
 
         // Ordenacao cronologica reversa: Mais recentes primeiro
         certames.sort((a, b) => {

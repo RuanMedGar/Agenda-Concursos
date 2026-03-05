@@ -40,9 +40,7 @@ export const InstituicoesDAO = {
      */
     async buscarPorId(id) {
         try {
-            const doc = await FireproofService.get(id);
-            if (doc && !doc.id) doc.id = doc._id;
-            return doc;
+            return await FireproofService.get(id);
         } catch (e) {
             return undefined;
         }
@@ -58,9 +56,7 @@ export const InstituicoesDAO = {
         if (!sigla) return null;
         const s = sigla.toUpperCase();
         const result = await FireproofService.query('sigla', { key: s });
-        const doc = result.rows[0]?.doc;
-        if (doc && !doc.id) doc.id = doc._id;
-        return doc;
+        return result.rows[0]?.doc;
     },
 
     /**
@@ -81,10 +77,7 @@ export const InstituicoesDAO = {
             docs = result.rows.map(r => r.doc);
         }
 
-        return docs.map(d => {
-            if (!d.id) d.id = d._id;
-            return d;
-        });
+        return docs;
     },
 
     /**

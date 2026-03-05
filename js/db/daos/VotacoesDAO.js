@@ -55,9 +55,7 @@ export const VotacoesDAO = {
      */
     async buscarPorId(id) {
         try {
-            const doc = await FireproofService.get(id);
-            if (doc && !doc.id) doc.id = doc._id;
-            return doc;
+            return await FireproofService.get(id);
         } catch (e) {
             return undefined;
         }
@@ -69,9 +67,7 @@ export const VotacoesDAO = {
     async buscarPorUid(uid) {
         if (!uid) return null;
         const result = await FireproofService.query('uid', { key: uid });
-        const doc = result.rows[0]?.doc;
-        if (doc && !doc.id) doc.id = doc._id;
-        return doc;
+        return result.rows[0]?.doc;
     },
 
     /**
@@ -79,11 +75,7 @@ export const VotacoesDAO = {
      */
     async listarPorStatus(status) {
         const result = await FireproofService.query('status', { key: status });
-        return result.rows.map(r => {
-            const doc = r.doc;
-            if (!doc.id) doc.id = doc._id;
-            return doc;
-        }).filter(d => d.type === 'votacoes');
+        return result.rows.map(r => r.doc).filter(d => d.type === 'votacoes');
     },
 
     /**
@@ -91,23 +83,15 @@ export const VotacoesDAO = {
      */
     async listarTodas() {
         const result = await FireproofService.query('type', { key: 'votacoes' });
-        return result.rows.map(r => {
-            const doc = r.doc;
-            if (!doc.id) doc.id = doc._id;
-            return doc;
-        });
+        return result.rows.map(r => r.doc);
     },
 
     /**
      * Atualiza um registro de votacao.
      */
     async atualizar(votacao) {
-        // Garante que o ID correto seja usado como chave primária
-        const doc = { ...votacao };
-        if (doc.id && !doc._id) doc._id = doc.id;
-
         const res = await FireproofService.put({
-            ...doc,
+            ...votacao,
             updatedAt: new Date().toISOString()
         });
         return res.id;

@@ -34,9 +34,7 @@ export const CertameProgramasDAO = {
      */
     async buscarPorId(id) {
         try {
-            const doc = await FireproofService.get(id);
-            if (doc && !doc.id) doc.id = doc._id;
-            return doc;
+            return await FireproofService.get(id);
         } catch (e) {
             return undefined;
         }
@@ -50,11 +48,7 @@ export const CertameProgramasDAO = {
      */
     async buscarPorCertame(certameId) {
         const result = await FireproofService.query('certameId', { key: certameId });
-        return result.rows.map(r => {
-            const doc = r.doc;
-            if (!doc.id) doc.id = doc._id;
-            return doc;
-        }).filter(d => d.type === 'rel_certame_programa');
+        return result.rows.map(r => r.doc).filter(d => d.type === 'rel_certame_programa');
     },
 
     /**
