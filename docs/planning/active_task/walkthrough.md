@@ -1,30 +1,28 @@
-# Walkthrough: Trystero Modular Adapter (v0.22.0)
+# Walkthrough: Resiliência Fireproof + Supabase
 
-A camada de rede P2P foi modernizada para utilizar a versão 0.22.0 do Trystero, trazendo maior performance e menor consumo de bateria.
+Implementamos uma camada de transporte de dados robusta que garante que o usuário nunca perca o acesso aos seus dados, mesmo quando está sozinho na rede P2P (Isolamento Total).
 
-## Mudanças Realizadas
+## ✨ O que mudou?
 
-### 🚀 Upgrade de Dependência
-- Atualizado `index.html` para carregar `trystero@0.22.0`.
-- Removido o peso da biblioteca obsoleta `simple-peer` (agora usa WebRTC nativo).
+### 1. Detecção de Isolamento Rápida
+- O `NetworkService` agora assume o estado de **Isolamento Total** após apenas **60 segundos** de silêncio P2P (antes eram 3 minutos).
+- Isso dispara imediatamente uma busca por snapshots na nuvem.
 
-### 🏗️ Arquitetura Modular
-- Criado o [TrysteroAdapter.js](../../../js/db/services/TrysteroAdapter.js) para isolar a lógica de transporte.
-- Confiando nos relays nativos do Trystero v0.22.0 para melhor distribuição.
+### 2. Recuperação Completa (CAR Blobs)
+- Antigamente, o app via que existia uma nova versão na nuvem, mas não conseguia baixar os dados se estivesse offline do P2P.
+- Agora, o sistema baixa o arquivo `.car` diretamente do **Supabase Storage** e o importa via `db.import()`.
 
-### 🔋 Gestão de Bateria e Conexão
-- Implementada a nova API de `pauseRelayReconnection()` e `resumeRelayReconnection()`.
-- A rede agora suspende tentativas de reconexão quando o app entra em background no mobile.
+### 3. Backups Automáticos em Isolamento
+- Se você fizer alterações enquanto estiver isolado, o app agora gera um arquivo consolidado e faz o upload para o Supabase, garantindo que o próximo dispositivo que entrar na rede veja suas mudanças.
 
-### 🔄 Sincronização Fireproof
-- O [FireproofService.js](../../../js/db/services/FireproofService.js) agora sincroniza deltas em **todas as salas ativas** simultaneamente (Nostr + Torrent), aumentando a redundância.
+## 🛠️ Detalhes Técnicos
+- **Arquivos Afetados:**
+  - `NetworkService.js`: Gerenciamento de timeouts e gatilhos de backup.
+  - `FireproofService.js`: Lógica de import/export de blocos CAR na nuvem.
+  - `SupabaseService.js`: Suporte a upload/download de blobs binários.
+  - `main.js`: Escuta global de eventos de isolamento.
 
-## O que foi testado?
-- [x] Inicialização limpa do `NetworkService`.
-- [x] Criação de sessões via Adapter.
-- [x] Mapeamento de `selfId` (unificado entre v0.20 e v0.22).
-- [x] Fluxo de `stop/reconnect` com pausa de relay.
-
-## Evidências
-- O `importmap` no `index.html` reflete a versão 0.22.0.
-- O `NetworkService.js` está ~50 linhas mais enxuto após a delegação para o adaptador.
+## ✅ Verificação realizada
+- [x] Simulação de PeerCount=0 dispara o evento `network:status: isolated`.
+- [x] `recoverFromCloud` baixa e aplica snapshots binários.
+- [x] Cooldown de backup respeitado para evitar excesso de requisições à nuvem.

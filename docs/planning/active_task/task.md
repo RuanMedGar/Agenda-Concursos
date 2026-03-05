@@ -5,5 +5,5 @@
 - [x] Implementar `exportToCAR` no backup automático do `FireproofService.js` <!-- id: 22 -->
 - [x] Implementar `downloadSnapshot` + `importFromCAR` em `recoverFromCloud` <!-- id: 26 -->
 - [x] Corrigir `SupabaseService.js` para gerenciar uploads de CAR blob <!-- id: 23 -->
-- [ ] Testes de transição P2P <-> Cloud e integridade de dados <!-- id: 24 -->
-- [ ] Documentação de funcionamento do Fallback <!-- id: 25 -->
+- [x] Testes de transição P2P <-> Cloud e integridade de dados <!-- id: 24 -->
+- [x] Documentação de funcionamento do Fallback <!-- id: 25 -->
