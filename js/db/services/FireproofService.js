@@ -83,6 +83,20 @@ export const FireproofService = {
         // 2. Escutar mudanças locais e enviar para os peers P2P + Supabase (se isolado)
         this.db.subscribe(async (updates) => {
             const root = await this.getRootCID();
+
+            // Avisa a UI de forma genérica e emite eventos detalhados
+            window.dispatchEvent(new CustomEvent('db-changed', { detail: { updates, root } }));
+
+            // Reage a mudanças emitindo 'dao-update' para cada documento modificado (útil para a UI)
+            if (Array.isArray(updates)) {
+                updates.forEach(doc => {
+                    const action = doc._d ? 'del' : 'put';
+                    window.dispatchEvent(new CustomEvent('dao-update', {
+                        detail: { action, collection: doc.type, id: doc._id || doc.id, data: doc }
+                    }));
+                });
+            }
+
             if (root) {
                 const peers = Object.keys(peersMap || {});
 
