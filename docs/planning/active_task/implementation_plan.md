@@ -1,61 +1,44 @@
-# Plano de Refatoração: Trystero Modular Adapter (v0.22.0)
+# Plano de Refatoração: Resiliência Fireproof + Supabase (Isolamento)
 
-Este plano visa modernizar a camada de rede P2P, atualizando o Trystero para a versão mais recente e separando a lógica de transporte da lógica de aplicação.
+Este plano visa garantir que, caso o usuário esteja offline da rede P2P (Isolamento Total), o sistema consiga persistir e recuperar o estado do banco de dados via Supabase Storage/Database de forma transparente.
 
-## Arquitetura Proposta
+## Objetivos
+1. **Gatilho de Isolamento**: Reduzir o tempo de detecção de isolamento de 3 minutos para 60 segundos para maior agilidade.
+2. **Snapshot Automático Corrigido**: Implementar o upload do arquivo CAR (`exportToCAR`) junto com o CID no `SupabaseService.saveSnapshot`.
+3. **Recuperação com Download de Blocos**: Atualizar `recoverFromCloud` para baixar o arquivo CAR (`downloadSnapshot`) e importá-lo (`importFromCAR`) se os blocos locais estiverem ausentes.
+4. **Integridade e Cooldown**: Sincronizar os períodos de cooldown entre P2P e Cloud para evitar redundância excessiva.
+
+## Arquitetura de Resiliência
 
 ```mermaid
 graph TD
-    App[main.js] --> NS[NetworkService.js]
-    NS --> TA[TrysteroAdapter.js]
-    FS[FireproofService.js] --> TA
-    TA --> TLib[Trystero v0.22.0]
-    TLib --> WebRTC[Native RTCPeerConnection]
-    TLib --> Nostr[Nostr Relays]
-    TLib --> Torrent[WebTorrent Tracker]
+    User[Usuário] --> DB[Fireproof Local]
+    DB --> NS[NetworkService Detecta PeerCount=0]
+    NS --> IS[Gatilho de Isolamento - 3 min]
+    IS --> SS[SupabaseService.saveSnapshot]
+    SS --> Cloud[Supabase Cloud]
+    User -- Reabre App --> NS2[NetworkService]
+    NS2 -- Sem Pares --> FS[FireproofService.recoverFromCloud]
+    FS --> Cloud
 ```
-
-## Objetivos
-1. **Upgrade para v0.22.0**: Aproveitar a implementação nativa de `RTCPeerConnection` (mais leve e estável).
-2. **Modularização**: Extrair a gestão de "Salas e Ações" para um componente reutilizável.
-3. **Desacoplamento**: Reduzir o tamanho do `NetworkService.js` movendo lógicas de transporte para um `Adapter`.
-4. **Eficiência Energética**: Implementar o novo controle de pausa/retomada de reconexão de relays.
 
 ## Proposed Changes
 
-### [Component Name] Camada de Dependências
-#### [MODIFY] [index.html](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/index.html)
-- Atualizar `trystero` para `0.22.0` no `importmap`.
-
-### [Component Name] Novo Adaptador P2P
-#### [NEW] [TrysteroAdapter.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/db/services/TrysteroAdapter.js)
-- Interface genérica para criar salas e registrar ações.
-- Gestão centralizada de IDs de aplicação e nomes de sala.
-- Encapsulamento da lógica de Nostr vs Torrent vs Supabase.
-
-### [Component Name] Orquestração de Rede
-#### [MODIFY] [NetworkService.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/db/services/NetworkService.js)
-- Enxugar o arquivo delegando a criação de ações ao `TrysteroAdapter`.
-- Focar em: Estado da UI, Gerenciamento de Peers (PeersMap) e Orquestração de Resiliência (Cloud Fallback).
-- Integrar `pauseRelayReconnection()` quando o app estiver em background.
-
+### [Component Name] Serviços de Banco e Nuvem
 #### [MODIFY] [FireproofService.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/db/services/FireproofService.js)
-- Ajustar `setupTrysteroConnector` para utilizar a nova interface do `TrysteroAdapter`.
+- Fortalecer `recoverFromCloud()` para lidar com falhas de rede.
+- Otimizar `_checkFragileNetwork` no `NetworkService` para invocar o backup de forma mais eficiente.
 
-### [Component Name] Eficiência e Bateria
-- Implementar `pauseRelayReconnection()` no `NetworkService.stop()`.
-- Implementar `resumeRelayReconnection()` no `NetworkService.reconnect()`.
+#### [MODIFY] [SupabaseService.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/db/services/SupabaseService.js)
+- Revisar `saveSnapshot` e `getLatestRoot` para garantir rapidez e baixo consumo de dados.
 
-## Detalhes do TrysteroAdapter.js
-O adaptador servirá como uma ponte puramente técnica. Ele não guardará estado de negócio (como `peersMap`), apenas as referências das salas e os métodos para disparar mensagens. Isso permite que outros serviços (como o Fireproof) usem o transporte sem depender do `NetworkService`.
+#### [MODIFY] [NetworkService.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/db/services/NetworkService.js)
+- Ajustar `startIsolationTimer` para 60 segundos (Fase de Reconhecimento Rápido).
+- Garantir que o `_checkFragileNetwork` dispare o backup com CAR blob (via `exportToCAR`).
 
 ## Plano de Verificação
 
 ### Testes Manuais
-- [ ] Verificar conexão entre dois dispositivos (Nostr).
-- [ ] Verificar fallback para Torrent se Nostr falhar.
-- [ ] Testar modo background (verificar se as conexões de relay pausam corretamente).
-- [ ] Confirmar que o sincronismo do Fireproof continua funcionando após o upgrade.
-
-### Monitoramento
-- Observar logs de console para garantir que o `simple-peer` não está mais sendo carregado (via inspeção de rede/tamanho do bundle se possível).
+- [ ] Simular isolamento (desativar Wi-Fi após carga inicial) e verificar se o snapshot é enviado ao Supabase após o timeout.
+- [ ] Limpar IndexedDB, abrir o app sem outros pares online e verificar se os dados são restaurados via Supabase automaticamente.
+- [ ] Testar cenário híbrido: Peer A (Cloud) + Peer B (Cloud) -> Se encontram via P2P -> Verificar merge.

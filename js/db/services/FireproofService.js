@@ -115,27 +115,28 @@ export const FireproofService = {
                 });
             }
 
-            if (root && room) { // Verifica se a sala ainda existe antes de tentar enviar
+            if (root && room) {
                 const peers = Object.keys(peersMap || {});
 
                 if (peers.length > 0) {
                     try {
-                        // 🌐 PRIORIDADE P2P: Se tem gente online, espalha por eles
-                        // Checagem extra de nulidade para evitar bufferedAmount crash
+                        // 🌐 PRIORIDADE P2P
                         if (typeof sendUpdateAll === 'function') {
                             sendUpdateAll({ root });
                         }
                     } catch (err) {
-                        console.warn('[Ignifugus] Falha ao enviar update P2P (Conexão possivelmente fechada):', err.message);
+                        console.warn('[Ignifugus] Falha ao enviar update P2P:', err.message);
                     }
                 } else {
-                    // 🛡️ MODO ISOLADO: Salva no Supabase para garantir resiliência global
-                    try {
-                        const { SupabaseService } = await import('./SupabaseService.js');
-                        await SupabaseService.saveSnapshot(root);
-                    } catch (e) {
-                        console.warn('[Ignifugus] Falha ao preparar backup para Supabase:', e);
-                    }
+                    // 🛡️ MODO ISOLADO (Oportunista): Salva no Supabase
+                    // Tentamos salvar o snapshot completo (Root + CAR)
+                    this.exportToCAR().then(carBlob => {
+                        import('./SupabaseService.js').then(async ({ SupabaseService }) => {
+                            await SupabaseService.saveSnapshot(root, carBlob);
+                        });
+                    }).catch(e => {
+                        console.warn('[Ignifugus] Falha ao exportar CAR para backup:', e);
+                    });
                 }
             }
         }, true);
@@ -389,34 +390,30 @@ export const FireproofService = {
             if (latestRoot && latestRoot !== currentRoot) {
                 console.log(`[Cloud Recovery] 🚁 Raiz global encontrada: ${latestRoot}`);
 
-                // 1. Conecta e mescla
-                console.log('[Cloud Recovery] 📡 Snapshot encontrado na nuvem sob demanda. Sincronizando raiz...');
+                // 1. Tenta baixar o arquivo CAR para garantir que temos os blocos (Isolamento Total)
+                const carData = await SupabaseService.downloadSnapshot(latestRoot);
+                if (carData) {
+                    console.log('[Cloud Recovery] 📥 Blocos CAR baixados. Importando...');
+                    await this.db.import(carData);
+                }
+
+                // 2. Conecta e mescla
+                console.log('[Cloud Recovery] 📡 Snapshot sincronizado. Conectando raiz...');
                 await this.db.connect(latestRoot);
-                console.log('[Cloud Recovery] ✅ Estado global reconstituído e mesclado.');
+                console.log('[Cloud Recovery] ✅ Estado global reconstituído.');
 
                 // Atualiza UI para Modo Nuvem
-                NetworkService.updateTimeline('cloud', 'connected', 'Conectado via Nuvem (Sobrevivente Único)');
+                NetworkService.updateTimeline('cloud', 'connected', 'Sincronizado via Nuvem (Download Completo)');
 
-                // 2. Após o merge, o CID local mudou. Precisamos garantir que este par "sozinho"
-                // carimbe a nuvem com o novo estado unificado para o próximo que chegar.
+                // 3. Após o merge, garantimos que a nuvem está ciente do novo estado (se mudou)
                 const newRoot = await this.getRootCID();
                 if (newRoot && newRoot !== latestRoot) {
-                    console.log(`[Cloud Recovery] ⚓ Mesclagem gerou nova raiz: ${newRoot}. Atualizando farol da nuvem...`);
-                    // Bypass temporário no cooldown para garantir este carimbo vital de sincronia inicial
-                    const originalCooldown = SupabaseService.WRITE_COOLDOWN;
-                    SupabaseService.WRITE_COOLDOWN = 0;
-                    await SupabaseService.saveSnapshot(newRoot);
-                    SupabaseService.WRITE_COOLDOWN = originalCooldown;
+                    const carBlob = await this.exportToCAR();
+                    await SupabaseService.saveSnapshot(newRoot, carBlob);
                 }
             } else {
                 console.log('[Cloud Recovery] ⛵ Estado sincronizado ou já atualizado localmente.');
-
                 NetworkService.updateTimeline('cloud', 'connected', 'Sincronizado via Nuvem');
-
-                // Mesmo que as raízes sejam iguais, se estamos em isolamento total, 
-                // garantimos um push preventivo caso o par local tenha algo que a nuvem não viu (raro, mas possível)
-                const finalRoot = await this.getRootCID();
-                if (finalRoot) await SupabaseService.saveSnapshot(finalRoot);
             }
         } catch (e) {
             console.error('[Cloud Recovery] ❌ Erro ao resgatar estado da nuvem:', e.message);

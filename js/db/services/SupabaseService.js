@@ -61,18 +61,20 @@ export const SupabaseService = {
             // 2. Faz o Upload do Arquivo (Storage) se fornecido
             if (carBlob) {
                 const fileName = `${rootCID}.car`;
+                console.log(`[Supabase] 📦 Subindo blob CAR (${carBlob.size} bytes)...`);
                 const { error: storageError } = await this.client
                     .storage
                     .from('snapshots')
                     .upload(fileName, carBlob, {
+                        contentType: 'application/car',
                         cacheControl: '3600',
                         upsert: true
                     });
 
                 if (storageError) {
-                    console.warn('[Supabase Storage] Nota:', storageError.message);
+                    console.warn('[Supabase Storage] ❌ Falha no upload:', storageError.message);
                 } else {
-                    console.log(`[Supabase Storage] 📦 Arquivo persistido: ${fileName}`);
+                    console.log(`[Supabase Storage] ✅ Arquivo persistido: ${fileName}`);
                 }
             }
 

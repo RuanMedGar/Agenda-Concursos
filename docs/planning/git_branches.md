@@ -5,6 +5,7 @@
 - **`main`**: SSOT do código de produção (Trystero Modular v0.22.0 + Fireproof v0.24).
 
 ## 🚀 Desenvolvimento Ativo e Features
+- **`feat/fireproof-supabase-resilience`**: Integração de persistência Cloud para nós isolados.
 - **`feature/batch-ia-parser`**: Cadastro massivo e IA parser (Issue 10).
 
 ## 🧪 Experimentos e POCs

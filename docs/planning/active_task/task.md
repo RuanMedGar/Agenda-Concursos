@@ -1,9 +1,9 @@
-# Refatoração Modular do Trystero (v0.22.0)
+# Integração Fireproof + Supabase (Modo Isolamento)
 
-- [x] Planejamento e Auditoria <!-- id: 13 -->
-- [x] Atualizar dependências para v0.22.0 <!-- id: 14 -->
-- [x] Implementar `TrysteroAdapter.js` modular <!-- id: 15 -->
-- [x] Refatorar `NetworkService.js` para usar o novo adaptador <!-- id: 16 -->
-- [x] Ajustar `FireproofService.js` para a nova interface <!-- id: 17 -->
-- [x] Implementar gestão avançada de reconexão (Battery Saving) <!-- id: 18 -->
-- [x] Verificação e Testes de Conectividade <!-- id: 19 -->
+- [x] Planejamento e Arquitetura de Resiliência <!-- id: 20 -->
+- [x] Refinar detecção de isolamento no `NetworkService.js` (Timeout 60s) <!-- id: 21 -->
+- [x] Implementar `exportToCAR` no backup automático do `FireproofService.js` <!-- id: 22 -->
+- [x] Implementar `downloadSnapshot` + `importFromCAR` em `recoverFromCloud` <!-- id: 26 -->
+- [x] Corrigir `SupabaseService.js` para gerenciar uploads de CAR blob <!-- id: 23 -->
+- [ ] Testes de transição P2P <-> Cloud e integridade de dados <!-- id: 24 -->
+- [ ] Documentação de funcionamento do Fallback <!-- id: 25 -->
