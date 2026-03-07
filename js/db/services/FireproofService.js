@@ -218,7 +218,7 @@ export const FireproofService = {
 
             const sendCurrentRoot = async () => {
                 const root = await this.getRootCID();
-                if (root) sendUpdate({ root });
+                if (root) sendUpdateAll({ root });
             };
 
             document.addEventListener('visibilitychange', () => {
