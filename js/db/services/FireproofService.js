@@ -454,63 +454,147 @@ export const FireproofService = {
 
     /**
      * Exporta todo o banco de dados em formato CAR (Content Addressable Archive).
+     * Usa @ipld/car (já dependência transitiva do Fireproof) para serialização correta.
+     * Roda compact() antes para minimizar tamanho.
      * @async
-     * @returns {Promise<Blob>} O arquivo consolidado.
+     * @returns {Promise<Blob|null>} O arquivo CAR consolidado, ou null se vazio.
      */
     async exportToCAR() {
         if (!this.db) await this.init();
-        const chunks = [];
-        for await (const chunk of this.db.export()) {
-            chunks.push(chunk);
+        await this.db.ready();
+
+        const crdt = this.db._crdt || this.db.crdt || this.db.ledger?.crdt;
+        if (!crdt) throw new Error('No CRDT engine found for export');
+
+        // Compact antes de exportar para minimizar tamanho
+        try {
+            await this.db.compact();
+            console.log('[Ignifugus] 🧹 Compact concluído antes do export.');
+        } catch (compactErr) {
+            console.warn('[Ignifugus] Compact falhou (continuando export):', compactErr.message);
         }
-        return new Blob(chunks, { type: 'application/car' });
+
+        const roots = [...crdt.clock.head];
+        if (roots.length === 0) {
+            console.warn('[Ignifugus] Nenhuma raiz para exportar.');
+            return null;
+        }
+
+        // Coletar todos os blocos do blockstore
+        const blocks = [];
+        for await (const block of crdt.blockstore.loader.entries()) {
+            blocks.push({ cid: block.cid, bytes: block.bytes });
+        }
+
+        if (blocks.length === 0) {
+            console.warn('[Ignifugus] Nenhum bloco para exportar.');
+            return null;
+        }
+
+        // Serializar usando @ipld/car (CarWriter)
+        const { CarWriter } = await import('https://esm.sh/@ipld/car@5.4.2/writer');
+        const { writer, out } = CarWriter.create(roots);
+
+        // Coletar stream de saída em paralelo com a escrita
+        const chunks = [];
+        const readPromise = (async () => {
+            for await (const chunk of out) {
+                chunks.push(chunk);
+            }
+        })();
+
+        for (const block of blocks) {
+            await writer.put(block);
+        }
+        await writer.close();
+        await readPromise;
+
+        const blob = new Blob(chunks, { type: 'application/car' });
+        console.log(`[Ignifugus] 📦 CAR exportado: ${roots.length} roots, ${blocks.length} blocos, ${blob.size} bytes`);
+        return blob;
     },
 
     /**
      * Importa blocos de um arquivo CAR para o banco local.
+     * Usa @ipld/car (CarReader) para deserializar e insere os blocos via transaction.
      * @async
-     * @param {Blob|ArrayBuffer} carData - O arquivo CAR.
+     * @param {Blob} carBlob - O arquivo CAR.
      */
-    async importFromCAR(carData) {
+    async importFromCAR(carBlob) {
         if (!this.db) await this.init();
-        console.log('[Ignifugus] 📦 Iniciando download de blocos via Storage...');
-        await this.db.import(carData);
-        console.log('[Ignifugus] ✅ Reconstituído via arquivo consolidado.');
+        await this.db.ready();
+
+        const crdt = this.db._crdt || this.db.crdt || this.db.ledger?.crdt;
+        if (!crdt) throw new Error('No CRDT engine found for import');
+
+        const carBytes = new Uint8Array(await carBlob.arrayBuffer());
+        console.log(`[Ignifugus] 📦 Importando CAR (${carBytes.length} bytes)...`);
+
+        // 1. Ler o CAR
+        const { CarReader } = await import('https://esm.sh/@ipld/car@5.4.2/reader');
+        const reader = await CarReader.fromBytes(carBytes);
+
+        // 2. Inserir blocos no blockstore via transaction (persiste no IndexedDB)
+        const transaction = crdt.blockstore.openTransaction({ noLoader: true, add: false });
+        let blockCount = 0;
+
+        for await (const block of reader.blocks()) {
+            transaction.putSync(block);
+            blockCount++;
+        }
+
+        // 3. Commit da transaction para persistir os blocos
+        const roots = await reader.getRoots();
+        await crdt.blockstore.commitTransaction(transaction, { head: roots }, { add: false, noLoader: true });
+
+        // 4. Aplicar o head do CAR como novo head do banco
+        if (roots.length > 0) {
+            await crdt.clock.applyHead(roots, crdt.clock.head || []);
+        }
+
+        console.log(`[Ignifugus] ✅ CAR importado: ${roots.length} roots, ${blockCount} blocos restaurados.`);
     },
 
     /**
      * Tenta resgatar os dados globais do Supabase se o usuário estiver isolado da rede P2P.
+     * Baixa o .car do bucket e importa via importFromCAR.
      * @async
      */
     async recoverFromCloud() {
         try {
-            if (!this.cloud) await this.setupCloudConnector();
-
             const { SupabaseService } = await import('./SupabaseService.js');
             const latestRoot = await SupabaseService.getLatestRoot();
             const currentRoot = await this.getRootCID();
 
-            if (latestRoot && latestRoot !== currentRoot) {
-                console.log(`[Cloud Recovery] 🚁 Reconciliando com raiz global: ${latestRoot}`);
-
-                // No Fireproof v0.24+, para sincronizar uma raiz específica:
-                if (typeof this.db.connect === 'function') {
-                    await this.db.connect(latestRoot);
-                } else if (this.cloud && typeof this.cloud.refresh === 'function') {
-                    // Alguns conectores usam refresh ou tem hooks automáticos
-                    await this.cloud.refresh();
-                }
-
-                console.log('[Cloud Recovery] ✅ Estado global reconstituído.');
-
-                // Atualiza UI para Modo Nuvem
-                const { NetworkService } = await import('./NetworkService.js');
-                NetworkService.updateTimeline('cloud', 'connected', 'Sincronizado via Nuvem (Nativo)');
-            } else {
-                console.log('[Cloud Recovery] ⛵ Estado sincronizado ou já atualizado localmente.');
+            if (!latestRoot) {
+                console.log('[Cloud Recovery] ⛵ Nenhum snapshot disponível no Supabase.');
+                return;
             }
+
+            if (latestRoot === currentRoot) {
+                console.log('[Cloud Recovery] ⛵ Estado já sincronizado.');
+                return;
+            }
+
+            console.log(`[Cloud Recovery] 🚁 Recuperando snapshot: ${latestRoot}`);
+
+            // Baixar o arquivo .car do Supabase Storage
+            const carBlob = await SupabaseService.downloadSnapshot(latestRoot);
+            if (!carBlob) {
+                console.warn('[Cloud Recovery] ❌ Arquivo .car não encontrado no bucket.');
+                return;
+            }
+
+            // Importar via CAR nativo
+            await this.importFromCAR(carBlob);
+
+            console.log('[Cloud Recovery] ✅ Estado global reconstituído via CAR nativo.');
+
+            // Atualiza UI para Modo Nuvem
+            const { NetworkService } = await import('./NetworkService.js');
+            NetworkService.updateTimeline('cloud', 'connected', 'Restaurado via Backup Cloud');
         } catch (e) {
-            console.error('[Cloud Recovery] ❌ Erro ao resgatar estado da nuvem:', e.message);
+            console.error('[Cloud Recovery] ❌ Falha na recuperação:', e);
         }
     },
 
