@@ -8,6 +8,7 @@
 import { Router } from './components/Router.js';
 import { FireproofService } from './db/services/FireproofService.js';
 import { Toast } from './components/Toast.js';
+import { ConnectionModal } from './components/ConnectionModal.js';
 
 /**
  * @class App
@@ -29,6 +30,9 @@ class App {
     async init() {
         console.log('🏗️ Iniciando aplicação...');
         try {
+            // Inicializa Modal de Conexão
+            window.connectionModal = new ConnectionModal();
+
             // Inicializa modulo visual de logs do sistema
             this.setupLogs();
 
@@ -104,9 +108,7 @@ class App {
     setupLogs() {
         const logsContent = document.getElementById('logs-content');
         const overlay = document.getElementById('logs-modal-overlay');
-        const statusOverlay = document.getElementById('status-modal-overlay');
         const btnShowStatus = document.getElementById('btn-show-status');
-        const btnCloseStatus = document.getElementById('status-modal-close');
         const btnOpenLogs = document.getElementById('btn-open-logs');
         const btnCloseLogs = document.getElementById('logs-modal-close');
         const btnClearLogs = document.getElementById('btn-clear-logs');
@@ -198,23 +200,17 @@ class App {
 
         // Status Modal
         btnShowStatus?.addEventListener('click', async () => {
-            statusOverlay.classList.add('active');
-            const { peersMap, selfId } = await import('./db/services/NetworkService.js');
-            this.atualizarListaPeersNoModal(peersMap, selfId);
+            window.connectionModal.show();
 
             // Inicia timer do botão de reconexão
             updateReconnectButton();
             if (reconnectInterval) clearInterval(reconnectInterval);
             reconnectInterval = setInterval(updateReconnectButton, 1000);
         });
-        btnCloseStatus?.addEventListener('click', () => {
-            statusOverlay.classList.remove('active');
-            if (reconnectInterval) clearInterval(reconnectInterval);
-        });
 
         // Logs Modal
         btnOpenLogs?.addEventListener('click', () => {
-            statusOverlay.classList.remove('active');
+            window.connectionModal.hide();
             overlay.classList.add('active');
         });
         btnCloseLogs?.addEventListener('click', () => overlay.classList.remove('active'));
@@ -288,10 +284,6 @@ class App {
             if (document.body.classList.contains('welcome-mode')) return;
 
             if (e.target === overlay) overlay.classList.remove('active');
-            if (e.target === statusOverlay) {
-                statusOverlay.classList.remove('active');
-                if (reconnectInterval) clearInterval(reconnectInterval);
-            }
             if (e.target === donateOverlay) donateOverlay.classList.remove('active');
         });
 
@@ -308,12 +300,6 @@ class App {
             else if (stTrystero === 'Standby') badge.classList.add('connecting');
             else badge.classList.add('offline');
 
-            // Se o modal de status estiver aberto, atualiza a lista se o número de peers mudar
-            if (statusOverlay.classList.contains('active')) {
-                import('./db/services/NetworkService.js').then(({ peersMap, selfId }) => {
-                    this.atualizarListaPeersNoModal(peersMap, selfId);
-                });
-            }
         });
         const peersLabel = document.getElementById('st-peers');
         if (peersLabel) {
@@ -321,67 +307,7 @@ class App {
         }
     }
 
-    /**
-     * Atualiza a lista de peers exibida dentro do modal de status.
-     * @param {Object} peers - Mapa de peers ativos.
-     */
-    atualizarListaPeersNoModal(peers, selfId) {
-        const listEl = document.getElementById('status-peers-list');
-        if (!listEl) return;
 
-        const onlineIds = Object.keys(peers);
-        const recentPeersData = localStorage.getItem('recent_peers');
-        const recentPeers = recentPeersData ? JSON.parse(recentPeersData) : [];
-        const offlineRecent = recentPeers.filter(rp => !onlineIds.includes(rp.peerId)).slice(0, 5); // Mostra no máximo 5 offline
-
-        let html = '';
-
-        // Seção "Você"
-        if (selfId) {
-            const meuNick = localStorage.getItem('userDisplayName') || localStorage.getItem('usuarioId') || 'Você';
-            html += `
-                <div style="margin-bottom: 1rem; padding: 0.75rem; background: var(--bg-light); border-radius: 0.5rem; border: 1px solid var(--border);">
-                    <div style="font-size: 0.65rem; font-weight: 700; color: var(--primary); text-transform: uppercase; margin-bottom: 0.25rem;">Sua Identidade na Rede</div>
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <span class="status-dot active"></span>
-                        <div style="display: flex; flex-direction: column;">
-                            <span style="font-weight: 600; font-size: 0.875rem;">${meuNick}</span>
-                            <span style="font-size: 0.7rem; color: #6b7280; font-family: monospace; word-break: break-all;">ID: ${selfId}</span>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        if (onlineIds.length === 0 && offlineRecent.length === 0) {
-            html += '<p style="font-size: 0.875rem; color: #6b7280; padding: 0.5rem 0;">Apenas você está na rede no momento.</p>';
-        } else {
-            html += `
-                <ul style="list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto;">
-                    ${onlineIds.map(id => `
-                        <li style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
-                            <span class="status-dot active" style="width: 6px; height: 6px;"></span>
-                            <div style="display: flex; flex-direction: column;">
-                                <span style="font-weight: 500; font-size: 0.875rem;">${peers[id].nick || 'Anônimo'}</span>
-                                <span style="font-size: 0.65rem; color: #9ca3af; font-family: monospace;">${id.slice(0, 8)}...</span>
-                            </div>
-                        </li>
-                    `).join('')}
-                    ${offlineRecent.map(p => `
-                        <li style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid rgba(0,0,0,0.05); opacity: 0.5;">
-                            <span class="status-dot" style="width: 6px; height: 6px;"></span>
-                            <div style="display: flex; flex-direction: column;">
-                                <span style="font-weight: 500; font-size: 0.875rem;">${p.nick}</span>
-                                <span style="font-size: 0.65rem; color: #9ca3af;">Visto em ${new Date(p.lastSeen).toLocaleDateString()}</span>
-                            </div>
-                        </li>
-                    `).join('')}
-                </ul>
-            `;
-        }
-
-        listEl.innerHTML = html;
-    }
 
     /**
      * Gerencia a identificacao do usuario no sistema distribuido.

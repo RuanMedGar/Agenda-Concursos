@@ -482,65 +482,27 @@ export const NetworkService = {
      * @param {string|null} errorMsg - Log de erro opcional.
      */
     updateTimeline(step, status, message, errorMsg = null) {
-        const stepEl = document.getElementById(`step-${step}`);
-        const barEl = document.getElementById('p2p-timeline-bar');
-        const actionEl = document.getElementById('p2p-current-action');
-        const errorEl = document.getElementById('p2p-error-log');
-        const modeBadge = document.getElementById('p2p-connection-mode');
+        if (!window.connectionModal) return; // Ainda não carregado
 
-        if (!stepEl || !barEl || !actionEl) return;
+        let mode = 'searching';
 
-        // Limpa estados de outros passos
-        document.querySelectorAll('.step-item').forEach(el => {
-            el.classList.remove('active', 'searching', 'connected', 'error', 'idle');
-        });
-
-        // Adiciona o estado atual
-        stepEl.classList.add('step-item', status);
-        if (status === 'searching' || status === 'connected') {
-            stepEl.classList.add('active');
-        }
-
-        // Atualiza Progresso da Barra
-        const progressMap = { nostr: '12%', torrent: '38%', supabase: '63%', cloud: '88%' };
-        barEl.style.width = progressMap[step] || '0%';
-
-        // Atualiza Mensagem de Ação e Badge de Modo
-        actionEl.textContent = message;
-
-        if (modeBadge) {
-            const labelMap = {
-                searching: '🔍 Buscando Pares...',
-                connected: '🤝 Conexão Direta',
-                error: '❌ Erro de Rede',
-                idle: '🛌 Modo Economia'
-            };
-            modeBadge.textContent = labelMap[status] || 'Sincronizando...';
-            modeBadge.className = `badge badge-${status === 'connected' ? 'success' : (status === 'searching' ? 'warning' : 'danger')} text-[10px]`;
-        }
-
-        // Sincroniza o Badge do Header/Sidebar (Pill resumo)
-        const mainBadge = document.getElementById('status-badge');
-        if (mainBadge) {
-            mainBadge.className = 'status-badge ' + status;
-        }
-
-        // Caso especial: se o passo for cloud e o status for connected, mudamos o modo para "Nuvem"
-        if (step === 'cloud' && status === 'connected' && modeBadge) {
-            isCloudMode = true;
-            modeBadge.textContent = '☁️ Modo Nuvem (Resiliência)';
-            modeBadge.className = 'badge badge-info text-[10px]';
+        if (status === 'error' || status === 'idle') {
+            // Verificamos se há internet
+            if (!navigator.onLine) {
+                mode = 'offline';
+            } else if (isCloudMode) {
+                mode = 'cloud';
+            }
         } else if (status === 'connected') {
-            isCloudMode = false;
+            mode = step === 'cloud' ? 'cloud' : 'p2p';
+            if (step === 'cloud') isCloudMode = true;
+            else isCloudMode = false;
         }
 
-        // Trata Log de Erro
-        if (errorMsg && errorEl) {
-            errorEl.textContent = `Erro: ${errorMsg}`;
-            errorEl.classList.remove('hidden');
-        } else if (errorEl) {
-            errorEl.classList.add('hidden');
-        }
+        const peers = Object.values(peersMap || {});
+        const recentPeers = JSON.parse(localStorage.getItem('recent_peers') || '[]');
+
+        window.connectionModal.updateState({ mode, peers, recentPeers });
     },
 
     /**
@@ -600,36 +562,22 @@ export const NetworkService = {
     updatePeerCountUI(count) {
         peerCount = count;
 
-        // Atualiza o pill button na sidebar
+        // Atualiza o pill button na sidebar se existir (legado ou util)
         const elSidebarCount = document.getElementById('sidebar-peers-count');
         const elFloat = document.getElementById('floating-peers-count');
-        const modeBadge = document.getElementById('p2p-connection-mode');
-
         if (elSidebarCount) elSidebarCount.textContent = count;
         if (elFloat) elFloat.textContent = count;
 
-        // Atualiza Badge do Header/Sidebar
-        const mainBadge = document.getElementById('status-badge');
-        if (mainBadge) {
-            mainBadge.className = 'status-badge ' + (count > 0 ? 'connected' : 'searching');
-        }
-
-        // Se encontrou alguém, atualiza o rótulo de modo
-        if (count > 0 && modeBadge) {
-            isCloudMode = false;
-            modeBadge.textContent = `🤝 Usuários Ativos (${count})`;
-            modeBadge.className = 'badge badge-success text-[10px]';
-        }
-
         if (count > 0) {
-            // Se conectou, marca o passo ativo como conectado
-            const activeStep = document.querySelector('.step-item.active');
-            if (activeStep) {
-                activeStep.classList.remove('searching', 'error');
-                activeStep.classList.add('connected');
-                const actionEl = document.getElementById('p2p-current-action');
-                if (actionEl) actionEl.textContent = `Conectado com ${count} par(es).`;
-            }
+            isCloudMode = false;
+        }
+
+        // Repassa a responsabilidade de visualização para o mock/modal integrado
+        if (window.connectionModal) {
+            const peers = Object.values(peersMap || {});
+            const recentPeers = JSON.parse(localStorage.getItem('recent_peers') || '[]');
+            const mode = isCloudMode ? 'cloud' : (count > 0 ? 'p2p' : 'searching');
+            window.connectionModal.updateState({ mode, peers, recentPeers });
         }
     },
 

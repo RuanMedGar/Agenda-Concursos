@@ -1,68 +1,37 @@
-# Plano de Implementação: Separação Funcional dos Modos P2P e Nuvem
+# Plano de Implementação: Redesign do Modal de Conexão à Rede
 
 ## Objetivo
-Refatorar o sistema de sincronização para que ele se comporte de forma mutuamente exclusiva ou condicional dependendo da disponibilidade da rede (P2P vs Cloud). Atualmente o sistema tenta fazer P2P, e usa como fallback o Cloud, mas a regra deve ser explícita:
-- **Modo P2P**: as mudanças (blocos/CIDs) são enviadas puramente para os outros pares.
-- **Modo Nuvem (Fallback/Isolado)**: as mudanças (via serialização CAR) são enviadas exclusivamente para o Supabase.
+Agora que temos a segregação de modos (Nuvem / P2P) firmemente implementada no nível de serviços (`FireproofService` e `NetworkService`), a comunicação dessa mudança para o usuário final deve ser redesenhada. A arquitetura de interface do "Modal de Conexão à Rede" precisa refletir os dois principais *Modos de Sincronização*: P2P Distribuído e Cloud Fallback (Resiliência).
 
-Isso traz previsibilidade e reduz concorrência desnecessária entre o tráfego da sala Trystero e o tráfego HTTP para o Supabase (reduzindo os requests ao Supabase quando em uma rede P2P saudável).
+## Problema Atual
+A interface do Modal está chumbada no `index.html`. Ela exibe uma "timeline" de conexões (Nostr -> Torrent -> Signaling -> Resgate) que transmite uma visão de baixo nível (etapas técnicas de infraestrutura) em vez de focar no *Modo de Operação* em si, que é o que importa para a UX do aplicativo. Além de que adicionar mais lógica a ele faria o `index.html` crescer desnecessariamente.
 
-## Análise do Estado Atual
+## Etapas do Plano de Ação
 
-No `FireproofService.js` (linha ~205-235), atualmente temos:
-```javascript
-if (root && room) {
-    const peers = Object.keys(peersMap || {});
-    if (peers.length > 0) {
-        // ENVIAR P2P
-        sendUpdateAll({ root });
-    } else {
-        // MODO ISOLADO: ENVIAR PARA A NUVEM 
-        // (apenas se this.cloud = true)
-        if (this.cloud) {
-            // salva car no supabase
-        }
-    }
-}
-```
-E no `NetworkService.js` (linhas 1-100), existe a variável de estado `isCloudMode`. Quando a rede não acha pares, a conexão cai, ou **quando a rede é identificada como frágil/instável ("fragile")**, ele invoca os fallbacks de Nuvem.
+### 1. Desacoplar a Camada Visual (Modularização)
+- Extrair o bloco de código HTML do `<div id="status-modal-overlay">` dentro do `index.html`.
+- Criar um novo componente web Vanilla JS: `js/components/ConnectionModal.js`.
+- O modal será instanciado globalmente ou acoplado ao `NetworkService`, controlando sua própria injeção no DOM, eventos de fechar, e atualizações de UI (event listeners para state changes).
 
-**Problema conceitual atual**: O `FireproofService` verifica `peers.length > 0` internamente. É melhor que o sistema leia um estado explícito (`isCloudMode`) do `NetworkService` ou adote um "Switching de Modos" bem definido controlado pelo ciclo de vida da rede, evitando vazamento lógico. As responsabilidades estão ligeiramente misturadas.
+### 2. Propor o "Mock" e Redesign (Visão Clara de Status)
+- Substituir a "Timeline de Resiliência" confusa por um painel de **Modo Atual**:
+  - **Modo P2P (Verde)**: Informa visivelmente "Sincronização em Rede Aberta".
+    - **Lista de Usuários Ativos**: Mostrar a relação completa dos usuários conectados na sala (Nome e Avatar/Emoji do próprio usuário).
+    - **Usuários Fantasmas (Recentes)**: Trazer os usuários que caíram recentemente (que já guardamos no localStorage) e usar um estado desbotado + o emoji de fantasma (👻) para separá-los claramente da contagem/estado ativo real e demonstrar rastreamento offline.
+  - **Modo Nuvem (Azul)**: Informa visivelmente "Sincronização no Modo Nuvem (Isolado)". Foca no fato de que está puxando e enviando blocos para o backup central de resiliência.
+  - **Buscando... (Laranja)**: Estado inicial indicando varredura.
+  - **Offline / Sem Conexão (Vermelho)**: Estado crítico indicando que o Trystero falhou completamente e o Supabase está inacessível. O aplicativo está 100% isolado, operando apenas com dados em cache no dispositivo local.
+- Atualizar dinamicamente o design sem a dependência pesada de `data-val` ou quatro steps estáticos.
 
-## Etapas da Implementação (Plano)
+### 3. Integração e Remoção de Lixo do Index
+- O `main.js` ou inicializador carregará o `new ConnectionModal()`.
+- A API do `NetworkService.updateTimeline()` e `NetworkService.updatePeerCountUI()` precisará delegar as chamadas para métodos da API pública do modal, ou alternativamente, emitir "Eventos de Domínio" (e.g. `window.dispatchEvent(new CustomEvent('network-status-changed', ...))`).
 
-### 1. Refatorar o Controle de Modos no `NetworkService.js`
-- Exportar uma flag ou método claro indicando o modo de operação atual (`getSyncMode()` retornando `'p2p'` ou `'cloud'`).
-- O `NetworkService` avalia se estamos em modo Nuvem (ex: ocorreu o timeout do Trystero e nenhum peer entrou) ou P2P.
+### 4. Implementação Sugerida e Prototipação
+1. Começar escrevendo o componente visual (`ConnectionModal.js`) criando um HTML modular.
+2. Injetar comportamento CSS/Tailwind moderno para tornar o "Status Badge" mais elegante e claro.
+3. Depois de aprovado, ligar o `NetworkService` a ele.
 
-### 2. Modificar o Workflow no `FireproofService.subscribe`
-- Substituir a checagem manual de `peers.length > 0` e `this.cloud` por uma consulta direta ao modo atual de operação:
-  - Se `modo === 'p2p'`:
-    - Envia a atualização P2P usando `sendUpdateAll({ root })`.
-    - Não faz upload ao Supabase (economia de banda/requisições).
-  - Se `modo === 'cloud'`:
-    - Chama `exportToCAR()` e envia para `SupabaseService.saveSnapshot(root, carBlob)`.
-    - Evita tentar propagar P2P indevidamente.
-
-### 3. Modificar o Gatilho do Download (Cloud -> Local)
-- No `NetworkService.js`, ao entrar explicitamente no *Modo Nuvem*, se ele não tinha estado mais recente, deve engatilhar `FireproofService.recoverFromCloud()` (que já faz download e importação de CAR usando `SupabaseService.downloadSnapshot()`).
-- Hoje, isso deve ser chamado explicitamente para carregar os dados se o Trystero ficar isolado.
-
-### 4. Gestão de Transição de Estados
-- O que acontece quando o aplicativo começa isolado (Modo Nuvem ativo) e logo depois entra um Peer na rede (vira Modo P2P)?
-  - O Trystero detecta a entrada do peer (`peerJoined`).
-  - O modo no `NetworkService` alterna para `'p2p'`.
-  - A sincronização vira via Torrent/WebRTC automaticamente nos próximos `puts`.
-  - Seria bom o novo peer e o nó antigo fazerem um sync da raiz atual para garantir alinhamento inicial.
-
-### 5. Atualização da Interface (UI Timeline)
-- Manter a UI de conexão (Nostr/Torrent/P2P vs Nuvem) perfeitamente alinhada com as transições desse modo, mostrando "Modo P2P (X pares)" ou "Modo Nuvem (Backup S3/Supabase)".
-
-## O que NÃO deve ser modificado
-- O motor de serialização CAR (já funcional, `importFromCAR` e `exportToCAR`).
-- O `TrysteroAdapter` e a forma de gerar as conexões RTC.
-
-## Checklist de Aprovação para iniciar o código:
-- [ ] Arquivo destino da lógica P2P vs Nuvem e validações de mudança de estado.
-- [ ] O `FireproofService` só deve delegar ao Supabase se explicitamente em Modo Nuvem.
-- [ ] Ação tomada quando a rede restabelece (P2P retoma, Nuvem pausa novos exports).
+> **Status Atual da Tarefa**:
+> ✅ Branch `feat/redesign-connection-modal` criada.
+> ✅ Mock em andamento para aprovação do design de módulos.
