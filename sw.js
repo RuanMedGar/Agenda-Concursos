@@ -47,7 +47,16 @@ const ASSETS_TO_CACHE = [
     './js/pages/AboutPage.js',
     './js/utils/formatters.js',
     './js/utils/ui-obfuscator.js',
-    './js/utils/validators.js'
+    './js/utils/validators.js',
+    './js/components/ConnectionModal.js',
+    'https://esm.sh/@fireproof/core@0.24.12',
+    'https://esm.sh/trystero@0.22.0',
+    'https://esm.sh/trystero@0.22.0/torrent',
+    'https://esm.sh/trystero@0.22.0/supabase',
+    'https://esm.sh/qrcode@1.5.4',
+    'https://esm.sh/@supabase/supabase-js@2',
+    'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4',
+    'https://unpkg.com/@phosphor-icons/web@2.1.2'
 ];
 
 // Instalação do Service Worker: Fazemos o pre-cache dos arquivos básicos
@@ -88,8 +97,8 @@ self.addEventListener('fetch', event => {
         caches.match(event.request).then(cachedResponse => {
             // Se encontrou no cache, retorna. Em paralelo, disparar request pra baixar a versão mais nova no fundo
             const fetchPromise = fetch(event.request).then(networkResponse => {
-                // Checa se resposta é válida para cache
-                if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+                // Checa se resposta é válida para cache (incluindo CORS para pacotes npm via esm.sh)
+                if (networkResponse && networkResponse.status === 200 && (networkResponse.type === 'basic' || networkResponse.type === 'cors' || networkResponse.type === 'opaque')) {
                     // Clone SÍNCRONO é obrigatório antes da Promise do cache.open resolver!
                     const responseToCache = networkResponse.clone();
                     caches.open(CACHE_NAME).then(cache => {

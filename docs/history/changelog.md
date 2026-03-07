@@ -1,6 +1,13 @@
 # 🎉 Novidades da Agenda Residência
 
 ---
+## v20260307 (Modal de Rede e Operação Offline)
+- **Modal de Conexão Centralizado:** Acabou a timeline hardcoded. O painel de rede agora foi refatorado para um Componente Dinâmico em Javascript (com 4 modos nativos e encapsulados: Busca, P2P, Nuvem e Offline).
+- **Radar de Fantasmas:** A interface de conexão agora separa de forma elegante os Peers Ativos e Sincronizados (Verde) e os Peers Recentes/Desconectados (com registro de "vistos há X minutos").
+- **Offline Implacável (PWA):** Resolvidos os bloqueios de cache de CDN externo (CORS). O aplicativo inteiro (incluindo o banco de dados) agora é imediatamente baixado em background na primeira visita e passa a funcionar **100% isolado da internet** até dentro de um avião.
+- **Microinterações:** Botões de reconexão e download de logs incorporados nativamente ao novo modal. E a injeção do CSS visual de `p2p-status.css` foi padronizada.
+
+---
 ## v20260303 (Redesign da UI de Votações)
 - **Visual Reformulado:** Cartões de votação remodelados com design moderno, dinâmico e suporte a animações visuais.
 - **Diff Inteligente:** Ao invés de blocos crus de JSON, as propostas agora geram visuais comparativos amigáveis de "Dado Removido" vs "Dado Adicionado" (Diff Container).

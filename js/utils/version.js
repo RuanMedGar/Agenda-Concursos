@@ -1,1 +1,1 @@
-export const APP_VERSION = 'v20260303';
+export const APP_VERSION = 'v20260307-offline-db-2';
