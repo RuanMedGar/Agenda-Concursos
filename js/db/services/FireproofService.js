@@ -112,33 +112,7 @@ export const FireproofService = {
 
 
 
-    /**
-     * Configura o conector nativo S3 (Supabase) para resiliência.
-     */
-    async setupCloudConnector() {
-        if (!this.db) return;
 
-        try {
-            const { SupabaseService } = await import('./SupabaseService.js');
-
-            // Conector nativo Fireproof v0.24 (toCloud)
-            this.cloud = connect({
-                public: true, // Ou conforme necessidade de proteção
-                urls: {
-                    // Gateway para carregar/baixar blocos via Supabase
-                    upload: async (file) => SupabaseService.signS3Request(file.path, 'PUT'),
-                    download: async (file) => {
-                        const path = typeof file === 'string' ? file : file.path;
-                        return SupabaseService.signS3Request(path, 'GET');
-                    }
-                }
-            });
-
-            console.log('[Ignifugus] ☁️ Gateway Cloud (toCloud) configurado.');
-        } catch (e) {
-            console.error('[Ignifugus] ❌ Erro ao configurar conector Cloud:', e);
-        }
-    },
 
     /**
      * Configura o conector P2P usando o Trystero Data Channel.
@@ -203,34 +177,30 @@ export const FireproofService = {
             }
 
             if (root && room) {
-                const peers = Object.keys(peersMap || {});
+                const syncMode = NetworkService.getSyncMode();
 
-                if (peers.length > 0) {
+                if (syncMode === 'p2p') {
+                    // 🌐 MODO P2P: No v0.24, compartilhamos a raiz apenas com a malha Local/Distribuída.
+                    // O próprio Cloud será contornado para manter a eficiência de banda da rede P2P.
                     try {
-                        // 🌐 PRIORIDADE P2P: No v0.24, compartilhamos a raiz
-                        // O peer remoto resolverá via connect(root)
                         if (typeof sendUpdateAll === 'function') {
                             sendUpdateAll({ root });
                         }
                     } catch (err) {
                         console.warn('[Ignifugus] Falha ao enviar update P2P:', err.message);
                     }
-                } else {
-                    // 🛡️ MODO ISOLADO: O Fireproof v0.24 com conector S3 ativo
-                    // salvará os blocos automaticamente após o próximo put/subscribe
-                    // se o conector cloud estiver instanciado.
-                    if (this.cloud) {
-                        console.log('[Ignifugus] ☁️ Sincronismo nativo S3 em background...');
-                        // ⚓ BEACON: Salvar a raiz + o arquivo CAR no Supabase
-                        const { SupabaseService } = await import('./SupabaseService.js');
-                        try {
-                            const carBlob = await this.exportToCAR();
-                            await SupabaseService.saveSnapshot(root, carBlob);
-                        } catch (carErr) {
-                            console.warn('[Ignifugus] Falha ao exportar CAR para backup:', carErr.message);
-                            // Fallback: salva ao menos o CID como beacon
-                            await SupabaseService.saveSnapshot(root);
-                        }
+                } else if (syncMode === 'cloud') {
+                    // ☁️ MODO NUVEM (Fallback/Isolado): 
+                    // O aplicativo salva os dados no Supabase diretamente via .car Blob
+                    console.log('[Ignifugus] ☁️ Sincronismo Cloud nativo acionado...');
+                    const { SupabaseService } = await import('./SupabaseService.js');
+                    try {
+                        const carBlob = await this.exportToCAR();
+                        await SupabaseService.saveSnapshot(root, carBlob);
+                    } catch (carErr) {
+                        console.warn('[Ignifugus] Falha ao exportar CAR para backup:', carErr.message);
+                        // Fallback: salva apenas o CID como beacon
+                        await SupabaseService.saveSnapshot(root);
                     }
                 }
             }

@@ -6,10 +6,8 @@
 
 // Core do Banco de Dados (v0.24 Modular)
 import { fireproof, index } from 'fireproof';
-// Gateway Cloud e Hooks (v0.24 Modular)
-import { toCloud as connect, useFireproof } from 'use-fireproof';
 
-export { fireproof, index, connect, useFireproof };
+export { fireproof, index };
 
 // Camadas de Rede P2P (Trystero)
 import * as trysteroBase from 'trystero';

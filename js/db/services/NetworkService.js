@@ -60,6 +60,14 @@ const ROOM_NAME = 'main-room';
 export const NetworkService = {
 
     /**
+     * Retorna o modo de sincronização atual.
+     * @returns {'p2p' | 'cloud'}
+     */
+    getSyncMode() {
+        return isCloudMode ? 'cloud' : 'p2p';
+    },
+
+    /**
      * Registra os callbacks de rede usados pelo VotacaoService.
      */
     setupHandlers({ onProposal, onVote, onSyncReq, onSyncRes, onProposalCancel }) {
@@ -547,21 +555,22 @@ export const NetworkService = {
         // Se sobrou apenas 1 peer com você na rede (total de 2 na sala) 
         // ou se a rede ficou vazia repentinamente.
         if (peerCount <= 1) {
-            console.log('[NetworkService] ⚓ Fase 4 (Gatilho Oportunista): Supernode detectou rede frágil. Ativando conector S3 nativo...');
+            console.log('[NetworkService] ⚓ Fase 4 (Gatilho Oportunista): Supernode detectou rede frágil.');
             import('./FireproofService.js').then(async m => {
-                // Ativa o conector nativo (que persistirá futuros puts)
-                await m.FireproofService.setupCloudConnector();
-
                 const root = await m.FireproofService.getRootCID();
                 if (root) {
-                    const { SupabaseService } = await import('./SupabaseService.js');
-                    // O conector nativo já cuidará dos blocos, mas ainda precisamos
-                    // salvar o Beacon (Root CID) na tabela de snapshots para descoberta pública.
-                    await SupabaseService.saveSnapshot(root);
-                    console.log('[NetworkService] 🛡️ Backup de Beacon (Root CID) concluído pelo Supernode.');
+                    try {
+                        const { SupabaseService } = await import('./SupabaseService.js');
+                        console.log('[NetworkService] 🛡️ Gerando snapshot de nuvem preventivo...');
+                        const carBlob = await m.FireproofService.exportToCAR();
+                        await SupabaseService.saveSnapshot(root, carBlob);
+                        console.log('[NetworkService] 🛡️ Backup (Root CID + CAR) concluído pelo Supernode.');
+                    } catch (err) {
+                        console.error('[NetworkService] ❌ Erro ao ancorar estado na nuvem:', err);
+                    }
 
                     if (peerCount === 0) {
-                        this.updateTimeline('cloud', 'connected', 'Malha local caiu. Sincronismo nativo S3 ativo.');
+                        this.updateTimeline('cloud', 'connected', 'Malha local caiu. Operando em Nuvem.');
                     }
                 }
             });

@@ -1,96 +1,68 @@
-# Plano de Implementação: Sincronismo Cloud v0.24 (Supabase)
+# Plano de Implementação: Separação Funcional dos Modos P2P e Nuvem
 
-## 🔬 Arquitetura Real do Fireproof v0.24 (Verificada)
+## Objetivo
+Refatorar o sistema de sincronização para que ele se comporte de forma mutuamente exclusiva ou condicional dependendo da disponibilidade da rede (P2P vs Cloud). Atualmente o sistema tenta fazer P2P, e usa como fallback o Cloud, mas a regra deve ser explícita:
+- **Modo P2P**: as mudanças (blocos/CIDs) são enviadas puramente para os outros pares.
+- **Modo Nuvem (Fallback/Isolado)**: as mudanças (via serialização CAR) são enviadas exclusivamente para o Supabase.
 
-> [!IMPORTANT]
-> O pacote `@fireproof/connect` (v0.17.x) é **incompatível** com `@fireproof/core@0.24.12`.
-> A API `loader.ready` mudou de Promise (v0.17) para função (v0.24), quebrando o conector.
+Isso traz previsibilidade e reduz concorrência desnecessária entre o tráfego da sala Trystero e o tráfego HTTP para o Supabase (reduzindo os requests ao Supabase quando em uma rede P2P saudável).
 
-### Descoberta: Pacotes Corretos
+## Análise do Estado Atual
 
-| Pacote | Versão | Função |
-| :--- | :--- | :--- |
-| `@fireproof/core` | 0.24.12 | Core do banco (`fireproof`, `index`) |
-| `@fireproof/use-fireproof` | 0.24.12 | Sincronismo Cloud e Gateway (`toCloud`) |
-
-### Exports do gateway cloud (`core-gateways-cloud`)
+No `FireproofService.js` (linha ~205-235), atualmente temos:
+```javascript
+if (root && room) {
+    const peers = Object.keys(peersMap || {});
+    if (peers.length > 0) {
+        // ENVIAR P2P
+        sendUpdateAll({ root });
+    } else {
+        // MODO ISOLADO: ENVIAR PARA A NUVEM 
+        // (apenas se this.cloud = true)
+        if (this.cloud) {
+            // salva car no supabase
+        }
+    }
+}
 ```
-CloudGateway, SimpleTokenStrategy, defaultSimpleTokenStrategy, hashForToCloudBase, toCloud
-```
+E no `NetworkService.js` (linhas 1-100), existe a variável de estado `isCloudMode`. Quando a rede não acha pares, a conexão cai, ou **quando a rede é identificada como frágil/instável ("fragile")**, ele invoca os fallbacks de Nuvem.
 
-### Exports do pacote unificado (`use-fireproof`)
-```
-IframeStrategy, RedirectStrategy, toCloud
-```
+**Problema conceitual atual**: O `FireproofService` verifica `peers.length > 0` internamente. É melhor que o sistema leia um estado explícito (`isCloudMode`) do `NetworkService` ou adote um "Switching de Modos" bem definido controlado pelo ciclo de vida da rede, evitando vazamento lógico. As responsabilidades estão ligeiramente misturadas.
 
-### API Oficial (da documentação)
-```js
-import { fireproof, connect } from 'use-fireproof'
-const ledger = fireproof('my-ledger')
-const connection = new connect.raw({ upload, download })
-connect(ledger, connection)
-```
+## Etapas da Implementação (Plano)
 
-> [!WARNING]
-> A docs menciona `connect` mas o pacote v0.24.12 exporta `toCloud` em vez disso.
-> `toCloud` é provavelmente a nova API de conexão cloud nativa.
+### 1. Refatorar o Controle de Modos no `NetworkService.js`
+- Exportar uma flag ou método claro indicando o modo de operação atual (`getSyncMode()` retornando `'p2p'` ou `'cloud'`).
+- O `NetworkService` avalia se estamos em modo Nuvem (ex: ocorreu o timeout do Trystero e nenhum peer entrou) ou P2P.
 
----
+### 2. Modificar o Workflow no `FireproofService.subscribe`
+- Substituir a checagem manual de `peers.length > 0` e `this.cloud` por uma consulta direta ao modo atual de operação:
+  - Se `modo === 'p2p'`:
+    - Envia a atualização P2P usando `sendUpdateAll({ root })`.
+    - Não faz upload ao Supabase (economia de banda/requisições).
+  - Se `modo === 'cloud'`:
+    - Chama `exportToCAR()` e envia para `SupabaseService.saveSnapshot(root, carBlob)`.
+    - Evita tentar propagar P2P indevidamente.
 
-## Análise do `toCloud`
+### 3. Modificar o Gatilho do Download (Cloud -> Local)
+- No `NetworkService.js`, ao entrar explicitamente no *Modo Nuvem*, se ele não tinha estado mais recente, deve engatilhar `FireproofService.recoverFromCloud()` (que já faz download e importação de CAR usando `SupabaseService.downloadSnapshot()`).
+- Hoje, isso deve ser chamado explicitamente para carregar os dados se o Trystero ficar isolado.
 
-`toCloud` cria um `CloudGateway` e aceita:
-```js
-toCloud({ urls, events, context, strategy })
-// urls: URLs do serviço cloud Fireproof
-// events: { hash, changed } — sistema de eventos
-// context: contexto de autenticação
-// strategy: SimpleTokenStrategy (IframeStrategy ou RedirectStrategy)
-```
+### 4. Gestão de Transição de Estados
+- O que acontece quando o aplicativo começa isolado (Modo Nuvem ativo) e logo depois entra um Peer na rede (vira Modo P2P)?
+  - O Trystero detecta a entrada do peer (`peerJoined`).
+  - O modo no `NetworkService` alterna para `'p2p'`.
+  - A sincronização vira via Torrent/WebRTC automaticamente nos próximos `puts`.
+  - Seria bom o novo peer e o nó antigo fazerem um sync da raiz atual para garantir alinhamento inicial.
 
-> [!CAUTION]
-> `toCloud` é o conector para o **serviço cloud gerenciado pela Fireproof** (dashboard.fireproof.storage).
-> **Não é um conector genérico** para S3/Supabase customizado.
-> Para backends customizados, o v0.24 usa `registerStoreProtocol` no core.
+### 5. Atualização da Interface (UI Timeline)
+- Manter a UI de conexão (Nostr/Torrent/P2P vs Nuvem) perfeitamente alinhada com as transições desse modo, mostrando "Modo P2P (X pares)" ou "Modo Nuvem (Backup S3/Supabase)".
 
----
+## O que NÃO deve ser modificado
+- O motor de serialização CAR (já funcional, `importFromCAR` e `exportToCAR`).
+- O `TrysteroAdapter` e a forma de gerar as conexões RTC.
 
-- O erro `fireproof is undefined` ocorria porque o import map apontava para `https://esm.sh/fireproof`, que é uma lib de Firebase antiga.
-- O pacote `use-fireproof` na verdade é modular e não re-exporta o motor `fireproof` em seu facade principal da ESM.sh.
-- **Solução**: Mapear `@fireproof/core` para o motor e `@fireproof/use-fireproof` para o conector cloud.
-- No `deps.js`, importar separadamente: `fireproof` de `@fireproof/core` e `toCloud` de `@fireproof/use-fireproof`.
-
----
-
-## Opções Viáveis
-
-### Opção A: Cloud Gerenciado Fireproof (`toCloud`)
-- Usar o serviço cloud nativo Fireproof (dashboard.fireproof.storage)
-- Zero configuração de backend — Fireproof gerencia tudo
-- **Prós**: API nativa, sem hacks, funciona de imediato
-- **Contras**: Dados no cloud Fireproof (não no Supabase), possível custo futuro
-
-### Opção B: Sync Manual via CAR + Supabase
-- Usar `exportToCAR()` + `importFromCAR()` com `SupabaseService.saveSnapshot()` e `downloadSnapshot()`
-- `setupCloudConnector` apenas salva/baixa o CAR via Supabase quando em isolamento
-- **Prós**: Dados ficam no Supabase (controle total), já temos toda a infra
-- **Contras**: Não é automático como um gateway — precisa de trigger manual no subscribe
-
-### Proposed Changes (depende da opção escolhida)
-
-#### [MODIFY] [FireproofService.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/db/services/FireproofService.js)
-- Remover import de `@fireproof/connect` (pacote obsoleto)
-- **Opção A**: Importar `toCloud` de `use-fireproof`, configurar cloud nativo
-- **Opção B**: Remover `setupCloudConnector` inteiro, usar CAR manual no subscribe
-
-#### [MODIFY] [index.html](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/index.html)
-- Remover `fireproof/connect` do importmap
-
-#### [MODIFY] [deps.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/deps.js)
-- Remover import de `connect`
-
-## Verification Plan
-
-### Manual Verification
-- Verificar se novos documentos geram uploads automáticos
-- Limpar dados locais e validar restauração via nuvem
+## Checklist de Aprovação para iniciar o código:
+- [ ] Arquivo destino da lógica P2P vs Nuvem e validações de mudança de estado.
+- [ ] O `FireproofService` só deve delegar ao Supabase se explicitamente em Modo Nuvem.
+- [ ] Ação tomada quando a rede restabelece (P2P retoma, Nuvem pausa novos exports).
