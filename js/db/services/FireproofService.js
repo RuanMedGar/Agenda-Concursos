@@ -58,14 +58,7 @@ export const FireproofService = {
             };
         }
 
-        // 🛠️ Polyfill para import (v0.24 modular usa attach)
-        if (typeof this.db.import !== 'function') {
-            this.db.import = async function (data) {
-                if (this.ledger && typeof this.ledger.attach === 'function') {
-                    return await this.ledger.attach(data);
-                }
-            };
-        }
+
 
         // 🩺 Health check: verifica se o banco está íntegro
         try {
@@ -232,10 +225,10 @@ export const FireproofService = {
         net.onBlockReceived = async (data, meta, peerId) => {
             console.log(`[P2P] 📥 Dados recebidos de ${peerId} (raiz ${meta.root})`);
             try {
-                await this.db.import(data);
+                // Sincroniza CAR localmente através da nossa engine consolidada
+                const carBlob = new Blob([data], { type: 'application/car' });
+                await this.importFromCAR(carBlob);
                 console.log(`[P2P] ✅ Sincronia de blocos concluída para ${meta.root}`);
-                // Com os blocos locais, a conexão agora deve ser instantânea
-                await this.db.connect(meta.root);
             } catch (e) {
                 console.error(`[P2P] ❌ Falha ao importar blocos recebidos:`, e);
             }
