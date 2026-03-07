@@ -294,20 +294,17 @@ export const FireproofService = {
             const current = await this.getRootCID();
             if (current === remoteRoot) return;
 
-            console.log(`[Fireproof] 🔗 Sincronizando raiz local (${current}) com remota (${remoteRoot})`);
+            console.log(`[Fireproof] 🔗 Raiz remota recebida (${remoteRoot}) de peer ${peerId || 'desconhecido'}`);
 
-            try {
-                // Tenta conexão direta (funciona se os blocos já estiverem no IDB)
-                await this.db.connect(remoteRoot);
-            } catch (e) {
-                // Se falhar (ex: blocos faltantes), pedimos ao par que anunciou
-                if (peerId) {
-                    console.warn(`[Fireproof] 🧩 Blocos de ${remoteRoot} faltantes no IDB. Solicitando ao peer ${peerId}...`);
-                    NetworkService.requestBlock(remoteRoot, peerId);
-                } else {
-                    // Se não temos o ID do peer, pedimos em broadcast (Fase 6)
-                    NetworkService.requestBlock(remoteRoot);
-                }
+            // ⚠️ NÃO aplica o head diretamente — isso causa 'missing block'
+            // Em vez disso, solicita os blocos ao peer que anunciou a raiz.
+            // Só depois que os blocos chegarem (onBlockReceived), o merge será feito.
+            if (peerId) {
+                console.log(`[Fireproof] 🧩 Solicitando blocos de ${remoteRoot} ao peer ${peerId}...`);
+                NetworkService.requestBlock(remoteRoot, peerId);
+            } else {
+                console.log(`[Fireproof] 🧩 Solicitando blocos de ${remoteRoot} em broadcast...`);
+                NetworkService.requestBlock(remoteRoot);
             }
         } catch (e) {
             console.error('[Fireproof] Erro ao conectar raiz remota:', e);
@@ -385,15 +382,24 @@ export const FireproofService = {
      */
     async query(field, options = {}) {
         if (!this.db) await this.init();
-        const result = await this.db.query(field, options);
+        try {
+            const result = await this.db.query(field, options);
 
-        // Garante que todos os docs retornados tenham a propriedade 'id'
-        if (result && result.rows) {
-            result.rows.forEach(row => {
-                if (row.doc && !row.doc.id) row.doc.id = row.doc._id;
-            });
+            // Garante que todos os docs retornados tenham a propriedade 'id'
+            if (result && result.rows) {
+                result.rows.forEach(row => {
+                    if (row.doc && !row.doc.id) row.doc.id = row.doc._id;
+                });
+            }
+            return result;
+        } catch (e) {
+            // Trata erros de blocos faltantes sem travar a aplicação
+            if (e.message && e.message.includes('missing block')) {
+                console.warn(`[Fireproof] ⚠️ Blocos faltantes ao consultar '${field}'. Retornando resultado vazio.`);
+                return { rows: [] };
+            }
+            throw e;
         }
-        return result;
     },
 
     /**
