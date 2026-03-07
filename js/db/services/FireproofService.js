@@ -67,6 +67,39 @@ export const FireproofService = {
             };
         }
 
+        // 🩺 Health check: verifica se o banco está íntegro
+        try {
+            await this.db.ready();
+            // Tenta uma operação simples para verificar integridade dos blocos
+            const crdt = this.db._crdt || this.db.ledger?.crdt;
+            if (crdt && crdt.clock.head.length > 0) {
+                await this.db.changes([], { limit: 1 });
+            }
+            console.log('[Fireproof] 🩺 Banco de dados íntegro.');
+        } catch (healthErr) {
+            if (healthErr.message && healthErr.message.includes('missing block')) {
+                console.error('[Fireproof] 🚨 Banco corrompido (blocos faltantes). Destruindo e recriando...');
+                try {
+                    await this.db.destroy();
+                } catch (destroyErr) {
+                    console.warn('[Fireproof] Erro ao destruir banco corrompido:', destroyErr.message);
+                    // Fallback: limpa o IndexedDB manualmente
+                    const dbNames = await indexedDB.databases?.() || [];
+                    for (const dbInfo of dbNames) {
+                        if (dbInfo.name && dbInfo.name.includes('agenda-residencia')) {
+                            indexedDB.deleteDatabase(dbInfo.name);
+                            console.log(`[Fireproof] 🗑️ IndexedDB '${dbInfo.name}' removido.`);
+                        }
+                    }
+                }
+                // Recria o banco limpo
+                this.db = fireproof('agenda-residencia-v024');
+                console.log('[Fireproof] ✅ Banco recriado do zero.');
+            } else {
+                console.warn('[Fireproof] 🩺 Health check falhou (não-fatal):', healthErr.message);
+            }
+        }
+
         // Configura a sincronizacao via Oedipa (P2P)
         await this.setupTrysteroConnector();
 
