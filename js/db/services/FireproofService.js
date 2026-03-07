@@ -42,6 +42,16 @@ export const FireproofService = {
         // Criar a instância do banco de dados (SSOT v0.24)
         this.db = fireproof('agenda-residencia-v024');
 
+        // 🛠️ Polyfill para o método connect (ausente no v0.24.12 core mas usado no projeto)
+        if (typeof this.db.connect !== 'function') {
+            this.db.connect = async (root) => {
+                console.log(`[Fireproof] 🔗 Reconciliando com a raiz: ${root}`);
+                const { parse } = await import('https://esm.sh/multiformats/link');
+                const head = Array.isArray(root) ? root : [typeof root === 'string' ? parse(root) : root];
+                return await this.db.ledger.crdt.clock.applyHead(head);
+            };
+        }
+
         // Configura a sincronizacao via Oedipa (P2P)
         await this.setupTrysteroConnector();
 
@@ -64,7 +74,7 @@ export const FireproofService = {
             const { SupabaseService } = await import('./SupabaseService.js');
 
             // Conector nativo Fireproof v0.24
-            this.cloud = connect.raw(this.db, {
+            this.cloud = connect.raw(this.db.ledger.crdt, {
                 // Handshake de assinatura via Edge Function
                 upload: async (file) => {
                     const { path, method } = file;
