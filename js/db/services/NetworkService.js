@@ -375,9 +375,10 @@ export const NetworkService = {
             const nick = typeof payload === 'string' ? payload : payload.nick;
             const usuarioId = typeof payload === 'object' ? payload.usuarioId : null;
             const isSupernode = typeof payload === 'object' ? !!payload.isSupernode : false;
+            const emoji = typeof payload === 'object' ? payload.emoji : null;
 
-            peersMap[peerId] = { ...peersMap[peerId], nick, usuarioId, isSupernode };
-            console.log(`[P2P] 🪪 Identidade recebida de ${peerId}: nick=${nick}, usuarioId=${usuarioId}, Supernode=${isSupernode}`);
+            peersMap[peerId] = { ...peersMap[peerId], nick, usuarioId, isSupernode, emoji };
+            console.log(`[P2P] 🪪 Identidade recebida de ${peerId}: nick=${nick}, usuarioId=${usuarioId}, Supernode=${isSupernode}, Emoji=${emoji}`);
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
             // Persistência de peers conhecidos (para Radar Offline e Banning)
@@ -427,7 +428,8 @@ export const NetworkService = {
                 const isSupernode = await m.DeviceUtils.isSupernodeCapable();
                 const meuNick = localStorage.getItem('userDisplayName') || 'Anon';
                 const meuUsuarioId = localStorage.getItem('usuarioId') || null;
-                sendNick({ nick: meuNick, usuarioId: meuUsuarioId, isSupernode }, peerId);
+                const meuEmoji = localStorage.getItem('userEmoji') || '👤';
+                sendNick({ nick: meuNick, usuarioId: meuUsuarioId, isSupernode, emoji: meuEmoji }, peerId);
             });
 
             // Solicita sincronização enviando nosso estado atual (Bootstrapping)

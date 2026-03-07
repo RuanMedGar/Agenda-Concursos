@@ -16,8 +16,6 @@ export class ConnectionModal {
             existing.remove();
         }
 
-
-
         // Criar estrutura base do Modal
         const overlay = document.createElement('div');
         overlay.id = this.containerId;
@@ -121,6 +119,38 @@ export class ConnectionModal {
     render() {
         if (!this.contentEl) return;
 
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        const localNodeLabel = isMobile ? 'Light Node' : 'Supernode';
+        const localNodeColor = isMobile ? '#94a3b8' : '#1cc67d';
+        const localEmoji = localStorage.getItem('userEmoji') || '👤';
+        const localNick = localStorage.getItem('userDisplayName') || 'Você';
+
+        const yourStatusHtml = `
+            <div class="peers-section" style="background: #f8fafc; border-color: #e2e8f0;">
+                <h5 class="peers-section-title">Seu Status Local</h5>
+                <div class="peer-card" style="background: white; border-color: #cbd5e1; border-style: solid;">
+                    <div class="peer-avatar" style="box-shadow: 0 0 0 2px white, 0 0 0 4px ${localNodeColor}44;">${localEmoji}</div>
+                    <div class="peer-info">
+                        <span class="peer-name">${localNick} <span style="font-size: 0.65rem; background: ${localNodeColor}11; color: ${localNodeColor}; padding: 0.125rem 0.375rem; border-radius: 4px; margin-left: 4px;">VOCÊ</span></span>
+                        <span class="peer-status">Operando como <span style="color: ${localNodeColor}; font-weight: 600;">${localNodeLabel}</span></span>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        let economyBanner = '';
+        if (isMobile) {
+            economyBanner = `
+                <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 0.75rem; display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.5rem;">
+                    <i class="ph-fill ph-battery-charging" style="color: #d97706; font-size: 1.25rem; margin-top: 0.125rem;"></i>
+                    <div style="flex: 1;">
+                        <h6 style="margin: 0; font-size: 0.75rem; font-weight: 700; color: #92400e; text-transform: uppercase;">Modo Economia Ativo</h6>
+                        <p style="margin: 0.125rem 0 0; font-size: 0.75rem; color: #b45309; line-height: 1.4;">Você está operando como <strong>Light Node</strong> para poupar bateria. Conexões são suspensas em segundo plano.</p>
+                    </div>
+                </div>
+            `;
+        }
+
         let contentHtml = '';
 
         if (this.mode === 'searching') {
@@ -130,6 +160,10 @@ export class ConnectionModal {
                     <h4 class="status-hero-title">Buscando Usuários...</h4>
                     <p class="status-hero-desc">Procurando pares na rede local e em trackers abertos. Inicializando a conexão estruturada.</p>
                 </div>
+
+                ${economyBanner}
+                ${yourStatusHtml}
+
                 <div class="peers-section">
                     <h5 class="peers-section-title">Nenhum par encontrado ainda</h5>
                     <div class="peer-list">
@@ -141,32 +175,36 @@ export class ConnectionModal {
                 </div>
             `;
         } else if (this.mode === 'p2p') {
+            const activePeersHtml = this.peers.map(p => {
+                const isSupernode = !!p.isSupernode;
+                const nodeLabel = isSupernode ? 'Supernode' : 'Light Node';
+                const nodeColor = isSupernode ? '#1cc67d' : '#94a3b8';
+                const emoji = p.emoji || this.getEmojiFromName(p.nick);
 
-            let activePeersHtml = this.peers.map(p => `
+                return `
                 <div class="peer-card">
-                    <div class="peer-avatar">${this.getEmojiFromName(p.nick)}</div>
+                    <div class="peer-avatar">${emoji}</div>
                     <div class="peer-info">
                         <span class="peer-name">${p.nick} <span class="dot dot-green ml-auto"></span></span>
-                        <span class="peer-status">Sincronizado via ${p.isSupernode ? 'Supernode' : 'WebRTC'}</span>
+                        <span class="peer-status">Sincronizado via <span style="color: ${nodeColor}; font-weight: 600;">${nodeLabel}</span></span>
                     </div>
                 </div>
-            `).join('');
+                `;
+            }).join('');
 
-
-            // Filtra os fantasmas (recentes que nao estao nos ativos)
             const activeIds = this.peers.map(p => p.usuarioId || p.peerId);
             const ghostPeers = this.recentPeers.filter(rp => !activeIds.includes(rp.usuarioId || rp.peerId));
 
             let ghostsHtml = '';
             if (ghostPeers.length > 0) {
                 const ghostsCards = ghostPeers.map(gp => {
-                    const timespan = Math.round((Date.now() - gp.lastSeen) / 60000); // minutos
+                    const timespan = Math.round((Date.now() - gp.lastSeen) / 60000);
                     let timeStr = timespan < 1 ? 'agora mesmo' : `há ${timespan} m`;
                     if (timespan > 60) timeStr = `há ${Math.round(timespan / 60)} h`;
 
                     return `
                         <div class="peer-card ghost">
-                            <div class="peer-avatar">👻</div>
+                            <div class="peer-avatar">${gp.emoji || '👻'}</div>
                             <div class="peer-info">
                                 <span class="peer-name">${gp.nick} <span class="dot dot-gray ml-auto"></span></span>
                                 <span class="peer-status">Offline ${timeStr}</span>
@@ -192,6 +230,9 @@ export class ConnectionModal {
                     <p class="status-hero-desc">Você está sincronizado diretamente com outros usuários. Os dados trafegam de forma privada em tempo real.</p>
                 </div>
 
+                ${economyBanner}
+                ${yourStatusHtml}
+
                 <div class="peers-section">
                     <h5 class="peers-section-title">
                         <span>Usuários Conectados</span>
@@ -211,6 +252,9 @@ export class ConnectionModal {
                     <h4 class="status-hero-title">Sincronização em Nuvem</h4>
                     <p class="status-hero-desc">Não há outros usuários on-line no momento. Suas alterações são enviadas com segurança ao backup central remoto para reconciliação automática.</p>
                 </div>
+
+                ${economyBanner}
+                ${yourStatusHtml}
 
                 <div class="peers-section">
                     <h5 class="peers-section-title">Usuários Isolados</h5>
@@ -232,6 +276,8 @@ export class ConnectionModal {
                     <h4 class="status-hero-title">Navegação Isolada</h4>
                     <p class="status-hero-desc">O aplicativo não detectou sinal de internet. Você pode navegar em modo de rascunho. Alterações serão salvas localmente e sincronizadas quando houver conexão.</p>
                 </div>
+
+                 ${yourStatusHtml}
 
                  <div class="peers-section">
                     <h5 class="peers-section-title">Radar de Histórico</h5>

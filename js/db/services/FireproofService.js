@@ -513,7 +513,9 @@ export const FireproofService = {
         const crdt = this.db._crdt || this.db.crdt || this.db.ledger?.crdt;
         if (!crdt) throw new Error('No CRDT engine found for import');
 
-        const carBytes = new Uint8Array(await carBlob.arrayBuffer());
+        const carBytes = carBlob instanceof Blob
+            ? new Uint8Array(await carBlob.arrayBuffer())
+            : carBlob;
         console.log(`[Ignifugus] 📦 Importando CAR (${carBytes.length} bytes)...`);
 
         // 1. Ler o CAR
