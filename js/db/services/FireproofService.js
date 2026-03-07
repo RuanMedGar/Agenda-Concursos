@@ -4,7 +4,7 @@
  * Gerencia a instancia do banco de dados e a sincronizacao P2P via Trystero.
  */
 
-import { fireproof, index, connect } from '../../deps.js';
+import { fireproof, connect } from '../../deps.js';
 import { NetworkService, peersMap, peerCount } from './NetworkService.js';
 import { TrysteroAdapter } from './TrysteroAdapter.js';
 
@@ -33,22 +33,18 @@ export const FireproofService = {
         console.log('🔥 Inicializando Ignifugus...');
         if (this.db) return;
 
-        // Inicializa o banco de dados
-        if (typeof fireproof !== 'function') {
-            console.error('[Fireproof] O motor "fireproof" não foi encontrado no namespace global.', { fireproof });
-            throw new Error('Falha ao carregar motor Fireproof.');
-        }
-
-        // Criar a instância do banco de dados (SSOT v0.24)
+        // Inicializa o banco de dados via import local (deps.js)
         this.db = fireproof('agenda-residencia-v024');
 
-        // 🛠️ Polyfill para o método connect (ausente no v0.24.12 core mas usado no projeto)
+        // 🛠️ Polyfill para o método connect (ausente em algumas versões mas usado no projeto)
         if (typeof this.db.connect !== 'function') {
             this.db.connect = async (root) => {
                 console.log(`[Fireproof] 🔗 Reconciliando com a raiz: ${root}`);
                 const { parse } = await import('https://esm.sh/multiformats/link');
                 const head = Array.isArray(root) ? root : [typeof root === 'string' ? parse(root) : root];
-                return await this.db.ledger.crdt.clock.applyHead(head);
+                const crdt = this.db._crdt || this.db.ledger?.crdt;
+                if (!crdt) throw new Error('Crdt internal engine not found');
+                return await crdt.clock.applyHead(head);
             };
         }
 
@@ -73,32 +69,20 @@ export const FireproofService = {
         try {
             const { SupabaseService } = await import('./SupabaseService.js');
 
-            // Seguindo a documentação oficial e o exemplo fornecido:
-            // https://use-fireproof.com/docs/database-api/replication#s3-connection
-            const s3Config = {
-                upload: async (file) => {
-                    // O conector espera uma URL assinada ou uma função que processe o upload
-                    return await SupabaseService.signS3Request(file.path, 'PUT');
-                },
-                download: async (file) => {
-                    // Algumas versões passam o path direto, outras o objeto file
-                    const path = typeof file === 'string' ? file : file.path;
-                    return await SupabaseService.signS3Request(path, 'GET');
+            // Conector nativo Fireproof v0.24 (toCloud)
+            this.cloud = connect({
+                public: true, // Ou conforme necessidade de proteção
+                urls: {
+                    // Gateway para carregar/baixar blocos via Supabase
+                    upload: async (file) => SupabaseService.signS3Request(file.path, 'PUT'),
+                    download: async (file) => {
+                        const path = typeof file === 'string' ? file : file.path;
+                        return SupabaseService.signS3Request(path, 'GET');
+                    }
                 }
-            };
+            });
 
-            // No Fireproof moderno (v0.24+), o connect pode ser chamado direto ou via .raw
-            if (typeof connect.s3 === 'function') {
-                this.cloud = connect.s3(this.db, s3Config);
-            } else if (typeof connect.raw === 'function') {
-                // connect.raw costuma ser um construtor ou fábrica
-                const rawConn = new connect.raw(s3Config);
-                this.cloud = connect(this.db, rawConn);
-            } else {
-                this.cloud = connect(this.db, s3Config);
-            }
-
-            console.log('[Ignifugus] ☁️ Conector Cloud configurado via API oficial.');
+            console.log('[Ignifugus] ☁️ Gateway Cloud (toCloud) configurado.');
         } catch (e) {
             console.error('[Ignifugus] ❌ Erro ao configurar conector Cloud:', e);
         }
@@ -259,14 +243,14 @@ export const FireproofService = {
     async getRootCID() {
         if (!this.db) await this.init();
         try {
-            // Tenta db.main.cachedRoot() (API interna do Fireproof, pode não existir em todas as versões)
-            if (this.db.main && typeof this.db.main.cachedRoot === 'function') {
-                const root = await this.db.main.cachedRoot();
-                return root ? root.toString() : null;
+            // Em V3+, o root está no _crdt.clock.head
+            const crdt = this.db._crdt || this.db.ledger?.crdt;
+            if (crdt && crdt.clock && crdt.clock.head) {
+                const head = crdt.clock.head;
+                return head.length > 0 ? head[0].toString() : null;
             }
             return null;
         } catch (e) {
-            // Silencia — não é crítico. Reconciliação via votações ainda funciona.
             return null;
         }
     },

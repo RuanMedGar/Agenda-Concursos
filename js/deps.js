@@ -4,9 +4,9 @@
  * Este arquivo serve como a SSOT (Single Source of Truth) para as bibliotecas do projeto.
  */
 
-// Core do Banco de Dados e Conectores
-import { fireproof, index, connect } from 'fireproof';
-export { fireproof, index, connect };
+// Core do Banco de Dados e Gateways (v0.24 Unified)
+import { fireproof, index, toCloud as connect, useFireproof } from 'fireproof';
+export { fireproof, index, connect, useFireproof };
 
 // Camadas de Rede P2P (Trystero)
 import * as trysteroBase from 'trystero';
