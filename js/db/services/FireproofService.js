@@ -41,10 +41,29 @@ export const FireproofService = {
             this.db.connect = async (root) => {
                 console.log(`[Fireproof] 🔗 Reconciliando com a raiz: ${root}`);
                 const { parse } = await import('https://esm.sh/multiformats/link');
-                const head = Array.isArray(root) ? root : [typeof root === 'string' ? parse(root) : root];
+                const head = Array.isArray(root)
+                    ? root.map(r => (typeof r === 'string' ? parse(r) : r))
+                    : [typeof root === 'string' ? parse(root) : root];
                 const crdt = this.db._crdt || this.db.ledger?.crdt;
                 if (!crdt) throw new Error('Crdt internal engine not found');
-                return await crdt.clock.applyHead(head);
+                return await crdt.clock.applyHead(head, crdt.clock.head || []);
+            };
+        }
+
+        // 🛠️ Polyfill para export (v0.24 modular não expõe na DatabaseImpl)
+        if (typeof this.db.export !== 'function') {
+            this.db.export = async function* () {
+                const crdt = this._crdt || this.ledger?.crdt;
+                if (crdt) yield* crdt.blockstore.loader.entries();
+            };
+        }
+
+        // 🛠️ Polyfill para import (v0.24 modular usa attach)
+        if (typeof this.db.import !== 'function') {
+            this.db.import = async function (data) {
+                if (this.ledger && typeof this.ledger.attach === 'function') {
+                    return await this.ledger.attach(data);
+                }
             };
         }
 
