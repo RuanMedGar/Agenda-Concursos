@@ -4,7 +4,7 @@
  * Gerencia a instancia do banco de dados e a sincronizacao P2P via Trystero.
  */
 
-import { fireproof, connect } from '../../deps.js';
+import { fireproof } from '../../deps.js';
 import { NetworkService, peersMap, peerCount } from './NetworkService.js';
 import { TrysteroAdapter } from './TrysteroAdapter.js';
 
