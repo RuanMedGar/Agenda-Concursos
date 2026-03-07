@@ -1,4 +1,21 @@
+/* Visibility Utilities */
+.mobile-only {
+    display: none !important;
+}
+
+.desktop-only {
+    display: block !important;
+}
+
 @media (max-width: 768px) {
+    .mobile-only {
+        display: block !important;
+    }
+
+    .desktop-only {
+        display: none !important;
+    }
+
     .sidebar {
         transform: translateX(-101%);
         width: 280px;
@@ -55,80 +72,143 @@
         padding-bottom: calc(6rem + env(safe-area-inset-bottom));
     }
 
-    /* Tables to Cards */
-    .table,
-    .diff-table,
-    #certames-table,
-    .table-container table {
-        display: block;
-        width: 100%;
-        box-shadow: none;
+    /* 📱 Premium Mobile Card Layout */
+    .mobile-cards-container {
+        display: flex !important;
+        /* !important para vencer o .mobile-only */
+        flex-direction: column;
+        gap: 1.25rem;
+        margin-top: 1rem;
+        margin-bottom: 2rem;
     }
 
-    .table thead,
-    .diff-table thead,
-    #certames-table thead,
-    .table-container table thead {
-        display: none;
-    }
-
-    .table tbody,
-    .diff-table tbody,
-    #certames-table tbody,
-    .table-container table tbody,
-    .table tr,
-    .diff-table tr,
-    #certames-table tr,
-    .table-container table tr,
-    .table td,
-    .diff-table td,
-    #certames-table td,
-    .table-container table td {
-        display: block;
-        width: 100%;
-    }
-
-    .table tr,
-    .diff-table tr,
-    #certames-table tr,
-    .table-container table tr {
-        margin-bottom: 1rem;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        padding: 0.5rem;
+    .mobile-card {
         background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 1.25rem;
+        position: relative;
+        box-shadow: var(--shadow-sm);
+        transition: transform 0.2s ease;
+        margin-bottom: 0.25rem;
+        /* Margem pequena extra para garantir que não se encostem */
     }
 
-    .table td,
-    .diff-table td,
-    #certames-table td,
-    .table-container table td {
-        text-align: right !important;
-        padding: 0.5rem !important;
+    .mobile-card:last-child {
+        margin-bottom: 0;
+    }
+
+    .mobile-card:active {
+        transform: scale(0.98);
+    }
+
+    .mobile-card .kebab-menu {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
+        z-index: 5;
+    }
+
+    .mobile-card .kebab-trigger {
+        width: 32px;
+        height: 32px;
         display: flex;
-        justify-content: space-between;
         align-items: center;
-        border-bottom: 1px solid var(--border) !important;
-    }
-
-    .table td:last-child,
-    .diff-table td:last-child,
-    #certames-table td:last-child,
-    .table-container table td:last-child {
-        border-bottom: none !important;
-        justify-content: flex-end;
-    }
-
-    .table td::before,
-    .diff-table td::before,
-    #certames-table td::before,
-    .table-container table td::before {
-        content: attr(data-label);
-        font-weight: 600;
-        text-align: left;
+        justify-content: center;
+        border-radius: 50%;
+        background: #f8fafc;
+        border: 1px solid var(--border);
         color: var(--neutral);
-        padding-right: 1rem;
-        flex-shrink: 0;
+        transition: all 0.2s ease;
+        padding: 0;
+        font-size: 1rem;
+    }
+
+    .mobile-card .kebab-trigger:hover,
+    .mobile-card .kebab-trigger:active {
+        background: var(--bg-light);
+        color: var(--primary);
+        border-color: var(--primary);
+    }
+
+    .mobile-card-tag {
+        font-size: 0.65rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.25rem;
+        display: block;
+    }
+
+    .mobile-card-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-color);
+        line-height: 1.3;
+        margin-bottom: 0.25rem;
+        padding-right: 2rem;
+    }
+
+    .mobile-card-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .mobile-card-info-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+    }
+
+    .mobile-card-info-item i {
+        color: var(--primary);
+        font-size: 0.9rem;
+    }
+
+    /* Certame Specifics in Mobile Card */
+    .mobile-card-certame-header {
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+
+    .mobile-card-certame-header .btn-star {
+        position: absolute;
+        top: 0.75rem;
+        left: 0.75rem;
+        font-size: 1.25rem;
+        padding: 0;
+    }
+
+    .mobile-card-events {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px dashed var(--border);
+    }
+
+    .mobile-event-box h4 {
+        font-size: 0.6rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 0.25rem;
+    }
+
+    .mobile-event-box p {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--text-color);
+        line-height: 1.2;
+    }
+
+    .mobile-event-box span {
+        font-size: 0.7rem;
+        color: var(--text-muted);
     }
 
     /* Agenda Card Mobile Adjustments */
@@ -143,17 +223,56 @@
         text-align: center;
     }
 
-    /* Diff View Mobile */
-    .diff-view .diff-table tr {
-        background: transparent;
-        border-color: rgba(0, 0, 0, 0.05);
+    /* Generic table fallback */
+    .table-container.responsive-table table,
+    .table-container.responsive-table thead,
+    .table-container.responsive-table tbody,
+    .table-container.responsive-table th,
+    .table-container.responsive-table td,
+    .table-container.responsive-table tr {
+        display: block;
     }
 
-    .diff-view .diff-table td {
-        border-color: rgba(0, 0, 0, 0.05) !important;
+    .table-container.responsive-table thead tr {
+        position: absolute;
+        top: -9999px;
+        left: -9999px;
     }
 
-    .diff-view .diff-table td::before {
-        color: var(--neutral);
+    .table-container.responsive-table tr {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        margin-bottom: 0.75rem;
+        background: var(--surface);
+    }
+
+    .table-container.responsive-table td {
+        border: none;
+        border-bottom: 1px solid var(--border);
+        position: relative;
+        padding-left: 50% !important;
+        text-align: right !important;
+        min-height: 2.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    .table-container.responsive-table td:last-child {
+        border-bottom: none;
+    }
+
+    .table-container.responsive-table td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0.75rem;
+        width: 45%;
+        padding-right: 10px;
+        white-space: nowrap;
+        text-align: left;
+        font-weight: 700;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
     }
 }

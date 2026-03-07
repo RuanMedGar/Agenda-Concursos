@@ -134,8 +134,10 @@ export class ProgramasPage {
 
         const renderizarTabela = (lista, opcoes = {}) => {
             if (lista.length === 0) return '<p class="text-sm text-muted italic ml-4">Nenhum programa nesta categoria.</p>';
-            return `
-                <div class="table-container">
+
+            // 🖥️ Layout Desktop (Tabela)
+            const desktopHtml = `
+                <div class="table-container desktop-only">
                     <div class="table-responsive">
                         <table class="table">
                             <thead>
@@ -166,21 +168,50 @@ export class ProgramasPage {
                     </div>
                 </div>
             `;
+
+            // 📱 Layout Mobile (Cards)
+            const mobileHtml = `
+                <div class="mobile-cards-container mobile-only">
+                    ${lista.map(p => `
+                        <div class="mobile-card" data-id="${p.id}">
+                            <div class="kebab-menu">
+                                <button class="kebab-trigger">⋮</button>
+                                <div class="kebab-content horizontal">
+                                    <button class="kebab-item btn-editar" data-id="${p.id}" title="Editar">✏️</button>
+                                    <button class="kebab-item text-danger btn-excluir" data-id="${p.id}" title="Excluir">🗑️</button>
+                                </div>
+                            </div>
+                            <h3 class="mobile-card-title" style="margin-bottom: ${opcoes.preReq ? '0.5rem' : '0'}">${this.escapeHtml(p.especialidade)}</h3>
+                            
+                            ${opcoes.preReq ? `
+                                <div class="mobile-card-info">
+                                    <div class="mobile-card-info-item">
+                                        <i class="ph ph-link" style="font-size: 0.8rem; opacity: 0.7;"></i>
+                                        <span class="text-xs font-semibold text-muted">${this.escapeHtml(resolverPreReq(p))}</span>
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            return desktopHtml + mobileHtml;
         };
 
         listaContainer.innerHTML = `
-            <section class="mb-6">
-                <h2 class="section-title" style="margin-bottom: 0.75rem;">🟢 Acesso Direto <span class="badge badge-success">${filtrar(acessoDireto).length}</span></h2>
+            <section class="mb-10">
+                <h2 class="section-title" style="margin-bottom: 1.25rem;">🟢 Acesso Direto <span class="badge badge-success">${filtrar(acessoDireto).length}</span></h2>
                 ${renderizarTabela(filtrar(acessoDireto))}
             </section>
 
-            <section class="mb-6">
-                <h2 class="section-title" style="margin-bottom: 0.75rem;">🔗 Com Pré-requisito <span class="badge badge-info">${filtrar(comPreRequisito).length}</span></h2>
+            <section class="mb-10">
+                <h2 class="section-title" style="margin-bottom: 1.25rem;">🔗 Com Pré-requisito <span class="badge badge-info">${filtrar(comPreRequisito).length}</span></h2>
                 ${renderizarTabela(filtrar(comPreRequisito), { preReq: true })}
             </section>
 
-            <section class="mb-6">
-                <h2 class="section-title" style="margin-bottom: 0.75rem;">📋 Área de Atuação <span class="badge badge-warning">${filtrar(areasAtuacao).length}</span></h2>
+            <section class="mb-10">
+                <h2 class="section-title" style="margin-bottom: 1.25rem;">📋 Área de Atuação <span class="badge badge-warning">${filtrar(areasAtuacao).length}</span></h2>
                 ${renderizarTabela(filtrar(areasAtuacao), { preReq: true })}
             </section>
         `;

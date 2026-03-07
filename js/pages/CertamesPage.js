@@ -301,23 +301,8 @@ export class CertamesPage {
             </div>
 
             <div id="certames-list-container">
-                <div class="table-container">
-                    <div class="table-responsive">
-                        <table class="table" id="certames-table">
-                            <thead>
-                                <tr>
-                                    <th>Certame</th>
-                                    <th>Instituição</th>
-                                    <th>Último Evento</th>
-                                    <th>Próximo Evento</th>
-                                    <th style="text-align: right; width: 140px;">Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody id="certames-tbody">
-                                <tr><td colspan="5" class="text-center">Carregando...</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+                <div class="text-center p-10">
+                    <p class="text-muted italic">Carregando lista de certames...</p>
                 </div>
             </div>
         `;
@@ -371,58 +356,122 @@ export class CertamesPage {
     }
 
     async renderList() {
-        const tbody = document.getElementById('certames-tbody');
-        if (!tbody) return;
-
         const certamesFiltrados = this.filtrarESortearCertames();
 
         if (certamesFiltrados.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" class="text-center p-10"><div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Nenhum certame encontrado</div></div></td></tr>';
+            const container = document.getElementById('certames-list-container');
+            if (container) container.innerHTML = '<div class="text-center p-10"><div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">Nenhum certame encontrado</div></div></div>';
             return;
         }
 
-        tbody.innerHTML = certamesFiltrados.map(c => {
+        const desktopHtml = `
+            <div class="table-container desktop-only">
+                <div class="table-responsive">
+                    <table class="table" id="certames-table">
+                        <thead>
+                            <tr>
+                                <th>Certame</th>
+                                <th>Instituição</th>
+                                <th>Último Evento</th>
+                                <th>Próximo Evento</th>
+                                <th style="text-align: right; width: 140px;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="certames-tbody">
+                            ${certamesFiltrados.map(c => {
             const inst = this.instituicoesMap.get(c.instituicaoId);
             const isSeguindo = this.seguidos.has(c.id);
             const { ultimo, proximo } = this._calcularDatas(c.id);
-
             return `
-                <tr class="clickable-row" data-id="${c.id}">
-                    <td data-label="Certame">
-                        <div class="certame-nome-cell" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
-                            <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
-                                ${isSeguindo ? '★' : '☆'}
-                            </button>
-                            <span>${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}</span>
-                        </div>
-                    </td>
-                    <td data-label="Instituição">
-                        <span class="text-muted" style="font-size: 0.9rem;">${inst ? this.escapeHtml(inst.nome) : 'Desconhecida'}</span>
-                    </td>
-                    <td data-label="Último Evento">
-                        ${ultimo ? `
-                            <div class="text-xs font-semibold">${this.escapeHtml(ultimo.nome)}</div>
-                            <div class="text-muted" style="font-size: 0.75rem;">${formatarData(ultimo.data.toISOString())}</div>
-                        ` : '<span class="text-muted">—</span>'}
-                    </td>
-                    <td data-label="Próximo Evento">
-                        ${proximo ? `
-                            <div class="text-xs font-semibold text-primary">${this.escapeHtml(proximo.nome)}</div>
-                            <div class="text-muted" style="font-size: 0.75rem;">${formatarData(proximo.data.toISOString())}</div>
-                        ` : '<span class="text-muted">—</span>'}
-                    </td>
-                    <td data-label="Ações" style="text-align: right;" onclick="event.stopPropagation()">
-                        <div class="kebab-menu">
-                            <button class="kebab-trigger">⋮</button>
-                            <div class="kebab-content horizontal">
-                                <button class="kebab-item btn-editar-certame" data-id="${c.id}" title="Editar">✏️</button>
-                                <button class="kebab-item text-danger btn-excluir-certame" data-id="${c.id}" title="Excluir">🗑️</button>
+                                    <tr class="clickable-row" data-id="${c.id}">
+                                        <td>
+                                            <div class="certame-nome-cell" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
+                                                <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
+                                                    ${isSeguindo ? '★' : '☆'}
+                                                </button>
+                                                <span>${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="text-muted" style="font-size: 0.9rem;">${inst ? this.escapeHtml(inst.nome) : 'Desconhecida'}</span>
+                                        </td>
+                                        <td>
+                                            ${ultimo ? `
+                                                <div class="text-xs font-semibold">${this.escapeHtml(ultimo.nome)}</div>
+                                                <div class="text-muted" style="font-size: 0.75rem;">${formatarData(ultimo.data.toISOString())}</div>
+                                            ` : '<span class="text-muted">—</span>'}
+                                        </td>
+                                        <td>
+                                            ${proximo ? `
+                                                <div class="text-xs font-semibold text-primary">${this.escapeHtml(proximo.nome)}</div>
+                                                <div class="text-muted" style="font-size: 0.75rem;">${formatarData(proximo.data.toISOString())}</div>
+                                            ` : '<span class="text-muted">—</span>'}
+                                        </td>
+                                        <td style="text-align: right;" onclick="event.stopPropagation()">
+                                            <div class="kebab-menu">
+                                                <button class="kebab-trigger">⋮</button>
+                                                <div class="kebab-content horizontal">
+                                                    <button class="kebab-item btn-editar-certame" data-id="${c.id}" title="Editar">✏️</button>
+                                                    <button class="kebab-item text-danger btn-excluir-certame" data-id="${c.id}" title="Excluir">🗑️</button>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `;
+        }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+
+        const mobileHtml = `
+            <div class="mobile-cards-container mobile-only">
+                ${certamesFiltrados.map(c => {
+            const inst = this.instituicoesMap.get(c.instituicaoId);
+            const isSeguindo = this.seguidos.has(c.id);
+            const { ultimo, proximo } = this._calcularDatas(c.id);
+            return `
+                        <div class="mobile-card clickable-row ${isSeguindo ? 'border-amber-200 bg-amber-50/20' : ''}" data-id="${c.id}">
+                            <div class="mobile-card-certame-header">
+                                <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}">
+                                    ${isSeguindo ? '★' : '☆'}
+                                </button>
+                                <div class="kebab-menu">
+                                    <button class="kebab-trigger">⋮</button>
+                                    <div class="kebab-content horizontal">
+                                        <button class="kebab-item btn-editar-certame" data-id="${c.id}" title="Editar">✏️</button>
+                                        <button class="kebab-item text-danger btn-excluir-certame" data-id="${c.id}" title="Excluir">🗑️</button>
+                                    </div>
+                                </div>
+                                <h3 class="text-xl font-black text-slate-800">${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}</h3>
+                                <p class="text-[10px] font-bold text-slate-500 uppercase">${inst ? this.escapeHtml(inst.nome) : 'Banca Desconhecida'}</p>
+                            </div>
+                            
+                            <div class="mobile-card-events">
+                                <div class="mobile-event-box">
+                                    <h4>Último Evento</h4>
+                                    ${ultimo ? `
+                                        <p>${this.escapeHtml(ultimo.nome)}</p>
+                                        <span>${formatarData(ultimo.data.toISOString())}</span>
+                                    ` : '<p class="text-muted">—</p>'}
+                                </div>
+                                <div class="mobile-event-box ${proximo ? 'border-l border-slate-200 pl-3' : ''}">
+                                    <h4 class="${proximo ? 'text-primary' : ''}">Próximo Evento</h4>
+                                    ${proximo ? `
+                                        <p class="text-primary">${this.escapeHtml(proximo.nome)}</p>
+                                        <span class="text-primary font-bold">${formatarData(proximo.data.toISOString())}</span>
+                                    ` : '<p class="text-muted">—</p>'}
+                                </div>
                             </div>
                         </div>
-                    </td>
-                </tr>
-            `;
-        }).join('');
+                    `;
+        }).join('')}
+            </div>
+        `;
+
+        const container_list = document.getElementById('certames-list-container');
+        if (container_list) container_list.innerHTML = desktopHtml + mobileHtml;
 
         this.bindListEvents();
     }

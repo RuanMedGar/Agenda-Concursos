@@ -1,3 +1,5 @@
+import { DeviceUtils } from '../utils/deviceUtils.js';
+
 export class ConnectionModal {
     constructor() {
         this.containerId = 'status-modal-overlay';
@@ -119,7 +121,7 @@ export class ConnectionModal {
     render() {
         if (!this.contentEl) return;
 
-        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        const isMobile = DeviceUtils.isMobile();
         const localNodeLabel = isMobile ? 'Light Node' : 'Supernode';
         const localNodeColor = isMobile ? '#94a3b8' : '#1cc67d';
         const localEmoji = localStorage.getItem('userEmoji') || '👤';

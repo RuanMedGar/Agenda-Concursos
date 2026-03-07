@@ -138,8 +138,8 @@ export class InstituicoesPage {
             return;
         }
 
-        listaContainer.innerHTML = `
-            <div class="table-container">
+        const desktopHtml = `
+            <div class="table-container desktop-only">
                 <div class="table-responsive">
                     <table class="table">
                         <thead>
@@ -154,11 +154,11 @@ export class InstituicoesPage {
                         <tbody>
                             ${filtradas.map(inst => `
                                 <tr data-id="${inst.id}">
-                                    <td data-label="Instituição"><strong>${this.escapeHtml(inst.nome)}</strong></td>
-                                    <td data-label="Sigla">${inst.sigla ? this.escapeHtml(inst.sigla) : '—'}</td>
-                                    <td data-label="Localização">${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : '—'}</td>
-                                    <td data-label="Site">${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
-                                    <td data-label="Ações" style="text-align: right;" onclick="event.stopPropagation()">
+                                    <td><strong>${this.escapeHtml(inst.nome)}</strong></td>
+                                    <td>${inst.sigla ? this.escapeHtml(inst.sigla) : '—'}</td>
+                                    <td>${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : '—'}</td>
+                                    <td>${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
+                                    <td style="text-align: right;" onclick="event.stopPropagation()">
                                         <div class="kebab-menu">
                                             <button class="kebab-trigger">⋮</button>
                                             <div class="kebab-content horizontal">
@@ -174,6 +174,39 @@ export class InstituicoesPage {
                 </div>
             </div>
         `;
+
+        const mobileHtml = `
+            <div class="mobile-cards-container mobile-only">
+                ${filtradas.map(inst => `
+                    <div class="mobile-card" data-id="${inst.id}">
+                        <div class="kebab-menu">
+                            <button class="kebab-trigger">⋮</button>
+                            <div class="kebab-content horizontal">
+                                <button class="kebab-item btn-editar" data-id="${inst.id}" title="Editar">✏️</button>
+                                <button class="kebab-item text-danger btn-excluir" data-id="${inst.id}" title="Excluir">🗑️</button>
+                            </div>
+                        </div>
+                        ${inst.sigla ? `<span class="mobile-card-tag text-primary">${this.escapeHtml(inst.sigla)}</span>` : ''}
+                        <h3 class="mobile-card-title">${this.escapeHtml(inst.nome)}</h3>
+                        
+                        <div class="mobile-card-info">
+                            <div class="mobile-card-info-item">
+                                <i class="ph ph-map-pin"></i>
+                                <span>${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : 'Localização não definida'}</span>
+                            </div>
+                            ${inst.site ? `
+                                <div class="mobile-card-info-item">
+                                    <i class="ph ph-globe"></i>
+                                    <a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary font-bold">Acessar Site Institucional</a>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+
+        listaContainer.innerHTML = desktopHtml + mobileHtml;
 
         this.bindActionEvents();
     }

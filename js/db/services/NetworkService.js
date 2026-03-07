@@ -15,6 +15,7 @@
  */
 
 import { TrysteroAdapter } from './TrysteroAdapter.js';
+import { DeviceUtils } from '../../utils/deviceUtils.js';
 
 // ── Estado global ──────────────────────────────────────────────────────────
 
@@ -273,7 +274,7 @@ export const NetworkService = {
      * @returns {boolean}
      */
     isMobile() {
-        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        return DeviceUtils.isMobile();
     },
 
 
