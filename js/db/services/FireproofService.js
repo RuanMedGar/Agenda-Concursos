@@ -206,18 +206,41 @@ export const FireproofService = {
         net.onBlockRequested = async (cid, peerId) => {
             console.log(`[P2P] 📤 Peer ${peerId} solicitou o bloco/raiz: ${cid}`);
             try {
-                // Exporta os blocos a partir da raiz solicitada
+                // 1. Preparar formatador CAR Binário
+                const { CarWriter } = await import('https://esm.sh/@ipld/car@5.4.2/writer');
+
+                // Converte a string CID para a instância requerida pelo IPLD
+                const { CID } = await import('https://esm.sh/multiformats@13.1.0/cid');
+                const rootCid = typeof cid === 'string' ? CID.parse(cid) : cid;
+
+                const { writer, out } = CarWriter.create([rootCid]);
+
+                // 2. Coletar a stream binária de saída em paralelo (Os bytes reais pro Trystero)
                 const chunks = [];
-                // Se o cid for o root, exportamos a partir dele. Fireproof v0.24 suporta root no export
-                for await (const chunk of this.db.export({ root: cid })) {
-                    chunks.push(chunk);
+                const readPromise = (async () => {
+                    for await (const chunk of out) {
+                        chunks.push(chunk);
+                    }
+                })();
+
+                // 3. Iterar nos blocos requisitados e escrevê-los no CAR validamente
+                // this.db.export() itera objetos javascript puros {cid, bytes} salvos no banco
+                let count = 0;
+                for await (const blockObj of this.db.export({ root: cid })) {
+                    await writer.put(blockObj);
+                    count++;
                 }
+
+                await writer.close();
+                await readPromise; // Aguarda a renderização completa
+
                 if (chunks.length > 0) {
                     const carData = new Uint8Array(await new Blob(chunks).arrayBuffer());
+                    console.log(`[P2P] 📦 Despachando arquivo CAR com ${count} blocos (${carData.length} bytes) para ${peerId}.`);
                     net.deliverBlock(carData, peerId, { root: cid });
                 }
             } catch (e) {
-                console.warn(`[P2P] ❌ Falha ao exportar blocos para ${peerId}:`, e);
+                console.warn(`[P2P] ❌ Falha ao montar/exportar arquivo CAR para ${peerId}:`, e);
             }
         };
 

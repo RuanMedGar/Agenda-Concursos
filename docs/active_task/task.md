@@ -1,9 +1,8 @@
-# Task: Redesign "Minha Agenda" Page
+# Task: Fix CBOR Decode Error on P2P Block Receive
 
-- [x] Analyze current `AgendaPage.js` structure and requirements.
-- [x] Create HTML/CSS mock (`tests/mock_minha_agenda.html`).
-- [x] Request user feedback on the mock.
-- [x] Refactor `AgendaPage.js` logic to use the new HTML/CSS structure.
-- [x] Update `components.css` / `pages.css` with the new styles for the agenda.
-- [/] Verify functionality (tabs, marking as done, reverting).
-- [ ] Commit and push to `feat/redesign-minha-agenda`.
+- [x] Investigate error source (`importFromCAR` in `FireproofService.js`)
+- [ ] Investigate how blocks are sent (`deliverBlock` in `NetworkService.js`)
+- [ ] Identify if the issue is Fireproof's `export` generating invalid CAR or Trystero mangling the payload
+- [x] Fix the code (either encoding/decoding or correct export/import mechanisms)
+- [/] Test the communication locally
+- [ ] Commit fix
