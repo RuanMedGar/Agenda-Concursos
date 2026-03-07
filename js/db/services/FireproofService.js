@@ -35,12 +35,12 @@ export const FireproofService = {
 
         // Inicializa o banco de dados
         if (typeof fireproof !== 'function') {
-            console.error('[Fireproof] O motor "fireproof" não foi encontrado no namespace global window.Fireproof.fireproof.', {
-                Fireproof: window.Fireproof,
-                fireproof
-            });
-            throw new Error('Falha ao carregar motor Fireproof. Verifique a conexão com o CDN e se o script IIFE foi carregado.');
+            console.error('[Fireproof] O motor "fireproof" não foi encontrado no namespace global.', { fireproof });
+            throw new Error('Falha ao carregar motor Fireproof.');
         }
+
+        // Criar a instância do banco de dados (SSOT v0.24)
+        this.db = fireproof('agenda-residencia-v024');
 
         // Configura a sincronizacao via Oedipa (P2P)
         await this.setupTrysteroConnector();
