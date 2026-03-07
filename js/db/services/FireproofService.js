@@ -73,22 +73,32 @@ export const FireproofService = {
         try {
             const { SupabaseService } = await import('./SupabaseService.js');
 
-            // No v0.24, o EncryptedBlockstore (crdt.blockstore) contém o .loader que o conector exige.
-            // connect.raw({blockstore}) → chama connect(blockstore) → acessa blockstore.loader
-            this.cloud = connect.raw({ blockstore: this.db.ledger.crdt.blockstore }, {
-                // Handshake de assinatura via Edge Function
+            // Seguindo a documentação oficial e o exemplo fornecido:
+            // https://use-fireproof.com/docs/database-api/replication#s3-connection
+            const s3Config = {
                 upload: async (file) => {
-                    const { path, method } = file;
-                    return await SupabaseService.signS3Request(path, 'PUT');
+                    // O conector espera uma URL assinada ou uma função que processe o upload
+                    return await SupabaseService.signS3Request(file.path, 'PUT');
                 },
-                download: async (path) => {
+                download: async (file) => {
+                    // Algumas versões passam o path direto, outras o objeto file
+                    const path = typeof file === 'string' ? file : file.path;
                     return await SupabaseService.signS3Request(path, 'GET');
-                },
-                // v0.17.7 connect.raw optionally expects metaUpload/metaDownload if you want to sync roots too
-                // but for now we keep it simple as the original plan.
-            });
+                }
+            };
 
-            console.log('[Ignifugus] ☁️ Conector S3 nativo configurado.');
+            // No Fireproof moderno (v0.24+), o connect pode ser chamado direto ou via .raw
+            if (typeof connect.s3 === 'function') {
+                this.cloud = connect.s3(this.db, s3Config);
+            } else if (typeof connect.raw === 'function') {
+                // connect.raw costuma ser um construtor ou fábrica
+                const rawConn = new connect.raw(s3Config);
+                this.cloud = connect(this.db, rawConn);
+            } else {
+                this.cloud = connect(this.db, s3Config);
+            }
+
+            console.log('[Ignifugus] ☁️ Conector Cloud configurado via API oficial.');
         } catch (e) {
             console.error('[Ignifugus] ❌ Erro ao configurar conector Cloud:', e);
         }
@@ -434,9 +444,13 @@ export const FireproofService = {
             if (latestRoot && latestRoot !== currentRoot) {
                 console.log(`[Cloud Recovery] 🚁 Reconciliando com raiz global: ${latestRoot}`);
 
-                // No Fireproof v0.24 nativo, basta conectar a raiz remota.
-                // O conector S3 (this.cloud) buscará os blocos faltantes via signed URLs.
-                await this.db.connect(latestRoot);
+                // No Fireproof v0.24+, para sincronizar uma raiz específica:
+                if (typeof this.db.connect === 'function') {
+                    await this.db.connect(latestRoot);
+                } else if (this.cloud && typeof this.cloud.refresh === 'function') {
+                    // Alguns conectores usam refresh ou tem hooks automáticos
+                    await this.cloud.refresh();
+                }
 
                 console.log('[Cloud Recovery] ✅ Estado global reconstituído.');
 

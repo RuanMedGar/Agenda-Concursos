@@ -4,9 +4,8 @@
  * Este arquivo serve como a SSOT (Single Source of Truth) para as bibliotecas do projeto.
  */
 
-// Core do Banco de Dados (Merkle CRDT)
-import { fireproof, index } from 'fireproof';
-import { connect } from 'fireproof/connect';
+// Core do Banco de Dados e Conectores
+import { fireproof, index, connect } from 'fireproof';
 export { fireproof, index, connect };
 
 // Camadas de Rede P2P (Trystero)
