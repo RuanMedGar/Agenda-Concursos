@@ -10,8 +10,8 @@
 
 | Pacote | Versão | Função |
 | :--- | :--- | :--- |
-| `use-fireproof` | 0.24.12 | **Pacote Unificado Real** (Contém `toCloud`) |
-| `@fireproof/core` | 0.24.12 | Core do banco (Merkle CRDT) |
+| `@fireproof/core` | 0.24.12 | Core do banco (`fireproof`, `index`) |
+| `@fireproof/use-fireproof` | 0.24.12 | Sincronismo Cloud e Gateway (`toCloud`) |
 
 ### Exports do gateway cloud (`core-gateways-cloud`)
 ```
@@ -55,12 +55,10 @@ toCloud({ urls, events, context, strategy })
 
 ---
 
-## 🛠️ Conclusão da Investigação (Fev/Mar 2026)
-
 - O erro `fireproof is undefined` ocorria porque o import map apontava para `https://esm.sh/fireproof`, que é uma lib de Firebase antiga.
-- Devemos usar `https://esm.sh/use-fireproof@0.24.12`.
-- A API de sincronismo unificada é o `toCloud`.
-- O pacote `@fireproof/s3` não é necessário/não existe nesta estrutura; tudo é gerido via `toCloud` com estratégias customizadas.
+- O pacote `use-fireproof` na verdade é modular e não re-exporta o motor `fireproof` em seu facade principal da ESM.sh.
+- **Solução**: Mapear `@fireproof/core` para o motor e `@fireproof/use-fireproof` para o conector cloud.
+- No `deps.js`, importar separadamente: `fireproof` de `@fireproof/core` e `toCloud` de `@fireproof/use-fireproof`.
 
 ---
 

@@ -115,11 +115,10 @@ export const SupabaseService = {
                 .from('snapshots')
                 .select('cid')
                 .order('created_at', { ascending: false })
-                .limit(1)
-                .single();
+                .limit(1);
 
-            if (error && error.code !== 'PGRST116') throw error;
-            return data?.cid || null;
+            if (error) throw error;
+            return data?.[0]?.cid || null;
         } catch (e) {
             console.error('[Supabase] Erro ao buscar root recente:', e.message);
             return null;

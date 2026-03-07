@@ -1,0 +1,1 @@
+Couldn't find the requested file /dist/fireproof.all.mjs in @fireproof/core.
