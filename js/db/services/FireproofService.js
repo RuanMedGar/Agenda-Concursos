@@ -188,9 +188,16 @@ export const FireproofService = {
                     // se o conector cloud estiver instanciado.
                     if (this.cloud) {
                         console.log('[Ignifugus] ☁️ Sincronismo nativo S3 em background...');
-                        // ⚓ BEACON: Além dos blocos, precisamos salvar a raiz na tabela para recuperação
+                        // ⚓ BEACON: Salvar a raiz + o arquivo CAR no Supabase
                         const { SupabaseService } = await import('./SupabaseService.js');
-                        await SupabaseService.saveSnapshot(root);
+                        try {
+                            const carBlob = await this.exportToCAR();
+                            await SupabaseService.saveSnapshot(root, carBlob);
+                        } catch (carErr) {
+                            console.warn('[Ignifugus] Falha ao exportar CAR para backup:', carErr.message);
+                            // Fallback: salva ao menos o CID como beacon
+                            await SupabaseService.saveSnapshot(root);
+                        }
                     }
                 }
             }

@@ -39,12 +39,30 @@ export const SupabaseService = {
      * Salva o Root CID no Supabase como um "Beacon" de estado global
      * E faz o upload do arquivo consolidado (.car) para o Storage.
      */
+    lastCID: null,
+
     async saveSnapshot(rootCID, carBlob = null) {
         if (!await this.init()) return;
 
         const now = Date.now();
         if (now - this.lastWrite < this.WRITE_COOLDOWN) {
             return;
+        }
+
+        // Deduplicação: não salva se o CID é idêntico ao último
+        if (this.lastCID === rootCID) {
+            console.log('[Supabase] ⏭️ CID idêntico ao último, pulando...');
+            return;
+        }
+
+        // Verificação extra via banco (primeira vez ou se lastCID não foi preenchido)
+        if (!this.lastCID) {
+            const latestCID = await this.getLatestRoot();
+            this.lastCID = latestCID;
+            if (latestCID === rootCID) {
+                console.log('[Supabase] ⏭️ CID já é o mais recente no banco, pulando...');
+                return;
+            }
         }
 
         try {
@@ -57,6 +75,7 @@ export const SupabaseService = {
                 }]);
 
             if (dbError) throw dbError;
+            this.lastCID = rootCID;
 
             // 2. Faz o Upload do Arquivo (Storage) se fornecido
             if (carBlob) {
