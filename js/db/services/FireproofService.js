@@ -73,8 +73,16 @@ export const FireproofService = {
         try {
             const { SupabaseService } = await import('./SupabaseService.js');
 
+            // 🌉 BRIDGE: O conector v0.17 espera que 'loader.ready' seja uma Promise (propriedade)
+            // No v0.24, 'crdt.ready' é uma função async. Criamos um bridge para compatibilidade.
+            const crdt = this.db.ledger.crdt;
+            const loaderBridge = {
+                blockstore: crdt,
+                ready: crdt.ready() // Inicia a Promise e a expõe como propriedade
+            };
+
             // Conector nativo Fireproof v0.24
-            this.cloud = connect.raw(this.db.ledger.crdt, {
+            this.cloud = connect.raw({ blockstore: loaderBridge }, {
                 // Handshake de assinatura via Edge Function
                 upload: async (file) => {
                     const { path, method } = file;
