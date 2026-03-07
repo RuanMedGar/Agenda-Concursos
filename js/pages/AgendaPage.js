@@ -100,21 +100,19 @@ export class AgendaPage {
                 <h1 class="page-title">📅 Minha Agenda</h1>
             </div>
 
-            <div class="tabs">
-                <button class="tab ${this.abaAtiva === 'pendente' ? 'active' : ''}" data-aba="pendente">
-                    Pendentes
-                </button>
-                <button class="tab ${this.abaAtiva === 'concluido' ? 'active' : ''}" data-aba="concluido">
-                    Concluídas
-                </button>
+            <div class="agenda-tabs mb-6">
+                <div class="agenda-tab ${this.abaAtiva === 'pendente' ? 'active' : ''}" data-aba="pendente">
+                    <i class="ph-bold ph-hourglass-high mr-2"></i> Pendentes
+                </div>
+                <div class="agenda-tab ${this.abaAtiva === 'concluido' ? 'active' : ''}" data-aba="concluido">
+                    <i class="ph-bold ph-check-circle mr-2"></i> Concluídas
+                </div>
             </div>
 
-            <div class="agenda-container">
-                <div class="agenda-items">
-                    ${data.length === 0
-                ? `<p class="text-center text-muted" style="padding: 2rem;">Nenhuma etapa ${this.abaAtiva === 'pendente' ? 'pendente' : 'concluída'} encontrada.</p>`
+            <div class="agenda-container space-y-6">
+                ${data.length === 0
+                ? `<div class="empty-state text-center text-muted p-8">Nenhuma etapa ${this.abaAtiva === 'pendente' ? 'pendente' : 'concluída'} encontrada.</div>`
                 : data.map(item => this.renderAgendaItem(item)).join('')}
-                </div>
             </div>
         `;
 
@@ -246,56 +244,57 @@ export class AgendaPage {
         let labelDias = '';
 
         if (concluida) {
-            statusClass = 'concluido';
-            labelDias = 'Concluída';
+            statusClass = 'status-concluido';
+            labelDias = '<i class="ph-fill ph-check-circle"></i> Concluída';
         } else {
-            statusClass = diasFaltando === 0 ? 'hoje' : diasFaltando <= 3 ? 'perigo' : 'tranquilo';
-            const sufixo = tipoData === 'inicio' ? ' (Início)' : tipoData === 'fim' ? ' (Fim)' : '';
+            statusClass = diasFaltando === 0 ? 'status-danger' : diasFaltando <= 3 ? 'status-warning' : 'status-tranquilo';
+            const sufixo = tipoData === 'inicio' ? ' para iniciar' : tipoData === 'fim' ? ' para encerrar' : '';
 
             if (diasFaltando === 0) {
-                labelDias = `É HOJE!${sufixo}`;
+                labelDias = `<i class="ph-fill ph-warning-circle"></i> É HOJE!${sufixo}`;
             } else if (diasFaltando === 1) {
-                labelDias = `Amanhã${sufixo}`;
+                labelDias = `<i class="ph-bold ph-clock"></i> Amanhã${sufixo}`;
+            } else if (diasFaltando <= 3) {
+                labelDias = `<i class="ph-bold ph-clock"></i> Faltam ${diasFaltando} dias${sufixo}`;
             } else {
-                labelDias = `Faltam ${diasFaltando} dias${sufixo}`;
+                labelDias = `<i class="ph-bold ph-calendar"></i> Faltam ${diasFaltando} dias${sufixo}`;
             }
         }
 
         return `
-            <div class="agenda-card ${concluida ? 'concluida' : ''}" data-etapa-id="${etapa.id || etapa._id}">
-                <div class="agenda-card-header">
-                    <div class="inst-info">
-                        <span class="inst-nome">${instituicao?.sigla || (instituicao ? this.escapeHtml(instituicao.nome) : 'Instituição')} ${certame.ano}.${certame.semestre}</span>
+            <div class="agenda-card ${statusClass} ${concluida ? 'concluida' : ''}" data-etapa-id="${etapa.id || etapa._id}">
+                <div class="card-status-bar"></div>
+                <div class="card-header">
+                    <div class="inst-badge ${concluida ? '!bg-slate-200 !text-slate-600' : ''}">
+                        <i class="ph-bold ph-buildings"></i> ${instituicao?.sigla || (instituicao ? this.escapeHtml(instituicao.nome) : 'Instituição')} ${certame.ano}.${certame.semestre}
                     </div>
-                </div>
-                
-                <div class="agenda-card-body">
-                    <div class="etapa-info">
-                        <div class="etapa-nome">
-                            ${this.escapeHtml(etapa.nome)}
-                            ${etapa.perfil ? (Array.isArray(etapa.perfil) ? etapa.perfil.map(p => `<span class="badge-perfil-local">${this.escapeHtml(p)}</span>`).join(' ') : `<span class="badge-perfil-local">${this.escapeHtml(etapa.perfil)}</span>`) : ''}
-                        </div>
-                        <div class="etapa-data">${this._formatarDataEtapa(etapa)}</div>
-                    </div>
-                    <div class="agenda-status ${statusClass}">
+                    <div class="time-badge">
                         ${labelDias}
                     </div>
                 </div>
-
-                <div class="agenda-card-actions">
-                    ${concluida
-                ? `<button class="btn-uncheck-etapa" title="Reverter conclusão">
-                             <span class="icon-uncheck">↺</span>
-                             Reverter
-                           </button>`
-                : `<button class="btn-check-etapa" title="Marcar como realizada">
-                             <span class="icon-check">✓</span>
-                             Concluir
-                           </button>`
+                
+                <div class="card-body">
+                    <h3 class="etapa-title">
+                        ${this.escapeHtml(etapa.nome)}
+                        ${etapa.perfil ? (Array.isArray(etapa.perfil) ? etapa.perfil.map(p => `<span class="perfil-badge">${this.escapeHtml(p)}</span>`).join(' ') : `<span class="perfil-badge">${this.escapeHtml(etapa.perfil)}</span>`) : ''}
+                    </h3>
+                    <div class="etapa-date">
+                        <i class="ph-bold ph-calendar-blank"></i> ${this._formatarDataEtapa(etapa)}
+                    </div>
+                    
+                    <div class="card-actions">
+                        ${concluida
+                ? `<button class="btn btn-revert btn-uncheck-etapa" title="Reverter conclusão">
+                                 <i class="ph-bold ph-arrow-counter-clockwise"></i> Reverter
+                               </button>`
+                : `<button class="btn btn-success btn-check-etapa" title="Marcar como realizada">
+                                 <i class="ph-bold ph-check"></i> Concluir
+                               </button>`
             }
-                    <a href="#/certames?id=${certame.id}" class="btn-ver-detalhes">
-                        Ver detalhes
-                    </a>
+                        <a href="#/certames?id=${certame.id}" class="btn btn-outline btn-ver-detalhes">
+                            <i class="ph-bold ph-eye"></i> Detalhes
+                        </a>
+                    </div>
                 </div>
             </div>
         `;
@@ -315,7 +314,7 @@ export class AgendaPage {
 
     bindEvents() {
         // Alternância de abas
-        this.container.querySelectorAll('.tab').forEach(tab => {
+        this.container.querySelectorAll('.agenda-tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 this.abaAtiva = tab.dataset.aba;
                 this.render(this.container);

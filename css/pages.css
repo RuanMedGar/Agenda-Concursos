@@ -258,175 +258,219 @@
 }
 
 /* Agenda Page Specifics */
+/* Agenda Page Specifics - Redesign */
+.agenda-tabs {
+    display: flex;
+    background: var(--surface, #ffffff);
+    padding: 0.5rem;
+    border-radius: var(--radius-lg, 12px);
+    border: 1px solid var(--border);
+    margin-bottom: 2rem;
+    box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.05));
+}
+
+.agenda-tab {
+    flex: 1;
+    text-align: center;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-md, 8px);
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.agenda-tab.active {
+    background: var(--primary);
+    color: white;
+    box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.05));
+}
+
+.agenda-tab:not(.active):hover {
+    background: var(--bg-light);
+    color: var(--text-color);
+}
+
 .agenda-items {
+    /* Maintained for older views or if needed */
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
     gap: 1.5rem;
 }
 
 .agenda-card {
-    background: white;
-    border-radius: 1rem;
+    background: var(--surface, #ffffff);
+    border-radius: var(--radius-lg, 12px);
     border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm, 0 1px 2px 0 rgba(0, 0, 0, 0.05));
     overflow: hidden;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    margin-bottom: 1.5rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
     display: flex;
     flex-direction: column;
 }
 
 .agenda-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.1));
+    transform: translateY(-2px);
     border-color: var(--primary);
 }
 
-.agenda-card-header {
-    background: #f8fafc;
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+.card-status-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
 }
 
-.agenda-card-body {
-    padding: 1.25rem;
+.status-danger .card-status-bar {
+    background-color: var(--danger);
+}
+
+.status-warning .card-status-bar {
+    background-color: var(--warning);
+}
+
+.status-tranquilo .card-status-bar {
+    background-color: var(--primary);
+}
+
+.status-concluido .card-status-bar {
+    background-color: var(--success);
+}
+
+.card-header {
+    padding: 1.25rem 1.5rem 0.75rem 2rem;
     display: flex;
     justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--bg-light);
+}
+
+.inst-badge {
+    display: inline-flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.5rem;
+    background: #eff6ff;
+    color: var(--primary-dark, #1d4ed8);
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+}
+
+.time-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.status-danger .time-badge {
+    background: #fee2e2;
+    color: var(--danger);
+}
+
+.status-warning .time-badge {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.status-tranquilo .time-badge {
+    background: #e0e7ff;
+    color: var(--primary-dark, #1d4ed8);
+}
+
+.status-concluido .time-badge {
+    background: #dcfce7;
+    color: var(--success);
+}
+
+.card-body {
+    padding: 1rem 1.5rem 1.5rem 2rem;
     flex: 1;
 }
 
-.agenda-status {
-    padding: 0.5rem 1rem;
-    border-radius: 0.75rem;
+.etapa-title {
+    font-size: 1.25rem;
     font-weight: 700;
-    font-size: 0.8rem;
-    text-align: center;
-    min-width: 100px;
-    white-space: nowrap;
-}
-
-.agenda-status.hoje {
-    background: #fefce8;
-    color: #854d0e;
-    border: 1px solid #fde047;
-    animation: agenda-pulse 2s infinite;
-}
-
-@keyframes agenda-pulse {
-    0% {
-        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.4);
-    }
-
-    70% {
-        box-shadow: 0 0 0 8px rgba(234, 179, 8, 0);
-    }
-
-    100% {
-        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0);
-    }
-}
-
-.inst-info {
-    display: flex;
-    flex-direction: column;
-}
-
-.inst-nome {
-    font-weight: 700;
-    color: #1e293b;
-    font-size: 0.95rem;
-}
-
-.inst-sigla {
-    font-size: 0.75rem;
-    color: var(--neutral);
-}
-
-.certame-ano {
-    font-size: 0.75rem;
-    background: rgba(79, 70, 229, 0.08);
-    color: var(--primary);
-    padding: 0.2rem 0.6rem;
-    border-radius: 9999px;
-    font-weight: 600;
-}
-
-.agenda-status.concluido {
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid var(--border);
-}
-
-.agenda-status.perigo {
-    background: #fef2f2;
-    color: #991b1b;
-    border: 1px solid #fecaca;
-}
-
-.agenda-status.tranquilo {
-    background: #f0fdf4;
-    color: #166534;
-    border: 1px solid #bbf7d0;
-}
-
-.agenda-card.concluida {
-    opacity: 0.85;
-}
-
-.agenda-card-actions {
-    padding: 1rem 1.25rem;
-    background: #f8fafc;
-    border-top: 1px solid var(--border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.btn-check-etapa,
-.btn-uncheck-etapa {
-    background: white;
-    border: 1px solid var(--border);
-    font-size: 0.85rem;
-    font-weight: 600;
-    padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
-    cursor: pointer;
-    transition: all 0.2s;
+    color: var(--text-color);
+    margin-bottom: 0.5rem;
     display: flex;
     align-items: center;
     gap: 0.5rem;
 }
 
-.btn-check-etapa {
-    color: var(--success);
-}
-
-.btn-uncheck-etapa {
-    color: var(--neutral);
-}
-
-.btn-check-etapa:hover {
-    background: #f0fdf4;
-    border-color: var(--success);
-}
-
-.btn-uncheck-etapa:hover {
-    background: #f8fafc;
-    border-color: var(--neutral);
-}
-
-.btn-ver-detalhes {
-    font-size: 0.85rem;
-    color: var(--primary);
-    text-decoration: none;
+.perfil-badge {
+    font-size: 0.7rem;
+    background: var(--bg-light);
+    border: 1px solid var(--border);
+    padding: 0.1rem 0.5rem;
+    border-radius: 4px;
+    color: var(--text-muted);
     font-weight: 500;
 }
 
-.btn-ver-detalhes:hover {
-    text-decoration: underline;
+.etapa-date {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    margin-bottom: 1.25rem;
+}
+
+.card-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.btn-success {
+    background: var(--success);
+    color: white;
+}
+
+.btn-success:hover {
+    background: #059669;
+    /* hover color */
+}
+
+/* Base btn classes used in the mock that might not exist */
+.btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-color);
+}
+
+.btn-outline:hover {
+    background: var(--bg-light);
+}
+
+.btn-revert {
+    background: #fff1f2;
+    color: var(--danger);
+    border: 1px solid #fecdd3;
+}
+
+.btn-revert:hover {
+    background: #ffe4e6;
+}
+
+.agenda-card.concluida {
+    opacity: 0.8;
+    background: #f8fafc;
+}
+
+.agenda-card.concluida .etapa-title {
+    text-decoration: line-through;
+    color: var(--text-muted);
 }
 
 /* Etapa Tree */

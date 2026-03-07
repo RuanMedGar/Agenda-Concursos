@@ -1,37 +1,39 @@
-# Plano de Implementação: Redesign do Modal de Conexão à Rede
+# Redesign da Página "Minha Agenda"
 
-## Objetivo
-Agora que temos a segregação de modos (Nuvem / P2P) firmemente implementada no nível de serviços (`FireproofService` e `NetworkService`), a comunicação dessa mudança para o usuário final deve ser redesenhada. A arquitetura de interface do "Modal de Conexão à Rede" precisa refletir os dois principais *Modos de Sincronização*: P2P Distribuído e Cloud Fallback (Resiliência).
+Este plano descreve a reformulação visual e estrutural da página principal de acompanhamento do usuário ("Minha Agenda").
 
-## Problema Atual
-A interface do Modal está chumbada no `index.html`. Ela exibe uma "timeline" de conexões (Nostr -> Torrent -> Signaling -> Resgate) que transmite uma visão de baixo nível (etapas técnicas de infraestrutura) em vez de focar no *Modo de Operação* em si, que é o que importa para a UX do aplicativo. Além de que adicionar mais lógica a ele faria o `index.html` crescer desnecessariamente.
+## Objetivo do Redesign
+Melhorar a experiência do usuário ao visualizar suas próximas etapas (provas, inscrições, etc.), trazendo um design mais moderno, limpo e hierarquicamente claro.
 
-## Etapas do Plano de Ação
+## Proposed Changes
 
-### 1. Desacoplar a Camada Visual (Modularização)
-- Extrair o bloco de código HTML do `<div id="status-modal-overlay">` dentro do `index.html`.
-- Criar um novo componente web Vanilla JS: `js/components/ConnectionModal.js`.
-- O modal será instanciado globalmente ou acoplado ao `NetworkService`, controlando sua própria injeção no DOM, eventos de fechar, e atualizações de UI (event listeners para state changes).
+### 1. Novo Layout de Cartões (Agenda Cards)
+- **Cabeçalho do Cartão:** Destacar a instituição e o ano do certame com tipografia forte e cores da marca (primary).
+- **Corpo do Cartão:** 
+  - Exibir o nome da etapa de forma proeminente.
+  - Mostrar a data de forma amigável (ex: "15 de Novembro, 2026").
+  - Emblemas (Badges) visuais para o status de tempo (ex: "É Hoje!", "Faltam 3 dias para encerrar","Longe" ).
+- **Ações:** 
+  - Botão principal para "Concluir" com visual de botão de sucesso (verde).
+  - Botão secundário "Ver detalhes" mais sutil.
+  - Na aba de concluídas, botão "Reverter" com visual de aviso/secundário.
 
-### 2. Propor o "Mock" e Redesign (Visão Clara de Status)
-- Substituir a "Timeline de Resiliência" confusa por um painel de **Modo Atual**:
-  - **Modo P2P (Verde)**: Informa visivelmente "Sincronização em Rede Aberta".
-    - **Lista de Usuários Ativos**: Mostrar a relação completa dos usuários conectados na sala (Nome e Avatar/Emoji do próprio usuário).
-    - **Usuários Fantasmas (Recentes)**: Trazer os usuários que caíram recentemente (que já guardamos no localStorage) e usar um estado desbotado + o emoji de fantasma (👻) para separá-los claramente da contagem/estado ativo real e demonstrar rastreamento offline.
-  - **Modo Nuvem (Azul)**: Informa visivelmente "Sincronização no Modo Nuvem (Isolado)". Foca no fato de que está puxando e enviando blocos para o backup central de resiliência.
-  - **Buscando... (Laranja)**: Estado inicial indicando varredura.
-  - **Offline / Sem Conexão (Vermelho)**: Estado crítico indicando que o Trystero falhou completamente e o Supabase está inacessível. O aplicativo está 100% isolado, operando apenas com dados em cache no dispositivo local.
-- Atualizar dinamicamente o design sem a dependência pesada de `data-val` ou quatro steps estáticos.
+### 2. Navegação em Abas (Tabs)
+Refinar o visual das abas "Pendentes" e "Concluídas" para parecerem *pills* ou segmentos mais modernos, com feedback visual claro de qual aba está ativa.
 
-### 3. Integração e Remoção de Lixo do Index
-- O `main.js` ou inicializador carregará o `new ConnectionModal()`.
-- A API do `NetworkService.updateTimeline()` e `NetworkService.updatePeerCountUI()` precisará delegar as chamadas para métodos da API pública do modal, ou alternativamente, emitir "Eventos de Domínio" (e.g. `window.dispatchEvent(new CustomEvent('network-status-changed', ...))`).
+### 3. Estados Vazios (Empty States)
+Melhorar as ilustrações/ícones dos estados vazios ("Nenhum certame favorito" ou "Nenhuma etapa pendente"), encorajando o usuário a explorar a aba de Certames.
 
-### 4. Implementação Sugerida e Prototipação
-1. Começar escrevendo o componente visual (`ConnectionModal.js`) criando um HTML modular.
-2. Injetar comportamento CSS/Tailwind moderno para tornar o "Status Badge" mais elegante e claro.
-3. Depois de aprovado, ligar o `NetworkService` a ele.
+## Arquivos Afetados
 
-> **Status Atual da Tarefa**:
-> ✅ Branch `feat/redesign-connection-modal` criada.
-> ✅ Mock em andamento para aprovação do design de módulos.
+#### [MODIFY] [AgendaPage.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/pages/AgendaPage.js)
+- Atualizar o método `renderAgendaItem` para gerar o novo HTML.
+- Atualizar a renderização base da página (abas, header).
+
+#### [MODIFY] [pages.css](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/css/pages.css) ou [components.css](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/css/components.css)
+- Adicionar ou modificar as classes `.agenda-card`, `.agenda-status`, etc.
+
+## Verification Plan
+1. **Visualização Inicial:** Abrir o mock `tests/mock_minha_agenda.html` no navegador e validar a responsividade e a estética com o usuário.
+2. **Integração Funcional:** Após aprovação, integrar no `AgendaPage.js`.
+3. **Teste Prático:** Marcar um certame como favorito, visualizar a etapa na agenda, marcar como concluída (verificar se move de aba) e reverter.

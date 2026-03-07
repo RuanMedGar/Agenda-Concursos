@@ -1,17 +1,9 @@
-# Task: Implementação do Adaptador Nativo Fireproof-Supabase (v0.24)
+# Task: Redesign "Minha Agenda" Page
 
-- [x] Fase de Infraestrutura (Handshake)
-    - [x] Criar `supabase/functions/fireproof-s3-sign/index.ts`
-    - [x] Deploy bem-sucedido via Dashboard
-    - [x] Orientar deploy e URLs assinadas
-- [x] Fase de Refatoração do Service (Hybrid Sync)
-    - [x] Monitoramento de `peerCount` e gatilho de isolamento (já existente)
-    - [x] Migrar `recoverFromCloud` para `connect.s3`
-    - [x] Integrar `connect.s3` no gatilho de rede frágil do `NetworkService.js`
-    - [x] Adaptar Trystero para troca de heads (Ledger model)
-    - [x] Remover sistema de backup manual (CAR blobs)
-- [x] Fase de UI e Feedback
-    - [x] Atualizar status do Radar de Conexão (`cloud` timeline indicando sincronismo nativo)
-- [/] Verificação e Testes
-    - [ ] Testar persistência automática
-    - [ ] Testar recuperação de dados em novo dispositivo [ ]
+- [x] Analyze current `AgendaPage.js` structure and requirements.
+- [x] Create HTML/CSS mock (`tests/mock_minha_agenda.html`).
+- [x] Request user feedback on the mock.
+- [x] Refactor `AgendaPage.js` logic to use the new HTML/CSS structure.
+- [x] Update `components.css` / `pages.css` with the new styles for the agenda.
+- [/] Verify functionality (tabs, marking as done, reverting).
+- [ ] Commit and push to `feat/redesign-minha-agenda`.
