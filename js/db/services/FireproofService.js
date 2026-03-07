@@ -581,7 +581,20 @@ export const FireproofService = {
             // Baixar o arquivo .car do Supabase Storage
             const carBlob = await SupabaseService.downloadSnapshot(latestRoot);
             if (!carBlob) {
-                console.warn('[Cloud Recovery] ❌ Arquivo .car não encontrado no bucket.');
+                console.warn('[Cloud Recovery] ❌ Arquivo .car não encontrado no bucket. Tentando re-enviar estado local para corrigir...');
+
+                // Se falta o arquivo remoto, e temos estado local, subimos nosso próprio estado para curar a nuvem.
+                if (currentRoot) {
+                    try {
+                        const localCarBlob = await this.exportToCAR();
+                        if (localCarBlob) {
+                            await SupabaseService.saveSnapshot(currentRoot, localCarBlob);
+                            console.log('[Cloud Recovery] ✅ Estado local enviado para suprir falha no Supabase.');
+                        }
+                    } catch (exportErr) {
+                        console.error('[Cloud Recovery] ❌ Falha ao tentar reenviar estado local:', exportErr);
+                    }
+                }
                 return;
             }
 
