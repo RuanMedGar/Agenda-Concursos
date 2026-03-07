@@ -86,6 +86,25 @@ export const SupabaseService = {
     },
 
     /**
+     * Solicita uma URL assinada para o S3 via Edge Function.
+     * @param {string} path 
+     * @param {'GET'|'PUT'} method 
+     */
+    async signS3Request(path, method = 'GET') {
+        if (!await this.init()) throw new Error('Supabase not initialized');
+
+        const { data, error } = await this.client.functions.invoke('fireproof-s3-sign', {
+            body: { path, method }
+        });
+
+        if (error) throw error;
+        if (!data) throw new Error('No signature received');
+
+        // Retorna o objeto esperado pelo fireproof (signedUrl ou o objeto de upload)
+        return data;
+    },
+
+    /**
      * Busca o Root CID mais recente da comunidade.
      */
     async getLatestRoot() {

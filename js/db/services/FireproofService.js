@@ -4,8 +4,8 @@
  * Gerencia a instancia do banco de dados e a sincronizacao P2P via Trystero.
  */
 
-import { fireproof, index } from '../../deps.js';
-import { NetworkService, peersMap } from './NetworkService.js';
+import { fireproof, index, connect } from '../../deps.js';
+import { NetworkService, peersMap, peerCount } from './NetworkService.js';
 import { TrysteroAdapter } from './TrysteroAdapter.js';
 
 /**
@@ -42,16 +42,46 @@ export const FireproofService = {
             throw new Error('Falha ao carregar motor Fireproof. Verifique a conexão com o CDN e se o script IIFE foi carregado.');
         }
 
-        this.db = fireproof('agenda-residencia-operacional');
-
-        // Configura a sincronizacao via Oedipa
+        // Configura a sincronizacao via Oedipa (P2P)
         await this.setupTrysteroConnector();
+
+        // O conector de Nuvem (S3) NÃO é ativado no init.
+        // Ele aguarda o gatilho de isolamento/rede frágil do NetworkService.
 
         this.initialized = true;
         console.log('✅ Ignifugus inicializado e conectado à Oedipa.');
     },
 
 
+
+    /**
+     * Configura o conector nativo S3 (Supabase) para resiliência.
+     */
+    async setupCloudConnector() {
+        if (!this.db) return;
+
+        try {
+            const { SupabaseService } = await import('./SupabaseService.js');
+
+            // Conector nativo Fireproof v0.24
+            this.cloud = connect.raw(this.db, {
+                // Handshake de assinatura via Edge Function
+                upload: async (file) => {
+                    const { path, method } = file;
+                    return await SupabaseService.signS3Request(path, 'PUT');
+                },
+                download: async (path) => {
+                    return await SupabaseService.signS3Request(path, 'GET');
+                },
+                // v0.17.7 connect.raw optionally expects metaUpload/metaDownload if you want to sync roots too
+                // but for now we keep it simple as the original plan.
+            });
+
+            console.log('[Ignifugus] ☁️ Conector S3 nativo configurado.');
+        } catch (e) {
+            console.error('[Ignifugus] ❌ Erro ao configurar conector Cloud:', e);
+        }
+    },
 
     /**
      * Configura o conector P2P usando o Trystero Data Channel.
@@ -120,7 +150,8 @@ export const FireproofService = {
 
                 if (peers.length > 0) {
                     try {
-                        // 🌐 PRIORIDADE P2P
+                        // 🌐 PRIORIDADE P2P: No v0.24, compartilhamos a raiz
+                        // O peer remoto resolverá via connect(root)
                         if (typeof sendUpdateAll === 'function') {
                             sendUpdateAll({ root });
                         }
@@ -128,15 +159,15 @@ export const FireproofService = {
                         console.warn('[Ignifugus] Falha ao enviar update P2P:', err.message);
                     }
                 } else {
-                    // 🛡️ MODO ISOLADO (Oportunista): Salva no Supabase
-                    // Tentamos salvar o snapshot completo (Root + CAR)
-                    this.exportToCAR().then(carBlob => {
-                        import('./SupabaseService.js').then(async ({ SupabaseService }) => {
-                            await SupabaseService.saveSnapshot(root, carBlob);
-                        });
-                    }).catch(e => {
-                        console.warn('[Ignifugus] Falha ao exportar CAR para backup:', e);
-                    });
+                    // 🛡️ MODO ISOLADO: O Fireproof v0.24 com conector S3 ativo
+                    // salvará os blocos automaticamente após o próximo put/subscribe
+                    // se o conector cloud estiver instanciado.
+                    if (this.cloud) {
+                        console.log('[Ignifugus] ☁️ Sincronismo nativo S3 em background...');
+                        // ⚓ BEACON: Além dos blocos, precisamos salvar a raiz na tabela para recuperação
+                        const { SupabaseService } = await import('./SupabaseService.js');
+                        await SupabaseService.saveSnapshot(root);
+                    }
                 }
             }
         }, true);
@@ -383,37 +414,26 @@ export const FireproofService = {
      */
     async recoverFromCloud() {
         try {
+            if (!this.cloud) await this.setupCloudConnector();
+
             const { SupabaseService } = await import('./SupabaseService.js');
             const latestRoot = await SupabaseService.getLatestRoot();
             const currentRoot = await this.getRootCID();
 
             if (latestRoot && latestRoot !== currentRoot) {
-                console.log(`[Cloud Recovery] 🚁 Raiz global encontrada: ${latestRoot}`);
+                console.log(`[Cloud Recovery] 🚁 Reconciliando com raiz global: ${latestRoot}`);
 
-                // 1. Tenta baixar o arquivo CAR para garantir que temos os blocos (Isolamento Total)
-                const carData = await SupabaseService.downloadSnapshot(latestRoot);
-                if (carData) {
-                    console.log('[Cloud Recovery] 📥 Blocos CAR baixados. Importando...');
-                    await this.db.import(carData);
-                }
-
-                // 2. Conecta e mescla
-                console.log('[Cloud Recovery] 📡 Snapshot sincronizado. Conectando raiz...');
+                // No Fireproof v0.24 nativo, basta conectar a raiz remota.
+                // O conector S3 (this.cloud) buscará os blocos faltantes via signed URLs.
                 await this.db.connect(latestRoot);
+
                 console.log('[Cloud Recovery] ✅ Estado global reconstituído.');
 
                 // Atualiza UI para Modo Nuvem
-                NetworkService.updateTimeline('cloud', 'connected', 'Sincronizado via Nuvem (Download Completo)');
-
-                // 3. Após o merge, garantimos que a nuvem está ciente do novo estado (se mudou)
-                const newRoot = await this.getRootCID();
-                if (newRoot && newRoot !== latestRoot) {
-                    const carBlob = await this.exportToCAR();
-                    await SupabaseService.saveSnapshot(newRoot, carBlob);
-                }
+                const { NetworkService } = await import('./NetworkService.js');
+                NetworkService.updateTimeline('cloud', 'connected', 'Sincronizado via Nuvem (Nativo)');
             } else {
                 console.log('[Cloud Recovery] ⛵ Estado sincronizado ou já atualizado localmente.');
-                NetworkService.updateTimeline('cloud', 'connected', 'Sincronizado via Nuvem');
             }
         } catch (e) {
             console.error('[Cloud Recovery] ❌ Erro ao resgatar estado da nuvem:', e.message);

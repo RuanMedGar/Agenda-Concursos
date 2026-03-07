@@ -183,8 +183,8 @@ export const NetworkService = {
                 console.warn('[NetworkService] ⏳ 60 segundos sem pares. Estado assumido: ISOLAMENTO TOTAL.');
                 NetworkService.updateTimeline('supabase', 'searching', 'Isolamento ativo (Buscando backup na Nuvem)...');
 
-                // Emite evento para que a Main.js execute a recuperação via Supabase
-                window.dispatchEvent(new CustomEvent('network:status', { detail: 'isolated' }));
+                // Ativa conector nativo Fireproof e tenta recuperação
+                import('./FireproofService.js').then(m => m.FireproofService.recoverFromCloud());
             }
         }, 60000); // 60s (Fase de Reconhecimento Rápido)
     },
@@ -547,18 +547,21 @@ export const NetworkService = {
         // Se sobrou apenas 1 peer com você na rede (total de 2 na sala) 
         // ou se a rede ficou vazia repentinamente.
         if (peerCount <= 1) {
-            console.log('[NetworkService] ⚓ Fase 4 (Gatilho Oportunista): Supernode detectou rede frágil. Salvando malha no Supabase...');
+            console.log('[NetworkService] ⚓ Fase 4 (Gatilho Oportunista): Supernode detectou rede frágil. Ativando conector S3 nativo...');
             import('./FireproofService.js').then(async m => {
+                // Ativa o conector nativo (que persistirá futuros puts)
+                await m.FireproofService.setupCloudConnector();
+
                 const root = await m.FireproofService.getRootCID();
                 if (root) {
                     const { SupabaseService } = await import('./SupabaseService.js');
-                    // Agora enviamos também o arquivo consolidado (CAR) para resiliência offline
-                    const carBlob = await m.FireproofService.exportToCAR();
-                    await SupabaseService.saveSnapshot(root, carBlob);
-                    console.log('[NetworkService] 🛡️ Backup emergencial concluído pelo Supernode.');
+                    // O conector nativo já cuidará dos blocos, mas ainda precisamos
+                    // salvar o Beacon (Root CID) na tabela de snapshots para descoberta pública.
+                    await SupabaseService.saveSnapshot(root);
+                    console.log('[NetworkService] 🛡️ Backup de Beacon (Root CID) concluído pelo Supernode.');
 
                     if (peerCount === 0) {
-                        this.updateTimeline('cloud', 'connected', 'Malha local caiu. Backup completo salvo na Nuvem.');
+                        this.updateTimeline('cloud', 'connected', 'Malha local caiu. Sincronismo nativo S3 ativo.');
                     }
                 }
             });

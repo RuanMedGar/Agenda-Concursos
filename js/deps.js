@@ -5,8 +5,9 @@
  */
 
 // Core do Banco de Dados (Merkle CRDT)
-import { fireproof, index } from 'fireproof';
-export { fireproof, index };
+import { fireproof, index } from 'https://esm.sh/@fireproof/core@0.24.12';
+import { connect } from 'https://esm.sh/@fireproof/connect@0.17.7';
+export { fireproof, index, connect };
 
 // Camadas de Rede P2P (Trystero)
 import * as trysteroBase from 'trystero';

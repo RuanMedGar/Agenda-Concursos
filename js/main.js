@@ -60,15 +60,7 @@ class App {
             // Gerencia os FABs (Floating Action Buttons) globais para Mobile
             this.setupFABs();
 
-            // Sincronia de Queda Global (Fase 4 da Estratégia de Rede)
-            window.addEventListener('network:status', async (e) => {
-                if (e.detail === 'isolated') {
-                    console.warn('[Global] ☁️ Isolamento Ativo. Buscando snapshot de emergência no Supabase...');
-                    const { FireproofService } = await import('./db/services/FireproofService.js');
-                    await FireproofService.recoverFromCloud();
-                    Toast.info('Estado Offline mitigado com Nuvem.');
-                }
-            });
+
 
             // Sincronia via URL (?sync=ABCDEF) - Suporte a QR Code Nativo
             const urlParams = new URLSearchParams(window.location.search);
