@@ -487,14 +487,17 @@ export const NetworkService = {
     updateTimeline(step, status, message, errorMsg = null) {
         if (!window.connectionModal) return; // Ainda não carregado
 
-        let mode = 'searching';
+        // Se já temos pares, o modo global é P2P, independente se um canal específico (nostr/torrent) foi abatido
+        let mode = peerCount > 0 ? 'p2p' : 'searching';
 
         if (status === 'error' || status === 'idle') {
-            // Verificamos se há internet
-            if (!navigator.onLine) {
-                mode = 'offline';
-            } else if (isCloudMode) {
-                mode = 'cloud';
+            // Só permitimos mudar para offline/cloud se não houver pares ativos
+            if (peerCount === 0) {
+                if (!navigator.onLine) {
+                    mode = 'offline';
+                } else if (isCloudMode) {
+                    mode = 'cloud';
+                }
             }
         } else if (status === 'connected') {
             mode = step === 'cloud' ? 'cloud' : 'p2p';
@@ -514,32 +517,39 @@ export const NetworkService = {
      * removendo totalmente o gargalo do banco de dados na operação normal.
      */
     _checkFragileNetwork() {
-        // Se for um Mobile (Light Node), não tentamos ancorar a nuvem.
-        if (this.isMobile()) return;
+        const isMobile = this.isMobile();
+        const { peerCount } = this; // Usando o contador atualizado em tempo real
 
-        // Se sobrou apenas 1 peer com você na rede (total de 2 na sala) 
-        // ou se a rede ficou vazia repentinamente.
-        if (peerCount <= 1) {
-            console.log('[NetworkService] ⚓ Fase 4 (Gatilho Oportunista): Supernode detectou rede frágil.');
-            import('./FireproofService.js').then(async m => {
-                const root = await m.FireproofService.getRootCID();
-                if (root) {
-                    try {
-                        const { SupabaseService } = await import('./SupabaseService.js');
-                        console.log('[NetworkService] 🛡️ Gerando snapshot de nuvem preventivo...');
-                        const carBlob = await m.FireproofService.exportToCAR();
-                        await SupabaseService.saveSnapshot(root, carBlob);
-                        console.log('[NetworkService] 🛡️ Backup (Root CID + CAR) concluído pelo Supernode.');
-                    } catch (err) {
-                        console.error('[NetworkService] ❌ Erro ao ancorar estado na nuvem:', err);
-                    }
+        // Gatilhos diferentes por tipo de nó:
+        // Supernode: detecta rede frágil (<= 1 peer) para ancorar o estado do outro par.
+        // Light Node: detecta isolamento total (0 peers) conforme solicitado.
+        const shouldTrigger = isMobile ? (peerCount === 0) : (peerCount <= 1);
 
-                    if (peerCount === 0) {
-                        this.updateTimeline('cloud', 'connected', 'Malha local caiu. Operando em Nuvem.');
-                    }
+        if (!shouldTrigger) return;
+
+        import('./FireproofService.js').then(async m => {
+            const root = await m.FireproofService.getRootCID();
+            if (root) {
+                try {
+                    const { SupabaseService } = await import('./SupabaseService.js');
+
+                    // Definimos a frequência conforme o tipo de nó:
+                    // Supernode: 2 minutos (padrão) | Light Node em isolamento: 5 minutos
+                    const cooldown = isMobile ? 5 * 60 * 1000 : SupabaseService.WRITE_COOLDOWN;
+
+                    console.log(`[NetworkService] ⚓ Fase 4 (Gatilho Oportunista): ${isMobile ? 'Light Node' : 'Supernode'} detectou isolamento. Gerando backup preventivo...`);
+
+                    const carBlob = await m.FireproofService.exportToCAR();
+                    await SupabaseService.saveSnapshot(root, carBlob, cooldown);
+                } catch (err) {
+                    console.error('[NetworkService] ❌ Erro ao ancorar estado na nuvem:', err);
                 }
-            });
-        }
+
+                if (peerCount === 0) {
+                    this.updateTimeline('cloud', 'connected', 'Malha local caiu. Operando em Nuvem.');
+                }
+            }
+        });
     },
 
     /**

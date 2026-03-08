@@ -88,30 +88,42 @@ self.addEventListener('activate', event => {
     self.clients.claim();
 });
 
-// Interceptação de Requisições: Estratégia Stale-While-Revalidate (Cache primeiro, se tiver carrega logo e atualiza as escondidas)
+// Interceptação de Requisições: Estratégia Stale-While-Revalidate
 self.addEventListener('fetch', event => {
     // Apenas lidamos com requisições GET (ignorar sockets e ws)
     if (event.request.method !== 'GET') return;
 
-    event.respondWith(
-        caches.match(event.request).then(cachedResponse => {
-            // Se encontrou no cache, retorna. Em paralelo, disparar request pra baixar a versão mais nova no fundo
-            const fetchPromise = fetch(event.request).then(networkResponse => {
-                // Checa se resposta é válida para cache (incluindo CORS para pacotes npm via esm.sh)
-                if (networkResponse && networkResponse.status === 200 && (networkResponse.type === 'basic' || networkResponse.type === 'cors' || networkResponse.type === 'opaque')) {
-                    // Clone SÍNCRONO é obrigatório antes da Promise do cache.open resolver!
-                    const responseToCache = networkResponse.clone();
-                    caches.open(CACHE_NAME).then(cache => {
-                        cache.put(event.request, responseToCache);
-                    });
+    // Ignorar requisições de esquemas não suportados (ex: chrome-extension, bin)
+    if (!event.request.url.startsWith('http')) return;
+
+    event.respondWith((async () => {
+        try {
+            const cache = await caches.open(CACHE_NAME);
+            const cachedResponse = await cache.match(event.request);
+
+            // Disparamos o fetch em paralelo
+            const fetchPromise = fetch(event.request.clone()).then(async (networkResponse) => {
+                if (networkResponse && networkResponse.status === 200) {
+                    // Verificação de segurança: só clonamos se o corpo ainda não foi consumido
+                    if (!networkResponse.bodyUsed) {
+                        const responseToCache = networkResponse.clone();
+                        // Put no cache é assíncrono, não precisamos dar await aqui para não bloquear o retorno
+                        cache.put(event.request, responseToCache).catch(err => {
+                            console.warn('[SW] Falha ao atualizar cache:', err);
+                        });
+                    }
                 }
                 return networkResponse;
-            }).catch(() => {
-                // Se a rede falhar, nada acontece, o offline apenas continua rodando com os arquivos existentes em cache
+            }).catch(err => {
+                console.warn('[SW] Rede indisponível para atualização em background:', event.request.url);
             });
 
-            // Retorna a versão de cache quase imediata (ou aguarda a rede se não tinha cache)
+            // Se temos no cache, retornamos imediatamente. Caso contrário, esperamos a rede.
             return cachedResponse || fetchPromise;
-        })
-    );
+        } catch (error) {
+            console.error('[SW] Erro na estratégia Fetch:', error);
+            // Fallback final: tenta a rede se tudo falhar
+            return fetch(event.request);
+        }
+    })());
 });

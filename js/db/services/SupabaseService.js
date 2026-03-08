@@ -41,11 +41,13 @@ export const SupabaseService = {
      */
     lastCID: null,
 
-    async saveSnapshot(rootCID, carBlob = null) {
+    async saveSnapshot(rootCID, carBlob = null, customCooldown = null) {
         if (!await this.init()) return;
 
         const now = Date.now();
-        if (now - this.lastWrite < this.WRITE_COOLDOWN) {
+        const cooldown = customCooldown !== null ? customCooldown : this.WRITE_COOLDOWN;
+
+        if (now - this.lastWrite < cooldown) {
             return;
         }
 
