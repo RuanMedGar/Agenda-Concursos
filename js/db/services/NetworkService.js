@@ -382,7 +382,7 @@ export const NetworkService = {
             const isSupernode = typeof payload === 'object' ? !!payload.isSupernode : false;
             const emoji = typeof payload === 'object' ? payload.emoji : null;
 
-            peersMap[peerId] = { ...peersMap[peerId], nick, usuarioId, isSupernode, emoji };
+            peersMap[peerId] = { ...peersMap[peerId], peerId, nick, usuarioId, isSupernode, emoji };
             console.log(`[P2P] 🪪 Identidade recebida de ${peerId}: nick=${nick}, usuarioId=${usuarioId}, Supernode=${isSupernode}, Emoji=${emoji}`);
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
@@ -422,7 +422,7 @@ export const NetworkService = {
         // Peer entrou
         r.onPeerJoin((peerId) => {
             console.log(`[P2P] 🟢 Peer conectado: ${peerId}`);
-            peersMap[peerId] = peersMap[peerId] || { nick: '...', isSupernode: false };
+            peersMap[peerId] = peersMap[peerId] || { peerId, nick: '...', isSupernode: false };
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
             // Envia nossa identidade completa para o novo peer (nick, UUID e capacidade de Supernode)
@@ -510,7 +510,7 @@ export const NetworkService = {
         const peers = Object.values(peersMap || {});
         const recentPeers = JSON.parse(localStorage.getItem('recent_peers') || '[]');
 
-        window.connectionModal.updateState({ mode, peers, recentPeers });
+        window.connectionModal.updateState({ mode, peers, recentPeers, selfId });
     },
 
     /**
@@ -592,7 +592,7 @@ export const NetworkService = {
             const peers = Object.values(peersMap || {});
             const recentPeers = JSON.parse(localStorage.getItem('recent_peers') || '[]');
             const mode = isCloudMode ? 'cloud' : (count > 0 ? 'p2p' : 'searching');
-            window.connectionModal.updateState({ mode, peers, recentPeers });
+            window.connectionModal.updateState({ mode, peers, recentPeers, selfId });
         }
     },
 

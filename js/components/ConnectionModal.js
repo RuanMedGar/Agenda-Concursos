@@ -80,10 +80,11 @@ export class ConnectionModal {
         }, 300); // 300ms time to match the transition duration
     }
 
-    updateState({ mode, peers, recentPeers }) {
+    updateState({ mode, peers, recentPeers, selfId }) {
         if (mode) this.mode = mode;
         if (peers) this.peers = peers;
         if (recentPeers) this.recentPeers = recentPeers;
+        if (selfId) this.selfId = selfId;
 
         // Atualiza Badge do Header (fora do modal)
         this.updateGlobalBadge();
@@ -133,7 +134,7 @@ export class ConnectionModal {
                 <div class="peer-card" style="background: white; border-color: #cbd5e1; border-style: solid;">
                     <div class="peer-avatar" style="box-shadow: 0 0 0 2px white, 0 0 0 4px ${localNodeColor}44;">${localEmoji}</div>
                     <div class="peer-info">
-                        <span class="peer-name">${localNick} <span style="font-size: 0.65rem; background: ${localNodeColor}11; color: ${localNodeColor}; padding: 0.125rem 0.375rem; border-radius: 4px; margin-left: 4px;">VOCÊ</span></span>
+                        <span class="peer-name" title="ID: ${this.selfId || '...'}">${localNick} <span style="font-size: 0.65rem; background: ${localNodeColor}11; color: ${localNodeColor}; padding: 0.125rem 0.375rem; border-radius: 4px; margin-left: 4px;">VOCÊ</span></span>
                         <span class="peer-status">Operando como <span style="color: ${localNodeColor}; font-weight: 600;">${localNodeLabel}</span></span>
                     </div>
                 </div>
@@ -187,7 +188,7 @@ export class ConnectionModal {
                 <div class="peer-card">
                     <div class="peer-avatar">${emoji}</div>
                     <div class="peer-info">
-                        <span class="peer-name">${p.nick} <span class="dot dot-green ml-auto"></span></span>
+                        <span class="peer-name" title="ID: ${p.peerId}">${p.nick} <span class="dot dot-green ml-auto"></span></span>
                         <span class="peer-status">Sincronizado via <span style="color: ${nodeColor}; font-weight: 600;">${nodeLabel}</span></span>
                     </div>
                 </div>
@@ -208,7 +209,7 @@ export class ConnectionModal {
                         <div class="peer-card ghost">
                             <div class="peer-avatar">${gp.emoji || '👻'}</div>
                             <div class="peer-info">
-                                <span class="peer-name">${gp.nick} <span class="dot dot-gray ml-auto"></span></span>
+                                <span class="peer-name" title="ID: ${gp.peerId || gp.usuarioId}">${gp.nick} <span class="dot dot-gray ml-auto"></span></span>
                                 <span class="peer-status">Offline ${timeStr}</span>
                             </div>
                         </div>

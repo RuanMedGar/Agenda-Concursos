@@ -367,36 +367,53 @@
 
 .btn-desfazer-voto {
     cursor: pointer;
+    display: grid !important;
+    place-items: center;
+    position: relative;
+    padding: 0.75rem !important;
+    min-height: 4.5rem;
+    /* Altura unificada para evitar jumps */
+    overflow: hidden;
+}
+
+.feedback-content,
+.undo-text {
+    grid-area: 1 / 1;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+}
+
+.feedback-reason {
+    font-size: 0.8rem;
+    font-weight: 500;
+    opacity: 0.85;
+}
+
+.undo-text {
+    opacity: 0;
+    transform: translateY(10px);
+    font-weight: bold;
+    color: #b91c1c;
+}
+
+.btn-desfazer-voto:hover .feedback-content {
+    opacity: 0;
+    transform: translateY(-10px);
+}
+
+.btn-desfazer-voto:hover .undo-text {
+    opacity: 1;
+    transform: translateY(0);
 }
 
 .btn-desfazer-voto:hover {
     background-color: #fee2e2 !important;
-    color: #b91c1c !important;
-    border: 1px solid #fca5a5;
-    box-shadow: inset 0 0 0 1px #fca5a5;
-}
-
-.btn-desfazer-voto:hover .feedback-text {
-    content: '';
-}
-
-.btn-desfazer-voto:hover .feedback-text::before {
-    content: '🔙 Retirar Voto (Desfazer)';
-    display: block;
-}
-
-.btn-desfazer-voto:hover .feedback-reason {
-    opacity: 0 !important;
-    height: 0;
-    overflow: hidden;
-}
-
-.btn-desfazer-voto .feedback-text>span {
-    display: inline-block;
-}
-
-.btn-desfazer-voto:hover .feedback-text>span {
-    display: none;
+    border-color: #fca5a5 !important;
 }
 
 .voting-feedback.sim {

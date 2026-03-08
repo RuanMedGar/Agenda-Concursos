@@ -68,26 +68,10 @@ export const FireproofService = {
             if (crdt && crdt.clock.head.length > 0) {
                 await this.db.changes([], { limit: 1 });
             }
-            console.log('[Fireproof] 🩺 Banco de dados íntegro.');
+            console.log('[Fireproof] 🩺 Banco de dados carregado.');
         } catch (healthErr) {
             if (healthErr.message && healthErr.message.includes('missing block')) {
-                console.error('[Fireproof] 🚨 Banco corrompido (blocos faltantes). Destruindo e recriando...');
-                try {
-                    await this.db.destroy();
-                } catch (destroyErr) {
-                    console.warn('[Fireproof] Erro ao destruir banco corrompido:', destroyErr.message);
-                    // Fallback: limpa o IndexedDB manualmente
-                    const dbNames = await indexedDB.databases?.() || [];
-                    for (const dbInfo of dbNames) {
-                        if (dbInfo.name && dbInfo.name.includes('agenda-residencia')) {
-                            indexedDB.deleteDatabase(dbInfo.name);
-                            console.log(`[Fireproof] 🗑️ IndexedDB '${dbInfo.name}' removido.`);
-                        }
-                    }
-                }
-                // Recria o banco limpo
-                this.db = fireproof('agenda-residencia-v024');
-                console.log('[Fireproof] ✅ Banco recriado do zero.');
+                console.warn('[Fireproof] 🧩 Alguns blocos ainda estão em trânsito P2P. Sincronização em andamento...');
             } else {
                 console.warn('[Fireproof] 🩺 Health check falhou (não-fatal):', healthErr.message);
             }
@@ -422,8 +406,10 @@ export const FireproofService = {
         } catch (e) {
             // Trata erros de blocos faltantes sem travar a aplicação
             if (e.message && e.message.includes('missing block')) {
-                console.warn(`[Fireproof] ⚠️ Blocos faltantes ao consultar '${field}'. Retornando resultado vazio.`);
-                return { rows: [] };
+                console.warn(`[Fireproof] 🧩 Blocos faltantes ao consultar '${field}'. Aguardando sincronização...`);
+                // Não retorna vazio silenciosamente, pois isso engana a UI fazendo parecer que o dado sumiu.
+                // Lançamos o erro para que o chamador saiba que o dado EXISTE mas está inacessível no momento.
+                throw e;
             }
             throw e;
         }
