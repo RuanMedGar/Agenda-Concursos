@@ -1,44 +1,37 @@
-# Plano de Refatoração: Resiliência Fireproof + Supabase (Isolamento)
+# Implementation Plan - Bloqueio de Conclusão Antecipada
 
-Este plano visa garantir que, caso o usuário esteja offline da rede P2P (Isolamento Total), o sistema consiga persistir e recuperar o estado do banco de dados via Supabase Storage/Database de forma transparente.
+O usuário não deve ser capaz de concluir uma etapa antes que ela tenha iniciado. Isso garante a integridade dos dados e reflete a realidade do progresso do usuário.
 
-## Objetivos
-1. **Gatilho de Isolamento**: Reduzir o tempo de detecção de isolamento de 3 minutos para 60 segundos para maior agilidade.
-2. **Snapshot Automático Corrigido**: Implementar o upload do arquivo CAR (`exportToCAR`) junto com o CID no `SupabaseService.saveSnapshot`.
-3. **Recuperação com Download de Blocos**: Atualizar `recoverFromCloud` para baixar o arquivo CAR (`downloadSnapshot`) e importá-lo (`importFromCAR`) se os blocos locais estiverem ausentes.
-4. **Integridade e Cooldown**: Sincronizar os períodos de cooldown entre P2P e Cloud para evitar redundância excessiva.
+## Mudanças Propostas
 
-## Arquitetura de Resiliência
+### 1. `js/pages/AgendaPage.js`
 
-```mermaid
-graph TD
-    User[Usuário] --> DB[Fireproof Local]
-    DB --> NS[NetworkService Detecta PeerCount=0]
-    NS --> IS[Gatilho de Isolamento - 3 min]
-    IS --> SS[SupabaseService.saveSnapshot]
-    SS --> Cloud[Supabase Cloud]
-    User -- Reabre App --> NS2[NetworkService]
-    NS2 -- Sem Pares --> FS[FireproofService.recoverFromCloud]
-    FS --> Cloud
-```
+- **Novo Método**: `_etapaJaIniciou(etapa)`
+  - Lógica: Comparar `new Date()` com `etapa.dataHoraUnica` ou `etapa.dataInicio`.
+  - Se ambas forem nulas, assume-se que iniciou.
+  - Se for apenas data (sem hora), considera o início às 00:00 do dia local.
 
-## Proposed Changes
+- **Renderização (`renderAgendaItem`)**:
+  - Adicionar atributo `disabled` e classe CSS visual (opcional) ao botão `btn-check-etapa` se `!_etapaJaIniciou(etapa)`.
+  - Melhorar o `title` do botão para explicar por que está desabilitado.
 
-### [Component Name] Serviços de Banco e Nuvem
-#### [MODIFY] [FireproofService.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/db/services/FireproofService.js)
-- Fortalecer `recoverFromCloud()` para lidar com falhas de rede.
-- Otimizar `_checkFragileNetwork` no `NetworkService` para invocar o backup de forma mais eficiente.
+- **Eventos (`bindEvents`)**:
+  - No handler de `.btn-check-etapa`, adicionar um guard clause:
+    ```javascript
+    if (!this._etapaJaIniciou(etapa)) {
+        Toast.error('Esta etapa ainda não iniciou e não pode ser concluída.');
+        return;
+    }
+    ```
 
-#### [MODIFY] [SupabaseService.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/db/services/SupabaseService.js)
-- Revisar `saveSnapshot` e `getLatestRoot` para garantir rapidez e baixo consumo de dados.
+## Verificação
 
-#### [MODIFY] [NetworkService.js](file:///home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/db/services/NetworkService.js)
-- Ajustar `startIsolationTimer` para 60 segundos (Fase de Reconhecimento Rápido).
-- Garantir que o `_checkFragileNetwork` dispare o backup com CAR blob (via `exportToCAR`).
+1.  **Cenário Futuro**: Uma etapa com `dataInicio` amanhã deve exibir o botão "Concluir" desabilitado.
+2.  **Cenário Presente (Data)**: Uma etapa com `dataInicio` hoje deve permitir a conclusão.
+3.  **Cenário Presente (Hora)**: Uma etapa com `dataHoraUnica` hoje, mas em horário futuro, deve estar bloqueada até o horário chegar.
+4.  **Cenário Passado**: Etapas passadas devem permitir a conclusão (caso o usuário tenha esquecido de marcar).
 
-## Plano de Verificação
+## Riscos
 
-### Testes Manuais
-- [ ] Simular isolamento (desativar Wi-Fi após carga inicial) e verificar se o snapshot é enviado ao Supabase após o timeout.
-- [ ] Limpar IndexedDB, abrir o app sem outros pares online e verificar se os dados são restaurados via Supabase automaticamente.
-- [ ] Testar cenário híbrido: Peer A (Cloud) + Peer B (Cloud) -> Se encontram via P2P -> Verificar merge.
+- **Timezones**: O uso de `new Date()` e `toLocaleDateString` deve ser consistente com o restante do app.
+- **UX**: O usuário pode ficar confuso se o botão apenas sumir ou desabilitar sem explicação. O `title` (tooltip) e o Toast ajudam.

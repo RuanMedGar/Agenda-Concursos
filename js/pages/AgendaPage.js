@@ -235,6 +235,31 @@ export class AgendaPage {
     }
 
     /**
+     * Verifica se uma etapa já iniciou com base no horário atual.
+     * @private
+     * @param {Object} etapa 
+     * @returns {boolean}
+     */
+    _etapaJaIniciou(etapa) {
+        const agora = new Date();
+        const horaUnica = etapa.dataHoraUnica || etapa.data_hora_unica || etapa.datahoraunica || etapa.hora_unica;
+
+        if (horaUnica) {
+            return new Date(horaUnica) <= agora;
+        }
+
+        const dtInicio = etapa.dataInicio || etapa.data_inicio;
+        if (dtInicio) {
+            const inicio = new Date(dtInicio);
+            // Se for apenas data sem hora, consideramos o início do dia (00:00:00)
+            return inicio <= agora;
+        }
+
+        // Se não tem data definida, assume-se que pode ser concluída
+        return true;
+    }
+
+    /**
      * Renderiza o HTML para um item da agenda (um certame + sua próxima etapa).
      */
     renderAgendaItem(item) {
@@ -287,9 +312,14 @@ export class AgendaPage {
                 ? `<button class="btn btn-revert btn-uncheck-etapa" title="Reverter conclusão">
                                  <i class="ph-bold ph-arrow-counter-clockwise"></i> Reverter
                                </button>`
-                : `<button class="btn btn-success btn-check-etapa" title="Marcar como realizada">
-                                 <i class="ph-bold ph-check"></i> Concluir
-                               </button>`
+                : (() => {
+                    const jaIniciou = this._etapaJaIniciou(etapa);
+                    return `<button class="btn btn-success btn-check-etapa ${!jaIniciou ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                     ${!jaIniciou ? 'disabled' : ''} 
+                                     title="${jaIniciou ? 'Marcar como realizada' : 'Esta etapa ainda não iniciou'}">
+                                     <i class="ph-bold ph-check"></i> Concluir
+                                   </button>`;
+                })()
             }
                         <a href="#/certames?id=${certame.id}" class="btn btn-outline btn-ver-detalhes">
                             <i class="ph-bold ph-eye"></i> Detalhes
@@ -326,6 +356,13 @@ export class AgendaPage {
             btn.addEventListener('click', async (e) => {
                 const card = e.target.closest('.agenda-card');
                 const etapaId = card.dataset.etapaId;
+
+                // Segurança extra: verificar se a etapa realmente pode ser concluída
+                const etapa = this.todasEtapas.find(et => (et.id || et._id) === etapaId);
+                if (etapa && !this._etapaJaIniciou(etapa)) {
+                    Toast.error('Esta etapa ainda não iniciou e não pode ser concluída.');
+                    return;
+                }
 
                 try {
                     btn.disabled = true;

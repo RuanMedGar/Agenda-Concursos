@@ -1,9 +1,7 @@
-# Integração Fireproof + Supabase (Modo Isolamento)
+# Task: Bloqueio de Conclusão de Etapas Antecipadas
 
-- [x] Planejamento e Arquitetura de Resiliência <!-- id: 20 -->
-- [x] Refinar detecção de isolamento no `NetworkService.js` (Timeout 60s) <!-- id: 21 -->
-- [x] Implementar `exportToCAR` no backup automático do `FireproofService.js` <!-- id: 22 -->
-- [x] Implementar `downloadSnapshot` + `importFromCAR` em `recoverFromCloud` <!-- id: 26 -->
-- [x] Corrigir `SupabaseService.js` para gerenciar uploads de CAR blob <!-- id: 23 -->
-- [x] Testes de transição P2P <-> Cloud e integridade de dados <!-- id: 24 -->
-- [x] Documentação de funcionamento do Fallback <!-- id: 25 -->
+- [x] Implementar helper `_etapaJaIniciou(etapa)` em `AgendaPage.js`
+- [x] Atualizar UI para desabilitar botão "Concluir" se a etapa não iniciou
+- [x] Adicionar validação no evento de clique com feedback via Toast
+- [x] Validar se a regra se aplica corretamente a `dataHoraUnica` e `dataInicio`
+- [ ] Testar com diferentes cenários de datas
