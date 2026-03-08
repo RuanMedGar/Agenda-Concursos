@@ -204,6 +204,9 @@ export const FireproofService = {
 
         // Recebe solicitação de outro par que não tem os dados
         net.onBlockRequested = async (cid, peerId) => {
+            // Checagem de segurança (Corrida): O peer ainda está na malha?
+            if (!peersMap[peerId]) return;
+
             console.log(`[P2P] 📤 Peer ${peerId} solicitou o bloco/raiz: ${cid}`);
             try {
                 // 1. Preparar formatador CAR Binário
@@ -227,12 +230,17 @@ export const FireproofService = {
                 // this.db.export() itera objetos javascript puros {cid, bytes} salvos no banco
                 let count = 0;
                 for await (const blockObj of this.db.export({ root: cid })) {
+                    // Check de segurança no loop (o peer pode sair durante o stream do banco)
+                    if (!peersMap[peerId]) break;
                     await writer.put(blockObj);
                     count++;
                 }
 
                 await writer.close();
                 await readPromise; // Aguarda a renderização completa
+
+                // Checagem final antes do despacho binário
+                if (!peersMap[peerId]) return;
 
                 if (chunks.length > 0) {
                     const carData = new Uint8Array(await new Blob(chunks).arrayBuffer());

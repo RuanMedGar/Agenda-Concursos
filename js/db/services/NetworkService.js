@@ -151,16 +151,16 @@ export const NetworkService = {
                 const isMobile = this.isMobile();
 
                 if (document.visibilityState === 'visible') {
-                    console.log(`[NetworkService] 👁️ Foco detectado (${isMobile ? 'Mobile' : 'Desktop'}). Verificando rede...`);
-
-                    if (peerCount === 0) {
-                        if (isMobile) {
+                    if (isMobile) {
+                        console.log(`[NetworkService] 👁️ Foco detectado (Mobile). Verificando rede...`);
+                        if (peerCount === 0) {
                             this.reconnect();
                         } else {
-                            console.log('[NetworkService] 🖥️ Desktop em idle. Conexão mantida.');
+                            this.requestSync();
                         }
-                    } else {
-                        // Se já tem pares, apenas solicita uma sincronização de rotina
+                    } else if (peerCount > 0) {
+                        // No Desktop, apenas solicitamos sincronia se já estivermos conectados
+                        // Sem logs desnecessários a cada troca de aba
                         this.requestSync();
                     }
                 } else if (document.visibilityState === 'hidden') {
@@ -181,7 +181,7 @@ export const NetworkService = {
 
     /**
      * Inicia o cronômetro para Isolamento Total:
-     * Disparado quando nenhuma resposta P2P chega em 3 minutos.
+     * Disparado quando nenhuma resposta P2P chega em 60 segundos.
      * Marca o nó como isolado, o que futuramente ativará o pull do Supabase.
      */
     startIsolationTimer() {
@@ -309,7 +309,10 @@ export const NetworkService = {
 
         // Exposição para o FireproofService
         this.requestBlock = (cid, targetId) => sendGetBlock({ cid }, targetId);
-        this.deliverBlock = (data, targetId, metadata) => sendCarChunk(data, targetId, metadata);
+        this.deliverBlock = (data, targetId, metadata) => {
+            if (!peersMap[targetId]) return;
+            sendCarChunk(data, targetId, metadata);
+        };
 
         receiveGetBlock((data, peerId) => {
             if (this.onBlockRequested) this.onBlockRequested(data.cid, peerId);
@@ -346,7 +349,8 @@ export const NetworkService = {
         };
 
         this.sendSyncData = (data, targetId) => {
-            // Tenta enviar para o peer específico na sala onde ele está
+            // Tenta enviar para o peer específico na sala onde ele está (se ele ainda estiver presente)
+            if (!peersMap[targetId]) return;
             try { sendSyncRes(data, targetId); } catch (e) { }
         };
 
@@ -385,36 +389,33 @@ export const NetworkService = {
             // Persistência de peers conhecidos (para Radar Offline e Banning)
             this._salvarPeersRecentes(nick, peerId, usuarioId);
 
-            // Fase 3: Desmame Dinâmico (Single-Channel Survivor / Teardown)
-            if (this.isMobile()) {
-                // Previne de executar o teardown várias vezes se vários pares aparecerem num décimo de segundo
-                if (this._teardownLock) return;
+            const isNostrWinning = (type === 'primary');
 
-                // Casos:
-                // 1) Encontramos um Supernode? Ótimo, nós podemos dormir tranquilos e ABANDONAR totalmente o Torrent E o Nostr.
-                //    O Supernode mantém a ponte aberta e compartilha com a malha quem entrar depois.
-                // 2) Não tem Supernode na sala? Então foi uma Corrida de Só Celulares (Light Nodes). 
-                //    Precisamos aplicar o SINGLE-CHANNEL SURVIVOR: Fechar a rede que foi mais devagar e preserver a vitoriosa como âncora.
+            if (isSupernode) {
+                this._teardownLock = true;
+                console.warn(`[NetworkService] 🔋 Fase 3 (Ancoragem): Supernode encontrado no ${type}. Desligando redundância...`);
 
-                if (isSupernode) {
-                    this._teardownLock = true;
-                    console.warn('[NetworkService] 🔋 Fase 3 (Desmame Total): Supernode encontrado. Trancando Tracker e Relay (Operação 100% WebRTC P2P)...');
-                    if (roomTorrent) { try { roomTorrent.leave(); } catch (e) { } roomTorrent = null; this.updateTimeline('torrent', 'idle', 'Abatido (Economia Base)'); }
-                    if (room) { try { room.leave(); } catch (e) { } room = null; this.updateTimeline('nostr', 'idle', 'Abatido (Economia Base)'); }
-                } else {
-                    // Nós encerramos APENAS a conexão secundária, elegendo a atual (type) como a principal
-                    if (type === 'primary' && roomTorrent) {
-                        this._teardownLock = true;
-                        console.log('[NetworkService] 🔋 Fase 3 (Single-Channel Survivor): Nostr venceu, trancando Tracker de Torrent...');
-                        try { roomTorrent.leave(); } catch (e) { } roomTorrent = null;
-                        this.updateTimeline('torrent', 'idle', 'Tracker desligado');
-                    } else if (type === 'torrent' && room) {
-                        this._teardownLock = true;
-                        console.log('[NetworkService] 🔋 Fase 3 (Single-Channel Survivor): Torrent venceu, trancando Relay de Nostr...');
-                        try { room.leave(); } catch (e) { } room = null;
-                        this.updateTimeline('nostr', 'idle', 'Relay desligado');
-                    }
+                // Se encontramos um Supernode, mantemos o canal onde ele está e fechamos o OUTRO.
+                // NUNCA fechamos ambos, pois o Trystero fecharia a conexão WebRTC junto.
+                if (isNostrWinning && roomTorrent) {
+                    try { roomTorrent.leave(); } catch (e) { } roomTorrent = null;
+                    this.updateTimeline('torrent', 'idle', 'Abatido (Supernode no Nostr)');
+                } else if (!isNostrWinning && room) {
+                    try { room.leave(); } catch (e) { } room = null;
+                    this.updateTimeline('nostr', 'idle', 'Abatido (Supernode no Torrent)');
                 }
+            } else {
+                // Single-Channel Survivor para Light Nodes:
+                // Elegeremos o NOSTR (primary) como vencedor determinístico para evitar que 
+                // dois peers escolham canais diferentes e se desconectem um do outro (Network Split).
+                if (isNostrWinning && roomTorrent) {
+                    this._teardownLock = true;
+                    console.log('[NetworkService] 🔋 Fase 3 (Single-Channel Survivor): Nostr vencedor, desligando redundância Torrent.');
+                    try { roomTorrent.leave(); } catch (e) { } roomTorrent = null;
+                    this.updateTimeline('torrent', 'idle', 'Tracker desligado');
+                }
+                // Se o Torrent vencer na velocidade, não matamos o Nostr. Esperamos o "onPeerJoin" do Nostr 
+                // acontecer para então matar o Torrent com segurança seguindo a regra acima.
             }
         });
 
@@ -425,13 +426,14 @@ export const NetworkService = {
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
             // Envia nossa identidade completa para o novo peer (nick, UUID e capacidade de Supernode)
-            import('../../utils/deviceUtils.js').then(async m => {
-                const isSupernode = await m.DeviceUtils.isSupernodeCapable();
+            const sendMyIdentity = async () => {
+                const isSupernode = await DeviceUtils.isSupernodeCapable();
                 const meuNick = localStorage.getItem('userDisplayName') || 'Anon';
                 const meuUsuarioId = localStorage.getItem('usuarioId') || null;
                 const meuEmoji = localStorage.getItem('userEmoji') || '👤';
                 sendNick({ nick: meuNick, usuarioId: meuUsuarioId, isSupernode, emoji: meuEmoji }, peerId);
-            });
+            };
+            sendMyIdentity();
 
             // Solicita sincronização enviando nosso estado atual (Bootstrapping)
             import('./FireproofService.js').then(async m => {
@@ -605,7 +607,5 @@ export const NetworkService = {
     requestBlock: () => { },
     deliverBlock: () => { },
     onBlockRequested: null,
-    onBlockReceived: null,
-
     onBlockReceived: null
 };

@@ -759,6 +759,13 @@ export const VotacaoService = {
      * @param {string} peerId - ID do peer solicitante.
      */
     async enviarEstadoParaPeer(peerId, data = {}) {
+        // Checagem de segurança (Corrida): O peer ainda está na malha?
+        const { peersMap } = await import('./NetworkService.js');
+        if (!peersMap[peerId]) {
+            console.log(`[VotacaoService] ⚡ Peer ${peerId} desconectou antes do envio do estado. Abortando.`);
+            return;
+        }
+
         const remoteRoot = data?.root;
         const FireproofService = await import('./FireproofService.js').then(m => m.FireproofService);
 
@@ -769,6 +776,9 @@ export const VotacaoService = {
 
         const todas = await VotacoesDAO.listarTodas();
         const root = await FireproofService.getRootCID();
+
+        // Segunda checagem após as promessas (o peer pode ter saído durante o processamento das DAO/CID)
+        if (!peersMap[peerId]) return;
 
         console.log(`📤 Enviando estado (${todas.length} votações) e Root (${root}) para peer ${peerId}`);
         NetworkService.sendSyncData({ votacoes: todas, root }, peerId);
