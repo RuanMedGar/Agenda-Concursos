@@ -318,8 +318,24 @@ export const NetworkService = {
         };
 
         this.requestDelta = (remoteRoot, localRoot, targetId) => {
-            if (!targetId) return; // Delta requer alvo específico
-            sendRequestDelta({ from: localRoot, to: remoteRoot }, targetId);
+            let finalTarget = targetId;
+
+            // Se nenhum target for especificado, tentamos encontrar um peer que anunciou essa raiz
+            if (!finalTarget && remoteRoot && rootPeersMap[remoteRoot]) {
+                const peers = Array.from(rootPeersMap[remoteRoot]);
+                if (peers.length > 0) {
+                    // Sorteia um dos peers que tem a raiz para distribuir a carga (Source Selection)
+                    finalTarget = peers[Math.floor(Math.random() * peers.length)];
+                    console.log(`[P2P] 🎯 Selecionando peer ${finalTarget} para baixar delta de ${remoteRoot}`);
+                }
+            }
+
+            if (!finalTarget) {
+                console.warn(`[P2P] ⚠️ Tentativa de solicitar delta de ${remoteRoot} sem peer conhecido.`);
+                return;
+            }
+
+            sendRequestDelta({ from: localRoot, to: remoteRoot }, finalTarget);
         };
 
         this.deliverDelta = (data, targetId, metadata) => {
