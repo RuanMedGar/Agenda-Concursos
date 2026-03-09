@@ -155,25 +155,22 @@ export const NetworkService = {
             document.addEventListener('visibilitychange', () => {
                 const isMobile = this.isMobile();
 
+                // 📱 Ações de Foco/Background exclusivas para Mobile / Light Nodes
+                if (!isMobile) return;
+
                 if (document.visibilityState === 'visible') {
-                    if (isMobile) {
-                        console.log(`[NetworkService] 👁️ Foco detectado (Mobile). Verificando rede...`);
-                        if (peerCount === 0) {
-                            this.reconnect();
-                        } else {
-                            this.requestSync();
-                        }
-                    } else if (peerCount > 0) {
-                        // No Desktop, apenas solicitamos sincronia se já estivermos conectados
-                        // Sem logs desnecessários a cada troca de aba
+                    console.log(`[NetworkService] 👁️ Foco detectado (Mobile). Verificando rede...`);
+                    if (peerCount === 0) {
+                        // Se estava isolado, tenta reencontrar a malha P2P
+                        this.reconnect();
+                    } else {
+                        // Se já tem pares, solicita o estado mais recente
                         this.requestSync();
                     }
                 } else if (document.visibilityState === 'hidden') {
-                    // 1. Derrubada Graciosa no Background (Fase 5)
-                    if (isMobile) {
-                        console.warn('[NetworkService] 🛌 Mobile em background. Interrompendo rede para economizar bateria...');
-                        this.stop();
-                    }
+                    // Derrubada Graciosa no Mobile para economizar bateria e rádio
+                    console.warn('[NetworkService] 🛌 Mobile em background. Interrompendo rede...');
+                    this.stop();
                 }
             });
 
@@ -392,7 +389,10 @@ export const NetworkService = {
         this.requestSync = async () => {
             if (originalSync && type === 'torrent') originalSync();
             const root = await import('./FireproofService.js').then(m => m.FireproofService.getRootCID());
+
+            // Reconciliação dupla: Protocolo P2P + Protocolo Fireproof
             sendSyncReq({ ts: Date.now(), root });
+            if (root) this.announceRoot(root);
         };
 
         this.sendSyncData = (data, targetId) => {

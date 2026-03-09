@@ -226,10 +226,10 @@ export const FireproofService = {
                 });
             }
 
-            if (root && room) {
+            if (root) {
                 const syncMode = NetworkService.getSyncMode();
 
-                if (syncMode === 'p2p') {
+                if (syncMode === 'p2p' && room) {
                     if (this._lastAnnouncedRoot !== root) {
                         this._lastAnnouncedRoot = root;
                         try {
@@ -326,28 +326,8 @@ export const FireproofService = {
             await net.onDeltaReceived(data, meta, peerId);
         };
 
-        // 5. Conscientização de Mobile e Retorno de Foco (Reconexões)
-        if (!this._reconnectListenersAdded) {
-            this._reconnectListenersAdded = true;
-
-            const sendCurrentRoot = async () => {
-                const root = await this.getRootCID();
-                if (root) sendUpdateAll({ root });
-            };
-
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') {
-                    console.log('[Fireproof] 👁️ Banco detectou foco, enviando root para reconciliação...');
-                    sendCurrentRoot();
-                }
-            });
-
-            window.addEventListener('online', () => {
-                console.log('[Fireproof] 🌐 Internet voltou. Sincronizando raiz P2P...');
-                setTimeout(sendCurrentRoot, 2500);
-            });
-        }
     },
+
 
     /**
      * Retorna o CID da raiz atual do banco de dados.
