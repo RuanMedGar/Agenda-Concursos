@@ -81,10 +81,18 @@ export const VotacaoService = {
         await NetworkService.init();
 
         // Processa votações que expiraram enquanto o app estava fechado
-        await this.finalizarExpiradas();
+        try {
+            await this.finalizarExpiradas();
+        } catch (e) {
+            console.warn('[VotacaoService] Falha ao varrer votações expiradas (índice incompleto localmente). Ignorando nesta sessão:', e.message);
+        }
 
         // Remove votações muito antigas para manter o banco limpo
-        await VotacoesDAO.limparAntigas();
+        try {
+            await VotacoesDAO.limparAntigas();
+        } catch (e) {
+            console.warn('[VotacaoService] Falha ao limpar votações antigas (índice incompleto localmente). Ignorando nesta sessão:', e.message);
+        }
     },
 
     /**

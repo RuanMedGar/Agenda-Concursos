@@ -454,8 +454,8 @@ export const FireproofService = {
             return result;
         } catch (e) {
             // Trata erros de blocos faltantes sem travar a aplicação
-            if (e.message && e.message.includes('missing block')) {
-                console.warn(`[Fireproof] 🧩 Blocos faltantes ao consultar '${field}'. Aguardando sincronização...`);
+            if (e.message && (e.message.includes('missing block') || e.message.includes('Not found:'))) {
+                console.warn(`[Fireproof] 🧩 Blocos faltantes ou inacessíveis ao consultar '${field}'. Aguardando sincronização...`);
                 // Não retorna vazio silenciosamente, pois isso engana a UI fazendo parecer que o dado sumiu.
                 // Lançamos o erro para que o chamador saiba que o dado EXISTE mas está inacessível no momento.
                 throw e;
