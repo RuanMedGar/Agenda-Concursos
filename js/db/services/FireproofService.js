@@ -236,11 +236,12 @@ export const FireproofService = {
                 const { writer, out } = CarWriter.create([rootCid]);
 
                 const chunks = [];
-                const readPromise = (async () => {
+                const readPromise = new Promise(async (resolve) => {
                     for await (const chunk of out) {
                         chunks.push(chunk);
                     }
-                })();
+                    resolve();
+                });
 
                 let count = 0;
                 // Usa o export polyfilled com suporte a delta
