@@ -170,42 +170,9 @@ class App {
             appendLog(`Promessa rejeitada sem tratamento: ${event.reason}`, 'ERROR');
         });
 
-        // Reconnect P2P Button
-        const btnReconnect = document.getElementById('btn-reconnect-p2p');
-        let reconnectInterval = null;
-
-        const updateReconnectButton = async () => {
-            const { NetworkService, isCloudMode } = await import('./db/services/NetworkService.js');
-            const { can, remaining } = NetworkService.canReconnect();
-            if (btnReconnect) {
-                // Só mostra o botão se estiver no modo nuvem (isolado mas com dados da nuvem)
-                btnReconnect.classList.toggle('hidden', !isCloudMode);
-
-                btnReconnect.disabled = !can;
-                btnReconnect.innerHTML = can
-                    ? '🔄 Reiniciar Conexão de Rede'
-                    : `⏳ Aguarde ${remaining}s...`;
-            }
-        };
-
-        btnReconnect?.addEventListener('click', async () => {
-            const { NetworkService } = await import('./db/services/NetworkService.js');
-            const { can } = NetworkService.canReconnect();
-            if (can) {
-                await NetworkService.reconnect();
-                Toast.info('Reiniciando rede P2P...');
-                updateReconnectButton();
-            }
-        });
-
         // Status Modal
         btnShowStatus?.addEventListener('click', async () => {
             window.connectionModal.show();
-
-            // Inicia timer do botão de reconexão
-            updateReconnectButton();
-            if (reconnectInterval) clearInterval(reconnectInterval);
-            reconnectInterval = setInterval(updateReconnectButton, 1000);
         });
 
         // Logs Modal

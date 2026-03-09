@@ -18,6 +18,9 @@ import { TrysteroAdapter } from './TrysteroAdapter.js';
 import { DeviceUtils } from '../../utils/deviceUtils.js';
 
 // ── Estado global ──────────────────────────────────────────────────────────
+export let isolationTargetTime = 0;
+let lastHeartbeat = Date.now();
+let heartbeatInterval = null;
 
 /** @type {Object|null} Sala ativa do Trystero */
 export let room = null;
@@ -142,8 +145,11 @@ export const NetworkService = {
 
         await Promise.all(promessasSinalizacao);
 
-        // 3. Inicia timer de segurança para Isolamento (10 segundos)
+        // 3. Inicia timer de segurança para Isolamento (60 segundos)
         NetworkService.startIsolationTimer();
+
+        // Notifica o modal sobre o início da busca para ativar a contagem regressiva
+        this.updatePeerCountUI(0);
 
         // 3.5. Invoca a configuração do Fireproof após a sala P2P ser montada
         import('./FireproofService.js').then(m => m.FireproofService.setupTrysteroConnector());
@@ -179,23 +185,46 @@ export const NetworkService = {
                 this.reconnect();
             });
         }
+
+        // 5. Inicia Smart Heartbeat (Fase 6: UX Refinement)
+        if (!heartbeatInterval) {
+            heartbeatInterval = setInterval(() => {
+                const now = Date.now();
+                const gap = now - lastHeartbeat;
+
+                // Se o gap for maior que 5 minutos (300.000ms), 
+                // assumimos que o dispositivo acordou de suspensão profunda.
+                if (gap > 5 * 60 * 1000) {
+                    console.warn(`[NetworkService] 💓 Batimento restaurado após gap de ${Math.round(gap / 60000)}m. Forçando reconexão...`);
+                    this.reconnect();
+                }
+
+                lastHeartbeat = now;
+            }, 60 * 1000); // Batida a cada 1 minuto (Leve)
+        }
     },
 
     /**
      * Inicia o cronômetro para Isolamento Total:
-     * Disparado quando nenhuma resposta P2P chega em 10 segundos.
+     * Disparado quando nenhuma resposta P2P chega em 60 segundos.
      * Marca o nó como isolado, o que futuramente ativará o pull do Supabase.
      */
     startIsolationTimer() {
         if (fallbackTimer) clearTimeout(fallbackTimer);
 
+        isolationTargetTime = Date.now() + 60 * 1000;
+
         fallbackTimer = setTimeout(async () => {
             if (peerCount === 0) {
                 console.warn('[NetworkService] ⏳ 60 segundos sem pares. Estado assumido: ISOLAMENTO TOTAL.');
+                isCloudMode = true;
                 NetworkService.updateTimeline('supabase', 'searching', 'Isolamento ativo (Buscando backup na Nuvem)...');
 
                 // Ativa conector nativo Fireproof e tenta recuperação
                 import('./FireproofService.js').then(m => m.FireproofService.recoverFromCloud());
+
+                // Notifica a UI para mudar para Modo Nuvem
+                NetworkService.updatePeerCountUI(0);
             }
         }, 60000); // 60s (Fase de Reconhecimento Rápido)
     },
@@ -630,6 +659,7 @@ export const NetworkService = {
      * Atualiza a UI com o número de peers.
      */
     updatePeerCountUI(count) {
+        const previousPeerCount = peerCount;
         peerCount = count;
 
         // Atualiza o pill button na sidebar se existir (legado ou util)
@@ -640,8 +670,13 @@ export const NetworkService = {
 
         if (count > 0) {
             isCloudMode = false;
-        } else {
-            // Se ficamos sozinhos após uma desconexão ou fechamento da malha:
+            // Se entramos em P2P, podemos cancelar o timer de busca inicial
+            if (fallbackTimer) {
+                clearTimeout(fallbackTimer);
+                fallbackTimer = null;
+            }
+        } else if (previousPeerCount > 0) {
+            // Se ficamos sozinhos após perder o último par (desconexão):
             // Assuma Isolamento Imediato para reancoragem na Nuvem.
             console.warn('[NetworkService] 🚪 O último par local foi desconectado. Ativando modo Isolamento Total.');
             NetworkService.updateTimeline('supabase', 'searching', 'Isolamento ativo (Buscando backup na Nuvem)...');
@@ -649,12 +684,20 @@ export const NetworkService = {
             isCloudMode = true;
         }
 
-        // Repassa a responsabilidade de visualização para o mock/modal integrado
+        // Repassa a responsabilidade de visualização para o modal
         if (window.connectionModal) {
             const peers = Object.values(peersMap || {});
             const recentPeers = JSON.parse(localStorage.getItem('recent_peers') || '[]');
+            // O modo é 'cloud' se isCloudMode for true OU se o peerCount for 0 e o tempo expirou
             const mode = isCloudMode ? 'cloud' : (count > 0 ? 'p2p' : 'searching');
-            window.connectionModal.updateState({ mode, peers, recentPeers, selfId });
+
+            window.connectionModal.updateState({
+                mode,
+                peers,
+                recentPeers,
+                selfId,
+                isolationTargetTime
+            });
         }
     },
 

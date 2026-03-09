@@ -7,6 +7,9 @@ export class ConnectionModal {
         this.mode = 'searching'; // 'searching', 'p2p', 'cloud', 'offline'
         this.peers = [];
         this.recentPeers = [];
+        this.isolationTargetTime = 0;
+        this.cloudStartTime = 0;
+        this.renderInterval = null;
 
         this.init();
     }
@@ -51,11 +54,17 @@ export class ConnectionModal {
         this.overlayEl = overlay;
         this.contentEl = overlay.querySelector('#connection-modal-content');
         this.closeBtn = overlay.querySelector('#status-modal-close');
+        this.reconnectBtn = overlay.querySelector('#btn-reconnect-p2p');
 
         // Binds
         this.closeBtn.addEventListener('click', () => this.hide());
         overlay.addEventListener('click', (e) => {
             if (e.target === overlay) this.hide();
+        });
+
+        this.reconnectBtn.addEventListener('click', async () => {
+            const { NetworkService } = await import('../db/services/NetworkService.js');
+            NetworkService.reconnect();
         });
 
         // Trigger inicial para montar DOM
@@ -69,22 +78,54 @@ export class ConnectionModal {
         setTimeout(() => {
             this.overlayEl.classList.add('active');
         }, 10);
+
+        // Inicia o relógio interno para atualização do timer (Fase: Automação UX)
+        this.startTicker();
         this.render();
     }
 
     hide() {
         this.isOpen = false;
+        this.stopTicker();
         this.overlayEl.classList.remove('active');
         setTimeout(() => {
             if (!this.isOpen) this.overlayEl.classList.add('hidden');
         }, 300); // 300ms time to match the transition duration
     }
 
-    updateState({ mode, peers, recentPeers, selfId }) {
+    startTicker() {
+        if (this.renderInterval) return;
+        this.renderInterval = setInterval(() => this.render(), 1000);
+    }
+
+    stopTicker() {
+        if (this.renderInterval) {
+            clearInterval(this.renderInterval);
+            this.renderInterval = null;
+        }
+    }
+
+    updateState({ mode, peers, recentPeers, selfId, isolationTargetTime }) {
+        const oldMode = this.mode;
         if (mode) this.mode = mode;
         if (peers) this.peers = peers;
         if (recentPeers) this.recentPeers = recentPeers;
         if (selfId) this.selfId = selfId;
+        if (isolationTargetTime) this.isolationTargetTime = isolationTargetTime;
+
+        // Gerencia timer de nuvem para o botão de desespero (10 min)
+        if (this.mode === 'cloud' && oldMode !== 'cloud') {
+            this.cloudStartTime = Date.now();
+        } else if (this.mode !== 'cloud') {
+            this.cloudStartTime = 0;
+        }
+
+        // Inicia ticker para contagem regressiva ou monitoramento de nuvem longa
+        if (this.isOpen && (this.mode === 'searching' || this.mode === 'cloud')) {
+            this.startTicker();
+        } else {
+            this.stopTicker();
+        }
 
         // Atualiza Badge do Header (fora do modal)
         this.updateGlobalBadge();
@@ -128,6 +169,19 @@ export class ConnectionModal {
         const localEmoji = localStorage.getItem('userEmoji') || '👤';
         const localNick = localStorage.getItem('userDisplayName') || 'Você';
 
+        // Lógica de Botão de Desespero (10 minutos em cloud e peerCount 0)
+        const cloudDuration = (this.mode === 'cloud' && this.cloudStartTime > 0) ? (Date.now() - this.cloudStartTime) : 0;
+        const shouldShowDesperation = this.mode === 'cloud' && cloudDuration > 10 * 60 * 1000 && this.peers.length === 0;
+
+        if (this.reconnectBtn) {
+            if (shouldShowDesperation) {
+                this.reconnectBtn.classList.remove('hidden');
+                console.warn('[ConnectionModal] 🚨 Exibindo botão de desespero (10 min sem pares).');
+            } else {
+                this.reconnectBtn.classList.add('hidden');
+            }
+        }
+
         const yourStatusHtml = `
             <div class="peers-section" style="background: #f8fafc; border-color: #e2e8f0;">
                 <h5 class="peers-section-title">Seu Status Local</h5>
@@ -157,22 +211,42 @@ export class ConnectionModal {
         let contentHtml = '';
 
         if (this.mode === 'searching') {
+            const now = Date.now();
+
+            // Tenta obter o tempo REAL do serviço de rede se ainda não tivermos (Sincronia Puxada)
+            if (this.isolationTargetTime === 0) {
+                import('../db/services/NetworkService.js').then(m => {
+                    if (m.isolationTargetTime > 0) {
+                        this.isolationTargetTime = m.isolationTargetTime;
+                    }
+                });
+            }
+
+            const remaining = this.isolationTargetTime > 0 ? Math.max(0, Math.ceil((this.isolationTargetTime - now) / 1000)) : 60;
+            const progress = Math.min(100, (1 - (remaining / 60)) * 100);
+
+            const timerText = remaining > 0 ? `Conexão em nuvem ativa em <strong style="color:#1e293b">${remaining}s</strong>.` : `<em>Estabelecendo ancoragem...</em>`;
+
             contentHtml = `
                 <div class="status-hero mode-searching">
-                    <div class="status-chip"><i class="ph-bold ph-magnifying-glass"></i> Varredura</div>
+                    <div class="status-chip"><i class="ph-bold ph-magnifying-glass"></i> Varredura Ativa</div>
                     <h4 class="status-hero-title">Buscando Usuários...</h4>
-                    <p class="status-hero-desc">Procurando pares na rede local e em trackers abertos. Inicializando a conexão estruturada.</p>
+                    <p class="status-hero-desc" style="color:#475569">Procurando malha privada P2P para tráfego sem intermediários. ${timerText}</p>
+                    
+                    <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 99px; margin-top: 1rem; overflow: hidden;">
+                        <div style="width: ${progress}%; height: 100%; background: #3b82f6; transition: width 1s linear;"></div>
+                    </div>
                 </div>
 
                 ${economyBanner}
                 ${yourStatusHtml}
 
                 <div class="peers-section">
-                    <h5 class="peers-section-title">Nenhum par encontrado ainda</h5>
+                    <h5 class="peers-section-title">Aguardando participantes...</h5>
                     <div class="peer-list">
                         <div class="peer-card" style="opacity: 0.5; border-style: dashed; justify-content: center; font-size: 0.875rem; text-align: center; padding: 1rem;">
-                            <i class="ph ph-spinner" style="font-size: 1.25rem; display: block; margin: 0 auto 0.25rem; color: #94a3b8; animation: spin 1s linear infinite;"></i>
-                            <span style="color: #64748b;">Aguardando entrada de participantes...</span>
+                            <i class="ph-bold ph-circle-notch" style="font-size: 1.25rem; display: block; margin: 0 auto 0.25rem; color: #94a3b8; animation: spin 2s linear infinite;"></i>
+                            <span style="color: #64748b;">Escaneando Nostr e Torrent Relays...</span>
                         </div>
                     </div>
                 </div>
@@ -250,23 +324,23 @@ export class ConnectionModal {
             `;
         } else if (this.mode === 'cloud') {
             contentHtml = `
-                <div class="status-hero mode-cloud">
-                    <div class="status-chip"><i class="ph-bold ph-cloud-check"></i> Modo Resiliência</div>
-                    <h4 class="status-hero-title">Sincronização em Nuvem</h4>
-                    <p class="status-hero-desc">Não há outros usuários on-line no momento. Suas alterações são enviadas com segurança ao backup central remoto para reconciliação automática.</p>
+                <div class="status-hero mode-cloud" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);">
+                    <div class="status-chip" style="background: rgba(255,255,255,0.2); color: white;"><i class="ph-bold ph-cloud-check"></i> Modo Ancoragem</div>
+                    <h4 class="status-hero-title" style="color: white;">Ancorado na Nuvem</h4>
+                    <p class="status-hero-desc" style="color: rgba(255,255,255,0.9);">Sua conexão com o backup central está ativa e segura. O sistema continuará buscando pares P2P silenciosamente.</p>
                 </div>
 
                 ${economyBanner}
                 ${yourStatusHtml}
 
                 <div class="peers-section">
-                    <h5 class="peers-section-title">Usuários Isolados</h5>
+                    <h5 class="peers-section-title">Segurança de Dados</h5>
                     <div class="peer-list">
                         <div class="peer-card">
                             <div class="peer-avatar" style="background: #eff6ff;">☁️</div>
                             <div class="peer-info">
-                                <span class="peer-name">Nuvem do Projeto <i class="ph-fill ph-check-circle text-blue-500 ml-auto text-lg" style="color: #3b82f6; margin-left: auto;"></i></span>
-                                <span class="peer-status">Uploads de segurança ativos</span>
+                                <span class="peer-name">Ancoragem Supabase <i class="ph-fill ph-check-circle" style="color: #3b82f6; margin-left: auto;"></i></span>
+                                <span class="peer-status">Sincronização eventual ativa</span>
                             </div>
                         </div>
                     </div>
