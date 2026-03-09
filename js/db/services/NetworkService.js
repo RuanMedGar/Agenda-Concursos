@@ -437,7 +437,9 @@ export const NetworkService = {
             const isNostrWinning = (type === 'primary');
 
             if (isSupernode) {
+                if (this._teardownLock) return;
                 this._teardownLock = true;
+
                 console.warn(`[NetworkService] 🔋 Fase 3 (Ancoragem): Supernode encontrado no ${type}. Desligando redundância...`);
 
                 // Se encontramos um Supernode, mantemos o canal onde ele está e fechamos o OUTRO.
@@ -451,6 +453,8 @@ export const NetworkService = {
                 }
             } else {
                 // Single-Channel Survivor para Light Nodes:
+                if (this._teardownLock) return;
+
                 // Elegeremos o NOSTR (primary) como vencedor determinístico para evitar que 
                 // dois peers escolham canais diferentes e se desconectem um do outro (Network Split).
                 if (isNostrWinning && roomTorrent) {
