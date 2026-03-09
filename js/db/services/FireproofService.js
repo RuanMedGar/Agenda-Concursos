@@ -241,15 +241,19 @@ export const FireproofService = {
                 } else if (syncMode === 'cloud') {
                     // ☁️ MODO NUVEM (Fallback/Isolado): 
                     // O aplicativo salva os dados no Supabase diretamente via .car Blob
-                    console.log('[Ignifugus] ☁️ Sincronismo Cloud nativo acionado...');
+                    const isMobile = NetworkService.isMobile();
+                    const cloudCooldown = isMobile ? 120 * 1000 : 30 * 1000; // 2 min (mobile) | 30s (desktop)
+
+                    console.log(`[Ignifugus] ☁️ Sincronismo Cloud (${isMobile ? 'Mobile' : 'Desktop'}) acionado...`);
+
                     const { SupabaseService } = await import('./SupabaseService.js');
                     try {
                         const carBlob = await this.exportToCAR();
-                        await SupabaseService.saveSnapshot(root, carBlob);
+                        await SupabaseService.saveSnapshot(root, carBlob, cloudCooldown);
                     } catch (carErr) {
                         console.warn('[Ignifugus] Falha ao exportar CAR para backup:', carErr.message);
                         // Fallback: salva apenas o CID como beacon
-                        await SupabaseService.saveSnapshot(root);
+                        await SupabaseService.saveSnapshot(root, null, cloudCooldown);
                     }
                 }
             }

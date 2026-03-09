@@ -39,7 +39,8 @@ export const SupabaseService = {
      * Salva o Root CID no Supabase como um "Beacon" de estado global
      * E faz o upload do arquivo consolidado (.car) para o Storage.
      */
-    lastCID: null,
+    /** @type {number|null} ID do timer para o salvamento agendado (debounce post-cooldown) */
+    _scheduledTimer: null,
 
     async saveSnapshot(rootCID, carBlob = null, customCooldown = null) {
         if (!await this.init()) return;
@@ -47,8 +48,25 @@ export const SupabaseService = {
         const now = Date.now();
         const cooldown = customCooldown !== null ? customCooldown : this.WRITE_COOLDOWN;
 
+        // Se estivermos dentro da janela de cooldown, agendamos um salvamento "limpo" para o futuro
         if (now - this.lastWrite < cooldown) {
+            if (this._scheduledTimer) return; // Já existe um agendamento para o futuro
+
+            const remaining = cooldown - (now - this.lastWrite);
+            console.log(`[Supabase] ⏳ Cooldown ativo. Salvamento agendado para daqui a ${Math.ceil(remaining / 1000)}s.`);
+
+            this._scheduledTimer = setTimeout(() => {
+                this._scheduledTimer = null;
+                this.saveSnapshot(rootCID, carBlob, 0); // Força o salvamento agora que o tempo passou
+            }, remaining + 100); // +100ms de margem de segurança
+
             return;
+        }
+
+        // Se houver um timer agendado e entramos aqui (por tempo ou força), limpamos o timer
+        if (this._scheduledTimer) {
+            clearTimeout(this._scheduledTimer);
+            this._scheduledTimer = null;
         }
 
         // Deduplicação: não salva se o CID é idêntico ao último
