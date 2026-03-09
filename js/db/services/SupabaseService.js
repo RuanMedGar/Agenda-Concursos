@@ -77,9 +77,9 @@ export const SupabaseService = {
 
         // Verificação extra via banco (primeira vez ou se lastCID não foi preenchido)
         if (!this.lastCID) {
-            const latestCID = await this.getLatestRoot();
-            this.lastCID = latestCID;
-            if (latestCID === rootCID) {
+            const data = await this.getLatestRoot();
+            this.lastCID = data?.cid || null;
+            if (this.lastCID === rootCID) {
                 console.log('[Supabase] ⏭️ CID já é o mais recente no banco, pulando...');
                 return;
             }
@@ -152,12 +152,12 @@ export const SupabaseService = {
         try {
             const { data, error } = await this.client
                 .from('snapshots')
-                .select('cid')
+                .select('cid, created_at')
                 .order('created_at', { ascending: false })
                 .limit(1);
 
             if (error) throw error;
-            return data?.[0]?.cid || null;
+            return data?.[0] || null; // Retorna { cid, created_at }
         } catch (e) {
             console.error('[Supabase] Erro ao buscar root recente:', e.message);
             return null;

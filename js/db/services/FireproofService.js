@@ -204,8 +204,15 @@ export const FireproofService = {
             try { send(data); } catch (e) { }
         });
 
+        const _updateLastMutation = () => {
+            localStorage.setItem('fp_last_mutation_at', Date.now().toString());
+        };
+
         // 2. Escutar mudanças locais e enviar para os peers P2P + Supabase (se isolado)
         this._unsubscribe = this.db.subscribe(async (updates) => {
+            // Marca que o banco local avançou no tempo
+            _updateLastMutation();
+
             const root = await this.getRootCID();
 
             // Avisa a UI de forma genérica e emite eventos detalhados
@@ -691,49 +698,60 @@ export const FireproofService = {
             const { SupabaseService } = await import('./SupabaseService.js');
             const { NetworkService } = await import('./NetworkService.js');
 
-            const latestRoot = await SupabaseService.getLatestRoot();
+            const latestSnap = await SupabaseService.getLatestRoot();
             const currentRoot = await this.getRootCID();
+            const localTime = parseInt(localStorage.getItem('fp_last_mutation_at') || '0');
 
-            if (!latestRoot) {
-                console.log('[Cloud Recovery] ⛵ Nenhum snapshot disponível no Supabase. Habilitando envio em Nuvem.');
-                NetworkService.updateTimeline('cloud', 'connected', 'Banco da Nuvem vazio. Operando em Nuvem.');
+            if (!latestSnap) {
+                console.log('[Cloud Recovery] ⛵ Nenhum snapshot disponível no Supabase.');
+                NetworkService.updateTimeline('cloud', 'connected', 'Nuvem vazia. Operando Modo Local.');
+                return;
+            }
+
+            const cloudTime = new Date(latestSnap.created_at).getTime();
+            const latestRoot = latestSnap.cid;
+
+            // Arbitragem Temporal: Quem teve a palavra final?
+            if (localTime > cloudTime && currentRoot) {
+                // O estado local é mais novo que o da nuvem! 
+                // Provavelmente acabou de sair de um P2P bem sucedido.
+                // Em vez de puxar dado velho, vamos ANCORAR o novo imediatamente.
+                console.warn(`[Cloud Recovery] ⚓ Local é mais novo que a Nuvem (${new Date(localTime).toLocaleString()} > ${new Date(cloudTime).toLocaleString()}). Ancorando estado local...`);
+
+                try {
+                    const carBlob = await this.exportToCAR();
+                    if (carBlob) {
+                        await SupabaseService.saveSnapshot(currentRoot, carBlob, 0); // Force save
+                        console.log('[Cloud Recovery] ✅ Nuvem atualizada com o estado local mais recente.');
+                    }
+                } catch (anchorErr) {
+                    console.error('[Cloud Recovery] ❌ Falha ao tentar ancorar estado local:', anchorErr);
+                }
+
+                NetworkService.updateTimeline('cloud', 'connected', 'Estado Local Ancorado na Nuvem');
                 return;
             }
 
             if (latestRoot === currentRoot) {
-                console.log('[Cloud Recovery] ⛵ Estado já sincronizado.');
-                NetworkService.updateTimeline('cloud', 'connected', 'Estado Sincronizado. Operando em Nuvem.');
+                console.log('[Cloud Recovery] ⛵ Estado já sincronizado com a Nuvem.');
+                NetworkService.updateTimeline('cloud', 'connected', 'Sincronizado via Cloud');
                 return;
             }
 
-            console.log(`[Cloud Recovery] 🚁 Recuperando snapshot: ${latestRoot}`);
+            // Se chegamos aqui e a nuvem é mais nova (ou local é vazio), puxamos o backup
+            console.log(`[Cloud Recovery] 🚁 Nuvem é mais nova. Recuperando snapshot: ${latestRoot}`);
 
             // Baixar o arquivo .car do Supabase Storage
             const carBlob = await SupabaseService.downloadSnapshot(latestRoot);
             if (!carBlob) {
-                console.warn('[Cloud Recovery] ❌ Arquivo .car não encontrado no bucket. Tentando re-enviar estado local para corrigir...');
-
-                // Se falta o arquivo remoto, e temos estado local, subimos nosso próprio estado para curar a nuvem.
-                if (currentRoot) {
-                    try {
-                        const localCarBlob = await this.exportToCAR();
-                        if (localCarBlob) {
-                            await SupabaseService.saveSnapshot(currentRoot, localCarBlob);
-                            console.log('[Cloud Recovery] ✅ Estado local enviado para suprir falha no Supabase.');
-                        }
-                    } catch (exportErr) {
-                        console.error('[Cloud Recovery] ❌ Falha ao tentar reenviar estado local:', exportErr);
-                    }
-                }
+                console.warn('[Cloud Recovery] ❌ Arquivo .car não encontrado no bucket.');
                 return;
             }
 
-            // Importar via CAR nativo
+            // Importar via CAR nativo (Aplica o Merge do CRDT)
             await this.importFromCAR(carBlob);
 
             console.log('[Cloud Recovery] ✅ Estado global reconstituído via CAR nativo.');
-
-            // Atualiza UI para Modo Nuvem
             NetworkService.updateTimeline('cloud', 'connected', 'Restaurado via Backup Cloud');
         } catch (e) {
             console.error('[Cloud Recovery] ❌ Falha na recuperação:', e);
