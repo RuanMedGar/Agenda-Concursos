@@ -199,12 +199,8 @@ export const FireproofService = {
                 const syncMode = NetworkService.getSyncMode();
 
                 if (syncMode === 'p2p') {
-                    // 🌐 MODO P2P: No v0.24, compartilhamos a raiz apenas com a malha Local/Distribuída.
-                    // O próprio Cloud será contornado para manter a eficiência de banda da rede P2P.
                     try {
-                        if (typeof sendUpdateAll === 'function') {
-                            sendUpdateAll({ root });
-                        }
+                        net.announceRoot(root);
                     } catch (err) {
                         console.warn('[Ignifugus] Falha ao enviar update P2P:', err.message);
                     }
@@ -272,17 +268,28 @@ export const FireproofService = {
             await net.onDeltaRequested(null, cid, peerId);
         };
 
-        // Recebe os dados (CAR) de volta após solicitar
-        net.onBlockReceived = async (data, meta, peerId) => {
-            console.log(`[P2P] 📥 Dados recebidos de ${peerId} (raiz ${meta.root})`);
+        // Recebe os dados (Delta CAR) após a negociação
+        net.onDeltaReceived = async (data, meta, peerId) => {
+            console.log(`[P2P] 📥 Delta recebido de ${peerId} (Raiz alvo: ${meta.root}, Base: ${meta.from || 'vazia'})`);
             try {
                 // Sincroniza CAR localmente através da nossa engine consolidada
                 const carBlob = new Blob([data], { type: 'application/car' });
                 await this.importFromCAR(carBlob);
-                console.log(`[P2P] ✅ Sincronia de blocos concluída para ${meta.root}`);
+                console.log(`[P2P] ✅ Sincronia de delta concluída para ${meta.root}`);
+
+                // Gossip: Se a sincronia funcionou, anunciamos nossa nova raiz para a malha
+                const newRoot = await this.getRootCID();
+                if (newRoot === meta.root) {
+                    net.announceRoot(newRoot);
+                }
             } catch (e) {
-                console.error(`[P2P] ❌ Falha ao importar blocos recebidos:`, e);
+                console.error(`[P2P] ❌ Falha ao importar delta recebido:`, e);
             }
+        };
+
+        // Mantemos o handler antigo para compatibilidade
+        net.onBlockReceived = async (data, meta, peerId) => {
+            await net.onDeltaReceived(data, meta, peerId);
         };
 
         // 5. Conscientização de Mobile e Retorno de Foco (Reconexões)
@@ -341,17 +348,14 @@ export const FireproofService = {
             const current = await this.getRootCID();
             if (current === remoteRoot) return;
 
-            console.log(`[Fireproof] 🔗 Raiz remota recebida (${remoteRoot}) de peer ${peerId || 'desconhecido'}`);
+            console.log(`[Fireproof] 🔗 Iniciando negociação de delta com ${peerId || 'broadcast'} para ${remoteRoot}`);
 
-            // ⚠️ NÃO aplica o head diretamente — isso causa 'missing block'
-            // Em vez disso, solicita os blocos ao peer que anunciou a raiz.
-            // Só depois que os blocos chegarem (onBlockReceived), o merge será feito.
+            // Solicita o delta seletivo em vez do bloco completo
             if (peerId) {
-                console.log(`[Fireproof] 🧩 Solicitando blocos de ${remoteRoot} ao peer ${peerId}...`);
-                NetworkService.requestBlock(remoteRoot, peerId);
+                NetworkService.requestDelta(remoteRoot, current, peerId);
             } else {
-                console.log(`[Fireproof] 🧩 Solicitando blocos de ${remoteRoot} em broadcast...`);
-                NetworkService.requestBlock(remoteRoot);
+                // Se não temos um peer específico, tentamos o broadcast (o NetworkService escolherá um par se souber quem tem)
+                NetworkService.requestDelta(remoteRoot, current, null);
             }
         } catch (e) {
             console.error('[Fireproof] Erro ao conectar raiz remota:', e);
