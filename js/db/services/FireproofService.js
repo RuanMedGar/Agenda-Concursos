@@ -17,6 +17,9 @@ export const FireproofService = {
     /** @type {boolean} Flag de inicializacao */
     initialized: false,
 
+    /** @type {string|null} Evita echo loops de P2P da mesma raiz */
+    _lastAnnouncedRoot: null,
+
     /** @type {Function|null} Funcao de desassinatura do Fireproof subscribe */
     _unsubscribe: null,
 
@@ -201,10 +204,13 @@ export const FireproofService = {
                 const syncMode = NetworkService.getSyncMode();
 
                 if (syncMode === 'p2p') {
-                    try {
-                        net.announceRoot(root);
-                    } catch (err) {
-                        console.warn('[Ignifugus] Falha ao enviar update P2P:', err.message);
+                    if (this._lastAnnouncedRoot !== root) {
+                        this._lastAnnouncedRoot = root;
+                        try {
+                            net.announceRoot(root);
+                        } catch (err) {
+                            console.warn('[Ignifugus] Falha ao enviar update P2P:', err.message);
+                        }
                     }
                 } else if (syncMode === 'cloud') {
                     // ☁️ MODO NUVEM (Fallback/Isolado): 
@@ -280,11 +286,10 @@ export const FireproofService = {
                 await this.importFromCAR(carBlob);
                 console.log(`[P2P] ✅ Sincronia de delta concluída para ${meta.root}`);
 
-                // Gossip: Se a sincronia funcionou, anunciamos nossa nova raiz para a malha
+                // A própria reatividade nativa do subscribe() pegará a nova raiz e anunciará (se for inédita).
                 const newRoot = await this.getRootCID();
-                if (newRoot === meta.root) {
-                    net.announceRoot(newRoot);
-                }
+                // Apenas avisamos localmente que o sync delta ajudou:
+                console.log(`[P2P] ✅ Sincronia de CAR concluída. Novo estado alcançado: ${newRoot}`);
             } catch (e) {
                 console.error(`[P2P] ❌ Falha ao importar delta recebido:`, e);
             }
