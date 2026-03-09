@@ -51,11 +51,58 @@ export const FireproofService = {
         }
 
         // 🛠️ Polyfill para export (v0.24 modular não expõe na DatabaseImpl)
+        // Agora suporta exportação de delta baseada em caminhada no Merkle DAG
         if (typeof this.db.export !== 'function') {
-            this.db.export = async function* () {
+            this.db.export = async function* (options = {}) {
                 const crdt = this._crdt || this.ledger?.crdt;
-                if (crdt) yield* crdt.blockstore.loader.entries();
-            };
+                if (!crdt) return;
+
+                const { root, since = [] } = options;
+
+                if (!root) {
+                    // Fallback: exportação total se nenhuma raiz for especificada
+                    yield* crdt.blockstore.loader.entries();
+                    return;
+                }
+
+                // Exportação de Delta (Caminhada no Grafo)
+                const stopAt = new Set(Array.isArray(since) ? since : [since]);
+                const queue = [root.toString()];
+                const visited = new Set();
+
+                const { CID } = await import('https://esm.sh/multiformats@13.1.0/cid');
+                const CBOR = await import('https://esm.sh/@ipld/dag-cbor@9.2.1');
+
+                while (queue.length > 0) {
+                    const cidStr = queue.shift();
+                    if (visited.has(cidStr) || stopAt.has(cidStr)) continue;
+
+                    try {
+                        const cid = CID.parse(cidStr);
+                        const block = await crdt.blockstore.get(cid);
+                        if (!block) continue;
+
+                        yield { cid, bytes: block };
+                        visited.add(cidStr);
+
+                        // Decodifica o bloco para encontrar links IPLD (CIDs)
+                        // Fireproof v0.24 usa dag-cbor para a estrutura do Merkle DAG
+                        try {
+                            const data = CBOR.decode(block);
+                            this._findLinks(data, (link) => {
+                                const linkStr = link.toString();
+                                if (!visited.has(linkStr) && !stopAt.has(linkStr)) {
+                                    queue.push(linkStr);
+                                }
+                            });
+                        } catch (decodeErr) {
+                            // Se não for CBOR válido (ex: blob binário), não tem links
+                        }
+                    } catch (err) {
+                        console.warn(`[Fireproof] Falha ao processar bloco ${cidStr} no export:`, err);
+                    }
+                }
+            }.bind(this.db);
         }
 
 
@@ -186,23 +233,18 @@ export const FireproofService = {
         // 4. Registrar Handlers de blocos no NetworkService (Fase 6)
         const net = NetworkService;
 
-        // Recebe solicitação de outro par que não tem os dados
-        net.onBlockRequested = async (cid, peerId) => {
-            // Checagem de segurança (Corrida): O peer ainda está na malha?
+        // Recebe solicitação de delta de outro par
+        net.onDeltaRequested = async (fromCid, toCid, peerId) => {
             if (!peersMap[peerId]) return;
 
-            console.log(`[P2P] 📤 Peer ${peerId} solicitou o bloco/raiz: ${cid}`);
+            console.log(`[P2P] 📤 Peer ${peerId} solicitou delta: [${fromCid || 'vazio'}] -> ${toCid}`);
             try {
-                // 1. Preparar formatador CAR Binário
                 const { CarWriter } = await import('https://esm.sh/@ipld/car@5.4.2/writer');
-
-                // Converte a string CID para a instância requerida pelo IPLD
                 const { CID } = await import('https://esm.sh/multiformats@13.1.0/cid');
-                const rootCid = typeof cid === 'string' ? CID.parse(cid) : cid;
 
+                const rootCid = CID.parse(toCid);
                 const { writer, out } = CarWriter.create([rootCid]);
 
-                // 2. Coletar a stream binária de saída em paralelo (Os bytes reais pro Trystero)
                 const chunks = [];
                 const readPromise = (async () => {
                     for await (const chunk of out) {
@@ -210,30 +252,32 @@ export const FireproofService = {
                     }
                 })();
 
-                // 3. Iterar nos blocos requisitados e escrevê-los no CAR validamente
-                // this.db.export() itera objetos javascript puros {cid, bytes} salvos no banco
                 let count = 0;
-                for await (const blockObj of this.db.export({ root: cid })) {
-                    // Check de segurança no loop (o peer pode sair durante o stream do banco)
+                // Usa o export polyfilled com suporte a delta
+                for await (const blockObj of this.db.export({ root: toCid, since: fromCid ? [fromCid] : [] })) {
                     if (!peersMap[peerId]) break;
                     await writer.put(blockObj);
                     count++;
                 }
 
                 await writer.close();
-                await readPromise; // Aguarda a renderização completa
+                await readPromise;
 
-                // Checagem final antes do despacho binário
                 if (!peersMap[peerId]) return;
 
                 if (chunks.length > 0) {
                     const carData = new Uint8Array(await new Blob(chunks).arrayBuffer());
-                    console.log(`[P2P] 📦 Despachando arquivo CAR com ${count} blocos (${carData.length} bytes) para ${peerId}.`);
-                    net.deliverBlock(carData, peerId, { root: cid });
+                    console.log(`[P2P] 📦 Despachando delta CAR com ${count} blocos (${carData.length} bytes) para ${peerId}.`);
+                    net.deliverDelta(carData, peerId, { root: toCid, from: fromCid });
                 }
             } catch (e) {
-                console.warn(`[P2P] ❌ Falha ao montar/exportar arquivo CAR para ${peerId}:`, e);
+                console.warn(`[P2P] ❌ Falha ao montar delta para ${peerId}:`, e);
             }
+        };
+
+        // Mantemos o handler antigo para compatibilidade durante a migração
+        net.onBlockRequested = async (cid, peerId) => {
+            await net.onDeltaRequested(null, cid, peerId);
         };
 
         // Recebe os dados (CAR) de volta após solicitar
@@ -627,5 +671,26 @@ export const FireproofService = {
             return () => { }; // Retorno dummy no desespero, o ideal é init() rodar antes.
         }
         return this.db.subscribe(callback);
+    },
+
+    /**
+     * Auxiliar recursivo para encontrar CIDs em objetos decodificados.
+     * @private
+     */
+    _findLinks(obj, callback) {
+        if (!obj || typeof obj !== 'object') return;
+
+        // Verifica se o objeto é um CID (instância da lib multiformats)
+        if (obj.asCID === obj || (obj['/'] && Object.keys(obj).length === 1)) {
+            callback(obj);
+            return;
+        }
+
+        for (const key in obj) {
+            const val = obj[key];
+            if (val && typeof val === 'object') {
+                this._findLinks(val, callback);
+            }
+        }
     }
 };
