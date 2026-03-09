@@ -37,6 +37,9 @@ export let selfId = null;
 /** @type {Object|null} Sala P2P via Torrent */
 export let roomTorrent = null;
 
+/** @type {Object} Mapa de raízes conhecidas e quem as possui: { [rootCID]: Set<peerId> } */
+export let rootPeersMap = {};
+
 /** @type {number|null} ID do timer de fallback Torrent */
 let fallbackTimer = null;
 
@@ -303,24 +306,50 @@ export const NetworkService = {
         const [sendNick, receiveNick] = r.makeAction('nick_sync');
         const [sendProposalCancel, receiveProposalCancel] = r.makeAction('prop_cancel');
 
-        // 🔥 Fireproof P2P Transport (Fase 6)
-        const [sendGetBlock, receiveGetBlock] = r.makeAction('fp-get-block');
-        const [sendCarChunk, receiveCarChunk] = r.makeAction('fp-car-chunk');
+        // 🔥 Fireproof P2P Transport (Fase Delta Sync)
+        const [sendAnnounce, receiveAnnounce] = r.makeAction('fp-announce');
+        const [sendRequestDelta, receiveRequestDelta] = r.makeAction('fp-request-delta');
+        const [sendDeltaChunk, receiveDeltaChunk] = r.makeAction('fp-delta-chunk');
 
         // Exposição para o FireproofService
-        this.requestBlock = (cid, targetId) => sendGetBlock({ cid }, targetId);
-        this.deliverBlock = (data, targetId, metadata) => {
-            if (!peersMap[targetId]) return;
-            sendCarChunk(data, targetId, metadata);
+        this.announceRoot = (root) => {
+            if (!root) return;
+            sendAnnounce({ root });
         };
 
-        receiveGetBlock((data, peerId) => {
-            if (this.onBlockRequested) this.onBlockRequested(data.cid, peerId);
+        this.requestDelta = (remoteRoot, localRoot, targetId) => {
+            if (!targetId) return; // Delta requer alvo específico
+            sendRequestDelta({ from: localRoot, to: remoteRoot }, targetId);
+        };
+
+        this.deliverDelta = (data, targetId, metadata) => {
+            if (!peersMap[targetId]) return;
+            sendDeltaChunk(data, targetId, metadata);
+        };
+
+        receiveAnnounce((data, peerId) => {
+            if (!data.root) return;
+            console.log(`[P2P] 📢 Root anunciado por ${peerId}: ${data.root}`);
+
+            // Tracking: quem tem o quê
+            if (!rootPeersMap[data.root]) rootPeersMap[data.root] = new Set();
+            rootPeersMap[data.root].add(peerId);
+
+            // Delega para o Fireproof considerar o sync
+            import('./FireproofService.js').then(m => m.FireproofService.connectRemote(data.root, peerId));
         });
 
-        receiveCarChunk((data, peerId, metadata) => {
-            if (this.onBlockReceived) this.onBlockReceived(data, metadata, peerId);
+        receiveRequestDelta((data, peerId) => {
+            if (this.onDeltaRequested) this.onDeltaRequested(data.from, data.to, peerId);
         });
+
+        receiveDeltaChunk((data, peerId, metadata) => {
+            if (this.onDeltaReceived) this.onDeltaReceived(data, metadata, peerId);
+        });
+
+        // Compatibilidade Legada (Mapeamento para novos canais)
+        this.requestBlock = (cid, targetId) => this.requestDelta(cid, null, targetId);
+        this.deliverBlock = (data, targetId, metadata) => this.deliverDelta(data, targetId, metadata);
 
         // Define broadcasts combinados se as duas salas existirem
         const originalProposal = this.broadcastProposal;
@@ -435,10 +464,10 @@ export const NetworkService = {
             };
             sendMyIdentity();
 
-            // Solicita sincronização enviando nosso estado atual (Bootstrapping)
+            // Solicita sincronização enviando nosso estado atual (Bootstrapping seletivo)
             import('./FireproofService.js').then(async m => {
                 const root = await m.FireproofService.getRootCID();
-                onSyncRequest({ root }, peerId);
+                if (root) this.announceRoot(root);
             });
         });
 
@@ -446,6 +475,10 @@ export const NetworkService = {
         r.onPeerLeave((peerId) => {
             console.log(`[P2P] 🔴 Peer desconectou: ${peerId}`);
             delete peersMap[peerId];
+
+            // Limpa tracking de raízes deste peer
+            Object.values(rootPeersMap).forEach(peerSet => peerSet.delete(peerId));
+
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
             // Fase 4: Gatilho Oportunista (Rede Frágil)
@@ -603,7 +636,14 @@ export const NetworkService = {
     requestSync: () => { },
     sendSyncData: () => { },
 
-    // Placeholders Fireproof (Fase 6)
+    // Placeholders Fireproof (Fase Delta Sync)
+    announceRoot: () => { },
+    requestDelta: () => { },
+    deliverDelta: () => { },
+    onDeltaRequested: null,
+    onDeltaReceived: null,
+
+    // Compatibilidade legada
     requestBlock: () => { },
     deliverBlock: () => { },
     onBlockRequested: null,
