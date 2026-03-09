@@ -54,6 +54,7 @@ export const FireproofService = {
         // 🛠️ Polyfill para export (v0.24 modular não expõe na DatabaseImpl)
         // Agora suporta exportação de delta baseada em caminhada no Merkle DAG
         if (typeof this.db.export !== 'function') {
+            const svc = this; // Guarda a referência do Serviço para acessar _findLinks
             this.db.export = async function* (options = {}) {
                 const crdt = this._crdt || this.ledger?.crdt;
                 if (!crdt) return;
@@ -89,7 +90,7 @@ export const FireproofService = {
                         // Fireproof v0.24 usa dag-cbor para a estrutura do Merkle DAG
                         try {
                             const data = DagCBOR.decode(bytes);
-                            this._findLinks(data, (link) => {
+                            svc._findLinks(data, (link) => {
                                 const linkStr = link.toString();
                                 if (!visited.has(linkStr) && !stopAt.has(linkStr)) {
                                     queue.push(linkStr);
@@ -102,7 +103,7 @@ export const FireproofService = {
                         console.warn(`[Fireproof] Falha ao processar bloco ${cidStr} no export:`, err);
                     }
                 }
-            }.bind(this.db);
+            };
         }
 
 
