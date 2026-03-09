@@ -194,13 +194,13 @@ export const NetworkService = {
 
         fallbackTimer = setTimeout(async () => {
             if (peerCount === 0) {
-                console.warn('[NetworkService] ⏳ 10 segundos sem pares. Estado assumido: ISOLAMENTO TOTAL.');
+                console.warn('[NetworkService] ⏳ 60 segundos sem pares. Estado assumido: ISOLAMENTO TOTAL.');
                 NetworkService.updateTimeline('supabase', 'searching', 'Isolamento ativo (Buscando backup na Nuvem)...');
 
                 // Ativa conector nativo Fireproof e tenta recuperação
                 import('./FireproofService.js').then(m => m.FireproofService.recoverFromCloud());
             }
-        }, 10000); // 10s (Fase de Reconhecimento Rápido)
+        }, 60000); // 60s (Fase de Reconhecimento Rápido)
     },
 
     /**

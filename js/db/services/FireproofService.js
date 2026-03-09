@@ -592,16 +592,20 @@ export const FireproofService = {
     async recoverFromCloud() {
         try {
             const { SupabaseService } = await import('./SupabaseService.js');
+            const { NetworkService } = await import('./NetworkService.js');
+
             const latestRoot = await SupabaseService.getLatestRoot();
             const currentRoot = await this.getRootCID();
 
             if (!latestRoot) {
-                console.log('[Cloud Recovery] ⛵ Nenhum snapshot disponível no Supabase.');
+                console.log('[Cloud Recovery] ⛵ Nenhum snapshot disponível no Supabase. Habilitando envio em Nuvem.');
+                NetworkService.updateTimeline('cloud', 'connected', 'Banco da Nuvem vazio. Operando em Nuvem.');
                 return;
             }
 
             if (latestRoot === currentRoot) {
                 console.log('[Cloud Recovery] ⛵ Estado já sincronizado.');
+                NetworkService.updateTimeline('cloud', 'connected', 'Estado Sincronizado. Operando em Nuvem.');
                 return;
             }
 
@@ -633,7 +637,6 @@ export const FireproofService = {
             console.log('[Cloud Recovery] ✅ Estado global reconstituído via CAR nativo.');
 
             // Atualiza UI para Modo Nuvem
-            const { NetworkService } = await import('./NetworkService.js');
             NetworkService.updateTimeline('cloud', 'connected', 'Restaurado via Backup Cloud');
         } catch (e) {
             console.error('[Cloud Recovery] ❌ Falha na recuperação:', e);
