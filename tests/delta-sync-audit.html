@@ -200,7 +200,7 @@
             font-family: 'Fira Code', monospace;
             padding: 1rem;
             border-radius: 0.75rem;
-            height: 350px;
+            height: 250px;
             overflow-y: auto;
             font-size: 0.8rem;
             border: 1px solid #334155;
@@ -420,14 +420,16 @@
                 if (visited.has(cidStr) || stopAt.has(cidStr)) continue;
 
                 const cid = CID.parse(cidStr);
-                const block = await crdt.blockstore.get(cid);
-                if (!block) continue;
+                const blockObj = await crdt.blockstore.get(cid);
+                if (!blockObj) continue;
 
-                yield { cid, bytes: block };
+                const bytes = blockObj.bytes || blockObj; // Compatibilidade caso get() retorne Uint8Array ou {cid, bytes}
+
+                yield { cid, bytes };
                 visited.add(cidStr);
 
                 try {
-                    const data = DagCBOR.decode(block);
+                    const data = DagCBOR.decode(bytes);
                     findLinks(data, link => {
                         const linkStr = link.toString();
                         if (!visited.has(linkStr) && !stopAt.has(linkStr)) queue.push(linkStr);
@@ -460,11 +462,16 @@
             log(`Sync ${fromPeer} → ${toPeer} iniciada... Mode: ${useDelta ? 'DELTA' : 'FULL'}`, 'tx');
             document.getElementById('wire-visual').style.display = 'block';
 
+            log("Iniciando getDeltaBlocks...", 'info');
             const blocks = [];
             const base = useDelta ? currentRoots : [];
+            let count = 0;
             for await (const b of getDeltaBlocks(source, targetRoots[0], base)) {
                 blocks.push(b);
+                count++;
+                if (count % 100 === 0) log(`Coletados ${count} blocos...`, 'info');
             }
+            log(`getDeltaBlocks finalizado. Total: ${blocks.length} blocos.`, 'info');
 
             if (blocks.length === 0) {
                 log(`Nenhum bloco novo encontrado entre as raízes.`, 'info');
@@ -472,12 +479,29 @@
                 return;
             }
 
+            log("Criando CarWriter...", 'info');
             const { writer, out } = CarWriter.create(targetRoots);
             const chunks = [];
-            const readPromise = (async () => { for await (const c of out) chunks.push(c); })();
-            for (const b of blocks) await writer.put(b);
+            // Em vez de invocar a readPromise imediatamente que pode bloquear / race condition:
+            const readPromise = new Promise(async (resolve) => {
+                for await (const chunk of out) {
+                    chunks.push(chunk);
+                }
+                resolve();
+            });
+
+            log("Gravando blocos no CarWriter...", 'info');
+            for (const b of blocks) {
+                await writer.put(b);
+            }
+
+            log("Fechando CarWriter...", 'info');
             await writer.close();
+
+            log("Aguardando stream do CAR...", 'info');
             await readPromise;
+
+            log("Stream concluída. Criando blob...", 'info');
 
             const carData = new Uint8Array(await new Blob(chunks).arrayBuffer());
             trafficBytes += carData.length;
@@ -494,16 +518,36 @@
             log(`Transferindo ${blocks.length} blocos (${formatBytes(carData.length)})`, 'rx');
 
             // Import
-            const reader = await CarReader.fromBytes(carData);
-            const tx = tgtCrdt.blockstore.openTransaction({ noLoader: true, add: false });
-            for await (const b of reader.blocks()) tx.putSync(b);
-            const roots = await reader.getRoots();
-            await tgtCrdt.blockstore.commitTransaction(tx, { head: roots }, { add: false, noLoader: true });
-            await tgtCrdt.clock.applyHead(roots, tgtCrdt.clock.head || []);
+            try {
+                log("Lendo bytes via CarReader...", 'info');
+                const reader = await CarReader.fromBytes(carData);
 
-            log(`Sincronização ${fromPeer} → ${toPeer} concluída!`, 'log-success');
-            document.getElementById('wire-visual').style.display = 'none';
-            await updateUI();
+                log("Abrindo openTransaction no crdt.blockstore...", 'info');
+                const tx = tgtCrdt.blockstore.openTransaction({ noLoader: true, add: false });
+
+                let bCount = 0;
+                log("Inserindo blocos no tx...", 'info');
+                for await (const b of reader.blocks()) {
+                    tx.putSync(b);
+                    bCount++;
+                }
+                log(`Foram colocados ${bCount} blocos na tx.`, 'info');
+
+                const roots = await reader.getRoots();
+                log("Efetuando commitTransaction...", 'info');
+                await tgtCrdt.blockstore.commitTransaction(tx, { head: roots }, { add: false, noLoader: true });
+
+                log("Aplicando novas raízes...", 'info');
+                await tgtCrdt.clock.applyHead(roots, tgtCrdt.clock.head || []);
+
+                log(`Sincronização ${fromPeer} → ${toPeer} concluída!`, 'log-success');
+                document.getElementById('wire-visual').style.display = 'none';
+                await updateUI();
+            } catch (err) {
+                log(`ERRO NA IMPORTAÇÃO: ${err.message}`, 'error');
+                console.error(err);
+                document.getElementById('wire-visual').style.display = 'none';
+            }
         };
 
         // --- Listeners ---
@@ -580,8 +624,19 @@
         };
 
         document.getElementById('btn-reset').onclick = async () => {
-            for (const name of PEERS) indexedDB.deleteDatabase(`audit-${name.toLowerCase()}`);
-            location.reload();
+            log('Iniciando factory reset...', 'info');
+            const deleteDB = (dbName) => new Promise((resolve) => {
+                const req = indexedDB.deleteDatabase(dbName);
+                req.onsuccess = () => resolve();
+                req.onerror = () => resolve();
+                req.onblocked = () => resolve();
+            });
+
+            for (const name of PEERS) {
+                await deleteDB(`audit-${name.toLowerCase()}`);
+            }
+            log('Reset concluído, recarregando...', 'success');
+            setTimeout(() => location.reload(), 500);
         };
 
     </script>

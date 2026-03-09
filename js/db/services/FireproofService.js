@@ -74,16 +74,18 @@ export const FireproofService = {
 
                     try {
                         const cid = CID.parse(cidStr);
-                        const block = await crdt.blockstore.get(cid);
-                        if (!block) continue;
+                        const blockObj = await crdt.blockstore.get(cid);
+                        if (!blockObj) continue;
 
-                        yield { cid, bytes: block };
+                        const bytes = blockObj.bytes || blockObj;
+
+                        yield { cid, bytes };
                         visited.add(cidStr);
 
                         // Decodifica o bloco para encontrar links IPLD (CIDs)
                         // Fireproof v0.24 usa dag-cbor para a estrutura do Merkle DAG
                         try {
-                            const data = DagCBOR.decode(block);
+                            const data = DagCBOR.decode(bytes);
                             this._findLinks(data, (link) => {
                                 const linkStr = link.toString();
                                 if (!visited.has(linkStr) && !stopAt.has(linkStr)) {
