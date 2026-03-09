@@ -68,7 +68,9 @@ export const NetworkService = {
      * @returns {'p2p' | 'cloud'}
      */
     getSyncMode() {
-        return isCloudMode ? 'cloud' : 'p2p';
+        // Se estamos sozinhos, os updates nunca chegariam ao destino via P2P.
+        // Forçamos Cloud Mode ativo para que as modificações locais subam pro Storage/Supabase.
+        return (isCloudMode || peerCount === 0) ? 'cloud' : 'p2p';
     },
 
     /**
@@ -184,7 +186,7 @@ export const NetworkService = {
 
     /**
      * Inicia o cronômetro para Isolamento Total:
-     * Disparado quando nenhuma resposta P2P chega em 60 segundos.
+     * Disparado quando nenhuma resposta P2P chega em 10 segundos.
      * Marca o nó como isolado, o que futuramente ativará o pull do Supabase.
      */
     startIsolationTimer() {
@@ -192,13 +194,13 @@ export const NetworkService = {
 
         fallbackTimer = setTimeout(async () => {
             if (peerCount === 0) {
-                console.warn('[NetworkService] ⏳ 60 segundos sem pares. Estado assumido: ISOLAMENTO TOTAL.');
+                console.warn('[NetworkService] ⏳ 10 segundos sem pares. Estado assumido: ISOLAMENTO TOTAL.');
                 NetworkService.updateTimeline('supabase', 'searching', 'Isolamento ativo (Buscando backup na Nuvem)...');
 
                 // Ativa conector nativo Fireproof e tenta recuperação
                 import('./FireproofService.js').then(m => m.FireproofService.recoverFromCloud());
             }
-        }, 60000); // 60s (Fase de Reconhecimento Rápido)
+        }, 10000); // 10s (Fase de Reconhecimento Rápido)
     },
 
     /**
