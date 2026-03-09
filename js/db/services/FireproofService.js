@@ -131,8 +131,30 @@ export const FireproofService = {
         // O conector de Nuvem (S3) NÃO é ativado no init.
         // Ele aguarda o gatilho de isolamento/rede frágil do NetworkService.
 
+        // Dispara limpeza de tombstones (GC) se nao rodou ultimamente
+        this.triggerAutoCleanup();
+
         this.initialized = true;
         console.log('✅ Ignifugus inicializado e conectado à Oedipa.');
+    },
+
+    /**
+     * Dispara o Garbage Collection se o ultimo cleanup foi ha mais de 24h.
+     */
+    async triggerAutoCleanup() {
+        const lastRun = localStorage.getItem('fireproof_gc_last_run');
+        const now = Date.now();
+        const interval = 24 * 60 * 60 * 1000; // 24 horas
+
+        if (!lastRun || (now - parseInt(lastRun)) > interval) {
+            try {
+                // Remove tombstones com mais de 7 dias de vida (TTL)
+                await this.cleanupTombstones(7 * 24 * 60 * 60 * 1000);
+                localStorage.setItem('fireproof_gc_last_run', now.toString());
+            } catch (e) {
+                console.warn('[Fireproof] Falha no cleanup automático:', e.message);
+            }
+        }
     },
 
 
@@ -425,6 +447,12 @@ export const FireproofService = {
         if (!this.db) await this.init();
         try {
             const doc = await this.db.get(id);
+
+            // Se for um tombstone (soft delete), simulamos que o documento não existe
+            if (doc && (doc._tombstone || doc._d)) {
+                return null;
+            }
+
             // Garante que o documento tenha sempre a propriedade 'id' (compatibilidade com a app)
             if (doc && !doc.id) doc.id = doc._id;
             return doc;
@@ -445,8 +473,15 @@ export const FireproofService = {
         try {
             const result = await this.db.query(field, options);
 
-            // Garante que todos os docs retornados tenham a propriedade 'id'
+            // Filtra e normaliza os docs retornados
             if (result && result.rows) {
+                // Remove os tombstones do resultado final das queries da aplicação
+                result.rows = result.rows.filter(row => {
+                    const doc = row.doc;
+                    return !(doc && (doc._tombstone || doc._d || doc.type === 'tombstone'));
+                });
+
+                // Garante a propriedade 'id'
                 result.rows.forEach(row => {
                     if (row.doc && !row.doc.id) row.doc.id = row.doc._id;
                 });
@@ -471,12 +506,54 @@ export const FireproofService = {
     async del(id) {
         if (!this.db) await this.init();
         try {
-            // O db.del(id) do Fireproof v0.24 é nativo e eficiente
-            return await this.db.del(id);
+            const doc = await this.db.get(id);
+            if (!doc) return; // Já é nulo ou tombstone
+
+            // Substitui o documento original por um Tombstone Mínimo com timestamp
+            // Usamos o campo _d para guardar o timestamp de deleção (Flag + Data)
+            const tombstone = {
+                _id: doc._id || id,
+                _tombstone: true,
+                _d: Date.now(),
+                type: 'tombstone'
+            };
+            console.log(`[Fireproof] 🪦 Criando tombstone para: ${id}`);
+            return await this.db.put(tombstone);
         } catch (e) {
             if (e.status === 404) return; // Já não existe
             throw e;
         }
+    },
+
+    /**
+     * Limpa fisicamente (hard delete) os documentos marcados como deletados (tombstones)
+     * que ja passaram do tempo de vida util (TTL).
+     * @param {number} maxAge - Idade maxima em milissegundos.
+     */
+    async cleanupTombstones(maxAge = 30 * 24 * 60 * 60 * 1000) {
+        if (!this.db) await this.init();
+        const cutoff = Date.now() - maxAge;
+
+        // Buscamos pelos docs nativamente
+        const allDocs = await this.db.query('_id');
+
+        const toDelete = allDocs.rows.filter(row =>
+            row.doc && (row.doc._d || row.doc._tombstone) && (row.doc._d < cutoff || !row.doc._d)
+        );
+
+        if (toDelete.length === 0) return;
+
+        console.log(`[Fireproof] 🧹 Iniciando limpeza física de ${toDelete.length} tombstones antigos...`);
+
+        for (const row of toDelete) {
+            try {
+                // Aqui chamamos o del NATIVO do banco (Hard Delete)
+                await this.db.del(row.doc._id);
+            } catch (e) {
+                console.warn(`[Fireproof] Falha ao deletar tombstone ${row.doc._id}:`, e);
+            }
+        }
+        console.log(`[Fireproof] ✅ Hard delete concluído.`);
     },
 
 
