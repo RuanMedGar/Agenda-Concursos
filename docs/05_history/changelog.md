@@ -1,6 +1,13 @@
 # 🎉 Novidades da Agenda Residência
 
 ---
+## v20260309 (P2P Delta Sync & CRDT Convergence)
+- **Delta Sync Otimizado:** Reescrevemos o motor P2P no `FireproofService`. Agora, ao invés de transferir todo o banco sempre que um usuário se conecta, o aplicativo calcula um "Delta" cirúrgico. Transferimos apenas a diferença em blocos compactos do arquivo (formato CAR), trazendo extrema velocidade de sinc e economizando pacote de dados celulares.
+- **Isolamento de Corridas WebRTC:** Remodelamos os canais `NOSTR` e `TORRENT`. O código identifica inteligentemente qual canal encontrou um super-nó primeiro ("Single-Channel Survivor") e corta a redundância dos dois abrirem simultâneamente para evitar o suicídio da malha (`[object RTCErrorEvent]`).
+- **Bloqueio Anti-Gossip:** Criamos um mecanismo defensivo para que a rede não sofra com Loop de ecos (Gossip Loop) caso a malha receba uma mesma raiz simultânea — mantendo os dispositivos performáticos sob stress de sincronia massiva.
+- **Autonomia da Árvore P2P (Merkle DAG):** Correção do "Bug da primeira ramificação". Dispositivos com meses de uso e divergências complexas (Ex: Alice adicionou 5 documentos e Bob 5 em lugares diferentes) se conectam lindamente, convergem de modo unificado e estabilizam num Root master! 🚀
+
+---
 ## v20260307 (Modal de Rede e Operação Offline)
 - **Modal de Conexão Centralizado:** Acabou a timeline hardcoded. O painel de rede agora foi refatorado para um Componente Dinâmico em Javascript (com 4 modos nativos e encapsulados: Busca, P2P, Nuvem e Offline).
 - **Radar de Fantasmas:** A interface de conexão agora separa de forma elegante os Peers Ativos e Sincronizados (Verde) e os Peers Recentes/Desconectados (com registro de "vistos há X minutos").
