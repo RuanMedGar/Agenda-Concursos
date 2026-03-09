@@ -27,3 +27,9 @@ export { QRCode };
 // Backend as a Service (Supabase)
 import { createClient } from 'supabase';
 export { createClient };
+
+// Dependências de IPLD / Merkle DAG (Fase Delta Sync)
+export { CID } from 'https://esm.sh/multiformats@13.1.0/cid';
+export * as DagCBOR from 'https://esm.sh/@ipld/dag-cbor@9.2.1';
+export { CarWriter } from 'https://esm.sh/@ipld/car@5.4.2/writer';
+export { CarReader } from 'https://esm.sh/@ipld/car@5.4.2/reader';

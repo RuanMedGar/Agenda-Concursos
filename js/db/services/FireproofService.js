@@ -4,9 +4,8 @@
  * Gerencia a instancia do banco de dados e a sincronizacao P2P via Trystero.
  */
 
-import { fireproof } from '../../deps.js';
+import { fireproof, CID, DagCBOR, CarWriter, CarReader } from '../../deps.js';
 import { NetworkService, peersMap, peerCount } from './NetworkService.js';
-import { TrysteroAdapter } from './TrysteroAdapter.js';
 
 /**
  * @namespace FireproofService
@@ -40,10 +39,9 @@ export const FireproofService = {
         if (typeof this.db.connect !== 'function') {
             this.db.connect = async (root) => {
                 console.log(`[Fireproof] 🔗 Reconciliando com a raiz: ${root}`);
-                const { parse } = await import('https://esm.sh/multiformats/link');
                 const head = Array.isArray(root)
-                    ? root.map(r => (typeof r === 'string' ? parse(r) : r))
-                    : [typeof root === 'string' ? parse(root) : root];
+                    ? root.map(r => (typeof r === 'string' ? CID.parse(r) : r))
+                    : [typeof root === 'string' ? CID.parse(root) : root];
                 const crdt = this.db._crdt || this.db.ledger?.crdt;
                 if (!crdt) throw new Error('Crdt internal engine not found');
                 return await crdt.clock.applyHead(head, crdt.clock.head || []);
@@ -70,9 +68,6 @@ export const FireproofService = {
                 const queue = [root.toString()];
                 const visited = new Set();
 
-                const { CID } = await import('https://esm.sh/multiformats@13.1.0/cid');
-                const CBOR = await import('https://esm.sh/@ipld/dag-cbor@9.2.1');
-
                 while (queue.length > 0) {
                     const cidStr = queue.shift();
                     if (visited.has(cidStr) || stopAt.has(cidStr)) continue;
@@ -88,7 +83,7 @@ export const FireproofService = {
                         // Decodifica o bloco para encontrar links IPLD (CIDs)
                         // Fireproof v0.24 usa dag-cbor para a estrutura do Merkle DAG
                         try {
-                            const data = CBOR.decode(block);
+                            const data = DagCBOR.decode(block);
                             this._findLinks(data, (link) => {
                                 const linkStr = link.toString();
                                 if (!visited.has(linkStr) && !stopAt.has(linkStr)) {
@@ -239,9 +234,6 @@ export const FireproofService = {
 
             console.log(`[P2P] 📤 Peer ${peerId} solicitou delta: [${fromCid || 'vazio'}] -> ${toCid}`);
             try {
-                const { CarWriter } = await import('https://esm.sh/@ipld/car@5.4.2/writer');
-                const { CID } = await import('https://esm.sh/multiformats@13.1.0/cid');
-
                 const rootCid = CID.parse(toCid);
                 const { writer, out } = CarWriter.create([rootCid]);
 
@@ -515,8 +507,7 @@ export const FireproofService = {
             return null;
         }
 
-        // Serializar usando @ipld/car (CarWriter)
-        const { CarWriter } = await import('https://esm.sh/@ipld/car@5.4.2/writer');
+        // Serializar usando @ipld/car (CarWriter) centralizados
         const { writer, out } = CarWriter.create(roots);
 
         // Coletar stream de saída em paralelo com a escrita
@@ -557,7 +548,6 @@ export const FireproofService = {
         console.log(`[Ignifugus] 📦 Importando CAR (${carBytes.length} bytes)...`);
 
         // 1. Ler o CAR
-        const { CarReader } = await import('https://esm.sh/@ipld/car@5.4.2/reader');
         const reader = await CarReader.fromBytes(carBytes);
 
         // 2. Inserir blocos no blockstore via transaction (persiste no IndexedDB)
