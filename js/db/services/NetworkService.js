@@ -640,6 +640,13 @@ export const NetworkService = {
 
         if (count > 0) {
             isCloudMode = false;
+        } else {
+            // Se ficamos sozinhos após uma desconexão ou fechamento da malha:
+            // Assuma Isolamento Imediato para reancoragem na Nuvem.
+            console.warn('[NetworkService] 🚪 O último par local foi desconectado. Ativando modo Isolamento Total.');
+            NetworkService.updateTimeline('supabase', 'searching', 'Isolamento ativo (Buscando backup na Nuvem)...');
+            import('./FireproofService.js').then(m => m.FireproofService.recoverFromCloud());
+            isCloudMode = true;
         }
 
         // Repassa a responsabilidade de visualização para o mock/modal integrado
