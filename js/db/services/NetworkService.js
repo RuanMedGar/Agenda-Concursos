@@ -307,9 +307,9 @@ export const NetworkService = {
         const [sendProposalCancel, receiveProposalCancel] = r.makeAction('prop_cancel');
 
         // 🔥 Fireproof P2P Transport (Fase Delta Sync)
-        const [sendAnnounce, receiveAnnounce] = r.makeAction('fp-announce');
-        const [sendRequestDelta, receiveRequestDelta] = r.makeAction('fp-request-delta');
-        const [sendDeltaChunk, receiveDeltaChunk] = r.makeAction('fp-delta-chunk');
+        const [sendAnnounce, receiveAnnounce] = r.makeAction('fp-announce'); // 11 bytes
+        const [sendRequestDelta, receiveRequestDelta] = r.makeAction('fp-req-delta'); // 12 bytes
+        const [sendDeltaChunk, receiveDeltaChunk] = r.makeAction('fp-chunk'); // 8 bytes
 
         // Exposição para o FireproofService
         this.announceRoot = (root) => {
