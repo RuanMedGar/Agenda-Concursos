@@ -1,62 +1,53 @@
-# Plano de Implementação: Sincronização de Delta P2P
+# Plano de Implementação: Reintrodução de Tombstones e Auditoria de Estados Terminais
 
-Este plano detalha a transição de um modelo de "Full Push" para um modelo de "Delta Negotiation" para preservar banda e aumentar a escala da rede, utilizando os recursos nativos do Merkle DAG do Fireproof e o transporte eficiente do Trystero.
+## 1. Visão Geral
+Substituir a deleção de blocos física e imediata por uma deleção lógica (Tombstones) que preserva a integridade do Merkle DAG e melhora a resiliência P2P em sessões assíncronas de longa duração.
 
-## 1. Mudanças no Protocolo Trystero (`NetworkService.js`)
-Atualmente usamos `fp-get-block` para solicitar a totalidade dos blocos de uma raiz. Vamos evoluir para uma negociação baseada em deltas:
+## 2. Mudanças Propostas
 
-- **Ações**:
-  - `fp-announce`: Broadcast da raiz local atual e heads.
-  - `fp-request-delta`: Solicitação direta `{ from: string|null, to: string }`.
-- **Fluxo**:
-  1. Peer A (atualizado) anuncia sua raiz `to`.
-  2. Peer B (desatualizado) verifica se não possui a raiz `to`.
-  3. Peer B envia `fp-request-delta(from: localRoot, to: to)` diretamente para Peer A.
-  4. Peer A calcula o delta entre `from` e `to` e envia o arquivo CAR resultante.
+### A. FireproofService.js
+*   **Soft Delete**: Alterar o método `del(id)` para realizar um `db.put(tombstone)`.
+*   **Esquema do Tombstone**:
+    ```javascript
+    {
+      _id: "uuid-id-original",
+      _tombstone: 1741546200000 // Flag + Timestamp de deleção
+    }
+    ```
+*   **Sincronização P2P**: Os tombstones **SÃO** sincronizados entre os pares como qualquer outro documento (possuem CID). Isso permite que a rede propague o estado de "deletado", evitando que registros antigos sejam ressuscitados (Zombie Records).
+*   **Filtros no GET e QUERY**: A ausência do campo `type` original (ex: 'votacoes') remove o item das consultas das DAOs via índice (Omissão de Interface). O `FireproofService.get()` deve disparar uma exceção de "Documento não encontrado" se encontrar o campo `_tombstone`.
+*   **Garbage Collection (GC)**: Introduzir `cleanupTombstones(maxAge)` para realizar o `hard delete` físico nativo (`db.del`) comparando `(Date.now() - doc._tombstone) > maxAge`.
 
-## 2. Source Tracking & Selection
-Para permitir que o peer escolha sua fonte, o `NetworkService` manterá um mapa temporário:
-- **Mapa**: `rootPeers: { [rootCID]: Set<peerId> }`
-- **Lógica**:
-  1. Ao receber um `fp-announce`, associa o `peerId` àquela raiz.
-  2. Se múltiplas fontes possuírem a mesma raiz, prioriza peers com melhor histórico de latência ou sorteia para distribuir carga.
+### B. Ciclo de Vida de Votações
+*   Votações expiradas ou aprovadas que forem "limpas" pelo `VotacoesDAO.limparAntigas()` passarão pelo fluxo de tombstone.
+*   Isso preserva a trilha de consenso da rede P2P mesmo após o conteúdo pesado ser expurgado.
 
-## 3. Gossip Propagation (Replicação em Cascata)
-Para garantir que a raiz se espalhe sem sobrecarregar o autor original:
-1. **Confirmação de Import**: Assim que o `FireproofService` termina de aplicar um delta via `applyHead`.
-2. **Re-anúncio seletivo**: Se a nova raiz for diferente da anterior, o peer dispara um novo `fp-announce`.
-3. **Efeito Malha**: Isso permite que novos pares sincronizem a partir de vizinhos que já completaram o download.
+### C. Resolução de Conflitos e Preferência (Tombstone Wins)
+Para garantir que um tombstone (especialmente vindo de uma votação aprovada ou limpeza de consenso) prevaleça sobre versões antigas ou edições locais durante o recebimento de um arquivo CAR:
+*   **Merkle Merge (LWW)**: O valor de `_tombstone` (timestamp) serve como o critério de **Last Write Wins** nativo do Fireproof. Como a deleção ocorre após a proposta original ou após 180 dias de inatividade, o timestamp do tombstone será naturalmente maior que o do documento original.
+*   **Garantia de Estado Terminal**: Ao receber um estado remoto via `db.connect()`, se o CID apontar para um tombstone, o Fireproof atualizará o índice local. Como o tombstone não possui o campo `type` original, ele "limpa" o registro da visão da aplicação imediatamente, resolvendo o conflito em favor da deleção.
+*   **Resiliência Híbrida**: Mesmo que um nó tenha uma edição local pendente de sincronia, ao receber o tombstone (consenso da rede), a natureza imutável do DAG forçará a convergência para o estado de "deletado".
 
-## 4. State Convergence
-A estrutura de CRDT do Fireproof garante que:
-1. **Multi-Head Support**: Os anúncios podem conter múltiplos heads se houver forks momentâneos.
-2. **Deterministic Merge**: `db.connect(remoteHeads)` resolve conflitos automaticamente assim que o transporte delta entrega os blocos faltantes.
+### D. Consequências de Aumentar o Período de Soft-Delete
+*   **Prós**: Maior segurança contra "Zombie Records" (peças antigas que ressurgem após longos períodos offline). Melhor estabilidade dos índices P2P.
+*   **Contras**: Pequeno aumento no armazenamento (metadados do IndexedDB).
+*   **Performance**: Potencial lentidão em listagens se o número de tombstones for ordens de magnitude maior que os dados reais (precisa de filtro eficiente).
 
-## 5. Lógica de Caminhada no Grafo (Delta Calculation)
-Operação nativa no `blockstore` para identificar blocos órfãos no receptor.
+## 3. Verificação e Testes
+1. Criar registro -> Deletar -> Verificar se `get(id)` retorna `null`.
+2. Verificar no `IndexedDB` se o registro existe com a flag `_tombstone: true`.
+3. Validar se a sincronização P2P entre dois nodes reflete a deleção.
+4. Testar o `CleanupTombstones` forçando um `maxAge` curto.
 
-### Algoritmo `getDeltaBlocks(targetRoot, stopAtRoots[])`
-1. **Fila de Busca (BFS)**: Inicia com o `targetRoot`.
-2. **Set de Exclusão**: Popula inicialmente com `stopAtRoots` (ex: a raiz local de quem solicitou).
-3. **Iteração**:
-   - Enquanto houver CIDs na fila:
-     - Se o CID já estiver no Set de Exclusão, ignora.
-     - Busca o bloco binário no `blockstore`.
-     - Extrai links (CIDs filhos) do bloco e adiciona à fila.
-     - Marca o CID atual no Set de Exclusão e emite o bloco para o `CarWriter`.
-4. **Resiliência**: Se um bloco intermediário faltar, interrompe e solicita via fallback.
+## 📅 Definição dos Períodos de Retenção
+*   **Soft-Delete (Tombstone Ativo): 180 dias (6 meses)**
+    *   Garante que o nó possa ficar offline por meio ano sem causar "Zombie Records".
+    *   Impacto: Pequeno aumento no tamanho dos arquivos `.car` de sincronização inicial.
+*   **Garbage Collector (Hard Delete): 3 anos**
+    *   Limpeza física definitiva do Merkle DAG após longo período de auditoria.
+    *   Nota: No contexto de navegador, este é um limite de segurança para evitar crescimento infinito do IndexedDB ao longo de anos de uso.
 
-## 6. Workflow Técnico
-1. **Modificar `FireproofService.js`**:
-   - Implementar `getDeltaBlocks(fromRoot, toRoot)` usando a API de blocos interna.
-   - Atualizar `onBlockRequested` para processar o parâmetro `from`.
-   - Robustecer `importFromCAR` para lidar com imports parciais que não trocam a raiz principal imediatamente.
-2. **Modificar `NetworkService.js`**:
-   - Adicionar as novas ações Trystero.
-   - Implementar o `requestDelta(remoteRoot, localRoot, peerId)`.
-   - Integrar o tracking de `rootPeers` para evitar solicitações redundantes.
-
-## 7. Verificação
-- **Métrica de Banda**: Comparar bytes transferidos entre um "Full Export" e um "Delta Export" após a edição de um único documento.
-- **Cenário de Escala**: Testar com 3 abas abertas: Aba 1 edita, Aba 2 apanha o delta de 1, Aba 3 apanha o delta de 2 (Gossip).
-- **Integridade**: Garantir que as consultas (`db.query`) funcionem imediatamente após o `applyHead` do delta.
+## ⚠️ Compatibilidade e Clean Code (Sem Nulls)
+Conforme o `guia_ai.md`, não devemos retornar `null`. 
+*   No `FireproofService.get(id)`, se um tombstone for detectado, o serviço deve **lançar uma exceção** (ex: `DocumentNotFoundError`) em vez de retornar `null`.
+*   Isso mantém a compatibilidade com o comportamento nativo do Fireproof (que já lança erro 404) e segue o padrão de tratamento de erros por exceções do projeto.

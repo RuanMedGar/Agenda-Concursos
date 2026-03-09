@@ -1,21 +1,19 @@
-# Tarefa: Implementação de Delta Sync P2P (Eficiência de Banda)
+# Tarefa: Reintrodução de Tombstones e Auditoria de Estados Terminais
 
 ## 🎯 Objetivo
-Substituir o envio total de blocos (Full Sync) por uma negociação de deltas seletiva entre pares específicos usando Trystero e o grafo de Merkle do Fireproof.
+Reintroduzir o sistema de Tombstones (Soft Delete) no `FireproofService` para garantir que exclusões sejam propagadas corretamente entre peers P2P e evitar falhas de integridade ("Not found: CID") durante a inicialização do app.
 
 ## 🛠️ Problema Atual
-Atualmente, o `FireproofService` envia todos os blocos do banco de dados local sempre que um peer solicita sincronia, confiando na inteligência de descarte do receptor. Isso causa consumo excessivo de banda conforme o banco de dados cresce.
+Atualmente, o `del(id)` do Fireproof remove o bloco nativamente. Se um peer de uma sessão anterior (ex: celular em standby por 24h) acordar, ele pode tentar acessar um CID que já foi expurgado, causando erros fatais que travam a UI.
 
-## 🚀 Solução Proposta
-Implementar uma negociação em três etapas:
-1. **RequestDelta**: O par desatualizado solicita a diferença entre sua raiz local e a raiz anunciada.
-2. **DAG Traversal**: O par atualizado percorre o Merkle DAG para identificar os blocos únicos do delta.
-3. **Targeted Delivery**: Envio de um arquivo CAR minimalista via canal privado Trystero.
+## 📋 Checklist de Execução
+- [x] Definir o Plano de Implementação Técnico (`implementation_plan.md`).
+- [x] Implementar `softDelete` no `FireproofService` (subsistuir `db.del` por `db.put(tombstone)`).
+- [x] Filtrar tombstones nos métodos `get()` e `query()`.
+- [x] Implementar Garbage Collection (GC) com TTL ajustável para limpeza física periódica.
+- [x] Ajustar `VotacoesDAO.limparAntigas()` para lidar com os novos tombstones.
+- [ ] Validar resiliência P2P com nodes entrando em tempos distintos.
 
-## 📋 Critérios de Aceite
-- [ ] Remoção de `yield* blockstore.entries()` (envio total).
-- [ ] Implementação de algoritmo de busca em profundidade (DFS) no Merkle DAG para achar o delta.
-- [ ] Uso de mensagens diretas (`peerId` específico) no Trystero para a negociação.
-- [ ] Implementação de **Gossip Propagation**: Peers atualizados re-anunciam a raiz para a malha.
-- [ ] Implementação de **Source Selection**: Peer escolhe deliberadamente de quem baixar o delta.
-- [ ] Verificação de que apenas os blocos novos são transferidos.
+## Status 
+- [x] **Plano de implementação aprovado e codificado.**
+- [ ] **Aguardando validação dos testes.**

@@ -113,30 +113,24 @@ export const VotacoesDAO = {
         const todas = await this.listarTodas();
         const agora = new Date();
 
-        // Regras de Retenção:
-        // - Expiradas/Rejeitadas: 7 dias
-        // - Aprovadas: 3 meses (90 dias)
-        const limiteSemanas = new Date(agora);
-        limiteSemanas.setDate(agora.getDate() - 7);
-
-        const limiteMeses = new Date(agora);
-        limiteMeses.setMonth(agora.getMonth() - 3);
+        // Regras de Retenção (Tombstone Ativo):
+        // Mantemos um rastro longo (180 dias / 6 meses) para todos os estados terminais
+        // para garantir a convergência P2P e evitar "Zombie Records".
+        const limiteTombstone = new Date(agora);
+        limiteTombstone.setMonth(agora.getMonth() - 6);
 
         let count = 0;
         for (const v of todas) {
             const dataRef = new Date(v.updatedAt || v.createdAt);
-            let deveExcluir = false;
+            let deveTombstonar = false;
 
-            if (v.status === 'expirada' || v.status === 'rejeitada' || v.status === 'cancelada') {
-                // Se expirou por tempo, foi rejeitada ou cancelada, mantemos apenas por 7 dias
-                const dataExpiracaoEfetiva = v.status === 'expirada' ? new Date(v.expiresAt) : dataRef;
-                deveExcluir = dataExpiracaoEfetiva < limiteSemanas;
-            } else if (v.status === 'aprovada') {
-                // Aprovadas ficam por 3 meses para histórico
-                deveExcluir = dataRef < limiteMeses;
+            if (v.status === 'expirada' || v.status === 'rejeitada' || v.status === 'cancelada' || v.status === 'aprovada') {
+                const dataBase = v.status === 'expirada' ? new Date(v.expiresAt) : dataRef;
+                deveTombstonar = dataBase < limiteTombstone;
             }
 
-            if (deveExcluir) {
+            if (deveTombstonar) {
+                // O FireproofService.del agora realiza o Soft Delete (Tombstone)
                 await FireproofService.del(v._id || v.id);
                 count++;
             }
