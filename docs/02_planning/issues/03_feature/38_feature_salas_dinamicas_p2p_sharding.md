@@ -48,11 +48,32 @@ Para evitar o *Network Split* (cenário onde a Sub-Sala 1 vota, mas o Lobby nunc
 - Validar se escutar múltiplos Trystero Adapters simultaneamente é custoso e se o Fireproof consegue reconciliar blocos CID passados de um Trystero Adapter 1 (*Lobby*) para Trystero Adapter 2 (*SubRoom*).
 - Prevenir *Echo loops* (O Bridge envia a msg para a sub-sala, e a sub-sala ecoa de volta para ele e ele envia novamente ao lobby).
 
-### 3.3. Mitigação do Backup na Nuvem (Amnésia)
-- Se a rede estiver puramente com Light Nodes nas sub-salas, precisaremos eleger aleatoriamente um *Promotor* em caso de longa duração. Para preservar recursos, o Promotor deve preferencialmente **estar conectado ao WiFi e à bateria (em carregamento)**. Isso garante que uma vez a cada hora, pelo menos uma cópia via Supabase ocorra independentemente do grau de isolamento do indivíduo.
+### 3.4. O Papel do Supernode como Orquestrador
+Embora o Sharding salve os Light Nodes, os Supernodes (PCs/Servidores) tornam-se os hubs da rede:
+- **Master Bridge:** Por possuírem hardware superior, Supernodes atuam como pontes simultâneas para MÚLTIPLAS sub-salas, servindo como o centro da estrela na topologia adaptativa.
+- **Promotor Perpétuo:** Supernodes assumem a tarefa de persistência no Supabase automaticamente (pois estão sempre no WiFi e carregando), desonerando os celulares de qualquer atividade de upload cloud.
+- **Agregador de Dados:** O Supernode consolida os deltas Merkle-DAG de diferentes shards, limpando redundâncias antes de realizar o commit final.
+- **Balanceamento de Carga:** O Supernode pode sinalizar para a rede quando uma sub-sala está saturada, coordenando a criação de novos shards de forma inteligente.
 
-## 4. Próxima Ação Requerida
-Pesquisar a limitação de manter 2 'Rooms' do Trystero num celular sem causar *overhead* no `ServiceWorker` e se o padrão de Gossip proposto se assemelha a uma Árvore Hierárquica, modelando em pequeno teste (POC).
+## 4. Próxima Ação Requerida (POC - Prova de Conceito)
+Antes da implementação completa, é necessário validar os seguintes riscos técnicos em um cenário controlado:
+
+### 4.1. Limites de Instância Trystero
+- **Objetivo:** Validar se o Trystero permite manter `joinRoom('lobby')` e `joinRoom('sub-1')` simultaneamente em dispositivos móveis sem esgotar descritores de sockets ou sofrer abate pelo OS (iOS/Android).
+- **Pesquisa:** Verificar se é possível compartilhar o mesmo *Signaling Provider* (Nostr) entre instâncias para reduzir conexões redundantes.
+
+### 4.2. Overhead em Background & ServiceWorker
+- **Objetivo:** Medir o impacto na bateria ao manter dois fluxos de "Heartbeats" (batimentos) ativos.
+- **Desafio:** Garantir que o ServiceWorker não entre em suspensão profunda enquanto o nó atua como *Bridge* (Ponte), ou definir uma estratégia de "Ponte Sob Demanda".
+
+### 4.3. Validação de Topologia: Hierarquia vs. Gossip
+- **Objetivo:** Testar a propagação Merkle-DAG via saltos (Hops).
+- **Cenário de Teste (3 Abas):**
+  1. **Aba A (Lobby):** Representa o core da rede/Supernode.
+  2. **Aba B (Bridge):** Conecta ao Lobby e abre a "Sub-sala 1".
+  3. **Aba C (Light Node):** Conecta-se apenas à "Sub-sala 1" via Aba B.
+- **Sucesso:** Se o `FireproofService` da Aba A reconciliar um voto gerado na Aba C (sem conexão direta entre elas), a arquitetura de Sharding é validada.
 
 ---
 **Status:** Aguardando início de POC (Prova de Conceito).
+
