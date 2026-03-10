@@ -175,7 +175,7 @@ export const VotacaoService = {
             entidade,
             operacao,
             entidadeId,
-            dadosNovos: operacao === 'criar' || operacao === 'editar' ? dadosNovos : null,
+            dadosNovos: (operacao === 'criar' || operacao === 'editar' || operacao === 'batch_criar') ? dadosNovos : null,
             dadosAntigos: operacao === 'editar' || operacao === 'deletar' ? dadosAntigos : null,
             status: 'pendente',
             justificativa,
@@ -218,6 +218,31 @@ export const VotacaoService = {
     },
 
     /**
+     * Propoe a criacao de um lote completo de dados (Instituicao, Programas, Vagas, Cronograma).
+     * @async
+     * @param {Object} draftJSON 
+     * @param {string} criadoPor 
+     * @param {string} justificativa 
+     * @returns {Promise<Object>}
+     */
+    async proporLote(draftJSON, criadoPor, justificativa) {
+        // Padronização e injeção de IDs únicos nos filhos antes de envolver na casca da Votação
+        if (draftJSON.programas) draftJSON.programas.forEach(p => p.id = p.id || crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2));
+        if (draftJSON.vagas) draftJSON.vagas.forEach(v => v.id = v.id || crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2));
+        if (draftJSON.cronograma) draftJSON.cronograma.forEach(c => c.id = c.id || crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2));
+
+        // Para lotes, não dependemos do "ID da entidade Principal" ser único para atualizar as coisas. O Tracking ID do Lote serve de Key.
+        return await this.propor(
+            'lote',             // pseudo-entidade
+            'batch_criar',      // operação especial capturada no merge final
+            draftJSON,
+            crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2), // entidadeId do wrapper (apenas pra tracking da rede)
+            criadoPor,
+            justificativa
+        );
+    },
+
+    /**
      * Metodo auxiliar interno para buscar uma entidade qualquer por seu ID.
      * @private
      * @param {string} entidade - Nome da entidade.
@@ -245,7 +270,7 @@ export const VotacaoService = {
      * @throws {Error} Se a votacao nao existir, nao estiver pendente ou se o usuario ja tiver votado.
      * @returns {Promise<Object>} O objeto de votacao atualizado.
      */
-    async votar(votacaoId, usuarioId, voto) {
+    async votar(votacaoId, usuarioId, voto, subVotos = null) {
         // Anti-spam local
         if (_isRateLimited('votos')) {
             throw new Error('Você está votando muito rápido. Aguarde um momento.');
@@ -274,7 +299,7 @@ export const VotacaoService = {
         const emojiVotante = localStorage.getItem('userEmoji') || '👤';
 
         // Processa o voto localmente e verifica condicoes de vitoria (aprovacao/rejeicao)
-        await this._registrarVotoLocal(votacao, usuarioId, voto, { nome: nomeVotante, emoji: emojiVotante });
+        await this._registrarVotoLocal(votacao, usuarioId, voto, { nome: nomeVotante, emoji: emojiVotante, subVotos });
 
         _recordActivity('votos');
 
@@ -288,7 +313,8 @@ export const VotacaoService = {
             usuarioId,
             voto,
             nome: nomeVotante,
-            emoji: emojiVotante
+            emoji: emojiVotante,
+            subVotos
         });
 
         return votacao;
@@ -383,6 +409,7 @@ export const VotacaoService = {
             voto,
             nome: metadados.nome || 'Membro da Rede',
             emoji: metadados.emoji || '👤',
+            subVotos: metadados.subVotos || null,
             data: new Date().toISOString()
         });
 
@@ -553,8 +580,11 @@ export const VotacaoService = {
                 return;
             }
         }
-
-
+        // --- LÓGICA ESPECIAL PARA BATCH (Issue 10) ---
+        if (operacao === 'batch_criar') {
+            return await this._aplicarBatchComplexo(votacao);
+        }
+        // ---------------------------------------------
 
         // Roteamento para o DAO correspondente para persistencia final
         switch (entidade) {
@@ -608,6 +638,129 @@ export const VotacaoService = {
                 else if (operacao === 'editar') await PerfisDAO.atualizar(entidadeId, dadosNovos);
                 else if (operacao === 'deletar') await PerfisDAO.deletar(entidadeId);
                 break;
+        }
+    },
+
+    /**
+     * Aplica as inserções complexas de um lote aprovado ("Draft mode"), lidando com reduções parciais se houver rejeição granular.
+     * @private
+     * @async
+     * @param {Object} votacao O objeto de votação contendo os dados do lote em `dadosNovos`.
+     */
+    async _aplicarBatchComplexo(votacao) {
+        try {
+            const batch = JSON.parse(JSON.stringify(votacao.dadosNovos));
+            console.log('🔄 Processando Batch P2P com Resolução Granular:', batch);
+
+            const itensRejeitados = new Set();
+            const todosIds = [];
+            if (batch.programas) batch.programas.forEach(p => todosIds.push(p.id));
+            if (batch.vagas) batch.vagas.forEach(v => todosIds.push(v.id));
+            if (batch.cronograma) batch.cronograma.forEach(c => todosIds.push(c.id));
+
+            // Aplica algoritmo 'Reduce' de votos granulares (Issue 10)
+            for (const subId of todosIds) {
+                let subSim = 0;
+                let subNao = 0;
+
+                votacao.votos.forEach(votoObj => {
+                    const subEscolha = votoObj.subVotos && votoObj.subVotos[subId];
+                    if (subEscolha === 'nao') subNao++;
+                    else if (subEscolha === 'sim') subSim++;
+                    else {
+                        if (votoObj.voto === 'sim') subSim++;
+                        else subNao++;
+                    }
+                });
+
+                const totalSub = subSim + subNao;
+                if (totalSub > 0) {
+                    const percSim = subSim / totalSub;
+                    if (percSim < votacao.percentualAprovacao) {
+                        itensRejeitados.add(subId);
+                        console.log(`❌ Item Lote ${subId} perdeu quorum e foi rejeitado (Sim: ${subSim}, Nao: ${subNao})`);
+                    }
+                } else itensRejeitados.add(subId);
+            }
+
+            // Filtra os itens aprovados
+            if (batch.programas) batch.programas = batch.programas.filter(p => !itensRejeitados.has(p.id));
+            if (batch.vagas) batch.vagas = batch.vagas.filter(v => !itensRejeitados.has(v.id));
+            if (batch.cronograma) batch.cronograma = batch.cronograma.filter(c => !itensRejeitados.has(c.id));
+
+            // 1. Instituição
+            let instId = batch.instituicao.bancoId;
+            if (!instId && batch.instituicao.nome) {
+                // Tenta buscar por nome ou sigla antes de criar
+                const exist = await InstituicoesDAO.buscarPorSigla(batch.instituicao.sigla);
+                if (exist) instId = exist.id;
+                else {
+                    instId = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2);
+                    await InstituicoesDAO.criar({ id: instId, nome: batch.instituicao.nome, sigla: batch.instituicao.sigla || 'UNKN', esfera: 'estadual' });
+                }
+            }
+
+            // Se o lote ficar completamente vazio após os filtros
+            if ((!batch.programas || batch.programas.length === 0) && (!batch.cronograma || batch.cronograma.length === 0)) {
+                console.log('⚠️ Todos os itens do lote foram rejeitados granularmente. Abortando certame vazio.');
+                return;
+            }
+
+            // Criação do Certame
+            const novoCertameId = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2);
+            await CertamesDAO.criar({
+                id: novoCertameId,
+                instituicaoId: instId,
+                ano: new Date().getFullYear().toString(),
+                semestre: batch.instituicao.semestre || "1",
+                status: 'inscricoes_abertas'
+            });
+
+            // 2. Programas e Vagas com Resolução de Perfis (Issue 11)
+            for (const p of (batch.programas || [])) {
+                const existeGlob = await ProgramasDAO.buscarPorEspecialidade(p.nome);
+                let progId = existeGlob ? existeGlob.id : p.id;
+
+                if (!existeGlob) {
+                    await ProgramasDAO.criar({
+                        id: p.id,
+                        especialidade: p.nome,
+                        tipo: p.tipo || 'Acesso Direto' // Categoria para agrupamento
+                    });
+                }
+
+                // Consolida as vagas do programa em um objeto de distribuição
+                const vagasPrograma = (batch.vagas || []).filter(v => v.programa === p.nome);
+                const distribuicao = {};
+
+                vagasPrograma.forEach(v => {
+                    const perfilKey = (v.perfil || 'ampla').toLowerCase().replace(/ /g, '_');
+                    distribuicao[perfilKey] = (distribuicao[perfilKey] || 0) + (parseInt(v.quantidade) || 0);
+                });
+
+                await CertameProgramasDAO.criar({
+                    id: crypto.randomUUID?.() || Date.now().toString(36),
+                    certameId: novoCertameId,
+                    programaId: progId,
+                    distribuicaoVagas: distribuicao
+                });
+            }
+
+            // 3. Cronograma
+            for (const c of (batch.cronograma || [])) {
+                await EtapasDAO.criar({
+                    id: c.id,
+                    certameId: novoCertameId,
+                    tipo: c.etapa,
+                    nome: c.subetapa,
+                    dataInicio: c.dataInicio,
+                    dataFim: c.dataFim
+                });
+            }
+
+            console.log('✅ Batch P2P executado com sucesso e Commitado no motor offline-first');
+        } catch (err) {
+            console.error('❌ Erro gravíssimo na Deserialização P2P do Batch:', err);
         }
     },
 
@@ -724,7 +877,7 @@ export const VotacaoService = {
      * @async
      * @param {Object} payload - Contem uid da votacao, usuarioId, o voto ('sim'/'nao'), nome e emoji.
      */
-    async receberVotoDaRede({ uid, usuarioId, voto, nome, emoji }, peerId) {
+    async receberVotoDaRede({ uid, usuarioId, voto, nome, emoji, subVotos }, peerId) {
         // Resolve o UUID real do sistema a partir do trysteroId (peerId da sessão)
         // Se o peer já tiver enviado seu usuarioId via nick_sync, usamos ele.
         // Caso contrário, o usuarioId enviado no payload já é o UUID correto.
@@ -758,7 +911,7 @@ export const VotacaoService = {
         const votanteMsg = nome ? `${emoji} ${nome}` : idResolvido.substring(0, 8);
         Toast.info(`Novo voto por "${voto.toUpperCase()}" de ${votanteMsg}`);
 
-        await this._registrarVotoLocal(votacao, idResolvido, voto, { nome, emoji });
+        await this._registrarVotoLocal(votacao, idResolvido, voto, { nome, emoji, subVotos });
     },
 
     /**

@@ -12,6 +12,7 @@ import { ProgramasPage } from '../pages/ProgramasPage.js';
 import { VotacoesPage } from '../pages/VotacoesPage.js';
 import { PerfilPage } from '../pages/PerfilPage.js';
 import { AboutPage } from '../pages/AboutPage.js';
+import { BatchImportPage } from '../pages/BatchImportPage.js';
 
 /**
  * @class Router
@@ -100,6 +101,9 @@ export class Router {
                 break;
             case 'perfil':
                 this.currentPage = new PerfilPage();
+                break;
+            case 'import-batch':
+                this.currentPage = new BatchImportPage();
                 break;
             case 'sobre':
                 this.currentPage = new AboutPage();

@@ -266,7 +266,12 @@ export class CertamesPage {
         container.innerHTML = `
             <div class="page-header">
                 <h1 class="page-title">📅 Lista de Certames</h1>
-                <button class="btn btn-primary" id="btn-novo-certame">+ Novo Certame</button>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button class="btn btn-outline" id="btn-import-batch" style="display: flex; align-items: center; gap: 0.25rem;">
+                        <i class="ph ph-magic-wand"></i> Importar Lote (IA)
+                    </button>
+                    <button class="btn btn-primary" id="btn-novo-certame">+ Novo Certame</button>
+                </div>
             </div>
             
             <div class="filters">
@@ -718,6 +723,9 @@ export class CertamesPage {
 
     bindEvents() {
         document.getElementById('btn-novo-certame')?.addEventListener('click', () => this.abrirModalCriacaoCertame());
+        document.getElementById('btn-import-batch')?.addEventListener('click', () => {
+            window.location.hash = '#/import-batch';
+        });
 
         let debounceTimer;
         const updateFilters = () => {

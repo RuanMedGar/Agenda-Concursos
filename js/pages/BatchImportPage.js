@@ -1,0 +1,1171 @@
+import { InstituicoesDAO, ProgramasDAO, PerfisDAO } from '../db/daos/index.js';
+import { similaridade, normalizarString } from '../utils/stringUtils.js';
+import { FileService } from '../db/services/FileService.js';
+import { AIProcessorService } from '../db/services/AIProcessorService.js';
+import { VotacaoService } from '../db/services/VotacaoService.js';
+import { Toast } from '../components/Toast.js';
+
+export class BatchImportPage {
+    constructor() {
+        this.id = 'batch-import-page';
+        this.title = 'Importação em Lote';
+        this.icon = 'ph-upload-simple';
+
+        // Estado local da página
+        this.activeTab = 'input'; // 'input', 'draft' ou 'validation'
+        this.inputMethod = 'manual'; // 'manual' (Padrão para leigos) ou 'integrated' (Avançado)
+        this.rawInput = '';
+        this.uploadedFiles = []; // Lista de arquivos selecionados [{name, size, type, file}]
+        this.parsedData = null;
+        this.validationErrors = []; // Erros e sugestões detectados
+    }
+
+    mount(container, params = {}) {
+        this.container = container;
+        let contentHTML = '';
+
+        if (this.activeTab === 'input') {
+            contentHTML = this.renderInputTab();
+        } else if (this.activeTab === 'draft') {
+            contentHTML = this.renderDraftTab();
+        } else if (this.activeTab === 'validation') {
+            contentHTML = this.renderValidationTab();
+        }
+
+        container.innerHTML = `
+            <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                <h1 class="page-title"><i class="ph ${this.icon}"></i> ${this.title}</h1>
+            </div>
+
+            <div class="tabs" style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem;">
+                <button class="tab ${this.activeTab === 'input' ? 'active' : ''}" data-tab="input" style="flex: 1;">1. Entrada</button>
+                <button class="tab ${this.activeTab === 'draft' ? 'active' : ''}" data-tab="draft" ${!this.parsedData ? 'disabled' : ''} style="flex: 1;">2. Rascunho</button>
+                <button class="tab ${this.activeTab === 'validation' ? 'active' : ''}" data-tab="validation" ${!this.parsedData ? 'disabled' : ''} style="flex: 1;">3. Validação</button>
+            </div>
+
+            <div class="batch-content">
+                ${contentHTML}
+            </div>
+        `;
+
+        this.bindEvents(container);
+    }
+
+    renderInputTab() {
+        return `
+            <!-- Card de Explicação Breve -->
+            <div class="card" style="margin-bottom: 2rem; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe;">
+                <div class="card-body" style="padding: 1.5rem; display: flex; gap: 1.25rem; align-items: flex-start;">
+                    <div style="background: var(--primary); color: white; padding: 0.75rem; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);">
+                        <i class="ph-bold ph-lightning"></i>
+                    </div>
+                    <div>
+                        <h4 style="color: #1e40af; font-family: 'Outfit', sans-serif; font-weight: 700; margin-bottom: 0.25rem;">Transforme editais em dados de forma automática</h4>
+                        <p style="color: #1e40af; opacity: 0.8; font-size: 0.95rem; line-height: 1.4; margin-bottom: 0.75rem;">A Agenda utiliza Inteligência Artificial para processar editais de concursos e residências automaticamente.</p>
+                        
+                        <div style="background: rgba(255,255,255,0.5); padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid rgba(30, 64, 175, 0.1);">
+                            <p style="color: #1e40af; font-size: 0.85rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                                <i class="ph-bold ph-info"></i> Importante para o sucesso:
+                            </p>
+                            <p style="color: #1e40af; font-size: 0.85rem; margin: 0.25rem 0 0 0; opacity: 0.9;">
+                                • Envie o <strong>edital na íntegra</strong> e anexos (cronogramas e vagas).<br>
+                                • <i class="ph-bold ph-warning"></i> A IA não é perfeita: <strong>revise sempre</strong> os dados gerados antes de confirmar.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seletor de Método -->
+            <div class="method-selector" style="background: #f1f5f9; padding: 5px; border-radius: 14px; display: flex; gap: 5px; margin-bottom: 2.5rem;">
+                <button class="tab-pill ${this.inputMethod === 'manual' ? 'active' : ''}" 
+                        data-method="manual" 
+                        style="flex: 1; padding: 12px; border: none; background: transparent; border-radius: 10px; font-weight: 600; font-size: 0.95rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s; font-family: inherit;">
+                    <i class="ph-bold ph-keyboard"></i> Sua IA favorita
+                </button>
+                <button class="tab-pill ${this.inputMethod === 'integrated' ? 'active' : ''}" 
+                        data-method="integrated" 
+                        style="flex: 1; padding: 12px; border: none; background: transparent; border-radius: 10px; font-weight: 600; font-size: 0.95rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s; font-family: inherit;">
+                    <i class="ph-bold ph-magic-wand"></i> Extração Nativa (Beta)
+                </button>
+            </div>
+
+            <style>
+                .tab-pill.active { background: white !important; color: var(--primary) !important; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+                .tab-pill:not(.active):hover { background: rgba(0,0,0,0.05); color: var(--text-main); }
+                
+                #dropzone:hover { border-color: var(--primary) !important; background: #f0f9ff !important; }
+                .btn-remove-file:hover { color: #ef4444 !important; }
+            </style>
+
+            ${this.inputMethod === 'integrated' ? this.renderIntegratedMethod() : this.renderManualMethod()}
+        `;
+    }
+
+    renderIntegratedMethod() {
+        const byokConfig = JSON.parse(localStorage.getItem('batch_byok_keys')) || {};
+        const isConfigured = Object.values(byokConfig).some(k => k && k.length > 0);
+
+        const fileListHTML = this.uploadedFiles.length > 0
+            ? this.uploadedFiles.map((f, i) => `
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 0.75rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        <i class="ph-fill ph-file-${f.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'text'}" style="color: ${f.name.toLowerCase().endsWith('.pdf') ? '#ef4444' : 'var(--primary)'}; font-size: 1.5rem;"></i>
+                        <div>
+                            <p style="font-size: 0.85rem; font-weight: 600; margin: 0; color: var(--text-main);">${f.name}</p>
+                            <p style="font-size: 0.7rem; color: var(--text-muted); margin: 0;">${(f.size / 1024).toFixed(1)} KB</p>
+                        </div>
+                    </div>
+                    <button class="btn-remove-file" data-index="${i}" style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 1.1rem; transition: color 0.2s;">
+                        <i class="ph ph-trash"></i>
+                    </button>
+                </div>
+            `).join('')
+            : '<p style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin: 1.5rem 0; font-style: italic;">Nenhum arquivo selecionado ainda.</p>';
+
+        return `
+            <div id="method-integrated">
+                <div class="card" style="border-left: 5px solid var(--primary); margin-bottom: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border-color);">
+                        <i class="ph-bold ph-key" style="color: var(--primary);"></i>
+                        <h3 style="font-size: 1.1rem; font-weight: 700;">1. Configurar Chaves de API</h3>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 1rem; background: #fdfdfd; border: 1px solid #eee; padding: 1rem; border-radius: 10px; margin-bottom: 1rem;">
+                        <div style="width: 10px; height: 10px; border-radius: 50%; background: ${isConfigured ? '#10b981' : '#cbd5e1'}; ${isConfigured ? 'box-shadow: 0 0 8px #10b981;' : ''}"></div>
+                        <div style="flex: 1;">
+                            <span style="font-size: 0.85rem; font-weight: 600;">Status: IA ${isConfigured ? 'Pronta para Uso' : 'Offline'}</span>
+                            <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0;">${isConfigured ? 'Chaves detectadas localmente.' : 'As Chaves de API funcionam como uma senha para usar a IA diretamente.'}</p>
+                        </div>
+                        <button id="btn-config-byok" class="btn btn-outline btn-sm" style="font-size: 0.85rem;">Configurar Chaves</button>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">A extração acontece no seu navegador. Suas chaves ficam seguras no seu dispositivo.</p>
+                </div>
+
+                <div class="card">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border-color);">
+                        <i class="ph-bold ph-files" style="color: var(--primary);"></i>
+                        <h3 style="font-size: 1.1rem; font-weight: 700;">2. Arquivos do Edital (PDF, Imagens, Documentos)</h3>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">Selecione um ou mais arquivos (PDF do edital, retificações, cronogramas anexos) para a IA analisar de forma combinada.</p>
+                    
+                    <div id="dropzone" style="border: 2px dashed var(--border-color); border-radius: 12px; padding: 3rem 2rem; text-align: center; background: #fafafa; cursor: pointer; transition: all 0.2s;">
+                        <i class="ph-bold ph-cloud-arrow-up" style="font-size: 3rem; color: var(--primary-light); margin-bottom: 1rem;"></i>
+                        <p style="font-weight: 700; margin: 0;">Arraste os arquivos aqui</p>
+                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">ou clique para selecionar do seu computador</p>
+                        <input type="file" multiple id="batch-file-upload" class="hidden" accept=".pdf,.txt,.doc,.docx,.jpg,.png">
+                    </div>
+
+                    <div id="file-list-container" style="margin-top: 1.5rem;">
+                        <h4 style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.75rem;">Arquivos Preparados</h4>
+                        ${fileListHTML}
+                    </div>
+                    
+                    <div style="display: flex; justify-content: flex-end; border-top: 1px dashed var(--border-color); padding-top: 1.5rem; margin-top: 1.5rem;">
+                        <button id="btn-process-input-integrated" class="btn btn-primary" ${this.uploadedFiles.length === 0 ? 'disabled' : ''} style="display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; padding: 0.75rem 2rem;">
+                            <i class="ph-bold ph-magic-wand"></i> Iniciar Processamento IA
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    renderManualMethod() {
+        return `
+            <div id="method-manual">
+                <div class="card" style="border-left: 5px solid #10a37f; margin-bottom: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border-color);">
+                        <i class="ph-bold ph-robot" style="color: #10a37f;"></i>
+                        <h3 style="font-size: 1.1rem; font-weight: 700;">1. Usar sua IA de preferência</h3>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">Se você já tem acesso a um modelo avançado de inteligência artificial, pode usá-lo para gerar o código. Copie nossa instrução mestre:</p>
+                    
+                    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 1rem; display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
+                        <div style="flex: 1; font-family: monospace; color: var(--text-muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            "Atue como um extrator estrito de editais médicos. Analise o texto seguinte e gere um JSON seguindo este esquema..."
+                        </div>
+                        <button id="btn-copy-prompt" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem; background: #10a37f; border-color: #10a37f;">
+                            <i class="ph-bold ph-copy"></i> Copiar Prompt
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card" id="manual-drop-area" style="transition: all 0.2s; border: 1px solid var(--border-color);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border-color);">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="ph-bold ph-code" style="color: #10a37f;"></i>
+                            <h3 style="font-size: 1.1rem; font-weight: 700;">2. Colar Código ou Enviar Arquivo</h3>
+                        </div>
+                        <button class="btn btn-ghost btn-sm" id="btn-upload-json" style="color: #10a37f; font-weight: 600;">
+                            <i class="ph-bold ph-upload"></i> Carregar .json
+                        </button>
+                        <input type="file" id="batch-json-file-upload" class="hidden" accept=".json">
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Cole o código gerado ou arraste um arquivo <strong>.json</strong> para este campo.</p>
+                    <textarea id="batch-raw-input" class="form-control hover-focus-ring" rows="12" placeholder='{ "instituicao": "...", "cronograma": [...] }' style="width: 100%; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; border: 1px solid var(--border-color); border-radius: 12px; padding: 1rem; resize: vertical; margin-bottom: 1.5rem; background: #fafafa;">${this.rawInput}</textarea>
+                    
+                    <div style="display: flex; justify-content: flex-end; border-top: 1px dashed var(--border-color); padding-top: 1.5rem;">
+                        <button id="btn-process-input-manual" class="btn btn-primary" style="background: #10a37f; border-color: #10a37f; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; padding: 0.75rem 2rem;">
+                            <i class="ph-bold ph-check"></i> Validar & Avançar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    renderDraftTab() {
+        if (!this.parsedData) return '<div class="empty-state">Nenhum dado processado.</div>';
+
+        const data = this.parsedData;
+
+        return `
+            <div class="draft-container" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                <!-- Header Status -->
+                <div class="card bg-surface" style="border-left: 4px solid var(--warning, #f59e0b);">
+                    <div class="card-body">
+                        <h3 style="margin-bottom: 0.25rem;"><i class="ph ph-magic-wand"></i> Revisão de Extração da IA</h3>
+                        <p class="text-sm text-muted">Revise os dados antes de propor o cadastro em lote na rede. Os botões para avançar estão ao final da página.</p>
+                    </div>
+                </div>
+
+                <!-- 1. Instituição -->
+                <div class="card">
+                    <div class="card-body">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <h3>1. Instituição Promotora</h3>
+                            <span class="badge bg-warning" style="font-size: 0.75rem;">Ação Necessária</span>
+                        </div>
+                        ${this.renderDraftInstituicao(data.instituicao)}
+                    </div>
+                </div>
+
+                <!-- 2. Programas / Especialidades -->
+                <div class="card">
+                    <div class="card-body">
+                        <h3 style="margin-bottom: 1rem;">2. Programas Oferecidos (${data.programas?.length || 0})</h3>
+                        ${this.renderDraftProgramas(data.programas)}
+                    </div>
+                </div>
+
+                <!-- 3. Vagas -->
+                <div class="card">
+                    <div class="card-body">
+                        <h3 style="margin-bottom: 1rem;">3. Quadro de Vagas (${data.vagas?.length || 0})</h3>
+                        ${this.renderDraftVagas(data.vagas)}
+                    </div>
+                </div>
+
+                <!-- 4. Cronograma -->
+                <div class="card">
+                    <div class="card-body">
+                        <h3 style="margin-bottom: 1rem;">4. Cronograma (${data.cronograma?.length || 0} Etapas)</h3>
+                        ${this.renderDraftCronograma(data.cronograma)}
+                    </div>
+                </div>
+
+                <!-- Footer Actions -->
+                <div class="card" style="margin-top: 1rem; border-top: 2px solid var(--primary);">
+                    <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                        <button id="btn-back-input" class="btn btn-outline" style="display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="ph ph-arrow-left"></i> Voltar para Edição RAW
+                        </button>
+                        <div style="flex: 1; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+                            <i class="ph ph-info"></i> Certifique-se de que todos os dados acima estão corretos.
+                        </div>
+                        <button id="btn-go-validation" class="btn btn-primary" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 2rem;">
+                            Continuar para Validação <i class="ph ph-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+    `;
+    }
+
+    renderDraftInstituicao(inst) {
+        if (!inst) return '<p class="text-danger">Inválido: Nenhuma instituição encontrada no texto.</p>';
+
+        const isVinculada = inst.id || inst.isNovo;
+        const alertaVinculo = isVinculada ? `
+                <div class="alert alert-success" style="margin-bottom: 0; background: rgba(16, 185, 129, 0.05); border: 1px dashed var(--success);">
+                    <i class="ph-bold ph-check-circle" style="color: var(--success); font-size: 1.2rem; vertical-align: bottom;"></i> <strong>Instituição Pronta para Vínculo:</strong>
+                    <p class="text-xs mb-0" style="margin-top: 5px;">${inst.isNovo ? 'Será cadastrada como uma nova instituição na rede.' : 'Foi vinculada automaticamente a um registro existente na sua base.'}</p>
+                </div>
+        ` : `
+                <div class="alert alert-warning" style="margin-bottom: 0; background: rgba(245, 158, 11, 0.05); border: 1px dashed var(--warning);">
+                    <i class="ph ph-warning"></i> <strong>Vínculo Obrigatório:</strong>
+                    <p class="text-xs mb-2">Para salvar, precisamos mapear este nome ao banco de dados oficial.</p>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-outline btn-sm" id="btn-bind-inst"><i class="ph ph-magnifying-glass"></i> Buscar Existente</button>
+                        <button class="btn btn-primary btn-sm" id="btn-create-inst"><i class="ph ph-plus"></i> Novo Cadastro</button>
+                    </div>
+                </div>
+        `;
+
+        return `
+            <div style="background: var(--background); padding: 1rem; border-radius: 12px; border: 1px solid var(--border-color);">
+                <div class="form-group mb-3">
+                    <label class="form-label">Nome Completo Extraído</label>
+                    <input type="text" class="form-control" value="${inst.name || inst.nome || ''}" readonly>
+                </div>
+                <div class="form-group mb-3">
+                    <label class="form-label">Sigla Extraída</label>
+                    <input type="text" class="form-control" value="${inst.sigla || ''}" readonly style="width: 150px;">
+                </div>
+                ${alertaVinculo}
+            </div>
+        `;
+    }
+
+    renderDraftProgramas(programas) {
+        if (!programas || !programas.length) return '<p class="text-muted">Nenhum programa extraído.</p>';
+        return `
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>Nome da Especialidade</th>
+                            <th>Tipo Acesso</th>
+                            <th width="50"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${programas.map((p, i) => `
+                            <tr>
+                                <td><input type="text" class="form-control form-control-sm" value="${p.nome || ''}"></td>
+                                <td>
+                                    <select class="form-select form-select-sm">
+                                        <option value="acesso_direto" ${p.tipo?.toLowerCase().includes('direto') ? 'selected' : ''}>Acesso Direto</option>
+                                        <option value="pre_requisito" ${p.tipo?.toLowerCase().includes('pré') ? 'selected' : ''}>Pré-requisito</option>
+                                    </select>
+                                </td>
+                                <td><button class="btn btn-ghost btn-sm text-danger"><i class="ph ph-trash"></i></button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    renderDraftVagas(vagas) {
+        if (!vagas || !vagas.length) return '<p class="text-muted">Nenhuma vaga extraída.</p>';
+        return `
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>Programa</th>
+                            <th>Perfil / Cota</th>
+                            <th width="80">Qtd</th>
+                            <th width="50"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${vagas.map((v, i) => `
+                            <tr>
+                                <td><input type="text" class="form-control form-control-sm" value="${v.programa || ''}"></td>
+                                <td><input type="text" class="form-control form-control-sm" value="${v.perfil || 'Ampla Concorrência'}"></td>
+                                <td><input type="number" class="form-control form-control-sm" value="${v.quantidade || 0}"></td>
+                                <td><button class="btn btn-ghost btn-sm text-danger"><i class="ph ph-trash"></i></button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    renderDraftCronograma(crono) {
+        if (!crono || !crono.length) return '<p class="text-muted">Nenhum cronograma extraído.</p>';
+        return `
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>Etapa / Subetapa</th>
+                            <th width="120">Início</th>
+                            <th width="120">Fim</th>
+                            <th width="50"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${crono.map((c, i) => `
+                            <tr>
+                                <td>
+                                    <div style="font-weight: 600;">${c.etapa || ''}</div>
+                                    <div class="text-xs text-muted">${c.subetapa || ''}</div>
+                                </td>
+                                <td><input type="date" class="form-control form-control-sm" value="${c.dataInicio || ''}"></td>
+                                <td><input type="date" class="form-control form-control-sm" value="${c.dataFim || ''}"></td>
+                                <td><button class="btn btn-ghost btn-sm text-danger"><i class="ph ph-trash"></i></button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    renderValidationTab() {
+        if (!this.parsedData) return '<div class="empty-state">Nenhum dado processado.</div>';
+
+        // Simulação de Validação de Schema
+        // Normalização interna para garantir que o schema seja respeitado mesmo se a IA variar
+        const data = this.parsedData;
+        const issues = [];
+
+        const instituicaoNome = data.instituicao?.nome || (typeof data.instituicao === 'string' ? data.instituicao : null);
+        const instituicaoSigla = data.instituicao?.sigla || (typeof data.instituicao === 'object' ? data.instituicao.sigla : '');
+
+        if (!instituicaoNome) issues.push({ type: 'error', msg: 'Instituição não identificada no arquivo.' });
+        if (!data.programas?.length) issues.push({ type: 'error', msg: 'Nenhuma especialidade encontrada.' });
+        if (!data.cronograma?.length) issues.push({ type: 'warning', msg: 'Cronograma vazio ou incompleto.' });
+
+        // Vínculo pendente é um aviso, mas impede o envio no modo estrito se quisermos
+        if (!data.instituicao?.id && !data.instituicao?.isNovo) {
+            issues.push({ type: 'warning', msg: 'Instituição não vinculada. Use "Novo Cadastro" ou "Buscar Existente" no rascunho.' });
+        }
+
+        // Check de Consistência
+        const totalVagas = data.vagas?.reduce((acc, v) => acc + (v.quantidade || 0), 0) || 0;
+        if (totalVagas === 0) issues.push({ type: 'warning', msg: 'Total de vagas zerado. Verifique os valores extraídos.' });
+
+        return `
+            <div class="validation-container" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                <!-- Header Validação -->
+                <div class="card" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                    <div class="card-body" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3 style="margin-bottom: 0.25rem;"><i class="ph-bold ph-shield-check" style="color: var(--success);"></i> Validação de Integridade</h3>
+                            <p class="text-sm text-muted">Abaixo estão as sugestões de ajuste baseadas no schema esperado pelo sistema.</p>
+                        </div>
+                        <div style="display: flex; gap: 1rem;">
+                            <button id="btn-back-draft" class="btn btn-outline" style="display: flex; align-items: center; gap: 0.5rem;">
+                                <i class="ph ph-arrow-left"></i> Ajustar Rascunho
+                            </button>
+                            <button id="btn-submit-batch" class="btn btn-primary" style="display: flex; align-items: center; gap: 0.5rem; background: var(--success); border-color: var(--success);" ${issues.some(i => i.type === 'error') ? 'disabled' : ''}>
+                                <i class="ph ph-paper-plane-tilt"></i> Finalizar & Enviar Lote
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 300px; gap: 1.5rem;">
+                    <!-- Lista de Problemas/Sugestões -->
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <h4 style="font-weight: 700; color: var(--text-main);">Sugestões da Agenda</h4>
+                        
+                        ${issues.length === 0 ? `
+                            <div class="card" style="border-left: 5px solid var(--success); background: #f0fdf4;">
+                                <div class="card-body" style="display: flex; align-items: center; gap: 1rem;">
+                                    <i class="ph-fill ph-check-circle" style="color: var(--success); font-size: 1.5rem;"></i>
+                                    <div>
+                                        <p style="font-weight: 700; color: #166534; margin: 0;">Tudo parece correto!</p>
+                                        <p class="text-xs" style="color: #166534; margin: 0;">Os dados coincidem com os formatos aceitos pelo banco de dados.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        ` : issues.map(issue => `
+                            <div class="card" style="border-left: 5px solid ${issue.type === 'error' ? '#ef4444' : '#f59e0b'};">
+                                <div class="card-body" style="display: flex; align-items: flex-start; gap: 1rem; padding: 1.25rem;">
+                                    <i class="ph-bold ${issue.type === 'error' ? 'ph-x-circle' : 'ph-info'}" style="color: ${issue.type === 'error' ? '#ef4444' : '#f59e0b'}; font-size: 1.4rem;"></i>
+                                    <div style="flex: 1;">
+                                        <p style="font-weight: 700; margin: 0; color: var(--text-main);">${issue.msg}</p>
+                                        <p class="text-xs text-muted" style="margin-top: 5px;">Este campo é obrigatório para que a votação e o ranking funcionem corretamente.</p>
+                                    </div>
+                                    <button class="btn btn-ghost btn-sm btn-quick-fix" data-issue-type="${issue.type}" data-msg="${issue.msg}">Corrigir Agora</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Resumo Final -->
+                    <div>
+                        <div class="card" style="position: sticky; top: 1.5rem;">
+                            <div class="card-body">
+                                <h4 style="margin-bottom: 1rem; font-weight: 700;">Resumo do Lote</h4>
+                                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                                        <span class="text-muted">Instituição:</span>
+                                        <span style="font-weight: 600;">${data.instituicao?.sigla || 'Não vinculada'}</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                                        <span class="text-muted">Total de Vagas:</span>
+                                        <span style="font-weight: 600;">${totalVagas}</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                                        <span class="text-muted">Cronograma:</span>
+                                        <span style="font-weight: 600;">${data.cronograma?.length || 0} datas</span>
+                                    </div>
+                                </div>
+                                
+                                <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #eee;">
+                                    <label class="form-label text-xs font-bold uppercase" style="color: var(--text-muted); margin-bottom: 0.5rem; display: block;">Justificativa (Opcional)</label>
+                                    <textarea id="batch-justificativa" class="form-control" rows="3" placeholder="Ex: Informações extraídas do edital oficial publicado em..." style="font-size: 0.8rem; border-radius: 8px; margin-bottom: 1rem; width: 100%;"></textarea>
+                                    <p class="text-xs text-muted italic">Ao clicar em Finalizar, esses dados serão enviados para análise da comunidade e votação pública.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    bindEvents(container) {
+        // Lógica das abas principais
+        const tabs = container.querySelectorAll('.tab');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', (e) => {
+                if (e.target.disabled) return;
+                this.activeTab = e.target.dataset.tab;
+                this.mount(this.container);
+            });
+        });
+
+        // Troca de sub-método (Integrated / Manual)
+        const methodPills = container.querySelectorAll('.tab-pill');
+        methodPills.forEach(pill => {
+            pill.addEventListener('click', (e) => {
+                this.inputMethod = pill.dataset.method;
+                this.mount(this.container);
+            });
+        });
+
+        if (this.activeTab === 'input') {
+            // Eventos do Método Integrado (Dropzone e Arquivos)
+            if (this.inputMethod === 'integrated') {
+                const dropzone = container.querySelector('#dropzone');
+                const fileInput = container.querySelector('#batch-file-upload');
+                const btnProcessIntegrated = container.querySelector('#btn-process-input-integrated');
+
+                if (dropzone && fileInput) {
+                    dropzone.addEventListener('click', () => fileInput.click());
+                    fileInput.addEventListener('change', (e) => {
+                        const files = Array.from(e.target.files);
+                        files.forEach(file => {
+                            if (!this.uploadedFiles.find(f => f.name === file.name)) {
+                                this.uploadedFiles.push({
+                                    name: file.name,
+                                    size: file.size,
+                                    type: file.type,
+                                    file: file
+                                });
+                            }
+                        });
+                        this.mount(this.container);
+                    });
+
+                    // Dropzone Drag & Drop
+                    dropzone.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        dropzone.style.borderColor = 'var(--primary)';
+                        dropzone.style.background = '#f0f9ff';
+                    });
+                    dropzone.addEventListener('dragleave', () => {
+                        dropzone.style.borderColor = 'var(--border-color)';
+                        dropzone.style.background = '#fafafa';
+                    });
+                    dropzone.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        const files = Array.from(e.dataTransfer.files);
+                        files.forEach(file => {
+                            if (!this.uploadedFiles.find(f => f.name === file.name)) {
+                                this.uploadedFiles.push({
+                                    name: file.name,
+                                    size: file.size,
+                                    type: file.type,
+                                    file: file
+                                });
+                            }
+                        });
+                        this.mount(this.container);
+                    });
+                }
+
+                // Remover Arquivo
+                container.querySelectorAll('.btn-remove-file').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const index = parseInt(btn.dataset.index);
+                        this.uploadedFiles.splice(index, 1);
+                        this.mount(this.container);
+                    });
+                });
+
+                if (btnProcessIntegrated) {
+                    btnProcessIntegrated.addEventListener('click', async () => {
+                        const byokConfig = JSON.parse(localStorage.getItem('batch_byok_keys')) || {};
+                        const configuredProviders = Object.keys(byokConfig).filter(k => byokConfig[k]);
+
+                        if (configuredProviders.length === 0) {
+                            Toast.error('Configure uma API Key (BYOK) antes de processar.');
+                            this.abrirModalBYOK();
+                            return;
+                        }
+
+                        if (this.uploadedFiles.length === 0) {
+                            Toast.error('Selecione pelo menos um arquivo.');
+                            return;
+                        }
+
+                        try {
+                            btnProcessIntegrated.disabled = true;
+                            btnProcessIntegrated.innerHTML = '<i class="ph-bold ph-spinner-gap anim-spin"></i> Extraindo texto...';
+
+                            const fullText = await FileService.extractTextFromFiles(this.uploadedFiles);
+
+                            btnProcessIntegrated.innerHTML = '<i class="ph-bold ph-spinner-gap anim-spin"></i> IA Processando...';
+
+                            // Tenta o primeiro provedor configurado
+                            const providerId = configuredProviders[0];
+                            const apiKey = byokConfig[providerId];
+
+                            const result = await AIProcessorService.process(fullText, providerId, apiKey);
+
+                            this.parsedData = result;
+                            this.activeTab = 'draft';
+                            this.mount(this.container);
+                            Toast.success('Processamento concluído com sucesso!');
+                        } catch (err) {
+                            Toast.error('Erro no processamento: ' + err.message);
+                            console.error(err);
+                        } finally {
+                            btnProcessIntegrated.disabled = false;
+                            btnProcessIntegrated.innerHTML = '<i class="ph-bold ph-magic-wand"></i> Iniciar Processamento IA';
+                        }
+                    });
+                }
+            }
+
+            // Eventos do Método Manual (Clipboard e Textarea)
+            if (this.inputMethod === 'manual') {
+                const btnCopy = container.querySelector('#btn-copy-prompt');
+                const btnProcessManual = container.querySelector('#btn-process-input-manual');
+                const rawTextarea = container.querySelector('#batch-raw-input');
+
+                if (rawTextarea) {
+                    rawTextarea.addEventListener('input', (e) => {
+                        this.rawInput = e.target.value;
+                    });
+                }
+
+                if (btnCopy) {
+                    btnCopy.addEventListener('click', () => {
+                        const promptText = `Atue como um extrator de dados estrito e ultra-preciso para editais de Residência Médica e Concursos Públicos.
+Sua tarefa é ler o texto do edital e extrair as informações solicitadas no formato JSON abaixo.
+
+🎯 DIRETRIZES DE EXTRAÇÃO:
+1. CRONOGRAMA: Busque ativamente por termos como "Inscrições", "Isenção de Taxa", "Aplicação das Provas", "Gabarito Preliminar", "Recurso", "Gabarito Definitivo", "Resultado Final", "Homologação" e "Convocação/Matrícula".
+2. VAGAS E COTAS: Extraia a quantidade de vagas e categorize RIGOROSAMENTE o perfil. Exemplos comuns:
+   - "AC" ou "Ampla Concorrência"
+   - "PCD" (Pessoas com Deficiência)
+   - "PPI" ou "Cotas Pretos/Pardos/Indígenas"
+   - "Escola Pública"
+   - "TR" (Treinadores/Vagas Reservadas Específicas)
+   - "Bonificação" (ex: PROVAB, PRMGFC) - se indicado no quadro de vagas.
+3. FIDELIDADE: Se uma data não estiver clara como YYYY-MM-DD, extraia o texto original no campo de subetapa.
+
+ESTRUTURA JSON (RETORNE APENAS O JSON, SEM EXPLICAÇÕES):
+{
+    "instituicao": {
+        "nome": "Nome Completo",
+        "sigla": "SIGLA"
+    },
+    "programas": [
+        { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito" }
+    ],
+    "vagas": [
+        { "programa": "Nome Exato", "quantidade": 0, "perfil": "AC | PPI | PCD | Escola Pública | TR" }
+    ],
+    "cronograma": [
+        { 
+            "etapa": "Inscrição | Prova | Gabarito | Resultado | Convocação", 
+            "subetapa": "Descrição detalhada conforme edital", 
+            "dataInicio": "YYYY-MM-DD", 
+            "dataFim": "YYYY-MM-DD" 
+        }
+    ]
+}
+
+REGRAS:
+1. Retorne APENAS o JSON válido. Sem blocos markdown.
+2. Certifique-se de que a chave "programa" em cada item de "vagas" corresponda EXATAMENTE ao "nome" em "programas".
+3. Datas no padrão ISO YYYY-MM-DD.
+
+Abaixo está o texto para extração:
+-------------------------
+[COLE O TEXTO DO EDITAL AQUI]`;
+
+                        navigator.clipboard.writeText(promptText);
+                        const originalHtml = btnCopy.innerHTML;
+                        btnCopy.style.background = '#10b981';
+                        btnCopy.innerHTML = '<i class="ph ph-check"></i> Copiado!';
+                        setTimeout(() => {
+                            btnCopy.style.background = '#10a37f';
+                            btnCopy.innerHTML = originalHtml;
+                        }, 2000);
+                        Toast.success('Prompt copiado para a área de transferência!');
+                    });
+                }
+
+                if (btnProcessManual) {
+                    btnProcessManual.addEventListener('click', () => {
+                        if (!this.rawInput.trim()) {
+                            Toast.error('Cole o código JSON gerado pela IA.');
+                            return;
+                        }
+                        try {
+                            const raw = JSON.parse(this.rawInput);
+
+                            // Normalização básica do JSON para o padrão interno
+                            this.parsedData = {
+                                instituicao: typeof raw.instituicao === 'string' ? { nome: raw.instituicao, sigla: '' } : (raw.instituicao || {}),
+                                programas: (raw.programas || raw.especialidades || []).map(p => ({
+                                    nome: p.nome || p.especialidade || p,
+                                    tipo: p.tipo || 'Acesso Direto'
+                                })),
+                                vagas: (raw.vagas || raw.quadro_vagas || []).map(v => ({
+                                    programa: v.programa || v.especialidade || '',
+                                    quantidade: parseInt(v.quantidade || v.vagas || 0),
+                                    perfil: v.perfil || v.cota || 'Ampla Concorrência'
+                                })),
+                                cronograma: (raw.cronograma || raw.agenda || []).map(c => ({
+                                    etapa: c.etapa || c.evento || '',
+                                    subetapa: c.subetapa || c.descricao || '',
+                                    dataInicio: c.dataInicio || c.data || '',
+                                    dataFim: c.dataFim || c.data || ''
+                                }))
+                            };
+
+                            this.activeTab = 'draft';
+                            this.mount(this.container);
+                        } catch (err) {
+                            console.error('Erro no Parse:', err);
+                            Toast.error('JSON inválido ou com formato desconhecido.');
+                        }
+                    });
+                }
+
+                // Eventos de Upload de Arquivo JSON no modo manual
+                const btnUploadJson = container.querySelector('#btn-upload-json');
+                const fileInputJson = container.querySelector('#batch-json-file-upload');
+                const manualDropArea = container.querySelector('#manual-drop-area');
+
+                if (btnUploadJson && fileInputJson) {
+                    btnUploadJson.addEventListener('click', () => fileInputJson.click());
+                    fileInputJson.addEventListener('change', (e) => {
+                        const file = e.target.files[0];
+                        if (file) {
+                            const reader = new FileReader();
+                            reader.onload = (event) => {
+                                this.rawInput = event.target.result;
+                                if (rawTextarea) rawTextarea.value = this.rawInput;
+                                Toast.success('Arquivo JSON carregado!');
+                            };
+                            reader.readAsText(file);
+                        }
+                    });
+                }
+
+                if (manualDropArea) {
+                    manualDropArea.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        manualDropArea.style.borderColor = '#10a37f';
+                        manualDropArea.style.background = '#f0fdf4';
+                    });
+                    manualDropArea.addEventListener('dragleave', () => {
+                        manualDropArea.style.borderColor = 'var(--border-color)';
+                        manualDropArea.style.background = 'white';
+                    });
+                    manualDropArea.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        manualDropArea.style.borderColor = 'var(--border-color)';
+                        manualDropArea.style.background = 'white';
+                        const file = e.dataTransfer.files[0];
+                        if (file && file.type === "application/json" || file.name.endsWith('.json')) {
+                            const reader = new FileReader();
+                            reader.onload = (event) => {
+                                this.rawInput = event.target.result;
+                                if (rawTextarea) rawTextarea.value = this.rawInput;
+                                Toast.success('Arquivo JSON carregado via arraste!');
+                            };
+                            reader.readAsText(file);
+                        } else {
+                            Toast.error('Por favor, envie apenas arquivos .json');
+                        }
+                    });
+                }
+            }
+
+            // Ação BYOK
+            const btnByok = container.querySelector('#btn-config-byok');
+            if (btnByok) {
+                btnByok.addEventListener('click', () => this.abrirModalBYOK());
+            }
+
+        } else if (this.activeTab === 'draft') {
+            // Eventos do Rascunho
+            const btnBack = container.querySelector('#btn-back-input');
+            const btnGoVal = container.querySelector('#btn-go-validation');
+            const btnBindInst = container.querySelector('#btn-bind-inst');
+
+            if (btnBack) btnBack.addEventListener('click', () => {
+                this.activeTab = 'input';
+                this.mount(this.container);
+            });
+
+            if (btnGoVal) btnGoVal.addEventListener('click', () => {
+                this.activeTab = 'validation';
+                this.mount(this.container);
+            });
+
+            if (btnBindInst) {
+                btnBindInst.addEventListener('click', async () => {
+                    const instNome = this.parsedData.instituicao?.nome || '';
+                    Toast.info(`Buscando "${instNome}" no banco local...`);
+
+                    // Lógica de busca rápida (SIMULAÇÃO por enquanto, integrando com DAO)
+                    const { InstituicoesDAO } = await import('../db/daos/InstituicoesDAO.js');
+                    const todas = await InstituicoesDAO.listar();
+                    const match = todas.find(i => i.nome.toLowerCase().includes(instNome.toLowerCase()) || instNome.toLowerCase().includes(i.nome.toLowerCase()));
+
+                    if (match) {
+                        this.parsedData.instituicao.id = match.id;
+                        this.parsedData.instituicao.nome = match.nome;
+                        this.parsedData.instituicao.sigla = match.sigla;
+                        Toast.success('Instituição vinculada com sucesso!');
+                        this.mount(this.container);
+                    } else {
+                        Toast.error('Nenhuma instituição compatível encontrada. Tente "Novo Cadastro".');
+                    }
+                });
+            }
+
+            const btnCreateInst = container.querySelector('#btn-create-inst');
+            if (btnCreateInst) {
+                btnCreateInst.addEventListener('click', () => {
+                    this.parsedData.instituicao.isNovo = true;
+                    Toast.success('Marcado para Novo Cadastro!');
+                    this.mount(this.container);
+                });
+            }
+
+            // Sincronizar dados do rascunho com o estado parsedData
+            container.querySelectorAll('.draft-container input, .draft-container select').forEach(el => {
+                el.addEventListener('change', (e) => {
+                    const tr = e.target.closest('tr');
+                    const card = e.target.closest('.card');
+
+                    if (tr) {
+                        const rowIndex = Array.from(tr.parentNode.children).indexOf(tr);
+                        const tableType = tr.closest('table').parentNode.previousElementSibling.textContent;
+
+                        if (tableType.includes('Programas')) {
+                            const field = e.target.tagName === 'SELECT' ? 'tipo' : 'nome';
+                            this.parsedData.programas[rowIndex][field] = e.target.value;
+                        } else if (tableType.includes('Vagas')) {
+                            const field = e.target.type === 'number' ? 'quantidade' : (e.target.value.match(/^[0-9]+$/) ? 'quantidade' : 'perfil');
+                            // Simples heurística de campo para o rascunho
+                            if (e.target.value.match(/^[0-9]+$/)) this.parsedData.vagas[rowIndex].quantidade = parseInt(e.target.value);
+                            else if (e.target.parentNode.cellIndex === 0) this.parsedData.vagas[rowIndex].programa = e.target.value;
+                            else this.parsedData.vagas[rowIndex].perfil = e.target.value;
+                        } else if (tableType.includes('Cronograma')) {
+                            if (e.target.parentNode.cellIndex === 1) this.parsedData.cronograma[rowIndex].dataInicio = e.target.value;
+                            else if (e.target.parentNode.cellIndex === 2) this.parsedData.cronograma[rowIndex].dataFim = e.target.value;
+                        }
+                    } else if (card && card.querySelector('h3').textContent.includes('Instituição')) {
+                        // Instituição não tem TR, está em inputs diretos
+                        const label = e.target.previousElementSibling.textContent;
+                        if (label.includes('Nome')) this.parsedData.instituicao.nome = e.target.value;
+                        else if (label.includes('Sigla')) this.parsedData.instituicao.sigla = e.target.value;
+                    }
+
+                    console.log('parsedData atualizado:', this.parsedData);
+                });
+            });
+
+        } else if (this.activeTab === 'validation') {
+            const btnBackDraft = container.querySelector('#btn-back-draft');
+            const btnSubmit = container.querySelector('#btn-submit-batch');
+
+            if (btnBackDraft) btnBackDraft.addEventListener('click', () => {
+                this.activeTab = 'draft';
+                this.mount(this.container);
+            });
+
+            if (btnSubmit) {
+                btnSubmit.addEventListener('click', async () => {
+                    // Impede envio se houver erros críticos (UI já bloqueia o botão, mas fazemos check extra)
+                    const errors = container.querySelectorAll('.ph-x-circle');
+                    if (errors.length > 0) {
+                        Toast.error('Corrija os erros críticos antes de enviar.');
+                        return;
+                    }
+
+                    const justificativa = container.querySelector('#batch-justificativa')?.value || 'Inclusão de certame via extração automatizada.';
+                    const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
+
+                    try {
+                        btnSubmit.disabled = true;
+                        btnSubmit.innerHTML = '<i class="ph-bold ph-spinner-gap anim-spin"></i> Enviando Lote...';
+
+                        await VotacaoService.proporLote(this.parsedData, usuarioId, justificativa);
+
+                        Toast.success('Lote enviado com sucesso para a rede de votação!');
+                        setTimeout(() => {
+                            window.location.hash = '#votacoes';
+                        }, 2000);
+                    } catch (err) {
+                        Toast.error('Erro ao enviar lote: ' + err.message);
+                    } finally {
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerHTML = '<i class="ph ph-paper-plane-tilt"></i> Finalizar & Enviar Lote';
+                    }
+                });
+            }
+
+            // Lógica de "Corrigir Agora"
+            container.querySelectorAll('.btn-quick-fix').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.autoCorrectData();
+                });
+            });
+        }
+    }
+
+    abrirModalBYOK() {
+        const byokConfig = JSON.parse(localStorage.getItem('batch_byok_keys')) || {
+            openai: '', anthropic: '', gemini: '', groq: '', mistral: '', deepseek: '', openrouter: ''
+        };
+
+        const providers = [
+            { id: 'openai', name: 'OpenAI (GPT-4o)', icon: 'ph-open-ai', color: '#10a37f', link: 'https://platform.openai.com/api-keys' },
+            { id: 'anthropic', name: 'Anthropic (Claude 3.5)', icon: 'ph-brain', color: '#d97757', link: 'https://console.anthropic.com/settings/keys' },
+            { id: 'gemini', name: 'Google (Gemini 1.5)', icon: 'ph-google-logo', color: '#4285f4', link: 'https://aistudio.google.com/app/apikey' },
+            { id: 'groq', name: 'Groq (Llama/Mixtral)', icon: 'ph-lightning', color: '#f59e0b', link: 'https://console.groq.com/keys' },
+            { id: 'mistral', name: 'Mistral AI', icon: 'ph-wind', color: '#3b82f6', link: 'https://console.mistral.ai/api-keys/' },
+            { id: 'deepseek', name: 'DeepSeek', icon: 'ph-smiley', color: '#6366f1', link: 'https://platform.deepseek.com/api_keys' },
+            { id: 'openrouter', name: 'OpenRouter (Omnichannel)', icon: 'ph-arrows-merge', color: '#ec4899', link: 'https://openrouter.ai/settings/keys' }
+        ];
+
+        const body = `
+            <div style="max-width: 500px; margin: 0 auto;">
+                <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border: 1px solid #bae6fd; border-radius: 16px; padding: 1.25rem; margin-bottom: 2rem;">
+                    <h4 style="color: #0369a1; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="ph-fill ph-shield-check"></i> Configuração Segura
+                    </h4>
+                    <p style="color: #0c4a6e; font-size: 0.8rem; line-height: 1.4; margin: 0;">
+                        Suas chaves são salvas apenas localmente. Escolha um provedor abaixo para configurar sua chave de acesso.
+                    </p>
+                </div>
+
+                <div class="form-group mb-4">
+                    <label class="form-label" style="font-weight: 700;">Selecione a Inteligência Artificial</label>
+                    <select id="byok-provider-selector" class="form-select" style="padding: 0.75rem; border-radius: 12px; border: 1px solid #ddd; width: 100%; cursor: pointer;">
+                        ${providers.map(p => `
+                            <option value="${p.id}">${byokConfig[p.id] ? '✅ ' : ''}${p.name}</option>
+                        `).join('')}
+                    </select>
+                </div>
+
+                <div id="byok-input-container" style="background: white; border: 1px solid #eee; padding: 1.5rem; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 1rem;">
+                    <!-- O conteúdo será injetado pelo JavaScript de eventos -->
+                </div>
+
+                <p style="text-align: center; font-size: 0.7rem; color: var(--text-muted); margin-top: 1.5rem; font-style: italic;">
+                    <i class="ph ph-shield-check"></i> Armazenado localmente em seu navegador.
+                </p>
+            </div>
+        `;
+
+        const footer = `
+            <div style="display: flex; gap: 1rem; width: 100%;">
+                <button class="btn btn-outline" style="flex: 1;" onclick="document.getElementById('modal-close').click()">Cancelar</button>
+                <button class="btn btn-primary" id="btn-save-byok" style="flex: 2; display: flex; align-items: center; gap: 0.5rem; justify-content: center;">
+                    <i class="ph-bold ph-floppy-disk"></i> Salvar Todas as Chaves
+                </button>
+            </div>
+        `;
+
+        modal.open('<i class="ph-bold ph-key" style="color: var(--primary);"></i> Configuração de API Private', body, footer);
+
+        const selector = document.getElementById('byok-provider-selector');
+        const inputContainer = document.getElementById('byok-input-container');
+
+        // Cache das chaves em edição (para não perder ao trocar no dropdown antes de salvar)
+        const tempKeys = { ...byokConfig };
+
+        const renderProviderInput = (providerId) => {
+            const p = providers.find(x => x.id === providerId);
+            inputContainer.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                        <i class="ph-bold ${p.icon}" style="color: ${p.color}; font-size: 1.5rem;"></i>
+                        <span style="font-weight: 700; font-size: 1rem;">${p.name}</span>
+                    </div>
+                    <a href="${p.link}" target="_blank" style="font-size: 0.75rem; color: var(--primary); font-weight: 600; text-decoration: none;">Obter Chave <i class="ph ph-arrow-square-out"></i></a>
+                </div>
+                <div class="form-group">
+                    <label class="form-label text-xs">Cole sua API Key aqui:</label>
+                    <input type="password" id="current-api-key" class="form-control" placeholder="Chave de acesso..." value="${tempKeys[p.id] || ''}" style="border-radius: 10px; border: 1px solid #ddd; font-family: monospace;">
+                </div>
+                <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.75rem; line-height: 1.3;">
+                    ${tempKeys[p.id] ? 'Sinalizado com ✅ no menu para indicar que já existe uma chave salva.' : 'Este provedor ainda não possui uma chave configurada.'}
+                </p>
+            `;
+
+            // Atualiza tempKeys conforme o usuário digita
+            const input = document.getElementById('current-api-key');
+            input.addEventListener('input', (e) => {
+                tempKeys[p.id] = e.target.value.trim();
+            });
+        };
+
+        // Inicia com o primeiro
+        renderProviderInput(selector.value);
+
+        // Troca ao mudar dropdown
+        selector.addEventListener('change', (e) => {
+            renderProviderInput(e.target.value);
+        });
+
+        document.getElementById('btn-save-byok').addEventListener('click', () => {
+            localStorage.setItem('batch_byok_keys', JSON.stringify(tempKeys));
+            modal.close();
+            Toast.success('Configurações de API salvas com sucesso!');
+            this.mount(this.container);
+        });
+    }
+
+    /**
+     * Tenta normalizar automaticamente os nomes de programas e instituições
+     * baseando-se no que já existe no banco de dados.
+     */
+    async autoCorrectData() {
+        if (!this.parsedData) return;
+
+        Toast.info('Limpando e normalizando dados...');
+
+        const existingProgramas = await ProgramasDAO.listarTodos();
+        const existingInstituicoes = await InstituicoesDAO.listarTodas();
+
+        let correctionsCount = 0;
+
+        // 1. Normalização de Programas
+        if (this.parsedData.programas) {
+            for (let p of this.parsedData.programas) {
+                const originalName = p.nome;
+                let bestMatch = null;
+                let maxSimilarity = 0;
+
+                for (let existing of existingProgramas) {
+                    const sim = similaridade(originalName, existing.especialidade);
+                    if (sim > maxSimilarity) {
+                        maxSimilarity = sim;
+                        bestMatch = existing;
+                    }
+                }
+
+                // Se a similaridade for maior que 85%, assumimos ser o mesmo programa
+                if (maxSimilarity > 0.85 && bestMatch) {
+                    if (p.nome !== bestMatch.especialidade) {
+                        console.log(`[AutoCorrect] Programa: "${p.nome}" -> "${bestMatch.especialidade}" (Score: ${maxSimilarity.toFixed(2)})`);
+                        p.nome = bestMatch.especialidade;
+                        p.matchedId = bestMatch.id;
+                        correctionsCount++;
+                    }
+                }
+            }
+        }
+
+        if (this.parsedData.vagas && this.parsedData.programas) {
+            const allPerfis = [
+                { nome: 'Ampla Concorrência', sigla: 'AC' },
+                { nome: 'Pessoas com Deficiência', sigla: 'PCD' },
+                { nome: 'Pretos, Pardos e Indígenas', sigla: 'PPI' },
+                { nome: 'Escola Pública', sigla: 'EP' },
+                { nome: 'Vaga Reservada', sigla: 'TR' }
+            ];
+
+            for (let v of this.parsedData.vagas) {
+                // Sincronizar nome do Programa
+                const prog = this.parsedData.programas.find(p =>
+                    normalizarString(p.nome) === normalizarString(v.programa)
+                );
+                if (prog && v.programa !== prog.nome) {
+                    v.programa = prog.nome;
+                    correctionsCount++;
+                }
+
+                // Normalizar Perfil (Cota) usando similaridade
+                const originalPerfil = v.perfil || 'AC';
+                let bestP = null;
+                let maxPSim = 0;
+
+                for (let p of allPerfis) {
+                    // Check exato por sigla
+                    if (originalPerfil.toUpperCase() === p.sigla) {
+                        bestP = p;
+                        maxPSim = 1.0;
+                        break;
+                    }
+                    const sim = Math.max(
+                        similaridade(originalPerfil, p.nome),
+                        similaridade(originalPerfil, p.sigla)
+                    );
+                    if (sim > maxPSim) {
+                        maxPSim = sim;
+                        bestP = p;
+                    }
+                }
+
+                if (maxPSim > 0.7 && bestP) {
+                    if (v.perfil !== bestP.nome) {
+                        console.log(`[AutoCorrect] Perfil: "${v.perfil}" -> "${bestP.nome}" (Score: ${maxPSim.toFixed(2)})`);
+                        v.perfil = bestP.nome;
+                        correctionsCount++;
+                    }
+                }
+            }
+        }
+
+        // 3. Normalização de Instituição
+        if (this.parsedData.instituicao) {
+            const inst = this.parsedData.instituicao;
+            let bestMatch = null;
+            let maxSimilarity = 0;
+
+            for (let existing of existingInstituicoes) {
+                // Checa por sigla primeiro (peso alto)
+                if (inst.sigla && existing.sigla && inst.sigla.toUpperCase() === existing.sigla.toUpperCase()) {
+                    bestMatch = existing;
+                    maxSimilarity = 1.0;
+                    break;
+                }
+
+                const sim = similaridade(inst.nome, existing.nome);
+                if (sim > maxSimilarity) {
+                    maxSimilarity = sim;
+                    bestMatch = existing;
+                }
+            }
+
+            if (maxSimilarity > 0.85 && bestMatch) {
+                inst.nome = bestMatch.nome;
+                inst.sigla = bestMatch.sigla;
+                inst.bancoId = bestMatch.id;
+                correctionsCount++;
+            }
+        }
+
+        if (correctionsCount > 0) {
+            Toast.success(`${correctionsCount} campos foram normalizados automaticamente.`);
+        } else {
+            Toast.info('Nenhuma inconsistência óbvia encontrada para auto-correção.');
+        }
+
+        this.mount(this.container);
+    }
+}

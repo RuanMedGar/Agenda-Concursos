@@ -634,7 +634,100 @@ export class VotacoesPage {
             return this.renderDiffEdit(votacao.dadosAntigos, votacao.dadosNovos);
         }
 
+        if (votacao.operacao === 'batch_criar') {
+            return this.renderDiffBatch(votacao.dadosNovos, votacao.status === 'pendente' && !votacao.votos.some(v => v.usuarioId === (localStorage.getItem('usuarioId') || 'Visitante')));
+        }
+
         return '';
+    }
+
+    /**
+     * Renderiza o layout do Super-Card (Batch) na tela de votações.
+     * @param {Object} batch 
+     * @param {boolean} podeVotar 
+     * @returns {string} HTML
+     */
+    renderDiffBatch(batch, podeVotar = false) {
+        if (!batch) return '<p class="text-muted">Lote sem dados estruturados.</p>';
+
+        let html = '<div class="batch-diff-container mt-3 space-y-3" style="font-size: 0.9rem;">';
+
+        // Instituição
+        if (batch.instituicao) {
+            html += `
+            <div class="batch-section bg-gray-50 border border-gray-200 rounded p-3">
+                <h4 class="font-bold text-gray-700 mb-2 border-b pb-1"><i class="ph ph-buildings"></i> Instituição Principal</h4>
+                <div class="grid grid-cols-2 gap-2 text-sm">
+                    <div><span class="text-gray-500">Nome:</span> <strong class="text-info">${this.escapeHtml(batch.instituicao.nome)}</strong></div>
+                    <div><span class="text-gray-500">Sigla:</span> <strong class="text-gray-700">${this.escapeHtml(batch.instituicao.sigla || '-')}</strong></div>
+                </div>
+            </div>`;
+        }
+
+        // Programas & Vagas
+        if (batch.programas && batch.programas.length > 0) {
+            html += `
+            <div class="batch-section bg-blue-50/50 border border-blue-100 rounded p-3">
+                <h4 class="font-bold text-blue-800 mb-2 border-b border-blue-200 pb-1"><i class="ph ph-stethoscope"></i> Especialidades e Vagas Ofertadas (${batch.programas.length})</h4>
+                <div class="space-y-2">
+                    ${batch.programas.map(p => {
+                const vagas = (batch.vagas || []).filter(v => v.programa === p.nome);
+                const vagasHtml = vagas.length > 0 ? vagas.map(v => {
+                    const cbVaga = podeVotar ? `<input type="checkbox" class="cb-subvoto form-check-input-xs mr-1" data-id="${v.id}" checked>` : '';
+                    return `<span class="badge badge-success text-[10px] ml-1 flex items-center" style="background:var(--success); color:white;">${cbVaga} ${v.quantidade} vaga(s)</span>`;
+                }).join('') : '<span class="text-xs text-muted ml-2">Sem vagas cadastradas</span>';
+                const checkbox = podeVotar ? `<input type="checkbox" class="cb-subvoto form-check-input" data-id="${p.id}" checked>` : '<i class="ph ph-check-circle text-success"></i>';
+                return `<div class="p-1.5 bg-white border border-blue-50 rounded flex justify-between items-center" style="display:flex; justify-content: space-between; align-items: center; background: white; border: 1px solid #ebf5ff; border-radius: 6px; padding: 6px;">
+                            <div class="flex items-center gap-2" style="display:flex; align-items:center; gap: 8px;">
+                                ${checkbox}
+                                <span class="font-medium text-blue-900">${this.escapeHtml(p.nome)}</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1 justify-end" style="display:flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">${vagasHtml}</div>
+                        </div>`;
+            }).join('')}
+                </div>
+            </div>`;
+        }
+
+        // Cronograma
+        if (batch.cronograma && batch.cronograma.length > 0) {
+            html += `
+            <div class="batch-section bg-purple-50/50 border border-purple-100 rounded p-3">
+                <h4 class="font-bold text-purple-800 mb-2 border-b border-purple-200 pb-1"><i class="ph ph-calendar"></i> Marcos do Cronograma (${batch.cronograma.length})</h4>
+                <div class="space-y-2">
+                    ${batch.cronograma.map(c => {
+                const checkbox = podeVotar ? `<input type="checkbox" class="cb-subvoto form-check-input" data-id="${c.id}" checked>` : '<i class="ph ph-check-circle text-purple-600"></i>';
+                return `
+                        <div class="p-2 bg-white border border-purple-50 rounded text-sm grid grid-cols-12 gap-2 items-center" style="display:grid; grid-template-columns: repeat(12, 1fr); gap: 8px; align-items: center; background: white; border: 1px solid #f3f0ff; border-radius: 8px; padding: 8px; margin-top: 4px;">
+                            <div class="col-span-1" style="grid-column: span 1;">
+                                ${checkbox}
+                            </div>
+                            <div class="col-span-4 flex flex-col" style="grid-column: span 4; display:flex; flex-direction:column;">
+                                <span class="font-bold text-purple-900" style="font-weight:700;">${this.escapeHtml(c.subetapa)}</span>
+                                <span class="text-xs text-purple-600 uppercase tracking-wider" style="font-size:0.75rem; color:#9333ea; text-transform:uppercase;">${this.escapeHtml(c.etapa)}</span>
+                            </div>
+                            <div class="col-span-7 flex justify-end gap-3 text-xs text-gray-600" style="grid-column: span 7; display:flex; justify-content: flex-end; gap: 12px; font-size: 0.75rem; color: #4b5563;">
+                                <div class="flex items-center gap-1" style="display:flex; align-items:center; gap: 4px;"><i class="ph ph-play-circle text-success" style="color:var(--success);"></i> ${formatarData(c.dataInicio)}</div>
+                                <div class="flex items-center gap-1" style="display:flex; align-items:center; gap: 4px;"><i class="ph ph-stop-circle text-danger" style="color:var(--danger);"></i> ${formatarData(c.dataFim)}</div>
+                            </div>
+                        </div>
+                    `;
+            }).join('')}
+                </div>
+            </div>`;
+        }
+
+        html += '</div>';
+
+        // Alerta informativo P2P sobre votação em bloco
+        if (podeVotar) {
+            html += `<div class="mt-3 bg-yellow-50 p-2 rounded text-xs text-yellow-800 border border-yellow-200 flex items-start gap-2" style="margin-top: 12px; background: #fffcf0; padding: 8px; border-radius: 8px; border: 1px solid #fef3c7; color: #92400e; font-size: 0.75rem; display: flex; gap: 8px;">
+                <i class="ph ph-warning-circle mt-0.5"></i>
+                <p><strong>Votação Granular:</strong> Você pode desmarcar itens específicos que considera incorretos neste lote. Eles serão rejeitados sem invalidar o restante do certame se houver consenso da rede.</p>
+            </div>`;
+        }
+
+        return html;
     }
 
     /**
@@ -827,7 +920,8 @@ export class VotacoesPage {
         const acoes = {
             'criar': 'Nova Inclusão de',
             'editar': 'Solicitação de Ajuste em',
-            'deletar': 'Remoção de'
+            'deletar': 'Remoção de',
+            'batch_criar': 'Importação em Lote de'
         };
         const entidades = {
             'instituicoes': 'Instituição',
@@ -835,7 +929,8 @@ export class VotacoesPage {
             'etapas': 'Marco do Cronograma',
             'programas': 'Programa de Residência',
             'certame_programas': 'Oferta de Vagas',
-            'perfis': 'Perfil'
+            'perfis': 'Perfil',
+            'lote': 'Dados Estruturados'
         };
 
         const acao = acoes[votacao.operacao] || 'Operação em';
@@ -890,10 +985,19 @@ export class VotacoesPage {
                 allBtns.forEach(b => b.classList.add('btn-loading'));
                 targetBtn.innerHTML = `⏳ Processando...`;
 
+                // Coleta votos granulares do Batch, se houver
+                let subVotos = null;
+                if (card.querySelector('.batch-diff-container')) {
+                    subVotos = {};
+                    card.querySelectorAll('.cb-subvoto').forEach(cb => {
+                        subVotos[cb.dataset.id] = cb.checked ? 'sim' : 'nao';
+                    });
+                }
+
                 try {
                     const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
                     // Executa a votacao via service que propaga pela rede
-                    await VotacaoService.votar(votacaoId, usuarioId, voto);
+                    await VotacaoService.votar(votacaoId, usuarioId, voto, subVotos);
                     Toast.success(`Voto por "${voto.toUpperCase()}" computado com sucesso!`);
 
                     // Remove visualmente o card se o usuario ja votou, mantendo a lista limpa
