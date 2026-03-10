@@ -650,16 +650,38 @@ export class VotacoesPage {
     renderDiffBatch(batch, podeVotar = false) {
         if (!batch) return '<p class="text-muted">Lote sem dados estruturados.</p>';
 
-        let html = '<div class="batch-diff-container mt-3 space-y-3" style="font-size: 0.9rem;">';
+        const totalVagas = (batch.vagas || []).reduce((acc, v) => acc + (parseInt(v.quantidade) || 0), 0);
+
+        let html = `
+            <div class="batch-super-card" style="background: var(--surface); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); margin-top: 1rem;">
+                <div class="batch-summary-header" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border-bottom: 1px solid var(--border);">
+                    <div style="background: white; padding: 12px; text-align: center;">
+                        <div class="text-xs text-muted font-bold uppercase tracking-widest">Especialidades</div>
+                        <div class="text-xl font-black text-primary">${batch.programas?.length || 0}</div>
+                    </div>
+                    <div style="background: white; padding: 12px; text-align: center;">
+                        <div class="text-xs text-muted font-bold uppercase tracking-widest">Vagas Totais</div>
+                        <div class="text-xl font-black text-success">${totalVagas}</div>
+                    </div>
+                    <div style="background: white; padding: 12px; text-align: center;">
+                        <div class="text-xs text-muted font-bold uppercase tracking-widest">Cronograma</div>
+                        <div class="text-xl font-black text-purple-600">${batch.cronograma?.length || 0}</div>
+                    </div>
+                </div>
+
+                <div class="batch-diff-container p-4 space-y-4" style="font-size: 0.85rem; padding: 1rem; display: flex; flex-direction: column; gap: 1rem;">
+        `;
 
         // Instituição
         if (batch.instituicao) {
             html += `
-            <div class="batch-section bg-gray-50 border border-gray-200 rounded p-3">
-                <h4 class="font-bold text-gray-700 mb-2 border-b pb-1"><i class="ph ph-buildings"></i> Instituição Principal</h4>
-                <div class="grid grid-cols-2 gap-2 text-sm">
-                    <div><span class="text-gray-500">Nome:</span> <strong class="text-info">${this.escapeHtml(batch.instituicao.nome)}</strong></div>
-                    <div><span class="text-gray-500">Sigla:</span> <strong class="text-gray-700">${this.escapeHtml(batch.instituicao.sigla || '-')}</strong></div>
+            <div class="batch-section" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+                <h4 style="font-weight: 800; color: #475569; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
+                    <i class="ph-bold ph-buildings"></i> Unidade de Saúde / Instituição
+                </h4>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <strong style="color: var(--primary); font-size: 1rem;">${this.escapeHtml(batch.instituicao.nome)}</strong>
+                    <span style="background: #e2e8f0; padding: 2px 8px; border-radius: 4px; font-weight: 700; color: #475569;">${this.escapeHtml(batch.instituicao.sigla || '-')}</span>
                 </div>
             </div>`;
         }
@@ -667,23 +689,29 @@ export class VotacoesPage {
         // Programas & Vagas
         if (batch.programas && batch.programas.length > 0) {
             html += `
-            <div class="batch-section bg-blue-50/50 border border-blue-100 rounded p-3">
-                <h4 class="font-bold text-blue-800 mb-2 border-b border-blue-200 pb-1"><i class="ph ph-stethoscope"></i> Especialidades e Vagas Ofertadas (${batch.programas.length})</h4>
-                <div class="space-y-2">
+            <div class="batch-section">
+                <h4 style="font-weight: 800; color: #1e40af; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
+                    <i class="ph-bold ph-stethoscope"></i> Quadro de Especialidades
+                </h4>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
                     ${batch.programas.map(p => {
                 const vagas = (batch.vagas || []).filter(v => v.programa === p.nome);
                 const vagasHtml = vagas.length > 0 ? vagas.map(v => {
                     const cbVaga = podeVotar ? `<input type="checkbox" class="cb-subvoto form-check-input-xs mr-1" data-id="${v.id}" checked>` : '';
-                    return `<span class="badge badge-success text-[10px] ml-1 flex items-center" style="background:var(--success); color:white;">${cbVaga} ${v.quantidade} vaga(s)</span>`;
-                }).join('') : '<span class="text-xs text-muted ml-2">Sem vagas cadastradas</span>';
+                    return `<span style="background:var(--success); color:white; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700;">${cbVaga} ${v.quantidade} vaga(s) - ${v.perfil || 'AC'}</span>`;
+                }).join('') : '<span class="text-xs text-muted">Sem vagas</span>';
+
                 const checkbox = podeVotar ? `<input type="checkbox" class="cb-subvoto form-check-input" data-id="${p.id}" checked>` : '<i class="ph ph-check-circle text-success"></i>';
-                return `<div class="p-1.5 bg-white border border-blue-50 rounded flex justify-between items-center" style="display:flex; justify-content: space-between; align-items: center; background: white; border: 1px solid #ebf5ff; border-radius: 6px; padding: 6px;">
-                            <div class="flex items-center gap-2" style="display:flex; align-items:center; gap: 8px;">
-                                ${checkbox}
-                                <span class="font-medium text-blue-900">${this.escapeHtml(p.nome)}</span>
+
+                return `
+                            <div style="display: flex; justify-content: space-between; align-items: center; background: white; border: 1px solid #eef2ff; padding: 8px; border-radius: 6px;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    ${checkbox}
+                                    <span style="font-weight: 600; color: #1e3a8a;">${this.escapeHtml(p.nome)}</span>
+                                </div>
+                                <div style="display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">${vagasHtml}</div>
                             </div>
-                            <div class="flex flex-wrap gap-1 justify-end" style="display:flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">${vagasHtml}</div>
-                        </div>`;
+                        `;
             }).join('')}
                 </div>
             </div>`;
@@ -692,38 +720,41 @@ export class VotacoesPage {
         // Cronograma
         if (batch.cronograma && batch.cronograma.length > 0) {
             html += `
-            <div class="batch-section bg-purple-50/50 border border-purple-100 rounded p-3">
-                <h4 class="font-bold text-purple-800 mb-2 border-b border-purple-200 pb-1"><i class="ph ph-calendar"></i> Marcos do Cronograma (${batch.cronograma.length})</h4>
-                <div class="space-y-2">
+            <div class="batch-section">
+                <h4 style="font-weight: 800; color: #6b21a8; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
+                    <i class="ph-bold ph-calendar"></i> Calendário do Certame
+                </h4>
+                <div style="display: flex; flex-direction: column; gap: 4px;">
                     ${batch.cronograma.map(c => {
                 const checkbox = podeVotar ? `<input type="checkbox" class="cb-subvoto form-check-input" data-id="${c.id}" checked>` : '<i class="ph ph-check-circle text-purple-600"></i>';
                 return `
-                        <div class="p-2 bg-white border border-purple-50 rounded text-sm grid grid-cols-12 gap-2 items-center" style="display:grid; grid-template-columns: repeat(12, 1fr); gap: 8px; align-items: center; background: white; border: 1px solid #f3f0ff; border-radius: 8px; padding: 8px; margin-top: 4px;">
-                            <div class="col-span-1" style="grid-column: span 1;">
+                            <div style="display: grid; grid-template-columns: 32px 1fr 150px; align-items: center; background: white; border: 1px solid #f5f3ff; border-radius: 8px; padding: 6px 10px;">
                                 ${checkbox}
+                                <div>
+                                    <div style="font-weight: 700; color: #4c1d95;">${this.escapeHtml(c.subetapa)}</div>
+                                    <div style="display: flex; align-items: center; gap: 4px;">
+                                        <span style="font-size: 10px; color: #9333ea; font-weight: 800; text-transform: uppercase;">${this.escapeHtml(c.etapa)}</span>
+                                        ${c.perfil && c.perfil !== 'Geral' ? `<span style="font-size: 9px; padding: 0 4px; background: #fffbeb; color: #92400e; border: 1px solid #fef3c7; border-radius: 4px;">${this.escapeHtml(c.perfil)}</span>` : ''}
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; color: #64748b;">
+                                    <div style="display: flex; align-items: center; gap: 4px;"><i class="ph ph-calendar-check text-success"></i> ${formatarData(c.dataInicio)}</div>
+                                    <div style="display: flex; align-items: center; gap: 4px;"><i class="ph ph-calendar-x text-danger"></i> ${formatarData(c.dataFim)}</div>
+                                </div>
                             </div>
-                            <div class="col-span-4 flex flex-col" style="grid-column: span 4; display:flex; flex-direction:column;">
-                                <span class="font-bold text-purple-900" style="font-weight:700;">${this.escapeHtml(c.subetapa)}</span>
-                                <span class="text-xs text-purple-600 uppercase tracking-wider" style="font-size:0.75rem; color:#9333ea; text-transform:uppercase;">${this.escapeHtml(c.etapa)}</span>
-                            </div>
-                            <div class="col-span-7 flex justify-end gap-3 text-xs text-gray-600" style="grid-column: span 7; display:flex; justify-content: flex-end; gap: 12px; font-size: 0.75rem; color: #4b5563;">
-                                <div class="flex items-center gap-1" style="display:flex; align-items:center; gap: 4px;"><i class="ph ph-play-circle text-success" style="color:var(--success);"></i> ${formatarData(c.dataInicio)}</div>
-                                <div class="flex items-center gap-1" style="display:flex; align-items:center; gap: 4px;"><i class="ph ph-stop-circle text-danger" style="color:var(--danger);"></i> ${formatarData(c.dataFim)}</div>
-                            </div>
-                        </div>
-                    `;
+                        `;
             }).join('')}
                 </div>
             </div>`;
         }
 
-        html += '</div>';
+        html += '</div></div>';
 
         // Alerta informativo P2P sobre votação em bloco
         if (podeVotar) {
-            html += `<div class="mt-3 bg-yellow-50 p-2 rounded text-xs text-yellow-800 border border-yellow-200 flex items-start gap-2" style="margin-top: 12px; background: #fffcf0; padding: 8px; border-radius: 8px; border: 1px solid #fef3c7; color: #92400e; font-size: 0.75rem; display: flex; gap: 8px;">
-                <i class="ph ph-warning-circle mt-0.5"></i>
-                <p><strong>Votação Granular:</strong> Você pode desmarcar itens específicos que considera incorretos neste lote. Eles serão rejeitados sem invalidar o restante do certame se houver consenso da rede.</p>
+            html += `<div class="mt-3" style="margin-top: 12px; background: #fffcf0; padding: 12px; border-radius: 8px; border: 1px solid #fef3c7; color: #92400e; font-size: 0.75rem; display: flex; gap: 10px; align-items: center;">
+                <i class="ph-fill ph-warning-circle" style="font-size: 1.25rem;"></i>
+                <p style="margin: 0; line-height: 1.4;"><strong>Votação Granular Detectada:</strong> Este é um envio em lote. Você pode aprovar o certame completo ou desmarcar itens que considere incorretos. A rede chegará ao consenso sobre quais partes serão aceitas.</p>
             </div>`;
         }
 
@@ -895,14 +926,14 @@ export class VotacoesPage {
             case 'distribuicaoVagas':
                 if (typeof valor !== 'object') return String(valor);
                 return `
-    < div class="text-xs space-y-1 bg-black/20 p-2 rounded mt-1" >
+    <div class="text-xs space-y-1 bg-black/20 p-2 rounded mt-1">
         ${Object.entries(valor).map(([id, qtd]) => {
                     if (id === 'ampla') return `<div><strong>Ampla Concorrência:</strong> ${qtd}</div>`;
                     const perf = this.perfis.find(p => p.id === id);
                     return `<div><strong>${perf ? perf.nome : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(id)}</span>`}:</strong> ${qtd}</div>`;
                 }).join('')
                     }
-                    </div >
+                    </div>
     `;
             case 'perfil':
                 if (Array.isArray(valor)) return valor.join(', ');
@@ -1146,13 +1177,13 @@ export class VotacoesPage {
         // Contexto de Instituição (quando a entidade é a própria instituição)
         if (votacao.entidade === 'instituicoes') {
             const inst = this.instituicoes.find(i => i.id === votacao.entidadeId || i.id == votacao.entidadeId) || dados;
-            html += `< div class="mt-1 text-[10px] text-muted" > <strong>🏢 Instituição:</strong> ${this.escapeHtml(inst.nome || inst.sigla || '???')}</div > `;
+            html += `<div class="mt-1 text-[10px] text-muted"><strong>🏢 Instituição:</strong> ${this.escapeHtml(inst.nome || inst.sigla || '???')}</div>`;
         }
 
         // Contexto de Programa (quando a entidade é o próprio programa)
         if (votacao.entidade === 'programas') {
             const prog = this.programas.find(p => p.id === votacao.entidadeId || p.id == votacao.entidadeId) || dados;
-            html += `< div class="mt-1 text-[10px] text-muted" > <strong>🩺 Programa:</strong> ${this.escapeHtml(prog.especialidade || '???')}</div > `;
+            html += `<div class="mt-1 text-[10px] text-muted"><strong>🩺 Programa:</strong> ${this.escapeHtml(prog.especialidade || '???')}</div>`;
         }
 
         // Contexto de Certame (quando o registro pertence a um certame)
@@ -1160,7 +1191,7 @@ export class VotacoesPage {
             const cert = this.certames.find(c => c.id === dados.certameId);
             if (cert) {
                 const inst = this.instituicoes.find(i => i.id === cert.instituicaoId);
-                html += `< div class="mt-1 text-[10px] text-muted" > <strong>📍 Certame:</strong> ${inst ? inst.nome : '???'} (${formatarSemestre(cert.ano, cert.semestre)})</div > `;
+                html += `<div class="mt-1 text-[10px] text-muted"><strong>📍 Certame:</strong> ${inst ? inst.nome : '???'} (${formatarSemestre(cert.ano, cert.semestre)})</div>`;
             }
         }
 
@@ -1168,16 +1199,16 @@ export class VotacoesPage {
         if (dados.programaId) {
             const prog = this.programas.find(p => p.id === dados.programaId);
             if (prog) {
-                html += `< div class="mt-0.5 text-[10px] text-muted" > <strong>🩺 Especialidade:</strong> ${prog.especialidade}</div > `;
+                html += `<div class="mt-0.5 text-[10px] text-muted"><strong>🩺 Especialidade:</strong> ${prog.especialidade}</div>`;
             }
         }
 
         // Contexto de Nome (para Etapas e Perfis)
         if (votacao.operacao === 'editar' && (votacao.entidade === 'etapas' || votacao.entidade === 'perfis')) {
-            html += `< div class="mt-0.5 text-[10px] text-muted" > <strong>🏷️ Registro:</strong> ${this.escapeHtml(dados.nome || 'Sem nome')}</div > `;
+            html += `<div class="mt-0.5 text-[10px] text-muted"><strong>🏷️ Registro:</strong> ${this.escapeHtml(dados.nome || 'Sem nome')}</div>`;
         }
 
-        return html ? `< div class="context-box border-l-2 border-primary/30 pl-2 bg-white/5 rounded-r mt-2" > ${html}</div > ` : '';
+        return html ? `<div class="context-box border-l-2 border-primary/30 pl-2 bg-white/5 rounded-r mt-2">${html}</div>` : '';
     }
 
     /**

@@ -37,7 +37,8 @@ Sua tarefa é ler o texto do edital e extrair as informações solicitadas no fo
 🎯 DIRETRIZES DE EXTRAÇÃO:
 1. CRONOGRAMA: Busque ativamente por termos como "Inscrições", "Isenção de Taxa", "Aplicação das Provas", "Gabarito Preliminar", "Recurso", "Gabarito Definitivo", "Resultado Final", "Homologação" e "Convocação/Matrícula".
 2. VAGAS E COTAS: Extraia a quantidade de vagas e categorize RIGOROSAMENTE o perfil. Exemplos: AC, PCD, PPI, Escola Pública, TR, Bonificação.
-3. FIDELIDADE: Se uma data não estiver clara como YYYY-MM-DD, extraia o texto original no campo de subetapa.
+3. ASSOCIAÇÃO DE PERFIL: Se uma etapa do cronograma for exclusiva de um perfil (ex: "Prova de Títulos para Bonificação PROVAB" ou "Sorteio de Vagas PPI"), indique esse perfil no campo "perfil" do cronograma. Caso contrário, use "Geral".
+4. FIDELIDADE: Se uma data não estiver clara como YYYY-MM-DD, extraia o texto original no campo de subetapa.
 
 REGRAS:
 1. Retorne APENAS o JSON válido. Sem blocos markdown, sem introduções.
@@ -49,7 +50,7 @@ ESTRUTURA JSON:
     "instituicao": { "nome": "Nome Completo", "sigla": "SIGLA" },
     "programas": [ { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito" } ],
     "vagas": [ { "programa": "Nome Exato", "quantidade": 0, "perfil": "AC | PPI | PCD | etc" } ],
-    "cronograma": [ { "etapa": "Inscrição|Prova|Gabarito|Resultado|Convocação", "subetapa": "Descrição", "dataInicio": "YYYY-MM-DD", "dataFim": "YYYY-MM-DD" } ]
+    "cronograma": [ { "etapa": "Tipo", "perfil": "Geral | Bonificação | PPI | etc", "subetapa": "Descrição", "dataInicio": "YYYY-MM-DD", "dataFim": "YYYY-MM-DD" } ]
 }
 
 TEXTO PARA EXTRAÇÃO:

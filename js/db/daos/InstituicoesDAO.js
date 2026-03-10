@@ -60,6 +60,22 @@ export const InstituicoesDAO = {
     },
 
     /**
+     * Busca uma instituicao atraves do seu nome (case insensitive).
+     * @async
+     * @param {string} nome - Nome da instituicao.
+     * @returns {Promise<Object|undefined>}
+     */
+    async buscarPorNome(nome) {
+        if (!nome) return null;
+        const result = await FireproofService.query('nome', { key: nome });
+        if (result.rows.length > 0) return result.rows[0].doc;
+
+        // Fallback para listagem se o índice não for exato (busca por aproximação simples)
+        const todas = await this.listarTodas();
+        return todas.find(i => i.nome.toLowerCase() === nome.toLowerCase());
+    },
+
+    /**
      * Recupera todas as instituicoes cadastradas.
      * @async
      * @returns {Promise<Array<Object>>}

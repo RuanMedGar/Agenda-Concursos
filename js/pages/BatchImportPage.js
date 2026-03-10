@@ -1,8 +1,11 @@
-import { InstituicoesDAO, ProgramasDAO, PerfisDAO } from '../db/daos/index.js';
+import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
+import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
+import { PerfisDAO } from '../db/daos/PerfisDAO.js';
 import { similaridade, normalizarString } from '../utils/stringUtils.js';
 import { FileService } from '../db/services/FileService.js';
 import { AIProcessorService } from '../db/services/AIProcessorService.js';
 import { VotacaoService } from '../db/services/VotacaoService.js';
+import { SchemaValidatorService } from '../db/services/SchemaValidatorService.js';
 import { Toast } from '../components/Toast.js';
 
 export class BatchImportPage {
@@ -24,7 +27,9 @@ export class BatchImportPage {
         this.container = container;
         let contentHTML = '';
 
-        if (this.activeTab === 'input') {
+        if (this.isProcessing) {
+            contentHTML = this.renderProcessingOverlay();
+        } else if (this.activeTab === 'input') {
             contentHTML = this.renderInputTab();
         } else if (this.activeTab === 'draft') {
             contentHTML = this.renderDraftTab();
@@ -222,7 +227,6 @@ export class BatchImportPage {
 
         return `
             <div class="draft-container" style="display: flex; flex-direction: column; gap: 1.5rem;">
-                <!-- Header Status -->
                 <div class="card bg-surface" style="border-left: 4px solid var(--warning, #f59e0b);">
                     <div class="card-body">
                         <h3 style="margin-bottom: 0.25rem;"><i class="ph ph-magic-wand"></i> Revisão de Extração da IA</h3>
@@ -230,7 +234,6 @@ export class BatchImportPage {
                     </div>
                 </div>
 
-                <!-- 1. Instituição -->
                 <div class="card">
                     <div class="card-body">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
@@ -241,42 +244,44 @@ export class BatchImportPage {
                     </div>
                 </div>
 
-                <!-- 2. Programas / Especialidades -->
                 <div class="card">
                     <div class="card-body">
-                        <h3 style="margin-bottom: 1rem;">2. Programas Oferecidos (${data.programas?.length || 0})</h3>
+                        <h3 style="margin-bottom: 1rem;">2. Programas (${data.programas?.length || 0})</h3>
                         ${this.renderDraftProgramas(data.programas)}
                     </div>
                 </div>
 
-                <!-- 3. Vagas -->
                 <div class="card">
                     <div class="card-body">
-                        <h3 style="margin-bottom: 1rem;">3. Quadro de Vagas (${data.vagas?.length || 0})</h3>
+                        <h3 style="margin-bottom: 1rem;">3. Vagas (${data.vagas?.length || 0})</h3>
                         ${this.renderDraftVagas(data.vagas)}
                     </div>
                 </div>
 
-                <!-- 4. Cronograma -->
                 <div class="card">
                     <div class="card-body">
-                        <h3 style="margin-bottom: 1rem;">4. Cronograma (${data.cronograma?.length || 0} Etapas)</h3>
+                        <h3 style="margin-bottom: 1rem;">4. Cronograma (${data.cronograma?.length || 0})</h3>
                         ${this.renderDraftCronograma(data.cronograma)}
                     </div>
                 </div>
 
-                <!-- Footer Actions -->
                 <div class="card" style="margin-top: 1rem; border-top: 2px solid var(--primary);">
                     <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
                         <button id="btn-back-input" class="btn btn-outline" style="display: flex; align-items: center; gap: 0.5rem;">
                             <i class="ph ph-arrow-left"></i> Voltar para Edição RAW
                         </button>
-                        <div style="flex: 1; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
-                            <i class="ph ph-info"></i> Certifique-se de que todos os dados acima estão corretos.
-                        </div>
-                        <button id="btn-go-validation" class="btn btn-primary" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 2rem;">
-                            Continuar para Validação <i class="ph ph-arrow-right"></i>
-                        </button>
+                        ${(() => {
+                const isV = this.parsedData.instituicao?.id || this.parsedData.instituicao?.isNovo;
+                return `
+                            <div class="alert alert-info" style="margin-bottom: 0; font-size: 0.8rem; background: var(--surface); border: 1px solid var(--border);">
+                                <i class="ph ph-info"></i> Certifique-se de que todos os dados acima estão corretos.
+                            </div>
+                            <button id="btn-go-validation" class="btn ${isV ? 'btn-primary' : 'btn-outline'}" 
+                                    style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 2rem; ${!isV ? 'opacity: 0.5; cursor: not-allowed;' : ''}">
+                                Continuar para Validação <i class="ph ph-arrow-right"></i>
+                            </button>
+                            `;
+            })()}
                     </div>
                 </div>
             </div>
@@ -284,38 +289,38 @@ export class BatchImportPage {
     }
 
     renderDraftInstituicao(inst) {
-        if (!inst) return '<p class="text-danger">Inválido: Nenhuma instituição encontrada no texto.</p>';
+        if (!inst) return '<p class="text-danger">Instituição não encontrada.</p>';
 
-        const isVinculada = inst.id || inst.isNovo;
-        const alertaVinculo = isVinculada ? `
+        const isV = inst.id || inst.isNovo;
+        const alerta = isV ? `
                 <div class="alert alert-success" style="margin-bottom: 0; background: rgba(16, 185, 129, 0.05); border: 1px dashed var(--success);">
-                    <i class="ph-bold ph-check-circle" style="color: var(--success); font-size: 1.2rem; vertical-align: bottom;"></i> <strong>Instituição Pronta para Vínculo:</strong>
-                    <p class="text-xs mb-0" style="margin-top: 5px;">${inst.isNovo ? 'Será cadastrada como uma nova instituição na rede.' : 'Foi vinculada automaticamente a um registro existente na sua base.'}</p>
+                    <i class="ph-bold ph-check-circle" style="color: var(--success);"></i> <strong>Instituição Pronta:</strong>
+                    <p class="text-xs mb-0">${inst.isNovo ? 'Novo cadastro na rede.' : 'Vinculado ao banco local.'}</p>
                 </div>
-        ` : `
+            ` : `
                 <div class="alert alert-warning" style="margin-bottom: 0; background: rgba(245, 158, 11, 0.05); border: 1px dashed var(--warning);">
                     <i class="ph ph-warning"></i> <strong>Vínculo Obrigatório:</strong>
-                    <p class="text-xs mb-2">Para salvar, precisamos mapear este nome ao banco de dados oficial.</p>
+                    <p class="text-xs mb-2">Mapeie este nome ao banco de dados oficial.</p>
                     <div style="display: flex; gap: 0.5rem;">
-                        <button class="btn btn-outline btn-sm" id="btn-bind-inst"><i class="ph ph-magnifying-glass"></i> Buscar Existente</button>
-                        <button class="btn btn-primary btn-sm" id="btn-create-inst"><i class="ph ph-plus"></i> Novo Cadastro</button>
+                        <button class="btn btn-outline btn-sm" id="btn-bind-inst">Buscar</button>
+                        <button class="btn btn-primary btn-sm" id="btn-create-inst">Novo</button>
                     </div>
                 </div>
-        `;
+            `;
 
         return `
             <div style="background: var(--background); padding: 1rem; border-radius: 12px; border: 1px solid var(--border-color);">
-                <div class="form-group mb-3">
-                    <label class="form-label">Nome Completo Extraído</label>
+                <div class="form-group mb-2">
+                    <label class="form-label">Nome Extraído</label>
                     <input type="text" class="form-control" value="${inst.name || inst.nome || ''}" readonly>
                 </div>
-                <div class="form-group mb-3">
+                <div class="form-group mb-2">
                     <label class="form-label">Sigla Extraída</label>
                     <input type="text" class="form-control" value="${inst.sigla || ''}" readonly style="width: 150px;">
                 </div>
-                ${alertaVinculo}
+                ${alerta}
             </div>
-        `;
+            `;
     }
 
     renderDraftProgramas(programas) {
@@ -346,7 +351,7 @@ export class BatchImportPage {
                     </tbody>
                 </table>
             </div>
-        `;
+            `;
     }
 
     renderDraftVagas(vagas) {
@@ -374,7 +379,7 @@ export class BatchImportPage {
                     </tbody>
                 </table>
             </div>
-        `;
+            `;
     }
 
     renderDraftCronograma(crono) {
@@ -385,6 +390,7 @@ export class BatchImportPage {
                     <thead>
                         <tr>
                             <th>Etapa / Subetapa</th>
+                            <th width="150">Perfil / Público</th>
                             <th width="120">Início</th>
                             <th width="120">Fim</th>
                             <th width="50"></th>
@@ -392,49 +398,35 @@ export class BatchImportPage {
                     </thead>
                     <tbody>
                         ${crono.map((c, i) => `
-                            <tr>
+                            <tr data-index="${i}">
                                 <td>
                                     <div style="font-weight: 600;">${c.etapa || ''}</div>
                                     <div class="text-xs text-muted">${c.subetapa || ''}</div>
                                 </td>
-                                <td><input type="date" class="form-control form-control-sm" value="${c.dataInicio || ''}"></td>
-                                <td><input type="date" class="form-control form-control-sm" value="${c.dataFim || ''}"></td>
-                                <td><button class="btn btn-ghost btn-sm text-danger"><i class="ph ph-trash"></i></button></td>
+                                <td><input type="text" class="form-control form-control-sm edit-perfil" value="${c.perfil || ''}" placeholder="Geral"></td>
+                                <td><input type="date" class="form-control form-control-sm edit-inicio" value="${c.dataInicio || ''}"></td>
+                                <td><input type="date" class="form-control form-control-sm edit-fim" value="${c.dataFim || ''}"></td>
+                                <td><button class="btn btn-ghost btn-sm text-danger btn-remove-etapa"><i class="ph ph-trash"></i></button></td>
                             </tr>
                         `).join('')}
                     </tbody>
                 </table>
             </div>
-        `;
+            `;
     }
 
     renderValidationTab() {
         if (!this.parsedData) return '<div class="empty-state">Nenhum dado processado.</div>';
 
-        // Simulação de Validação de Schema
-        // Normalização interna para garantir que o schema seja respeitado mesmo se a IA variar
         const data = this.parsedData;
-        const issues = [];
+        const totalVagas = (data.vagas || []).reduce((acc, v) => acc + (parseInt(v.quantidade) || 0), 0);
 
-        const instituicaoNome = data.instituicao?.nome || (typeof data.instituicao === 'string' ? data.instituicao : null);
-        const instituicaoSigla = data.instituicao?.sigla || (typeof data.instituicao === 'object' ? data.instituicao.sigla : '');
-
-        if (!instituicaoNome) issues.push({ type: 'error', msg: 'Instituição não identificada no arquivo.' });
-        if (!data.programas?.length) issues.push({ type: 'error', msg: 'Nenhuma especialidade encontrada.' });
-        if (!data.cronograma?.length) issues.push({ type: 'warning', msg: 'Cronograma vazio ou incompleto.' });
-
-        // Vínculo pendente é um aviso, mas impede o envio no modo estrito se quisermos
-        if (!data.instituicao?.id && !data.instituicao?.isNovo) {
-            issues.push({ type: 'warning', msg: 'Instituição não vinculada. Use "Novo Cadastro" ou "Buscar Existente" no rascunho.' });
-        }
-
-        // Check de Consistência
-        const totalVagas = data.vagas?.reduce((acc, v) => acc + (v.quantidade || 0), 0) || 0;
-        if (totalVagas === 0) issues.push({ type: 'warning', msg: 'Total de vagas zerado. Verifique os valores extraídos.' });
+        // Validação via Serviço Centralizado
+        const issues = SchemaValidatorService.validateBatch(data);
 
         return `
             <div class="validation-container" style="display: flex; flex-direction: column; gap: 1.5rem;">
-                <!-- Header Validação -->
+                <!--Header Validação-->
                 <div class="card" style="background: #f8fafc; border: 1px solid #e2e8f0;">
                     <div class="card-body" style="display: flex; justify-content: space-between; align-items: center;">
                         <div>
@@ -475,7 +467,11 @@ export class BatchImportPage {
                                         <p style="font-weight: 700; margin: 0; color: var(--text-main);">${issue.msg}</p>
                                         <p class="text-xs text-muted" style="margin-top: 5px;">Este campo é obrigatório para que a votação e o ranking funcionem corretamente.</p>
                                     </div>
-                                    <button class="btn btn-ghost btn-sm btn-quick-fix" data-issue-type="${issue.type}" data-msg="${issue.msg}">Corrigir Agora</button>
+                                    <button class="btn btn-ghost btn-sm btn-quick-fix" 
+                                            data-code="${issue.code}" 
+                                            data-context='${JSON.stringify(issue.data || {})}'>
+                                        <i class="ph ph-wrench"></i> Corrigir Agora
+                                    </button>
                                 </div>
                             </div>
                         `).join('')}
@@ -511,7 +507,7 @@ export class BatchImportPage {
                     </div>
                 </div>
             </div>
-        `;
+            `;
     }
 
     bindEvents(container) {
@@ -611,29 +607,55 @@ export class BatchImportPage {
                         }
 
                         try {
-                            btnProcessIntegrated.disabled = true;
-                            btnProcessIntegrated.innerHTML = '<i class="ph-bold ph-spinner-gap anim-spin"></i> Extraindo texto...';
+                            this.isProcessing = true;
+                            this.processingLogs = [
+                                { id: 'prep', step: 'Preparando arquivos...', status: 'active' },
+                                { id: 'extract', step: 'Extraindo conteúdo textual...', status: 'pending' },
+                                { id: 'ai', step: 'Analisando edital com IA...', status: 'pending' },
+                                { id: 'normalize', step: 'Normalizando e vinculando registros...', status: 'pending' }
+                            ];
+                            this.mount(this.container);
+
+                            // 1. Extração
+                            this._updateStep('prep', 'success');
+                            this._updateStep('extract', 'active');
+                            this.mount(this.container);
 
                             const fullText = await FileService.extractTextFromFiles(this.uploadedFiles);
+                            this._updateStep('extract', 'success');
 
-                            btnProcessIntegrated.innerHTML = '<i class="ph-bold ph-spinner-gap anim-spin"></i> IA Processando...';
+                            // 2. IA
+                            this._updateStep('ai', 'active');
+                            this.mount(this.container);
 
-                            // Tenta o primeiro provedor configurado
                             const providerId = configuredProviders[0];
                             const apiKey = byokConfig[providerId];
-
                             const result = await AIProcessorService.process(fullText, providerId, apiKey);
 
                             this.parsedData = result;
-                            this.activeTab = 'draft';
+                            this._updateStep('ai', 'success');
+
+                            // 3. Normalização
+                            this._updateStep('normalize', 'active');
                             this.mount(this.container);
-                            Toast.success('Processamento concluído com sucesso!');
+
+                            await this.autoCorrectData();
+                            this._updateStep('normalize', 'success');
+                            this.mount(this.container);
+
+                            // Finalização
+                            setTimeout(() => {
+                                this.isProcessing = false;
+                                this.activeTab = 'draft';
+                                this.mount(this.container);
+                                Toast.success('Processamento e vínculo automático concluídos!');
+                            }, 800);
+
                         } catch (err) {
+                            this.isProcessing = false;
+                            this.mount(this.container);
                             Toast.error('Erro no processamento: ' + err.message);
                             console.error(err);
-                        } finally {
-                            btnProcessIntegrated.disabled = false;
-                            btnProcessIntegrated.innerHTML = '<i class="ph-bold ph-magic-wand"></i> Iniciar Processamento IA';
                         }
                     });
                 }
@@ -653,50 +675,50 @@ export class BatchImportPage {
 
                 if (btnCopy) {
                     btnCopy.addEventListener('click', () => {
-                        const promptText = `Atue como um extrator de dados estrito e ultra-preciso para editais de Residência Médica e Concursos Públicos.
+                        const promptText = `Atue como um extrator de dados estrito e ultra - preciso para editais de Residência Médica e Concursos Públicos.
 Sua tarefa é ler o texto do edital e extrair as informações solicitadas no formato JSON abaixo.
 
 🎯 DIRETRIZES DE EXTRAÇÃO:
-1. CRONOGRAMA: Busque ativamente por termos como "Inscrições", "Isenção de Taxa", "Aplicação das Provas", "Gabarito Preliminar", "Recurso", "Gabarito Definitivo", "Resultado Final", "Homologação" e "Convocação/Matrícula".
-2. VAGAS E COTAS: Extraia a quantidade de vagas e categorize RIGOROSAMENTE o perfil. Exemplos comuns:
-   - "AC" ou "Ampla Concorrência"
-   - "PCD" (Pessoas com Deficiência)
-   - "PPI" ou "Cotas Pretos/Pardos/Indígenas"
-   - "Escola Pública"
-   - "TR" (Treinadores/Vagas Reservadas Específicas)
-   - "Bonificação" (ex: PROVAB, PRMGFC) - se indicado no quadro de vagas.
+        1. CRONOGRAMA: Busque ativamente por termos como "Inscrições", "Isenção de Taxa", "Aplicação das Provas", "Gabarito Preliminar", "Recurso", "Gabarito Definitivo", "Resultado Final", "Homologação" e "Convocação/Matrícula".
+2. VAGAS E COTAS: Extraia a quantidade de vagas e categorize RIGOROSAMENTE o perfil.Exemplos comuns:
+        - "AC" ou "Ampla Concorrência"
+            - "PCD"(Pessoas com Deficiência)
+            - "PPI" ou "Cotas Pretos/Pardos/Indígenas"
+                - "Escola Pública"
+                - "TR"(Treinadores / Vagas Reservadas Específicas)
+                - "Bonificação"(ex: PROVAB, PRMGFC)-se indicado no quadro de vagas.
 3. FIDELIDADE: Se uma data não estiver clara como YYYY-MM-DD, extraia o texto original no campo de subetapa.
 
-ESTRUTURA JSON (RETORNE APENAS O JSON, SEM EXPLICAÇÕES):
-{
-    "instituicao": {
-        "nome": "Nome Completo",
-        "sigla": "SIGLA"
-    },
-    "programas": [
-        { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito" }
-    ],
-    "vagas": [
-        { "programa": "Nome Exato", "quantidade": 0, "perfil": "AC | PPI | PCD | Escola Pública | TR" }
-    ],
-    "cronograma": [
-        { 
-            "etapa": "Inscrição | Prova | Gabarito | Resultado | Convocação", 
-            "subetapa": "Descrição detalhada conforme edital", 
-            "dataInicio": "YYYY-MM-DD", 
-            "dataFim": "YYYY-MM-DD" 
+ESTRUTURA JSON(RETORNE APENAS O JSON, SEM EXPLICAÇÕES):
+        {
+            "instituicao": {
+                "nome": "Nome Completo",
+                    "sigla": "SIGLA"
+            },
+            "programas": [
+                { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito" }
+            ],
+                "vagas": [
+                    { "programa": "Nome Exato", "quantidade": 0, "perfil": "AC | PPI | PCD | Escola Pública | TR" }
+                ],
+                    "cronograma": [
+                        {
+                            "etapa": "Inscrição | Prova | Gabarito | Resultado | Convocação",
+                            "subetapa": "Descrição detalhada conforme edital",
+                            "dataInicio": "YYYY-MM-DD",
+                            "dataFim": "YYYY-MM-DD"
+                        }
+                    ]
         }
-    ]
-}
 
-REGRAS:
-1. Retorne APENAS o JSON válido. Sem blocos markdown.
+        REGRAS:
+        1. Retorne APENAS o JSON válido.Sem blocos markdown.
 2. Certifique-se de que a chave "programa" em cada item de "vagas" corresponda EXATAMENTE ao "nome" em "programas".
 3. Datas no padrão ISO YYYY-MM-DD.
 
 Abaixo está o texto para extração:
--------------------------
-[COLE O TEXTO DO EDITAL AQUI]`;
+        -------------------------
+            [COLE O TEXTO DO EDITAL AQUI]`;
 
                         navigator.clipboard.writeText(promptText);
                         const originalHtml = btnCopy.innerHTML;
@@ -734,6 +756,7 @@ Abaixo está o texto para extração:
                                 cronograma: (raw.cronograma || raw.agenda || []).map(c => ({
                                     etapa: c.etapa || c.evento || '',
                                     subetapa: c.subetapa || c.descricao || '',
+                                    perfil: c.perfil || c.cota || '',
                                     dataInicio: c.dataInicio || c.data || '',
                                     dataFim: c.dataFim || c.data || ''
                                 }))
@@ -817,6 +840,11 @@ Abaixo está o texto para extração:
             });
 
             if (btnGoVal) btnGoVal.addEventListener('click', () => {
+                const isVinculada = this.parsedData.instituicao?.id || this.parsedData.instituicao?.isNovo;
+                if (!isVinculada) {
+                    Toast.error('Vínculo Obrigatório: A instituição deve ser vinculada ou criada antes de prosseguir.');
+                    return;
+                }
                 this.activeTab = 'validation';
                 this.mount(this.container);
             });
@@ -835,10 +863,14 @@ Abaixo está o texto para extração:
                         this.parsedData.instituicao.id = match.id;
                         this.parsedData.instituicao.nome = match.nome;
                         this.parsedData.instituicao.sigla = match.sigla;
+                        this.parsedData.instituicao.isNovo = false;
                         Toast.success('Instituição vinculada com sucesso!');
                         this.mount(this.container);
                     } else {
-                        Toast.error('Nenhuma instituição compatível encontrada. Tente "Novo Cadastro".');
+                        Toast.warn('Instituição não encontrada. Criando novo registro automaticamente...');
+                        this.parsedData.instituicao.isNovo = true;
+                        this.parsedData.instituicao.id = null;
+                        this.mount(this.container);
                     }
                 });
             }
@@ -872,8 +904,10 @@ Abaixo está o texto para extração:
                             else if (e.target.parentNode.cellIndex === 0) this.parsedData.vagas[rowIndex].programa = e.target.value;
                             else this.parsedData.vagas[rowIndex].perfil = e.target.value;
                         } else if (tableType.includes('Cronograma')) {
-                            if (e.target.parentNode.cellIndex === 1) this.parsedData.cronograma[rowIndex].dataInicio = e.target.value;
-                            else if (e.target.parentNode.cellIndex === 2) this.parsedData.cronograma[rowIndex].dataFim = e.target.value;
+                            const val = e.target.value;
+                            if (e.target.classList.contains('edit-perfil')) this.parsedData.cronograma[rowIndex].perfil = val;
+                            else if (e.target.classList.contains('edit-inicio')) this.parsedData.cronograma[rowIndex].dataInicio = val;
+                            else if (e.target.classList.contains('edit-fim')) this.parsedData.cronograma[rowIndex].dataFim = val;
                         }
                     } else if (card && card.querySelector('h3').textContent.includes('Instituição')) {
                         // Instituição não tem TR, está em inputs diretos
@@ -926,10 +960,19 @@ Abaixo está o texto para extração:
                 });
             }
 
-            // Lógica de "Corrigir Agora"
+            // Lógica de "Corrigir Agora" (Quick Fixes)
             container.querySelectorAll('.btn-quick-fix').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    this.autoCorrectData();
+                btn.addEventListener('click', async (e) => {
+                    const code = btn.dataset.code;
+                    const context = JSON.parse(btn.dataset.context || '{}');
+
+                    if (this.applyQuickFix(code, context)) {
+                        this.mount(this.container);
+                    } else {
+                        // Fallback para auto-correção geral
+                        await this.autoCorrectData();
+                        this.mount(this.container);
+                    }
                 });
             });
         }
@@ -951,7 +994,7 @@ Abaixo está o texto para extração:
         ];
 
         const body = `
-            <div style="max-width: 500px; margin: 0 auto;">
+            <div style = "max-width: 500px; margin: 0 auto;" >
                 <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border: 1px solid #bae6fd; border-radius: 16px; padding: 1.25rem; margin-bottom: 2rem;">
                     <h4 style="color: #0369a1; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
                         <i class="ph-fill ph-shield-check"></i> Configuração Segura
@@ -977,17 +1020,17 @@ Abaixo está o texto para extração:
                 <p style="text-align: center; font-size: 0.7rem; color: var(--text-muted); margin-top: 1.5rem; font-style: italic;">
                     <i class="ph ph-shield-check"></i> Armazenado localmente em seu navegador.
                 </p>
-            </div>
-        `;
+            </div >
+            `;
 
         const footer = `
-            <div style="display: flex; gap: 1rem; width: 100%;">
+            <div style = "display: flex; gap: 1rem; width: 100%;" >
                 <button class="btn btn-outline" style="flex: 1;" onclick="document.getElementById('modal-close').click()">Cancelar</button>
                 <button class="btn btn-primary" id="btn-save-byok" style="flex: 2; display: flex; align-items: center; gap: 0.5rem; justify-content: center;">
                     <i class="ph-bold ph-floppy-disk"></i> Salvar Todas as Chaves
                 </button>
-            </div>
-        `;
+            </div >
+            `;
 
         modal.open('<i class="ph-bold ph-key" style="color: var(--primary);"></i> Configuração de API Private', body, footer);
 
@@ -1000,13 +1043,13 @@ Abaixo está o texto para extração:
         const renderProviderInput = (providerId) => {
             const p = providers.find(x => x.id === providerId);
             inputContainer.innerHTML = `
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <div style = "display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;" >
                     <div style="display: flex; align-items: center; gap: 0.6rem;">
                         <i class="ph-bold ${p.icon}" style="color: ${p.color}; font-size: 1.5rem;"></i>
                         <span style="font-weight: 700; font-size: 1rem;">${p.name}</span>
                     </div>
                     <a href="${p.link}" target="_blank" style="font-size: 0.75rem; color: var(--primary); font-weight: 600; text-decoration: none;">Obter Chave <i class="ph ph-arrow-square-out"></i></a>
-                </div>
+                </div >
                 <div class="form-group">
                     <label class="form-label text-xs">Cole sua API Key aqui:</label>
                     <input type="password" id="current-api-key" class="form-control" placeholder="Chave de acesso..." value="${tempKeys[p.id] || ''}" style="border-radius: 10px; border: 1px solid #ddd; font-family: monospace;">
@@ -1014,7 +1057,7 @@ Abaixo está o texto para extração:
                 <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.75rem; line-height: 1.3;">
                     ${tempKeys[p.id] ? 'Sinalizado com ✅ no menu para indicar que já existe uma chave salva.' : 'Este provedor ainda não possui uma chave configurada.'}
                 </p>
-            `;
+        `;
 
             // Atualiza tempKeys conforme o usuário digita
             const input = document.getElementById('current-api-key');
@@ -1071,7 +1114,7 @@ Abaixo está o texto para extração:
                 // Se a similaridade for maior que 85%, assumimos ser o mesmo programa
                 if (maxSimilarity > 0.85 && bestMatch) {
                     if (p.nome !== bestMatch.especialidade) {
-                        console.log(`[AutoCorrect] Programa: "${p.nome}" -> "${bestMatch.especialidade}" (Score: ${maxSimilarity.toFixed(2)})`);
+                        console.log(`[BatchIA] Programa: "${p.nome}" -> "${bestMatch.especialidade}"(${(maxSimilarity * 100).toFixed(0)}%)`);
                         p.nome = bestMatch.especialidade;
                         p.matchedId = bestMatch.id;
                         correctionsCount++;
@@ -1080,54 +1123,22 @@ Abaixo está o texto para extração:
             }
         }
 
+        // 2. Sincronização de Nomes entre Vagas e Programas
         if (this.parsedData.vagas && this.parsedData.programas) {
-            const allPerfis = [
-                { nome: 'Ampla Concorrência', sigla: 'AC' },
-                { nome: 'Pessoas com Deficiência', sigla: 'PCD' },
-                { nome: 'Pretos, Pardos e Indígenas', sigla: 'PPI' },
-                { nome: 'Escola Pública', sigla: 'EP' },
-                { nome: 'Vaga Reservada', sigla: 'TR' }
-            ];
-
             for (let v of this.parsedData.vagas) {
-                // Sincronizar nome do Programa
-                const prog = this.parsedData.programas.find(p =>
-                    normalizarString(p.nome) === normalizarString(v.programa)
+                // Sincronizar nome do programa com o rascunho já normalizado (Case insensitive + similaridade alta)
+                const progMatch = this.parsedData.programas.find(p =>
+                    normalizarString(p.nome) === normalizarString(v.programa) ||
+                    similaridade(p.nome, v.programa) > 0.9
                 );
-                if (prog && v.programa !== prog.nome) {
-                    v.programa = prog.nome;
+
+                if (progMatch && v.programa !== progMatch.nome) {
+                    v.programa = progMatch.nome;
                     correctionsCount++;
                 }
 
-                // Normalizar Perfil (Cota) usando similaridade
-                const originalPerfil = v.perfil || 'AC';
-                let bestP = null;
-                let maxPSim = 0;
-
-                for (let p of allPerfis) {
-                    // Check exato por sigla
-                    if (originalPerfil.toUpperCase() === p.sigla) {
-                        bestP = p;
-                        maxPSim = 1.0;
-                        break;
-                    }
-                    const sim = Math.max(
-                        similaridade(originalPerfil, p.nome),
-                        similaridade(originalPerfil, p.sigla)
-                    );
-                    if (sim > maxPSim) {
-                        maxPSim = sim;
-                        bestP = p;
-                    }
-                }
-
-                if (maxPSim > 0.7 && bestP) {
-                    if (v.perfil !== bestP.nome) {
-                        console.log(`[AutoCorrect] Perfil: "${v.perfil}" -> "${bestP.nome}" (Score: ${maxPSim.toFixed(2)})`);
-                        v.perfil = bestP.nome;
-                        correctionsCount++;
-                    }
-                }
+                // Limpeza básica de string de perfil
+                if (v.perfil) v.perfil = v.perfil.trim();
             }
         }
 
@@ -1168,4 +1179,107 @@ Abaixo está o texto para extração:
 
         this.mount(this.container);
     }
+
+    /**
+     * Renderiza o overlay de processamento visual com logs em tempo real.
+     */
+    renderProcessingOverlay() {
+        return `
+    <div class="processing-overlay" style = "display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 400px; padding: 2rem; background: var(--surface); border-radius: 16px; border: 1px solid var(--border);" >
+                <div class="processing-header text-center mb-8">
+                    <div class="loader-ripple mb-4"><div></div><div></div></div>
+                    <h2 style="font-weight: 800; color: var(--text-main); margin-bottom: 0.5rem;">Processando Edital</h2>
+                    <p class="text-muted text-sm">Nossa IA está lendo o documento para extrair cronograma e vagas.</p>
+                </div>
+
+                <div class="processing-steps" style="width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 1rem;">
+                    ${(this.processingLogs || []).map(log => `
+                        <div class="step-item ${log.status}" style="display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: 12px; border: 1px solid var(--border); background: ${log.status === 'active' ? 'var(--primary-light)' : 'transparent'}; transition: all 0.3s ease;">
+                            <div class="step-icon" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: ${log.status === 'success' ? 'var(--success)' : (log.status === 'active' ? 'var(--primary)' : '#eee')}; color: ${log.status === 'pending' ? '#999' : 'white'};">
+                                ${log.status === 'success' ? '<i class="ph ph-check-bold"></i>' : (log.status === 'active' ? '<i class="ph ph-spinner-gap anim-spin"></i>' : '<i class="ph ph-circle"></i>')}
+                            </div>
+                            <div class="step-content">
+                                <p style="font-weight: 600; font-size: 0.9rem; margin: 0; color: ${log.status === 'pending' ? 'var(--text-muted)' : 'var(--text-main)'}">${log.step}</p>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="processing-footer mt-8 text-center">
+                    <p class="text-xs text-muted italic">Isso pode levar até 30 segundos dependendo do tamanho do arquivo.</p>
+                </div>
+            </div >
+    `;
+    }
+
+    /**
+     * Atualiza o status de um passo do processamento.
+     * @param {string} id 
+     * @param {string} status 
+     */
+    _updateStep(id, status) {
+        if (!this.processingLogs) return;
+        const log = this.processingLogs.find(l => l.id === id);
+        if (log) {
+            log.status = status;
+        }
+    }
+
+    /**
+     * Aplica uma correção específica baseada no código do erro.
+     * @param {string} code 
+     * @param {Object} context 
+     * @returns {boolean} True se a correção foi aplicada.
+     */
+    applyQuickFix(code, context) {
+        console.log(`[QuickFix] Aplicando ${code} `, context);
+        let changed = false;
+
+        switch (code) {
+            case 'DATE_ORDER_ERROR':
+                const item = this.parsedData.cronograma[context.index];
+                if (item) {
+                    const temp = item.dataInicio;
+                    item.dataInicio = item.dataFim;
+                    item.dataFim = temp;
+                    Toast.success('Datas invertidas corrigidas!');
+                    changed = true;
+                }
+                break;
+
+            case 'VAGA_PROGRAMA_MISMATCH':
+                const vaga = this.parsedData.vagas[context.index];
+                if (vaga && this.parsedData.programas) {
+                    // Busca o programa mais similar
+                    let bestMatch = null;
+                    let maxSim = 0;
+                    this.parsedData.programas.forEach(p => {
+                        const sim = similaridade(p.nome, context.programa);
+                        if (sim > maxSim) {
+                            maxSim = sim;
+                            bestMatch = p.nome;
+                        }
+                    });
+
+                    if (bestMatch && maxSim > 0.6) {
+                        vaga.programa = bestMatch;
+                        Toast.success(`Vaga vinculada a "${bestMatch}"`);
+                        changed = true;
+                    }
+                }
+                break;
+
+            case 'INSTITUTION_NOT_BOUND':
+                // Tenta forçar a busca de vínculo
+                const btnBind = this.container.querySelector('#btn-bind-inst');
+                if (btnBind) {
+                    btnBind.click();
+                    return false;
+                }
+                break;
+        }
+
+        return changed;
+    }
 }
+

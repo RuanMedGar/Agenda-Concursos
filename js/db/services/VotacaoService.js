@@ -226,16 +226,47 @@ export const VotacaoService = {
      * @returns {Promise<Object>}
      */
     async proporLote(draftJSON, criadoPor, justificativa) {
-        // Padronização e injeção de IDs únicos nos filhos antes de envolver na casca da Votação
-        if (draftJSON.programas) draftJSON.programas.forEach(p => p.id = p.id || crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2));
-        if (draftJSON.vagas) draftJSON.vagas.forEach(v => v.id = v.id || crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2));
-        if (draftJSON.cronograma) draftJSON.cronograma.forEach(c => c.id = c.id || crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2));
+        // 1. Higienização e Clonagem Profunda para evitar side-effects
+        const raw = JSON.parse(JSON.stringify(draftJSON));
+
+        const cleanBatch = {
+            instituicao: {
+                nome: raw.instituicao?.nome || '',
+                sigla: raw.instituicao?.sigla || '',
+                id: raw.instituicao?.id || raw.instituicao?.matchedId || raw.instituicao?.bancoId || null,
+                isNovo: raw.instituicao?.isNovo || false
+            },
+            certame: {
+                ano: raw.certame?.ano || new Date().getFullYear().toString(),
+                semestre: raw.certame?.semestre || "1"
+            },
+            programas: (raw.programas || []).map(p => ({
+                id: p.id || p._id || crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                nome: p.nome || '',
+                tipo: p.tipo || 'Acesso Direto',
+                matchedId: p.matchedId || null
+            })),
+            vagas: (raw.vagas || []).map(v => ({
+                id: v.id || v._id || crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                programa: v.programa || '',
+                quantidade: parseInt(v.quantidade) || 0,
+                perfil: v.perfil || 'Ampla'
+            })),
+            cronograma: (raw.cronograma || []).map(c => ({
+                id: c.id || c._id || crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                etapa: c.etapa || '',
+                subetapa: c.subetapa || '',
+                perfil: c.perfil || 'Geral',
+                dataInicio: c.dataInicio || '',
+                dataFim: c.dataFim || ''
+            }))
+        };
 
         // Para lotes, não dependemos do "ID da entidade Principal" ser único para atualizar as coisas. O Tracking ID do Lote serve de Key.
         return await this.propor(
             'lote',             // pseudo-entidade
             'batch_criar',      // operação especial capturada no merge final
-            draftJSON,
+            cleanBatch,
             crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2), // entidadeId do wrapper (apenas pra tracking da rede)
             criadoPor,
             justificativa
@@ -257,6 +288,7 @@ export const VotacaoService = {
             case 'programas': return await ProgramasDAO.buscarPorId(id);
             case 'certame_programas': return await CertameProgramasDAO.buscarPorId(id);
             case 'perfis': return await PerfisDAO.buscarPorId(id);
+            case 'lote': return null; // Pseudo-entidade para agrupamento, não existe no DB direto
             default: throw new Error(`Entidade desconhecida: ${entidade}`);
         }
     },
@@ -422,21 +454,17 @@ export const VotacaoService = {
         // Verifica se a votacao deve mudar para 'aprovada' ou 'rejeitada'
         const resultado = this._avaliarResultado(votacao);
 
-        // Se o status mudou (ou seja, saiu de 'pendente')
-        if (votacao.status !== 'pendente') {
-            // Se já não for mais pendente por algum outro processamento paralelo, ignoramos.
-            // Nota: Este check evita reaplicacao se dois votos chegarem muito proximos.
-            console.warn(`[VotacaoService] Tentativa de voto em votação já finalizada (${votacao.id}). Abortando.`);
-            return;
+        // Se o resultado for conclusivo (aprovado/rejeitado) e a votação AINDA estiver pendente
+        if (resultado !== 'pendente' && votacao.status === 'pendente') {
+            console.log(`[VotacaoService] 🏁 Votação ${votacao.id} finalizada como: ${resultado.toUpperCase()}`);
+            votacao.status = resultado;
         }
 
-        votacao.status = resultado;
-
-        // Persiste as alteracoes no IndexedDB
+        // Persiste as alteracoes no IndexedDB (incluindo novos votos mesmo que continue pendente)
         await VotacoesDAO.atualizar(votacao);
 
         // Se for aprovada, executamos a acao de escrita final no banco de dados operacional
-        if (resultado === 'aprovada') {
+        if (votacao.status === 'aprovada') {
             try {
                 await this._aplicarOperacao(votacao);
                 const autorMsg = votacao.autorNome ? `${votacao.autorEmoji} ${votacao.autorNome}` : votacao.criadoPor.substring(0, 8);
@@ -689,72 +717,77 @@ export const VotacaoService = {
             if (batch.cronograma) batch.cronograma = batch.cronograma.filter(c => !itensRejeitados.has(c.id));
 
             // 1. Instituição
-            let instId = batch.instituicao.bancoId;
+            let instId = batch.instituicao.id || batch.instituicao.matchedId || batch.instituicao.bancoId;
             if (!instId && batch.instituicao.nome) {
-                // Tenta buscar por nome ou sigla antes de criar
-                const exist = await InstituicoesDAO.buscarPorSigla(batch.instituicao.sigla);
+                const exist = await InstituicoesDAO.buscarPorSigla(batch.instituicao.sigla) ||
+                    await InstituicoesDAO.buscarPorNome(batch.instituicao.nome);
                 if (exist) instId = exist.id;
                 else {
-                    instId = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2);
-                    await InstituicoesDAO.criar({ id: instId, nome: batch.instituicao.nome, sigla: batch.instituicao.sigla || 'UNKN', esfera: 'estadual' });
+                    instId = crypto.randomUUID?.() || Date.now().toString(36);
+                    await InstituicoesDAO.criar({
+                        id: instId,
+                        nome: batch.instituicao.nome || 'Instituição Não Identificada',
+                        sigla: batch.instituicao.sigla || 'UNKN',
+                        esfera: 'estadual'
+                    });
                 }
             }
 
-            // Se o lote ficar completamente vazio após os filtros
             if ((!batch.programas || batch.programas.length === 0) && (!batch.cronograma || batch.cronograma.length === 0)) {
                 console.log('⚠️ Todos os itens do lote foram rejeitados granularmente. Abortando certame vazio.');
                 return;
             }
 
-            // Criação do Certame
-            const novoCertameId = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2);
+            const novoCertameId = crypto.randomUUID?.() || Date.now().toString(36);
             await CertamesDAO.criar({
-                id: novoCertameId,
+                id: (batch.certame && batch.certame.id) || novoCertameId,
                 instituicaoId: instId,
-                ano: new Date().getFullYear().toString(),
-                semestre: batch.instituicao.semestre || "1",
+                ano: batch.certame?.ano || new Date().getFullYear().toString(),
+                semestre: batch.certame?.semestre || batch.instituicao.semestre || "1",
                 status: 'inscricoes_abertas'
             });
 
-            // 2. Programas e Vagas com Resolução de Perfis (Issue 11)
             for (const p of (batch.programas || [])) {
                 const existeGlob = await ProgramasDAO.buscarPorEspecialidade(p.nome);
-                let progId = existeGlob ? existeGlob.id : p.id;
+                let progId = p.matchedId || (existeGlob ? existeGlob.id : p.id);
 
-                if (!existeGlob) {
+                if (!existeGlob && !p.matchedId) {
+                    progId = p.id || crypto.randomUUID?.() || Date.now().toString(36);
                     await ProgramasDAO.criar({
-                        id: p.id,
-                        especialidade: p.nome,
-                        tipo: p.tipo || 'Acesso Direto' // Categoria para agrupamento
+                        id: progId,
+                        especialidade: p.nome || 'Especialidade Não Definida',
+                        tipo: p.tipo || 'Acesso Direto'
                     });
                 }
 
-                // Consolida as vagas do programa em um objeto de distribuição
                 const vagasPrograma = (batch.vagas || []).filter(v => v.programa === p.nome);
                 const distribuicao = {};
 
                 vagasPrograma.forEach(v => {
-                    const perfilKey = (v.perfil || 'ampla').toLowerCase().replace(/ /g, '_');
+                    const perfilKey = (v.perfil || 'ampla').toLowerCase()
+                        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                        .replace(/ /g, '_').replace(/[^a-z0-9_]/g, '');
+
                     distribuicao[perfilKey] = (distribuicao[perfilKey] || 0) + (parseInt(v.quantidade) || 0);
                 });
 
                 await CertameProgramasDAO.criar({
                     id: crypto.randomUUID?.() || Date.now().toString(36),
-                    certameId: novoCertameId,
+                    certameId: (batch.certame && batch.certame.id) || novoCertameId,
                     programaId: progId,
                     distribuicaoVagas: distribuicao
                 });
             }
 
-            // 3. Cronograma
             for (const c of (batch.cronograma || [])) {
                 await EtapasDAO.criar({
-                    id: c.id,
-                    certameId: novoCertameId,
-                    tipo: c.etapa,
-                    nome: c.subetapa,
-                    dataInicio: c.dataInicio,
-                    dataFim: c.dataFim
+                    id: c.id || crypto.randomUUID?.() || Date.now().toString(36),
+                    certameId: (batch.certame && batch.certame.id) || novoCertameId,
+                    tipo: c.etapa || 'Evento',
+                    perfil: c.perfil || null,
+                    nome: c.subetapa || '',
+                    dataInicio: c.dataInicio || null,
+                    dataFim: c.dataFim || null
                 });
             }
 
