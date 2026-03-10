@@ -77,3 +77,4 @@ Antes da implementação completa, é necessário validar os seguintes riscos t�
 ---
 **Status:** Aguardando início de POC (Prova de Conceito).
 
+{outra coisa... e se aa rede estiver saudável demais, com 200 supernodes?}
