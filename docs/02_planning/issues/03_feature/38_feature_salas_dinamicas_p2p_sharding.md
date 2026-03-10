@@ -49,7 +49,7 @@ Para evitar o *Network Split* (cenário onde a Sub-Sala 1 vota, mas o Lobby nunc
 - Prevenir *Echo loops* (O Bridge envia a msg para a sub-sala, e a sub-sala ecoa de volta para ele e ele envia novamente ao lobby).
 
 ### 3.3. Mitigação do Backup na Nuvem (Amnésia)
-- Se a rede estiver puramente com Light Nodes nas sub-salas, precisaremos eleger aleatoriamente um *Promotor* em caso de longa duração, de forma a garantir que de $T$ em $T$ minutos, pelo menos uma cópia via Supabase ocorra independentemente do grau de isolamento do indivíduo.
+- Se a rede estiver puramente com Light Nodes nas sub-salas, precisaremos eleger aleatoriamente um *Promotor* em caso de longa duração. Para preservar recursos, o Promotor deve preferencialmente **estar conectado ao WiFi e à bateria (em carregamento)**. Isso garante que uma vez a cada hora, pelo menos uma cópia via Supabase ocorra independentemente do grau de isolamento do indivíduo.
 
 ## 4. Próxima Ação Requerida
 Pesquisar a limitação de manter 2 'Rooms' do Trystero num celular sem causar *overhead* no `ServiceWorker` e se o padrão de Gossip proposto se assemelha a uma Árvore Hierárquica, modelando em pequeno teste (POC).
