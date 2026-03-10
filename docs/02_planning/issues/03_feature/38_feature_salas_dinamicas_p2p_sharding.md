@@ -19,24 +19,30 @@ Para um cenário projetado com 200 **Light Nodes** (dispositivos móveis sem sup
 ## 2. A Solução Proposta: P2P Sharding (Protocolo Estilo GossipSub)
 A solução é transicionar de uma sala única para múltiplas sub-salas dinâmicas conforme a carga, mantendo os dados sendo trafegados por peers "Pontes" (*Bridges*).
 
-### 2.1. O Algoritmo Base
-1. **Canal Principal (Lobby):** Todo peer ao se inicializar, entra no *Lobby*.
-2. **Avaliação de Saturamento:** O aplicativo verifica a quantidade de peers diretos. Caso $X > 15$ conexões ativas na sala, o gatilho de *Sharding* é disparado.
-3. **Migração:** O peer pergunta à rede: "Alguém quer formar a sub-sala X?" e metade dos interessados se muda para uma nova `SubRoom-ID_Aleatorio`.
-4. **Resfriamento:** Se o número total de participantes de uma SubRoom cair para valores mínimos (ex: $X < 5$), o grupo decide voltar ao Lobby.
+### 2.1. O Algoritmo Base & Dimensionamento (Light Nodes)
+Para garantir a estabilidade em dispositivos móveis (limite de sockets e dissipação térmica), os parâmetros ideais são:
+
+1. **MAX_PEERS_PER_ROOM = 12 (Gatilho de Sharding):**
+   - Um celular suporta bem ~11 conexões diretas. Quando um nó é eleito **Bridge**, ele manterá conexões em duas salas (Lobby + Sub), totalizando no máximo 22 conexões WebRTC, o que é o limite seguro para navegadores móveis (Safari iOS / Chrome Android).
+2. **MIGRATE_SIZE = 6 (Tamanho da Cisão):**
+   - Ao atingir o limite (13º peer entra), metade do grupo (6) migra para a nova `SubRoom`. Isso deixa o Lobby com fôlego (7 pessoas) e a nova sala com espaço para crescer localmente.
+3. **BRIDGE_REDUNDANCY = 2 (Resiliência de Movimento):**
+   - Como Light Nodes entram em "background" frequentemente, deve haver sempre **dois** nós ponte simultâneos. Se a "Ponte A" desconectar, a "Ponte B" mantém o fluxo de dados Merkle-DAG entre salas até que um novo voluntário assuma o posto de A.
+4. **ROOM_DISSOLVE_THRESHOLD = 3 (Gatilho de Dissolução):**
+   - Se uma sub-sala cair para 3 membros ou menos, ela é considerada ineficiente. Os membros realizam o "Desacampamento" e retornam o foco exclusivo para o *Lobby* principal.
 
 ### 2.2. A Manutenção do Estado (O Problema do Mensageiro)
 Para evitar o *Network Split* (cenário onde a Sub-Sala 1 vota, mas o Lobby nunca fica sabendo), devemos manter **Nós Bridges (Ponte)**:
-- Durante a divisão de salas, pelo menos 1 a 2 celulares por grupo atuarão como Pontes.
 - Os *Nós Ponte* estarão presentes no *Lobby* E na sub-sala correspondente simultaneamente.
-- Como o `FireproofService` baseia as atualizações em CIDs (Content Identifiers), quando o *Nó Ponte* ouve uma alteração no Lobby, ele a envia para a sub-sala, e vice-versa. Dados duplicados serão ignorados pela arquitetura agnóstica do formato CAR/Fireproof. 
+- O `FireproofService` concilia as atualizações via CIDs. O *Nó Ponte* atua como um repetidor: o que ele ouve no Lobby, ele anuncia na Sub-Sala, e vice-versa. 
 
 ## 3. Requisitos para a Implementação
 
 ### 3.1. Mudanças no `NetworkService.js`
-- Introduzir limites lógicos de salas (ex: `MAX_PEER_PER_ROOM = 15`).
-- Lógica de auto-particionamento (quando gerar o ID da sub-sala e convidar via sinalização P2P).
-- Criar a flag de *NodeBridge* (para o node que deverá manter 2 instâncias do objeto Trystero para fazer a ponte).
+- Implementar as constantes de dimensionamento mencionadas acima.
+- Lógica de auto-particionamento: eleição de quem migra e quem fica (baseada em `selfId` ou ordem de entrada).
+- Gerenciamento de múltiplas instâncias de `room` Trystero para o papel de *NodeBridge*.
+
 
 ### 3.2. Sincronização Inteligente no Fireproof
 - Validar se escutar múltiplos Trystero Adapters simultaneamente é custoso e se o Fireproof consegue reconciliar blocos CID passados de um Trystero Adapter 1 (*Lobby*) para Trystero Adapter 2 (*SubRoom*).
