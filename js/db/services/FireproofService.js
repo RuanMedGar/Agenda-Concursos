@@ -388,12 +388,12 @@ export const FireproofService = {
     },
 
     /**
-     * Remove recursivamente valores 'undefined' de um objeto,
-     * pois o modelo de dados IPLD (Fireproof) não os suporta.
+     * Substitui recursivamente valores 'undefined' por string vazia ("")
+     * pois o modelo de dados IPLD (Fireproof) crasha nativamente se tentar indexar uma chave ausente/undefined.
      * @private
      */
     _sanitize(obj) {
-        if (obj === undefined) return null;
+        if (obj === undefined) return "";
         if (obj === null) return null;
 
         if (obj instanceof Date) {
@@ -405,10 +405,7 @@ export const FireproofService = {
         } else if (typeof obj === 'object') {
             const newObj = {};
             for (const key in obj) {
-                const val = obj[key];
-                if (val !== undefined) {
-                    newObj[key] = this._sanitize(val);
-                }
+                newObj[key] = this._sanitize(obj[key]);
             }
             return newObj;
         }
@@ -422,9 +419,10 @@ export const FireproofService = {
     async put(doc) {
         if (!this.db) await this.init();
 
-        // 1. Sanitiza contra 'undefined' (IPLD fix)
-        // 2. Garante compatibilidade entre 'id' (app) e '_id' (Fireproof)
+        // 1. Sanitiza contra 'undefined' (IPLD fix) - Recursive Deep Clean
         const document = this._sanitize(doc);
+
+        // 2. Garante compatibilidade entre 'id' (app) e '_id' (Fireproof)
         if (document.id && !document._id) {
             document._id = document.id;
         }

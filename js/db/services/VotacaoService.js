@@ -169,7 +169,7 @@ export const VotacaoService = {
 
         // Criacao do objeto de votacao propriamente dito
         const uuidVotacao = crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2);
-        const votacao = {
+        let votacao = {
             id: uuidVotacao,          // ID para o IndexedDB
             uid: uuidVotacao,         // Unique ID usado na rede
             entidade,
@@ -200,6 +200,9 @@ export const VotacaoService = {
             // Calcula o momento em que a votacao deixara de ser valida
             expiresAt: new Date(Date.now() + (opcoes.segundosExpiracao ?? CONFIG_VOTACAO.segundosExpiracao) * 1000).toISOString()
         };
+
+        // 4. Purga quaisquer campos que vazaram como 'undefined' para garantir segurança na persistência do Fireproof/IPLD
+        votacao = JSON.parse(JSON.stringify(votacao));
 
         // Salva a proposta no banco de dados local
         const id = await VotacoesDAO.criar(votacao);
@@ -232,7 +235,7 @@ export const VotacaoService = {
         const cleanBatch = {
             instituicao: {
                 nome: raw.instituicao?.nome || '',
-                sigla: raw.instituicao?.sigla || '',
+                sigla: raw.instituicao?.sigla || null,
                 id: raw.instituicao?.id || raw.instituicao?.matchedId || raw.instituicao?.bancoId || null,
                 isNovo: raw.instituicao?.isNovo || false
             },
@@ -256,17 +259,21 @@ export const VotacaoService = {
                 id: c.id || c._id || crypto.randomUUID?.() || Math.random().toString(36).substr(2),
                 etapa: c.etapa || '',
                 subetapa: c.subetapa || '',
-                perfil: c.perfil || 'Geral',
-                dataInicio: c.dataInicio || '',
-                dataFim: c.dataFim || ''
+                perfil: c.perfil || null,
+                dataInicio: c.dataInicio || null,
+                dataFim: c.dataFim || null
             }))
         };
+
+        // 2. Transforma estritamente eventuais undefined que escaparam em null, padroniza as arrays
+        const stringified = JSON.stringify(cleanBatch);
+        const sanitizedBatch = JSON.parse(stringified);
 
         // Para lotes, não dependemos do "ID da entidade Principal" ser único para atualizar as coisas. O Tracking ID do Lote serve de Key.
         return await this.propor(
             'lote',             // pseudo-entidade
             'batch_criar',      // operação especial capturada no merge final
-            cleanBatch,
+            sanitizedBatch,
             crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).substr(2), // entidadeId do wrapper (apenas pra tracking da rede)
             criadoPor,
             justificativa
@@ -677,8 +684,10 @@ export const VotacaoService = {
      */
     async _aplicarBatchComplexo(votacao) {
         try {
-            // Limpeza profunda inicial para remover undefineds nativos do JSON
-            const batch = JSON.parse(JSON.stringify(votacao.dadosNovos));
+            // Limpeza profunda inicial para remover undefineds nativos do JSON e do VotacaoService
+            const rawBatch = JSON.parse(JSON.stringify(votacao.dadosNovos));
+            const batch = this._sanitizeUndefined(rawBatch);
+
             console.log('🔄 Processando Batch P2P com Resolução Granular:', batch);
 
             const itensRejeitados = new Set();
@@ -783,9 +792,9 @@ export const VotacaoService = {
 
                 await CertameProgramasDAO.criar({
                     id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36),
-                    certameId: certameId,
-                    programaId: progId,
-                    distribuicaoVagas: distribuicao
+                    certameId: certameId || null,
+                    programaId: progId || null,
+                    distribuicaoVagas: distribuicao || {}
                 });
             }
 
@@ -1069,6 +1078,36 @@ export const VotacaoService = {
      */
     async listarPendentes() {
         return await VotacoesDAO.listarPorStatus('pendente');
+    },
+
+    /**
+     * Helper para limpar objetos profundamente, removendo chaves com valor undefined
+     * e convertendo falsy values dependendo do caso, para evitar o erro do CBOR/IPLD
+     * ao enviar os dados localmente (Fireproof) ou via Rede (Trystero)
+     * @param {Object|Array} obj 
+     * @returns {Object|Array}
+     */
+    _sanitizeUndefined(obj) {
+        if (obj === undefined) return null;
+        if (obj === null) return null;
+
+        if (obj instanceof Date) {
+            return obj.toISOString();
+        }
+
+        if (Array.isArray(obj)) {
+            return obj.map(v => this._sanitizeUndefined(v));
+        } else if (typeof obj === 'object') {
+            const newObj = {};
+            for (const key in obj) {
+                const val = obj[key];
+                if (val !== undefined) {
+                    newObj[key] = this._sanitizeUndefined(val);
+                }
+            }
+            return newObj;
+        }
+        return obj;
     }
 };
 
