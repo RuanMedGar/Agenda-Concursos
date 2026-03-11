@@ -677,17 +677,19 @@ export const VotacaoService = {
      */
     async _aplicarBatchComplexo(votacao) {
         try {
+            // Limpeza profunda inicial para remover undefineds nativos do JSON
             const batch = JSON.parse(JSON.stringify(votacao.dadosNovos));
             console.log('🔄 Processando Batch P2P com Resolução Granular:', batch);
 
             const itensRejeitados = new Set();
             const todosIds = [];
-            if (batch.programas) batch.programas.forEach(p => todosIds.push(p.id));
-            if (batch.vagas) batch.vagas.forEach(v => todosIds.push(v.id));
-            if (batch.cronograma) batch.cronograma.forEach(c => todosIds.push(c.id));
+            if (batch.programas) batch.programas.forEach(p => p.id && todosIds.push(p.id));
+            if (batch.vagas) batch.vagas.forEach(v => v.id && todosIds.push(v.id));
+            if (batch.cronograma) batch.cronograma.forEach(c => c.id && todosIds.push(c.id));
 
             // Aplica algoritmo 'Reduce' de votos granulares (Issue 10)
             for (const subId of todosIds) {
+                if (!subId) continue;
                 let subSim = 0;
                 let subNao = 0;
 
@@ -717,13 +719,15 @@ export const VotacaoService = {
             if (batch.cronograma) batch.cronograma = batch.cronograma.filter(c => !itensRejeitados.has(c.id));
 
             // 1. Instituição
-            let instId = batch.instituicao.id || batch.instituicao.matchedId || batch.instituicao.bancoId;
-            if (!instId && batch.instituicao.nome) {
-                const exist = await InstituicoesDAO.buscarPorSigla(batch.instituicao.sigla) ||
+            let instId = batch.instituicao?.id || batch.instituicao?.matchedId || batch.instituicao?.bancoId || null;
+            if (!instId && batch.instituicao?.nome) {
+                const searchSigla = batch.instituicao?.sigla || '';
+                const exist = (searchSigla ? await InstituicoesDAO.buscarPorSigla(searchSigla) : null) ||
                     await InstituicoesDAO.buscarPorNome(batch.instituicao.nome);
+
                 if (exist) instId = exist.id;
                 else {
-                    instId = crypto.randomUUID?.() || Date.now().toString(36);
+                    instId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2, 5);
                     await InstituicoesDAO.criar({
                         id: instId,
                         nome: batch.instituicao.nome || 'Instituição Não Identificada',
@@ -738,21 +742,24 @@ export const VotacaoService = {
                 return;
             }
 
-            const novoCertameId = crypto.randomUUID?.() || Date.now().toString(36);
+            const fallbackCertameId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36);
+            const certameId = batch.certame?.id || fallbackCertameId;
+
             await CertamesDAO.criar({
-                id: (batch.certame && batch.certame.id) || novoCertameId,
-                instituicaoId: instId,
-                ano: batch.certame?.ano || new Date().getFullYear().toString(),
-                semestre: batch.certame?.semestre || batch.instituicao.semestre || "1",
+                id: certameId,
+                instituicaoId: instId || 'unknown_inst',
+                ano: (batch.certame?.ano || batch.instituicao?.ano || new Date().getFullYear()).toString(),
+                semestre: (batch.certame?.semestre || batch.instituicao?.semestre || "1").toString(),
                 status: 'inscricoes_abertas'
             });
 
+            // 2. Programas e Vagas
             for (const p of (batch.programas || [])) {
                 const existeGlob = await ProgramasDAO.buscarPorEspecialidade(p.nome);
                 let progId = p.matchedId || (existeGlob ? existeGlob.id : p.id);
 
                 if (!existeGlob && !p.matchedId) {
-                    progId = p.id || crypto.randomUUID?.() || Date.now().toString(36);
+                    progId = p.id || ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36));
                     await ProgramasDAO.criar({
                         id: progId,
                         especialidade: p.nome || 'Especialidade Não Definida',
@@ -768,27 +775,56 @@ export const VotacaoService = {
                         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
                         .replace(/ /g, '_').replace(/[^a-z0-9_]/g, '');
 
-                    distribuicao[perfilKey] = (distribuicao[perfilKey] || 0) + (parseInt(v.quantidade) || 0);
+                    const qtd = parseInt(v.quantidade);
+                    if (!isNaN(qtd)) {
+                        distribuicao[perfilKey] = (distribuicao[perfilKey] || 0) + qtd;
+                    }
                 });
 
                 await CertameProgramasDAO.criar({
-                    id: crypto.randomUUID?.() || Date.now().toString(36),
-                    certameId: (batch.certame && batch.certame.id) || novoCertameId,
+                    id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36),
+                    certameId: certameId,
                     programaId: progId,
                     distribuicaoVagas: distribuicao
                 });
             }
 
+            // 3. Cronograma com Aninhamento (Etapas e Subetapas)
+            // Agrupar subetapas por etapa principal
+            const grupos = {};
             for (const c of (batch.cronograma || [])) {
+                const etapaNome = c.etapa || 'Geral';
+                if (!grupos[etapaNome]) grupos[etapaNome] = [];
+                grupos[etapaNome].push(c);
+            }
+
+            for (const [nomeEtapa, subetapas] of Object.entries(grupos)) {
+                // Criar Etapa Pai (Root)
+                const etapaPaiId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'parent_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 5);
                 await EtapasDAO.criar({
-                    id: c.id || crypto.randomUUID?.() || Date.now().toString(36),
-                    certameId: (batch.certame && batch.certame.id) || novoCertameId,
-                    tipo: c.etapa || 'Evento',
-                    perfil: c.perfil || null,
-                    nome: c.subetapa || '',
-                    dataInicio: c.dataInicio || null,
-                    dataFim: c.dataFim || null
+                    id: etapaPaiId,
+                    certameId: certameId,
+                    tipo: nomeEtapa,
+                    nome: nomeEtapa,
+                    etapaPaiId: null, // Raiz
+                    perfil: null,
+                    dataInicio: null,
+                    dataFim: null
                 });
+
+                // Criar Subetapas vinculadas
+                for (const sub of subetapas) {
+                    await EtapasDAO.criar({
+                        id: sub.id || ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36)),
+                        certameId: certameId,
+                        tipo: nomeEtapa,
+                        nome: sub.subetapa || 'Evento',
+                        etapaPaiId: etapaPaiId,
+                        perfil: sub.perfil || null,
+                        dataInicio: sub.dataInicio || null,
+                        dataFim: sub.dataFim || null
+                    });
+                }
             }
 
             console.log('✅ Batch P2P executado com sucesso e Commitado no motor offline-first');

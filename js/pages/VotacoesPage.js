@@ -35,6 +35,9 @@ export class VotacoesPage {
 
         /** @type {string} Aba selecionada atualmente */
         this.abaAtiva = 'minhas';
+
+        /** @type {Object} Armazena temporariamente votos granulares locais antes de confirmar */
+        this._votosGranularesLocais = {};
     }
 
     /**
@@ -635,7 +638,7 @@ export class VotacoesPage {
         }
 
         if (votacao.operacao === 'batch_criar') {
-            return this.renderDiffBatch(votacao.dadosNovos, votacao.status === 'pendente' && !votacao.votos.some(v => v.usuarioId === (localStorage.getItem('usuarioId') || 'Visitante')));
+            return this.renderDiffBatch(votacao, votacao.status === 'pendente' && !votacao.votos.some(v => v.usuarioId === (localStorage.getItem('usuarioId') || 'Visitante')));
         }
 
         return '';
@@ -647,41 +650,48 @@ export class VotacoesPage {
      * @param {boolean} podeVotar 
      * @returns {string} HTML
      */
-    renderDiffBatch(batch, podeVotar = false) {
+    renderDiffBatch(votacao, podeVotar = false) {
+        const batch = votacao.dadosNovos;
         if (!batch) return '<p class="text-muted">Lote sem dados estruturados.</p>';
 
+        const votacaoId = votacao.id || votacao.uid;
         const totalVagas = (batch.vagas || []).reduce((acc, v) => acc + (parseInt(v.quantidade) || 0), 0);
 
         let html = `
-            <div class="batch-super-card" style="background: var(--surface); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); margin-top: 1rem;">
-                <div class="batch-summary-header" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border-bottom: 1px solid var(--border);">
-                    <div style="background: white; padding: 12px; text-align: center;">
-                        <div class="text-xs text-muted font-bold uppercase tracking-widest">Especialidades</div>
-                        <div class="text-xl font-black text-primary">${batch.programas?.length || 0}</div>
+            <div class="batch-super-card">
+                ${podeVotar ? `
+                <div class="granular-help">
+                    <i class="ph ph-info"></i> <strong>Poder de Veto Individual:</strong> Você pode desmarcar itens específicos que considerar incorretos. A rede decidirá o consenso para cada item individualmente.
+                </div>
+                ` : ''}
+                <div class="batch-summary-header">
+                    <div class="batch-summary-item">
+                        <div class="batch-summary-label">Especialidades</div>
+                        <div class="batch-summary-value primary">${batch.programas?.length || 0}</div>
                     </div>
-                    <div style="background: white; padding: 12px; text-align: center;">
-                        <div class="text-xs text-muted font-bold uppercase tracking-widest">Vagas Totais</div>
-                        <div class="text-xl font-black text-success">${totalVagas}</div>
+                    <div class="batch-summary-item">
+                        <div class="batch-summary-label">Vagas Totais</div>
+                        <div class="batch-summary-value success">${totalVagas}</div>
                     </div>
-                    <div style="background: white; padding: 12px; text-align: center;">
-                        <div class="text-xs text-muted font-bold uppercase tracking-widest">Cronograma</div>
-                        <div class="text-xl font-black text-purple-600">${batch.cronograma?.length || 0}</div>
+                    <div class="batch-summary-item">
+                        <div class="batch-summary-label">Etapas</div>
+                        <div class="batch-summary-value warning">${batch.cronograma?.length || 0}</div>
                     </div>
                 </div>
 
-                <div class="batch-diff-container p-4 space-y-4" style="font-size: 0.85rem; padding: 1rem; display: flex; flex-direction: column; gap: 1rem;">
+                <div class="batch-diff-container">
         `;
 
         // Instituição
         if (batch.instituicao) {
             html += `
-            <div class="batch-section" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
-                <h4 style="font-weight: 800; color: #475569; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
-                    <i class="ph-bold ph-buildings"></i> Unidade de Saúde / Instituição
+            <div class="batch-section-card">
+                <h4 class="batch-section-title">
+                    <i class="ph-bold ph-buildings" style="color: var(--primary);"></i> Instituição Promotora
                 </h4>
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <strong style="color: var(--primary); font-size: 1rem;">${this.escapeHtml(batch.instituicao.nome)}</strong>
-                    <span style="background: #e2e8f0; padding: 2px 8px; border-radius: 4px; font-weight: 700; color: #475569;">${this.escapeHtml(batch.instituicao.sigla || '-')}</span>
+                    <div class="batch-inst-name">${this.escapeHtml(batch.instituicao.nome)}</div>
+                    <div class="batch-inst-sigla">${this.escapeHtml(batch.instituicao.sigla || '-')}</div>
                 </div>
             </div>`;
         }
@@ -690,26 +700,36 @@ export class VotacoesPage {
         if (batch.programas && batch.programas.length > 0) {
             html += `
             <div class="batch-section">
-                <h4 style="font-weight: 800; color: #1e40af; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
-                    <i class="ph-bold ph-stethoscope"></i> Quadro de Especialidades
+                <h4 class="batch-section-title">
+                    <i class="ph-bold ph-stethoscope" style="color: var(--primary);"></i> Especialidades e Vagas
                 </h4>
-                <div style="display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; flex-direction: column; gap: 8px;">
                     ${batch.programas.map(p => {
+                const isSelected = this._votosGranularesLocais[votacaoId]?.[p.id] !== false;
                 const vagas = (batch.vagas || []).filter(v => v.programa === p.nome);
                 const vagasHtml = vagas.length > 0 ? vagas.map(v => {
-                    const cbVaga = podeVotar ? `<input type="checkbox" class="cb-subvoto form-check-input-xs mr-1" data-id="${v.id}" checked>` : '';
-                    return `<span style="background:var(--success); color:white; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700;">${cbVaga} ${v.quantidade} vaga(s) - ${v.perfil || 'AC'}</span>`;
+                    const isVagaSelected = this._votosGranularesLocais[votacaoId]?.[v.id] !== false;
+                    const cbVaga = podeVotar ? `
+                        <label class="batch-switch xs mr-1">
+                            <input type="checkbox" class="cb-subvoto" data-id="${v.id}" ${isVagaSelected ? 'checked' : ''}>
+                            <span class="batch-switch-slider"></span>
+                        </label>` : '';
+                    return `<span class="batch-vaga-badge ${!isVagaSelected ? 'is-unchecked' : ''}">${cbVaga} ${v.quantidade}v - ${v.perfil || 'AC'}</span>`;
                 }).join('') : '<span class="text-xs text-muted">Sem vagas</span>';
 
-                const checkbox = podeVotar ? `<input type="checkbox" class="cb-subvoto form-check-input" data-id="${p.id}" checked>` : '<i class="ph ph-check-circle text-success"></i>';
+                const toggle = podeVotar ? `
+                    <label class="batch-switch">
+                        <input type="checkbox" class="cb-subvoto" data-id="${p.id}" ${isSelected ? 'checked' : ''}>
+                        <span class="batch-switch-slider"></span>
+                    </label>` : '<i class="ph ph-check-circle text-success" style="font-size: 1.2rem;"></i>';
 
                 return `
-                            <div style="display: flex; justify-content: space-between; align-items: center; background: white; border: 1px solid #eef2ff; padding: 8px; border-radius: 6px;">
-                                <div style="display: flex; align-items: center; gap: 8px;">
-                                    ${checkbox}
-                                    <span style="font-weight: 600; color: #1e3a8a;">${this.escapeHtml(p.nome)}</span>
+                            <div class="batch-item-row ${!isSelected ? 'is-unchecked' : ''}">
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    ${toggle}
+                                    <span style="font-weight: 600; color: var(--text-color);">${this.escapeHtml(p.nome)}</span>
                                 </div>
-                                <div style="display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">${vagasHtml}</div>
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">${vagasHtml}</div>
                             </div>
                         `;
             }).join('')}
@@ -717,29 +737,59 @@ export class VotacoesPage {
             </div>`;
         }
 
+        // Agrupamento do Cronograma por Etapa
+        const cronoAgrupado = {};
+        (batch.cronograma || []).forEach(c => {
+            if (!cronoAgrupado[c.etapa]) cronoAgrupado[c.etapa] = [];
+            cronoAgrupado[c.etapa].push(c);
+        });
+
         // Cronograma
-        if (batch.cronograma && batch.cronograma.length > 0) {
+        if (Object.keys(cronoAgrupado).length > 0) {
             html += `
             <div class="batch-section">
-                <h4 style="font-weight: 800; color: #6b21a8; margin-bottom: 8px; font-size: 0.75rem; text-transform: uppercase; display: flex; align-items: center; gap: 6px;">
-                    <i class="ph-bold ph-calendar"></i> Calendário do Certame
+                <h4 class="batch-section-title">
+                    <i class="ph-bold ph-calendar" style="color: var(--warning);"></i> Cronograma e Etapas
                 </h4>
-                <div style="display: flex; flex-direction: column; gap: 4px;">
-                    ${batch.cronograma.map(c => {
-                const checkbox = podeVotar ? `<input type="checkbox" class="cb-subvoto form-check-input" data-id="${c.id}" checked>` : '<i class="ph ph-check-circle text-purple-600"></i>';
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    ${Object.entries(cronoAgrupado).map(([etapa, subetapas]) => {
+                const todosSubIds = subetapas.map(s => s.id);
+                const algumaDesmarcada = todosSubIds.some(id => this._votosGranularesLocais[votacaoId]?.[id] === false);
+
                 return `
-                            <div style="display: grid; grid-template-columns: 32px 1fr 150px; align-items: center; background: white; border: 1px solid #f5f3ff; border-radius: 8px; padding: 6px 10px;">
-                                ${checkbox}
-                                <div>
-                                    <div style="font-weight: 700; color: #4c1d95;">${this.escapeHtml(c.subetapa)}</div>
-                                    <div style="display: flex; align-items: center; gap: 4px;">
-                                        <span style="font-size: 10px; color: #9333ea; font-weight: 800; text-transform: uppercase;">${this.escapeHtml(c.etapa)}</span>
-                                        ${c.perfil && c.perfil !== 'Geral' ? `<span style="font-size: 9px; padding: 0 4px; background: #fffbeb; color: #92400e; border: 1px solid #fef3c7; border-radius: 4px;">${this.escapeHtml(c.perfil)}</span>` : ''}
-                                    </div>
+                            <div class="batch-etapa-group ${algumaDesmarcada ? 'is-partial' : ''}">
+                                <div class="batch-etapa-header">
+                                    ${podeVotar ? `
+                                    <label class="batch-switch xs">
+                                        <input type="checkbox" class="cb-subvoto-group" ${!algumaDesmarcada ? 'checked' : ''}>
+                                        <span class="batch-switch-slider"></span>
+                                    </label>` : ''}
+                                    <i class="ph ph-calendar-blank"></i> ${this.escapeHtml(etapa)}
                                 </div>
-                                <div style="display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; color: #64748b;">
-                                    <div style="display: flex; align-items: center; gap: 4px;"><i class="ph ph-calendar-check text-success"></i> ${formatarData(c.dataInicio)}</div>
-                                    <div style="display: flex; align-items: center; gap: 4px;"><i class="ph ph-calendar-x text-danger"></i> ${formatarData(c.dataFim)}</div>
+                                <div class="batch-etapa-children">
+                                    ${subetapas.map(c => {
+                    const isSelected = this._votosGranularesLocais[votacaoId]?.[c.id] !== false;
+                    const toggle = podeVotar ? `
+                                            <label class="batch-switch">
+                                                <input type="checkbox" class="cb-subvoto" data-id="${c.id}" ${isSelected ? 'checked' : ''}>
+                                                <span class="batch-switch-slider"></span>
+                                            </label>` : '<i class="ph ph-check-circle" style="color: var(--warning); font-size: 1.2rem;"></i>';
+                    return `
+                                            <div class="batch-cron-row ${!isSelected ? 'is-unchecked' : ''}">
+                                                ${toggle}
+                                                <div>
+                                                    <div class="batch-cron-name">${this.escapeHtml(c.subetapa)}</div>
+                                                    <div class="batch-cron-meta">
+                                                        ${c.perfil && c.perfil !== 'Geral' ? `<span class="batch-cron-perfil">${this.escapeHtml(c.perfil)}</span>` : ''}
+                                                    </div>
+                                                </div>
+                                                <div class="batch-cron-dates">
+                                                    <div style="display: flex; align-items: center; gap: 6px;"><i class="ph ph-calendar-check" style="color: var(--success);"></i> ${formatarData(c.dataInicio)}</div>
+                                                    <div style="display: flex; align-items: center; gap: 6px;"><i class="ph ph-calendar-x" style="color: var(--danger);"></i> ${formatarData(c.dataFim)}</div>
+                                                </div>
+                                            </div>
+                                        `;
+                }).join('')}
                                 </div>
                             </div>
                         `;
@@ -750,11 +800,10 @@ export class VotacoesPage {
 
         html += '</div></div>';
 
-        // Alerta informativo P2P sobre votação em bloco
         if (podeVotar) {
-            html += `<div class="mt-3" style="margin-top: 12px; background: #fffcf0; padding: 12px; border-radius: 8px; border: 1px solid #fef3c7; color: #92400e; font-size: 0.75rem; display: flex; gap: 10px; align-items: center;">
-                <i class="ph-fill ph-warning-circle" style="font-size: 1.25rem;"></i>
-                <p style="margin: 0; line-height: 1.4;"><strong>Votação Granular Detectada:</strong> Este é um envio em lote. Você pode aprovar o certame completo ou desmarcar itens que considere incorretos. A rede chegará ao consenso sobre quais partes serão aceitas.</p>
+            html += `<div class="batch-p2p-alert">
+                <i class="ph-fill ph-warning-circle" style="font-size: 1.5rem;"></i>
+                <p style="margin: 0; line-height: 1.5;"><strong>Votação Granular Ativa:</strong> O status final de cada item dependerá dos votos individuais. Edite acima o que você deseja que entre ou não no sistema.</p>
             </div>`;
         }
 
@@ -769,7 +818,6 @@ export class VotacoesPage {
     renderCampos(dados, titulo, operacao = 'criar') {
         if (!dados) return '';
 
-        // Filtra campos internos que nao fazem sentido para o usuario final
         const ignore = ['id', '_id', 'type', 'createdAt', 'updatedAt'];
         const campos = Object.entries(dados).filter(([key, v]) =>
             v !== null && v !== undefined && !ignore.includes(key)
@@ -780,7 +828,7 @@ export class VotacoesPage {
         const isDeletar = operacao === 'deletar';
 
         return `
-            <div class="diff-container ${!isDeletar ? 'diff-added' : ''}" ${isDeletar ? 'style="background-color: #fef2f2;"' : ''}>
+            <div class="diff-container ${!isDeletar ? 'diff-added' : 'diff-deleted-wrap'}">
                 ${campos.map(([campo, valor]) => {
             let val = this.formatarValor(campo, valor);
             if (!isDeletar && typeof val === 'string' && !val.includes('<span') && !val.includes('<div') && val.trim() !== '') {
@@ -788,7 +836,7 @@ export class VotacoesPage {
             }
             return `
                     <div class="diff-row">
-                        <div class="diff-label" ${isDeletar ? 'style="background: transparent; color: #b91c1c;"' : ''}>${this.getLabel(campo)}</div>
+                        <div class="diff-label">${this.getLabel(campo)}</div>
                         <div class="diff-value ${isDeletar ? 'diff-old' : 'diff-new'}">${val}</div>
                     </div>`;
         }).join('')}
@@ -1016,9 +1064,10 @@ export class VotacoesPage {
                 allBtns.forEach(b => b.classList.add('btn-loading'));
                 targetBtn.innerHTML = `⏳ Processando...`;
 
-                // Coleta votos granulares do Batch, se houver
+                // Coleta votos granulares do Batch apenas se o voto principal for 'sim'
+                // Se for 'nao', o sistema assume rejeição total e não envia o mapa granular (fallthrough no service)
                 let subVotos = null;
-                if (card.querySelector('.batch-diff-container')) {
+                if (voto === 'sim' && card.querySelector('.batch-diff-container')) {
                     subVotos = {};
                     card.querySelectorAll('.cb-subvoto').forEach(cb => {
                         subVotos[cb.dataset.id] = cb.checked ? 'sim' : 'nao';
@@ -1131,6 +1180,81 @@ export class VotacoesPage {
                     targetBtn.innerHTML = '<i class="ph ph-x" style="font-size: 1.25rem;"></i>';
                     targetBtn.style.opacity = '1';
                     targetBtn.style.pointerEvents = 'auto';
+                }
+            });
+        });
+
+        // Ouvinte de Mudança para Voto Granular (Persistência Visual e Local)
+        document.querySelectorAll('.cb-subvoto').forEach(cb => {
+            cb.addEventListener('change', (e) => {
+                const votacaoCard = cb.closest('.votacao-card');
+                const votacaoId = votacaoCard.dataset.id;
+                const itemId = cb.dataset.id;
+
+                if (!this._votosGranularesLocais[votacaoId]) {
+                    this._votosGranularesLocais[votacaoId] = {};
+                }
+                this._votosGranularesLocais[votacaoId][itemId] = cb.checked;
+
+                // Lógica de Cascata: Se mudar uma Especialidade (big), muda todas as suas Vagas (small)
+                const itemRow = cb.closest('.batch-item-row');
+                const isBigToggleInRow = itemRow && !cb.closest('.batch-vaga-badge');
+
+                if (isBigToggleInRow) {
+                    itemRow.querySelectorAll('.batch-vaga-badge .cb-subvoto').forEach(subCb => {
+                        subCb.checked = cb.checked;
+                        const subId = subCb.dataset.id;
+                        this._votosGranularesLocais[votacaoId][subId] = cb.checked;
+
+                        const subContainer = subCb.closest('.batch-vaga-badge');
+                        if (subContainer) {
+                            subContainer.classList.toggle('is-unchecked', !cb.checked);
+                        }
+                    });
+                }
+
+                // Lógica de Sincronia de Grupo no Cronograma
+                const etapaGroup = cb.closest('.batch-etapa-group');
+                if (etapaGroup) {
+                    const groupTitleCb = etapaGroup.querySelector('.cb-subvoto-group');
+                    if (groupTitleCb) {
+                        const subCbs = Array.from(etapaGroup.querySelectorAll('.cb-subvoto'));
+                        const todasMarcadas = subCbs.every(s => s.checked);
+                        groupTitleCb.checked = todasMarcadas;
+                    }
+                }
+
+                // Atualização visual imediata do container do próprio checkbox
+                const container = cb.closest('.batch-vaga-badge, .batch-item-row, .batch-cron-row');
+
+                if (container) {
+                    container.classList.toggle('is-unchecked', !cb.checked);
+                }
+            });
+        });
+
+        // Ouvinte para Master Switches de Grupo (Cronograma)
+        document.querySelectorAll('.cb-subvoto-group').forEach(groupCb => {
+            groupCb.addEventListener('change', () => {
+                const votacaoCard = groupCb.closest('.votacao-card');
+                const votacaoId = votacaoCard.dataset.id;
+                const etapaGroup = groupCb.closest('.batch-etapa-group');
+
+                if (etapaGroup) {
+                    etapaGroup.querySelectorAll('.cb-subvoto').forEach(cb => {
+                        cb.checked = groupCb.checked;
+                        const itemId = cb.dataset.id;
+
+                        if (!this._votosGranularesLocais[votacaoId]) {
+                            this._votosGranularesLocais[votacaoId] = {};
+                        }
+                        this._votosGranularesLocais[votacaoId][itemId] = groupCb.checked;
+
+                        const container = cb.closest('.batch-cron-row');
+                        if (container) {
+                            container.classList.toggle('is-unchecked', !groupCb.checked);
+                        }
+                    });
                 }
             });
         });

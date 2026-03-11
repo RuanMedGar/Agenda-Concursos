@@ -1,0 +1,336 @@
+/* BATCH SUPER CARD STYLES */
+.batch-super-card {
+    background: var(--surface);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin-top: 1.5rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.batch-summary-header {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: linear-gradient(to right, #f8fafc, #f1f5f9);
+    border-bottom: 2px solid var(--border);
+}
+
+.batch-summary-item {
+    padding: 1.25rem 1rem;
+    text-align: center;
+    border-right: 1px solid var(--border);
+}
+
+.batch-summary-item:last-child {
+    border-right: none;
+}
+
+.batch-summary-label {
+    font-size: 0.65rem;
+    color: var(--neutral);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+}
+
+.batch-summary-value {
+    font-size: 1.75rem;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.batch-summary-value.primary {
+    color: var(--primary);
+}
+
+.batch-summary-value.success {
+    color: var(--success);
+}
+
+.batch-summary-value.warning {
+    color: var(--warning);
+}
+
+.batch-diff-container {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    background: linear-gradient(to bottom, var(--surface), var(--bg-light));
+}
+
+.batch-section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.batch-section-title {
+    font-weight: 700;
+    color: var(--neutral);
+    margin-bottom: 0.75rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.batch-inst-name {
+    font-weight: 700;
+    color: var(--text-color);
+    font-size: 1.1rem;
+}
+
+.batch-inst-sigla {
+    background: var(--bg-light);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 800;
+    color: var(--primary);
+    font-size: 0.85rem;
+}
+
+.batch-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 0.75rem;
+    border-radius: 10px;
+    transition: all 0.2s;
+}
+
+.batch-vaga-badge {
+    background: var(--success-light);
+    color: var(--success-dark);
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    border: 1px solid var(--success);
+}
+
+.batch-etapa-group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+}
+
+.batch-etapa-header {
+    background: linear-gradient(to right, #f8fafc, #f1f5f9);
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--neutral);
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.batch-etapa-children {
+    display: flex;
+    flex-direction: column;
+}
+
+.batch-cron-row {
+    display: grid;
+    grid-template-columns: 40px 1fr 140px;
+    align-items: center;
+    background: var(--surface);
+    transition: all 0.2s;
+}
+
+/* Override existing cron-row for nested appearance */
+.batch-etapa-children .batch-cron-row {
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    padding: 0.8rem 1rem;
+}
+
+.batch-etapa-children .batch-cron-row:last-child {
+    border-bottom: none;
+}
+
+.batch-etapa-group.is-unchecked {
+    opacity: 0.5;
+}
+
+.batch-cron-name {
+    font-weight: 700;
+    color: var(--text-color);
+    font-size: 0.95rem;
+}
+
+.batch-cron-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.batch-cron-tag {
+    font-size: 10px;
+    color: var(--neutral);
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.batch-cron-perfil {
+    font-size: 9px;
+    padding: 2px 6px;
+    background: var(--warning-light);
+    color: var(--warning-dark);
+    border-radius: 4px;
+    font-weight: 700;
+}
+
+.batch-cron-dates {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+    gap: 2px;
+}
+
+.batch-p2p-alert {
+    margin-top: 1rem;
+    background: var(--warning-light);
+    padding: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--warning);
+    color: var(--warning-dark);
+    font-size: 0.8rem;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    box-shadow: var(--shadow-sm);
+}
+
+/* Granular Voting Help */
+.granular-help {
+    padding: 1rem;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--neutral);
+    line-height: 1.4;
+}
+
+/* UI States for Unchecked items */
+.batch-item-row.is-unchecked,
+.batch-cron-row.is-unchecked {
+    /* Removido grayscale para não confundir o vermelho do status */
+    background: #f8fafc;
+    border-color: var(--border);
+}
+
+.is-unchecked .batch-cron-name,
+.is-unchecked .batch-inst-name,
+.is-unchecked span:not(.batch-switch-slider):not(.batch-switch) {
+    text-decoration: line-through;
+    opacity: 0.5;
+    /* O texto fica esmaecido, mas o container não */
+}
+
+.batch-switch {
+    opacity: 1 !important;
+    /* O interruptor NUNCA fica esmaecido */
+    z-index: 2;
+}
+
+.batch-switch-slider {
+    filter: none !important;
+}
+
+.batch-vaga-badge.is-unchecked {
+    opacity: 0.6;
+    background: #f1f5f9;
+    color: var(--neutral);
+    border-color: var(--border);
+    text-decoration: line-through;
+}
+
+/* Modern Toggle Switch Styling */
+.batch-switch {
+    position: relative;
+    display: inline-block;
+    width: 32px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.batch-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.batch-switch-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--danger);
+    /* Red when off */
+    transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 20px;
+    opacity: 0.8;
+}
+
+.batch-switch-slider:before {
+    position: absolute;
+    content: "";
+    height: 14px;
+    width: 14px;
+    left: 2px;
+    bottom: 2px;
+    background-color: white;
+    transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+input:checked+.batch-switch-slider {
+    background-color: var(--success);
+    /* Green when on */
+    opacity: 1;
+}
+
+input:focus+.batch-switch-slider {
+    box-shadow: 0 0 1px var(--success);
+}
+
+input:checked+.batch-switch-slider:before {
+    transform: translateX(14px);
+}
+
+/* XS variation for badges */
+.batch-switch.xs {
+    width: 26px;
+    height: 14px;
+}
+
+.batch-switch.xs .batch-switch-slider:before {
+    height: 10px;
+    width: 10px;
+}
+
+.batch-switch.xs input:checked+.batch-switch-slider:before {
+    transform: translateX(12px);
+}

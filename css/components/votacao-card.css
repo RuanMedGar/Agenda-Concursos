@@ -171,6 +171,15 @@
     color: #059669;
 }
 
+.diff-deleted-wrap {
+    background-color: var(--danger-light);
+}
+
+.diff-deleted-wrap .diff-label {
+    background: transparent;
+    color: var(--danger-dark);
+}
+
 .voting-console {
     margin-top: 1.5rem;
     padding-top: 1.5rem;
