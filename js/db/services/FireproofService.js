@@ -471,6 +471,39 @@ export const FireproofService = {
     async query(field, options = {}) {
         if (!this.db) await this.init();
         try {
+            // WORKAROUND (Issue #IPLDUndefined): 
+            // O indexador nativo de String do Fireproof tenta acessar doc[field] para CRIAR índices no ledger.
+            // Se um documento qualquer na base (ex: Votacao) NÃO possui a propriedade (ex: 'sigla'),
+            // ele passa 'undefined' para o serializador DAG-CBOR, o que explode a aplicação instantaneamente.
+            // A solução definitiva é fazer bypass na query desses campos e filtrar via memória (_id scan).
+            const bypassIndexerFields = ['_id', 'uid', 'status', 'sigla', 'nome', 'certameId', 'programaId', 'instituicaoId', 'especialidade'];
+
+            if (typeof field === 'string' && bypassIndexerFields.includes(field)) {
+                // Leitura plana segura garantindo que não retornamos undefined pro DAG-CBOR
+                // Usar string pura (ex: '_id' ou 'sigla') causa crash se o campo faltar no payload indexado
+                const safeMapFn = function (doc) {
+                    return doc.type || 'all';
+                };
+
+                const all = await this.db.query(safeMapFn);
+                const matched = all.rows.filter(r => {
+                    const doc = r.doc;
+                    if (!doc || doc._tombstone) return false;
+
+                    if (options.key !== undefined) {
+                        return doc[field] === options.key;
+                    }
+                    return doc[field] !== undefined;
+                });
+
+                // Formatação unificada
+                const rows = matched.map(r => {
+                    if (!r.doc.id) r.doc.id = r.doc._id;
+                    return r;
+                });
+                return { rows };
+            }
+
             const result = await this.db.query(field, options);
 
             // 🪦 Filtra tombstones e normaliza IDs de forma resiliente

@@ -74,6 +74,7 @@ export const CertamesDAO = {
      * @returns {Promise<Array>}
      */
     async listarPorInstituicao(instituicaoId) {
+        if (!instituicaoId) return [];
         const result = await FireproofService.query('instituicaoId', { key: instituicaoId });
         return result.rows.map(r => r.doc).filter(d => d.type === 'certames');
     },

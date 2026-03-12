@@ -80,6 +80,7 @@ export const ProgramasDAO = {
      * Busca um programa pelo nome exato da especialidade.
      */
     async buscarPorEspecialidade(especialidade) {
+        if (!especialidade) return null;
         const result = await FireproofService.query('especialidade', { key: especialidade });
         return result.rows[0]?.doc;
     },

@@ -49,6 +49,7 @@ export const EtapasDAO = {
      * @returns {Promise<Array>} Lista de subetapas ordenada por 'ordem'.
      */
     async buscarFilhos(certameId, etapaPaiId) {
+        if (!certameId) return [];
         // No Fireproof, filtramos via query
         const result = await FireproofService.query('certameId', { key: certameId });
         const etapas = result.rows
@@ -66,6 +67,7 @@ export const EtapasDAO = {
      * @returns {Promise<Array>}
      */
     async buscarPorCertame(certameId) {
+        if (!certameId) return [];
         const result = await FireproofService.query('certameId', { key: certameId });
         return result.rows.map(r => r.doc).filter(d => d.type === 'etapas');
     },
