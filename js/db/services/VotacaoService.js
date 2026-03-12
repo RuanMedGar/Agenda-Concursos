@@ -728,22 +728,15 @@ export const VotacaoService = {
             if (batch.cronograma) batch.cronograma = batch.cronograma.filter(c => !itensRejeitados.has(c.id));
 
             // 1. Instituição
-            let instId = batch.instituicao?.id || batch.instituicao?.matchedId || batch.instituicao?.bancoId || null;
-            if (!instId && batch.instituicao?.nome) {
-                const searchSigla = batch.instituicao?.sigla || '';
-                const exist = (searchSigla ? await InstituicoesDAO.buscarPorSigla(searchSigla) : null) ||
-                    await InstituicoesDAO.buscarPorNome(batch.instituicao.nome);
-
-                if (exist) instId = exist.id;
-                else {
-                    instId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2, 5);
-                    await InstituicoesDAO.criar({
-                        id: instId,
-                        nome: batch.instituicao.nome || 'Instituição Não Identificada',
-                        sigla: batch.instituicao.sigla || 'UNKN',
-                        esfera: 'estadual'
-                    });
-                }
+            let instId = batch.instituicao?.id || batch.instituicao?.matchedId || batch.instituicao?.bancoId;
+            if (batch.instituicao?.isNovo || !instId) {
+                instId = instId || ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2, 5));
+                await InstituicoesDAO.criar({
+                    id: instId,
+                    nome: batch.instituicao.nome || 'Instituição Não Identificada',
+                    sigla: batch.instituicao.sigla || 'UNKN',
+                    esfera: 'estadual'
+                });
             }
 
             if ((!batch.programas || batch.programas.length === 0) && (!batch.cronograma || batch.cronograma.length === 0)) {
@@ -764,11 +757,10 @@ export const VotacaoService = {
 
             // 2. Programas e Vagas
             for (const p of (batch.programas || [])) {
-                const existeGlob = await ProgramasDAO.buscarPorEspecialidade(p.nome);
-                let progId = p.matchedId || (existeGlob ? existeGlob.id : p.id);
+                let progId = p.matchedId || p.id || p.bancoId;
 
-                if (!existeGlob && !p.matchedId) {
-                    progId = p.id || ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36));
+                if (p.isNovo || !progId) {
+                    progId = progId || ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36));
                     await ProgramasDAO.criar({
                         id: progId,
                         especialidade: p.nome || 'Especialidade Não Definida',

@@ -20,6 +20,7 @@ export class SearchableSelect {
         this.name = config.name || 'select';
         this.multiple = config.multiple !== false;
         this.placeholder = config.placeholder || 'Buscar...';
+        this.onChange = config.onChange || null;
 
         // Assegura ordem alfabética
         this.options.sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
@@ -101,13 +102,22 @@ export class SearchableSelect {
     }
 
     filterDropdown(query) {
-        query = query.toLowerCase();
+        const normalize = (str) => (str || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const normQuery = normalize(query);
         const unselected = this.options.filter(opt => !this.selectedIds.includes(opt.id) || !this.multiple);
 
-        const filtered = unselected.filter(opt => opt.label.toLowerCase().includes(query));
+        const filtered = unselected.filter(opt => normalize(opt.label).includes(normQuery));
 
         if (filtered.length === 0) {
-            this.dropdown.innerHTML = '<div class="p-2 text-sm text-muted text-center">Nenhuma especialidade encontrada...</div>';
+            this.dropdown.innerHTML = `
+                <div class="p-3 text-sm text-muted text-center" style="line-height: 1.2;">
+                    <i class="ph ph-magnifying-glass" style="font-size: 1.2rem; opacity: 0.5; display: block; margin-bottom: 0.5rem;"></i>
+                    <div>Nenhuma especialidade encontrada...</div>
+                    <div class="mt-1" style="font-size: 0.7rem; opacity: 0.8;">
+                        Verifique se o programa está cadastrado no banco de dados.
+                    </div>
+                </div>
+            `;
             return;
         }
 
@@ -141,6 +151,7 @@ export class SearchableSelect {
             }
         }
         this.updateUI();
+        if (this.onChange) this.onChange(this.selectedIds);
     }
 
     removeOption(id) {
@@ -149,6 +160,7 @@ export class SearchableSelect {
         if (this.dropdown.style.display === 'block') {
             this.filterDropdown(this.input.value);
         }
+        if (this.onChange) this.onChange(this.selectedIds);
     }
 
     updateUI() {

@@ -1,12 +1,13 @@
 import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
 import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
 import { PerfisDAO } from '../db/daos/PerfisDAO.js';
-import { similaridade, normalizarString } from '../utils/stringUtils.js';
+import { similaridade, normalizarString, soundex } from '../utils/stringUtils.js';
 import { FileService } from '../db/services/FileService.js';
 import { AIProcessorService } from '../db/services/AIProcessorService.js';
 import { VotacaoService } from '../db/services/VotacaoService.js';
 import { SchemaValidatorService } from '../db/services/SchemaValidatorService.js';
 import { Toast } from '../components/Toast.js';
+import { SearchableSelect } from '../components/SearchableSelect.js';
 
 export class BatchImportPage {
     constructor() {
@@ -21,6 +22,7 @@ export class BatchImportPage {
         this.uploadedFiles = []; // Lista de arquivos selecionados [{name, size, type, file}]
         this.parsedData = null;
         this.validationErrors = []; // Erros e sugestões detectados
+        this.allProgramas = []; // Catálogo de referência para o SearchableSelect
     }
 
     mount(container, params = {}) {
@@ -271,15 +273,21 @@ export class BatchImportPage {
                             <i class="ph ph-arrow-left"></i> Voltar para Edição RAW
                         </button>
                         ${(() => {
-                const isV = this.parsedData.instituicao?.id || this.parsedData.instituicao?.isNovo;
+                const instOk = this.parsedData.instituicao?.id || this.parsedData.instituicao?.bancoId || this.parsedData.instituicao?.isNovo;
+                const progsOk = (!this.parsedData.programas || this.parsedData.programas.length === 0) || this.parsedData.programas.every(p => p.matchedId || p.id);
+                const isV = instOk && progsOk;
+                const tooltipMsg = !instOk ? "A Instituição precisa ser vinculada ou criada." : (!progsOk ? "Todos os programas precisam ser vinculados aos registros existentes." : "");
+
                 return `
                             <div class="alert alert-info" style="margin-bottom: 0; font-size: 0.8rem; background: var(--surface); border: 1px solid var(--border);">
                                 <i class="ph ph-info"></i> Certifique-se de que todos os dados acima estão corretos.
                             </div>
-                            <button id="btn-go-validation" class="btn ${isV ? 'btn-primary' : 'btn-outline'}" 
-                                    style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 2rem; ${!isV ? 'opacity: 0.5; cursor: not-allowed;' : ''}">
-                                Continuar para Validação <i class="ph ph-arrow-right"></i>
-                            </button>
+                            <div title="${tooltipMsg}" style="cursor: ${!isV ? 'not-allowed' : 'pointer'}">
+                                <button id="btn-go-validation" class="btn ${isV ? 'btn-primary' : 'btn-outline'}" 
+                                        style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 2rem; pointer-events: ${!isV ? 'none' : 'auto'}; opacity: ${!isV ? '0.5' : '1'};">
+                                    Continuar para Validação <i class="ph ph-arrow-right"></i>
+                                </button>
+                            </div>
                             `;
             })()}
                     </div>
@@ -336,18 +344,49 @@ export class BatchImportPage {
                         </tr>
                     </thead>
                     <tbody>
-                        ${programas.map((p, i) => `
-                            <tr>
-                                <td><input type="text" class="form-control form-control-sm" value="${p.nome || ''}"></td>
+                        ${programas.map((p, i) => {
+            const progOk = p.matchedId || p.id;
+            let contentHTML = '';
+
+            if (progOk) {
+                contentHTML = `
+                    <input type="text" class="form-control form-control-sm prog-name" value="${p.nome || ''}" readonly>
+                    <div style="margin-top: 4px; display: flex; align-items: center; gap: 0.5rem; height: 20px;">
+                        <span class="badge bg-success" style="padding: 2px 6px; font-size: 0.65rem;"><i class="ph-bold ph-link"></i> Vinculado</span>
+                    </div>
+                `;
+            } else {
+                let suggestionsHTML = '';
+                if (p.suggestions && p.suggestions.length > 0) {
+                    suggestionsHTML = `<div class="mb-1" style="font-size: 0.70rem; color: var(--text-muted); line-height: 1.2;">Sugestões IA: ${p.suggestions.map(s => `<strong style="color:var(--primary)">${s.especialidade}</strong>`).join(', ')}</div>`;
+                }
+
+                contentHTML = `
+                    <div style="font-weight: 600; color: var(--text-main); margin-bottom: 0.25rem;">Extraído: <span class="bg-warning-light p-1 rounded text-xs">${p.nome || 'N/A'}</span></div>
+                    ${suggestionsHTML}
+                    <div id="searchable-prog-${i}" class="searchable-prog-container" data-idx="${i}" style="margin-top: 4px;"></div>
+                    <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 0.25rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; height: 20px;">
+                            <span class="badge bg-warning" style="padding: 2px 6px; font-size: 0.65rem;"><i class="ph-bold ph-warning"></i> Revisor Especializado Solicitado</span>
+                        </div>
+                        <div class="text-muted" style="font-size: 0.7rem; padding-left: 2px;">
+                            <i class="ph ph-info"></i> Se não encontrar no catálogo, você precisará cadastrar este programa primeiro no menu <strong>Programas</strong>.
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                            <tr style="border-left: 3px solid ${progOk ? 'var(--success)' : 'var(--warning)'}; background: ${progOk ? 'transparent' : 'rgba(245, 158, 11, 0.02)'}">
                                 <td>
-                                    <select class="form-select form-select-sm">
-                                        <option value="acesso_direto" ${p.tipo?.toLowerCase().includes('direto') ? 'selected' : ''}>Acesso Direto</option>
-                                        <option value="pre_requisito" ${p.tipo?.toLowerCase().includes('pré') ? 'selected' : ''}>Pré-requisito</option>
-                                    </select>
+                                    ${contentHTML}
                                 </td>
-                                <td><button class="btn btn-ghost btn-sm text-danger"><i class="ph ph-trash"></i></button></td>
+                                <td style="vertical-align: top; padding-top: 10px;">
+                                    ${progOk ? `<span class="badge ${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'bg-success' : 'bg-info'}" style="font-size: 0.75rem;">${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'Acesso Direto' : 'Pré-requisito'}</span>` : '<span class="badge bg-light text-muted" style="border: 1px dashed var(--border);">Aguardando vínculo</span>'}
+                                </td>
+                                <td style="vertical-align: top;"><button class="btn btn-ghost btn-sm text-danger btn-remove-prog" data-idx="${i}"><i class="ph ph-trash"></i></button></td>
                             </tr>
-                        `).join('')}
+                        `}).join('')}
                     </tbody>
                 </table>
             </div>
@@ -733,13 +772,17 @@ Abaixo está o texto para extração:
                 }
 
                 if (btnProcessManual) {
-                    btnProcessManual.addEventListener('click', () => {
+                    btnProcessManual.addEventListener('click', async () => {
                         if (!this.rawInput.trim()) {
                             Toast.error('Cole o código JSON gerado pela IA.');
                             return;
                         }
                         try {
-                            const raw = JSON.parse(this.rawInput);
+                            let cleanInput = this.rawInput.trim();
+                            if (cleanInput.startsWith('```')) {
+                                cleanInput = cleanInput.replace(/^```(json)?\n?/, '').replace(/\n?```$/, '').trim();
+                            }
+                            const raw = JSON.parse(cleanInput);
 
                             // Normalização básica do JSON para o padrão interno
                             this.parsedData = {
@@ -762,6 +805,7 @@ Abaixo está o texto para extração:
                                 }))
                             };
 
+                            await this.autoCorrectData();
                             this.activeTab = 'draft';
                             this.mount(this.container);
                         } catch (err) {
@@ -856,7 +900,7 @@ Abaixo está o texto para extração:
 
                     // Lógica de busca rápida (SIMULAÇÃO por enquanto, integrando com DAO)
                     const { InstituicoesDAO } = await import('../db/daos/InstituicoesDAO.js');
-                    const todas = await InstituicoesDAO.listar();
+                    const todas = await InstituicoesDAO.listarTodas();
                     const match = todas.find(i => i.nome.toLowerCase().includes(instNome.toLowerCase()) || instNome.toLowerCase().includes(i.nome.toLowerCase()));
 
                     if (match) {
@@ -867,10 +911,7 @@ Abaixo está o texto para extração:
                         Toast.success('Instituição vinculada com sucesso!');
                         this.mount(this.container);
                     } else {
-                        Toast.warn('Instituição não encontrada. Criando novo registro automaticamente...');
-                        this.parsedData.instituicao.isNovo = true;
-                        this.parsedData.instituicao.id = null;
-                        this.mount(this.container);
+                        Toast.error('Instituição não encontrada. Verifique o nome ou cadastre-a manualmente indicando Novo Cadastro.');
                     }
                 });
             }
@@ -883,6 +924,53 @@ Abaixo está o texto para extração:
                     this.mount(this.container);
                 });
             }
+
+            // Eventos dos Programas
+            container.querySelectorAll('.searchable-prog-container').forEach(progContainer => {
+                const idx = parseInt(progContainer.dataset.idx);
+                const prog = this.parsedData.programas[idx];
+
+                const suggestionIds = prog.suggestions ? prog.suggestions.map(s => s.id) : [];
+                let options = this.allProgramas.map(pr => ({
+                    id: pr.id,
+                    label: suggestionIds.includes(pr.id) ? `⭐ ${pr.especialidade}` : pr.especialidade
+                }));
+                // Ordenar as sugestoes primeiro e dps alfabeticamente
+                options.sort((a, b) => {
+                    if (a.label.startsWith('⭐') && !b.label.startsWith('⭐')) return -1;
+                    if (!a.label.startsWith('⭐') && b.label.startsWith('⭐')) return 1;
+                    return a.label.localeCompare(b.label, 'pt-BR');
+                });
+
+                new SearchableSelect(progContainer, {
+                    options: options,
+                    name: `prog_${idx}`,
+                    multiple: false,
+                    placeholder: 'Buscar programa oficial...',
+                    onChange: (selectedIds) => {
+                        if (selectedIds && selectedIds.length > 0) {
+                            const selectedId = selectedIds[0];
+                            const selectedOption = this.allProgramas.find(pr => pr.id == selectedId);
+                            if (selectedOption) {
+                                this.parsedData.programas[idx].matchedId = selectedId;
+                                this.parsedData.programas[idx].nome = selectedOption.especialidade;
+                                this.parsedData.programas[idx].tipo = selectedOption.tipo || (selectedOption.acessoDireto ? 'acesso-direto' : 'pre-requisito');
+                                this.parsedData.programas[idx].suggestions = null;
+                                Toast.success(`Programa vinculado a: ${selectedOption.especialidade}`);
+                                this.mount(this.container);
+                            }
+                        }
+                    }
+                });
+            });
+
+            container.querySelectorAll('.btn-remove-prog').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(btn.dataset.idx);
+                    this.parsedData.programas.splice(idx, 1);
+                    this.mount(this.container);
+                });
+            });
 
             // Sincronizar dados do rascunho com o estado parsedData
             container.querySelectorAll('.draft-container input, .draft-container select').forEach(el => {
@@ -1093,6 +1181,7 @@ Abaixo está o texto para extração:
 
         const existingProgramas = await ProgramasDAO.listarTodos();
         const existingInstituicoes = await InstituicoesDAO.listarTodas();
+        this.allProgramas = existingProgramas;
 
         let correctionsCount = 0;
 
@@ -1100,24 +1189,51 @@ Abaixo está o texto para extração:
         if (this.parsedData.programas) {
             for (let p of this.parsedData.programas) {
                 const originalName = p.nome;
-                let bestMatch = null;
-                let maxSimilarity = 0;
+                let matches = [];
+
+                const normOrig = normalizarString(originalName);
+                const soundexOrig = soundex(normOrig.substring(0, 10)); // Pega fonética inicial
 
                 for (let existing of existingProgramas) {
-                    const sim = similaridade(originalName, existing.especialidade);
-                    if (sim > maxSimilarity) {
-                        maxSimilarity = sim;
-                        bestMatch = existing;
+                    const normExist = normalizarString(existing.especialidade);
+
+                    // 1. Matches diretos absolutos
+                    if (normOrig === normExist || normOrig.includes(normExist) || normExist.includes(normOrig)) {
+                        matches.push({ score: 1.0, data: existing });
+                        continue;
+                    }
+
+                    // 2. Cálculo fonético + similaridade híbrida
+                    let sim = similaridade(originalName, existing.especialidade);
+                    if (soundexOrig === soundex(normExist.substring(0, 10))) {
+                        sim = Math.max(sim, 0.86); // Dá um "boost" forte se a fonética bater
+                    }
+
+                    if (sim >= 0.85) {
+                        matches.push({ score: sim, data: existing });
                     }
                 }
 
-                // Se a similaridade for maior que 85%, assumimos ser o mesmo programa
-                if (maxSimilarity > 0.85 && bestMatch) {
-                    if (p.nome !== bestMatch.especialidade) {
-                        console.log(`[BatchIA] Programa: "${p.nome}" -> "${bestMatch.especialidade}"(${(maxSimilarity * 100).toFixed(0)}%)`);
-                        p.nome = bestMatch.especialidade;
+                matches.sort((a, b) => b.score - a.score);
+
+                if (matches.length > 0) {
+                    const topScore = matches[0].score;
+                    const topMatches = matches.filter(m => m.score === topScore);
+
+                    // Se houver apenas 1 vencedor na primeira colocação e passou no teste > 0.85
+                    if (topMatches.length === 1 || topScore === 1.0) {
+                        let bestMatch = topMatches[0].data;
+                        if (p.nome !== bestMatch.especialidade) {
+                            console.log(`[BatchIA] Programa: "${p.nome}" -> "${bestMatch.especialidade}"(${(topScore * 100).toFixed(0)}%)`);
+                            p.nome = bestMatch.especialidade;
+                            correctionsCount++;
+                        }
                         p.matchedId = bestMatch.id;
-                        correctionsCount++;
+                        p.tipo = bestMatch.tipo || (bestMatch.acessoDireto ? 'acesso-direto' : 'pre-requisito');
+                    } else if (topMatches.length > 1) {
+                        // Conflito fonético/similaridade! Tem 2 ou mais programas hiper semelhantes empatados na IA
+                        console.log(`[BatchIA] Conflito de I.A em: "${p.nome}". Sugerindo ${topMatches.length} opções pro avaliador.`);
+                        p.suggestions = topMatches.map(m => m.data);
                     }
                 }
             }
