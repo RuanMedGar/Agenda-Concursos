@@ -768,17 +768,54 @@ export const VotacaoService = {
                     });
                 }
 
+                // --- NOVO: Extrair e criar perfis ---
+                // Para evitar AC duplicada e garantir unicidade, vamos criar um mapa de nomes para IDs
+                const perfisMapeados = {}; // { 'ac': 'ampla', 'ppi': 'id_gerado', ... }
+
+                for (const v of (batch.vagas || [])) {
+                    // Limpa e padroniza a string digitada
+                    const nomeBruto = (v.perfil && v.perfil.trim()) ? v.perfil.trim() : 'Ampla Concorrência';
+
+                    // Cria uma chave única para deduplicação em memória (espaços viram _, sem acentos, lowercase)
+                    const key = nomeBruto.toLowerCase()
+                        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                        .replace(/[^a-z0-9]/g, ''); // Letras e números apenas para a chave
+
+                    // Se for Ampla ou variante, mapeia direto
+                    if (key.includes('ampla') || key === 'ac' || key === 'geral') {
+                        perfisMapeados[key] = 'ampla';
+                        // Padroniza a string visual se por acaso ainda for usada
+                        v.perfil = 'Ampla Concorrência';
+                    } else if (!perfisMapeados[key]) {
+                        // Perfil novo descoberto (ex: ppi, pcd)
+                        const idPerfil = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substr(2, 4);
+                        perfisMapeados[key] = idPerfil;
+
+                        // Grava no banco apenas 1x
+                        await PerfisDAO.criar({
+                            id: idPerfil,
+                            certameId: certameId,
+                            nome: nomeBruto.toUpperCase(), // PPI em maiusculo fica meior
+                            descricao: 'Extraído automaticamente do edital'
+                        });
+                    }
+                }
+
                 const vagasPrograma = (batch.vagas || []).filter(v => v.programa === p.nome);
                 const distribuicao = {};
 
                 vagasPrograma.forEach(v => {
-                    const perfilKey = (v.perfil || 'ampla').toLowerCase()
+                    const nomeStr = (v.perfil && v.perfil.trim()) ? v.perfil.trim() : 'Ampla Concorrência';
+                    const keyOriginal = nomeStr.toLowerCase()
                         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                        .replace(/ /g, '_').replace(/[^a-z0-9_]/g, '');
+                        .replace(/[^a-z0-9]/g, '');
+
+                    // Puxa o ID do mapa. Se algo bizarro ocorrer, joga pra ampla
+                    const finalKey = perfisMapeados[keyOriginal] || 'ampla';
 
                     const qtd = parseInt(v.quantidade);
                     if (!isNaN(qtd)) {
-                        distribuicao[perfilKey] = (distribuicao[perfilKey] || 0) + qtd;
+                        distribuicao[finalKey] = (distribuicao[finalKey] || 0) + qtd;
                     }
                 });
 
