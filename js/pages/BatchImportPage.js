@@ -299,32 +299,56 @@ export class BatchImportPage {
     renderDraftInstituicao(inst) {
         if (!inst) return '<p class="text-danger">Instituição não encontrada.</p>';
 
-        const isV = inst.id || inst.isNovo;
-        const alerta = isV ? `
-                <div class="alert alert-success" style="margin-bottom: 0; background: rgba(16, 185, 129, 0.05); border: 1px dashed var(--success);">
-                    <i class="ph-bold ph-check-circle" style="color: var(--success);"></i> <strong>Instituição Pronta:</strong>
-                    <p class="text-xs mb-0">${inst.isNovo ? 'Novo cadastro na rede.' : 'Vinculado ao banco local.'}</p>
+        const isOk = inst.id || inst.matchedId || inst.isNovo;
+        let suggestionsHTML = '';
+        if (inst.suggestions && inst.suggestions.length > 0) {
+            suggestionsHTML = `
+                <div class="mb-2" style="font-size: 0.75rem; color: var(--text-muted); background: #fffbeb; padding: 0.5rem; border-radius: 8px; border: 1px solid #fef3c7;">
+                    <i class="ph ph-sparkle" style="color: #d97706;"></i> <strong>Dúvida na IA:</strong> Pode ser qualquer uma destas: 
+                    ${inst.suggestions.map(s => `<span class="badge bg-white text-muted" style="border:1px solid #ddd; margin-left: 4px;">${s.nome} (${s.sigla})</span>`).join('')}
+                </div>
+            `;
+        }
+
+        const alerta = isOk ? `
+                <div class="alert alert-success" style="margin-bottom: 0; background: rgba(16, 185, 129, 0.05); border: 1px dashed var(--success); padding: 0.75rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="ph-bold ph-check-circle" style="color: var(--success); font-size: 1.1rem;"></i> 
+                        <div style="flex: 1;">
+                            <strong style="color: var(--success); font-size: 0.85rem;">Instituição Vinculada</strong>
+                            <p class="text-xs mb-0" style="color: var(--text-muted); margin-top: 2px;">${inst.isNovo ? 'Esta instituição será cadastrada como nova na rede.' : 'Corresponde a um registro oficial no seu banco de dados.'}</p>
+                        </div>
+                        <button class="btn btn-ghost btn-sm text-primary" id="btn-rebind-inst" style="font-size: 0.7rem;">Mudar</button>
+                    </div>
                 </div>
             ` : `
-                <div class="alert alert-warning" style="margin-bottom: 0; background: rgba(245, 158, 11, 0.05); border: 1px dashed var(--warning);">
-                    <i class="ph ph-warning"></i> <strong>Vínculo Obrigatório:</strong>
-                    <p class="text-xs mb-2">Mapeie este nome ao banco de dados oficial.</p>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <button class="btn btn-outline btn-sm" id="btn-bind-inst">Buscar</button>
-                        <button class="btn btn-primary btn-sm" id="btn-create-inst">Novo</button>
+                <div class="alert alert-warning" style="margin-bottom: 0; background: rgba(245, 158, 11, 0.05); border: 1px dashed var(--warning); padding: 1rem;">
+                    <i class="ph ph-warning" style="font-size: 1.2rem; margin-bottom: 0.5rem; display: block;"></i> 
+                    <strong style="display: block; margin-bottom: 0.25rem;">Vínculo Obrigatório</strong>
+                    <p class="text-xs mb-3" style="color: var(--text-muted);">Não conseguimos ter certeza qual é a instituição no catálogo. Selecione abaixo ou marque como nova.</p>
+                    
+                    ${suggestionsHTML}
+
+                    <div id="searchable-inst-container" class="mb-3"></div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 0.75rem;">
+                        <span class="text-xs text-muted">Não encontrou?</span>
+                        <button class="btn btn-primary btn-sm" id="btn-create-inst" style="font-size: 0.75rem;">Criar Nova Instituição</button>
                     </div>
                 </div>
             `;
 
         return `
-            <div style="background: var(--background); padding: 1rem; border-radius: 12px; border: 1px solid var(--border-color);">
-                <div class="form-group mb-2">
-                    <label class="form-label">Nome Extraído</label>
-                    <input type="text" class="form-control" value="${inst.name || inst.nome || ''}" readonly>
-                </div>
-                <div class="form-group mb-2">
-                    <label class="form-label">Sigla Extraída</label>
-                    <input type="text" class="form-control" value="${inst.sigla || ''}" readonly style="width: 150px;">
+            <div style="background: var(--background); padding: 1.25rem; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.02);">
+                <div style="display: grid; grid-template-columns: 1fr 120px; gap: 1rem; margin-bottom: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label text-xs uppercase font-bold text-muted">Nome Extraído pela IA</label>
+                        <input type="text" class="form-control" value="${inst.name || inst.nome || ''}" readonly style="background: #fcfcfc;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label text-xs uppercase font-bold text-muted">Sigla</label>
+                        <input type="text" class="form-control" value="${inst.sigla || ''}" readonly style="background: #fcfcfc; text-align: center; font-weight: 700;">
+                    </div>
                 </div>
                 ${alerta}
             </div>
@@ -714,50 +738,7 @@ export class BatchImportPage {
 
                 if (btnCopy) {
                     btnCopy.addEventListener('click', () => {
-                        const promptText = `Atue como um extrator de dados estrito e ultra - preciso para editais de Residência Médica e Concursos Públicos.
-Sua tarefa é ler o texto do edital e extrair as informações solicitadas no formato JSON abaixo.
-
-🎯 DIRETRIZES DE EXTRAÇÃO:
-        1. CRONOGRAMA: Busque ativamente por termos como "Inscrições", "Isenção de Taxa", "Aplicação das Provas", "Gabarito Preliminar", "Recurso", "Gabarito Definitivo", "Resultado Final", "Homologação" e "Convocação/Matrícula".
-2. VAGAS E COTAS: Extraia a quantidade de vagas e categorize RIGOROSAMENTE o perfil.Exemplos comuns:
-        - "AC" ou "Ampla Concorrência"
-            - "PCD"(Pessoas com Deficiência)
-            - "PPI" ou "Cotas Pretos/Pardos/Indígenas"
-                - "Escola Pública"
-                - "TR"(Treinadores / Vagas Reservadas Específicas)
-                - "Bonificação"(ex: PROVAB, PRMGFC)-se indicado no quadro de vagas.
-3. FIDELIDADE: Se uma data não estiver clara como YYYY-MM-DD, extraia o texto original no campo de subetapa.
-
-ESTRUTURA JSON(RETORNE APENAS O JSON, SEM EXPLICAÇÕES):
-        {
-            "instituicao": {
-                "nome": "Nome Completo",
-                    "sigla": "SIGLA"
-            },
-            "programas": [
-                { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito" }
-            ],
-                "vagas": [
-                    { "programa": "Nome Exato", "quantidade": 0, "perfil": "AC | PPI | PCD | Escola Pública | TR" }
-                ],
-                    "cronograma": [
-                        {
-                            "etapa": "Inscrição | Prova | Gabarito | Resultado | Convocação",
-                            "subetapa": "Descrição detalhada conforme edital",
-                            "dataInicio": "YYYY-MM-DD",
-                            "dataFim": "YYYY-MM-DD"
-                        }
-                    ]
-        }
-
-        REGRAS:
-        1. Retorne APENAS o JSON válido.Sem blocos markdown.
-2. Certifique-se de que a chave "programa" em cada item de "vagas" corresponda EXATAMENTE ao "nome" em "programas".
-3. Datas no padrão ISO YYYY-MM-DD.
-
-Abaixo está o texto para extração:
-        -------------------------
-            [COLE O TEXTO DO EDITAL AQUI]`;
+                        const promptText = AIProcessorService.getMasterPrompt();
 
                         navigator.clipboard.writeText(promptText);
                         const originalHtml = btnCopy.innerHTML;
@@ -893,25 +874,50 @@ Abaixo está o texto para extração:
                 this.mount(this.container);
             });
 
-            if (btnBindInst) {
-                btnBindInst.addEventListener('click', async () => {
-                    const instNome = this.parsedData.instituicao?.nome || '';
-                    Toast.info(`Buscando "${instNome}" no banco local...`);
+            if (btnRebindInst) {
+                btnRebindInst.addEventListener('click', () => {
+                    this.parsedData.instituicao.id = null;
+                    this.parsedData.instituicao.matchedId = null;
+                    this.parsedData.instituicao.isNovo = false;
+                    this.mount(this.container);
+                });
+            }
 
-                    // Lógica de busca rápida (SIMULAÇÃO por enquanto, integrando com DAO)
-                    const { InstituicoesDAO } = await import('../db/daos/InstituicoesDAO.js');
-                    const todas = await InstituicoesDAO.listarTodas();
-                    const match = todas.find(i => i.nome.toLowerCase().includes(instNome.toLowerCase()) || instNome.toLowerCase().includes(i.nome.toLowerCase()));
+            const searchInstContainer = container.querySelector('#searchable-inst-container');
+            if (searchInstContainer) {
+                const inst = this.parsedData.instituicao;
+                const suggestionIds = inst.suggestions ? inst.suggestions.map(s => s.id) : [];
 
-                    if (match) {
-                        this.parsedData.instituicao.id = match.id;
-                        this.parsedData.instituicao.nome = match.nome;
-                        this.parsedData.instituicao.sigla = match.sigla;
-                        this.parsedData.instituicao.isNovo = false;
-                        Toast.success('Instituição vinculada com sucesso!');
-                        this.mount(this.container);
-                    } else {
-                        Toast.error('Instituição não encontrada. Verifique o nome ou cadastre-a manualmente indicando Novo Cadastro.');
+                let options = this.allInstituicoes.map(i => ({
+                    id: i.id,
+                    label: suggestionIds.includes(i.id) ? `⭐ ${i.nome} (${i.sigla})` : `${i.nome} (${i.sigla})`
+                }));
+
+                options.sort((a, b) => {
+                    if (a.label.startsWith('⭐') && !b.label.startsWith('⭐')) return -1;
+                    if (!a.label.startsWith('⭐') && b.label.startsWith('⭐')) return 1;
+                    return a.label.localeCompare(b.label, 'pt-BR');
+                });
+
+                new SearchableSelect(searchInstContainer, {
+                    options: options,
+                    name: 'inst_select',
+                    placeholder: 'Buscar instituição no catálogo...',
+                    onChange: (selectedIds) => {
+                        if (selectedIds && selectedIds.length > 0) {
+                            const selectedId = selectedIds[0];
+                            const selectedOption = this.allInstituicoes.find(i => i.id == selectedId);
+                            if (selectedOption) {
+                                this.parsedData.instituicao.id = selectedId;
+                                this.parsedData.instituicao.matchedId = selectedId;
+                                this.parsedData.instituicao.nome = selectedOption.nome;
+                                this.parsedData.instituicao.sigla = selectedOption.sigla;
+                                this.parsedData.instituicao.isNovo = false;
+                                this.parsedData.instituicao.suggestions = null;
+                                Toast.success(`Vínculo definido para: ${selectedOption.sigla}`);
+                                this.mount(this.container);
+                            }
+                        }
                     }
                 });
             }
@@ -920,7 +926,9 @@ Abaixo está o texto para extração:
             if (btnCreateInst) {
                 btnCreateInst.addEventListener('click', () => {
                     this.parsedData.instituicao.isNovo = true;
-                    Toast.success('Marcado para Novo Cadastro!');
+                    this.parsedData.instituicao.id = null;
+                    this.parsedData.instituicao.matchedId = null;
+                    Toast.success('Esta instituição será criada como um novo registro.');
                     this.mount(this.container);
                 });
             }
@@ -1182,6 +1190,7 @@ Abaixo está o texto para extração:
         const existingProgramas = await ProgramasDAO.listarTodos();
         const existingInstituicoes = await InstituicoesDAO.listarTodas();
         this.allProgramas = existingProgramas;
+        this.allInstituicoes = existingInstituicoes;
 
         let correctionsCount = 0;
 
@@ -1258,32 +1267,46 @@ Abaixo está o texto para extração:
             }
         }
 
-        // 3. Normalização de Instituição
+        // 3. Normalização de Instituição (Híbrida: Sigla ou Nome)
         if (this.parsedData.instituicao) {
             const inst = this.parsedData.instituicao;
-            let bestMatch = null;
-            let maxSimilarity = 0;
+            let matches = [];
 
             for (let existing of existingInstituicoes) {
-                // Checa por sigla primeiro (peso alto)
+                // 1. Check por sigla (Match Total)
                 if (inst.sigla && existing.sigla && inst.sigla.toUpperCase() === existing.sigla.toUpperCase()) {
-                    bestMatch = existing;
-                    maxSimilarity = 1.0;
-                    break;
+                    matches.push({ score: 1.0, data: existing });
+                    continue;
                 }
 
+                // 2. Check por nome (Similaridade)
                 const sim = similaridade(inst.nome, existing.nome);
-                if (sim > maxSimilarity) {
-                    maxSimilarity = sim;
-                    bestMatch = existing;
+                if (sim >= 0.85) {
+                    matches.push({ score: sim, data: existing });
                 }
             }
 
-            if (maxSimilarity > 0.85 && bestMatch) {
-                inst.nome = bestMatch.nome;
-                inst.sigla = bestMatch.sigla;
-                inst.bancoId = bestMatch.id;
-                correctionsCount++;
+            matches.sort((a, b) => b.score - a.score);
+
+            if (matches.length > 0) {
+                const topScore = matches[0].score;
+                const topMatches = matches.filter(m => m.score === topScore);
+
+                if (topMatches.length === 1 || topScore === 1.0) {
+                    let bestMatch = topMatches[0].data;
+                    if (inst.nome !== bestMatch.nome) {
+                        console.log(`[BatchIA] Instituição: "${inst.nome}" -> "${bestMatch.nome}"`);
+                        inst.nome = bestMatch.nome;
+                        inst.sigla = bestMatch.sigla;
+                        correctionsCount++;
+                    }
+                    inst.id = bestMatch.id;
+                    inst.matchedId = bestMatch.id;
+                    inst.isNovo = false;
+                } else {
+                    // Múltiplos matches próximos (ex: "Santa Casa" em cidades diferentes)
+                    inst.suggestions = topMatches.map(m => m.data);
+                }
             }
         }
 
@@ -1398,4 +1421,3 @@ Abaixo está o texto para extração:
         return changed;
     }
 }
-
