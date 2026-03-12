@@ -30,15 +30,16 @@ export class AIProcessorService {
     /**
      * Retorna o prompt mestre ultra-preciso adaptado para chamadas via API.
      */
-    static getMasterPrompt(text) {
+    static getMasterPrompt(text = '[COLE O TEXTO DO EDITAL AQUI]') {
         return `Atue como um extrator de dados estrito e ultra-preciso para editais de Residência Médica e Concursos Públicos.
 Sua tarefa é ler o texto do edital e extrair as informações solicitadas no formato JSON abaixo.
 
 🎯 DIRETRIZES DE EXTRAÇÃO:
-1. CRONOGRAMA: Busque ativamente por termos como "Inscrições", "Isenção de Taxa", "Aplicação das Provas", "Gabarito Preliminar", "Recurso", "Gabarito Definitivo", "Resultado Final", "Homologação" e "Convocação/Matrícula".
-2. VAGAS E COTAS: Extraia a quantidade de vagas e categorize RIGOROSAMENTE o perfil. Exemplos: AC, PCD, PPI, Escola Pública, TR, Bonificação.
-3. ASSOCIAÇÃO DE PERFIL: Se uma etapa do cronograma for exclusiva de um perfil (ex: "Prova de Títulos para Bonificação PROVAB" ou "Sorteio de Vagas PPI"), indique esse perfil no campo "perfil" do cronograma. Caso contrário, use "Geral".
-4. FIDELIDADE: Se uma data não estiver clara como YYYY-MM-DD, extraia o texto original no campo de subetapa.
+1. HIERARQUIA: Agrupe eventos (subetapas) em blocos lógicos (Etapas). Ex: Bloco "Inscrições", Bloco "Provas", Bloco "Resultados". Se houver uma data única, preencha dataInicio e dataFim com o mesmo valor.
+2. VAGAS E COTAS: Extraia a quantidade de vagas e categorize RIGOROSAMENTE o perfil. Garanta que a soma das vagas por perfil (Ampla Concorrência + Cotas) seja exatamente igual ao total ofertado.
+3. PERFIS DE BONIFICAÇÃO: Mapeie rigorosamente PROVAB, PRMGFC ou "Adicional de 10%" como o perfil "Bonificação". Se houver uma etapa exclusiva para isso (ex: envio de documentos), marque o "perfil" da etapa como "Bonificação".
+4. NORMALIZAÇÃO: SEMPRE use "Ampla Concorrência" para AC/Universal. Use "PPI" para Pretos, Pardos e Indígenas. Use apenas o nome por extenso das especialidades (ex: use "Clínica Médica" em vez de "CM").
+5. VERACIDADE: Se uma data não existir expressamente, deixe como null. NUNCA invente datas.
 
 REGRAS:
 1. Retorne APENAS o JSON válido. Sem blocos markdown, sem introduções.
@@ -49,7 +50,7 @@ ESTRUTURA JSON:
 {
     "instituicao": { "nome": "Nome Completo", "sigla": "SIGLA" },
     "programas": [ { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito" } ],
-    "vagas": [ { "programa": "Nome Exato", "quantidade": 0, "perfil": "AC | PPI | PCD | etc" } ],
+    "vagas": [ { "programa": "Nome Exato", "quantidade": 0, "perfil": "Ampla Concorrência | PPI | PCD | etc" } ],
     "cronograma": [ { "etapa": "Tipo", "perfil": "Geral | Bonificação | PPI | etc", "subetapa": "Descrição", "dataInicio": "YYYY-MM-DD", "dataFim": "YYYY-MM-DD" } ]
 }
 
