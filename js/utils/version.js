@@ -1,1 +1,1 @@
-export const APP_VERSION = 'v20260310-cbor-fix';
+export const APP_VERSION = 'v20260313-batch-fixes';
