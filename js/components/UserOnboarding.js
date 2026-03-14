@@ -11,7 +11,7 @@ export const UserOnboarding = {
         },
         {
             title: '👤 Sua Identidade Digital',
-            content: 'Não usamos e-mail ou senha. Seus dados ficam guardados diretamente no seu dispositivo, garantindo sua total privacidade.',
+            content: 'Não usamos e-mail ou senha. Seus dados ficam guardados diretamente no seu dispositivo, garantindo sua total privacidade. Você pode sincronizá-los diretamente com outro aparelho se necessário.',
             element: '[data-page="perfil"]',
             buttonText: 'Próximo'
         },
