@@ -223,6 +223,19 @@ export class AboutPage {
                     </div>
                 </div>
 
+                <div class="card mb-6 border-2 border-primary/20 bg-primary/5">
+                    <div class="flex items-center gap-4">
+                        <div class="p-3 bg-primary/10 rounded-xl text-primary">
+                            <i class="ph-bold ph-question text-2xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h2 class="card-title mb-1">Dúvidas ou Dificuldades?</h2>
+                            <p class="text-muted">Acesse nossa Central de Ajuda para entender melhor os conceitos de P2P, Votações e como manter seus dados seguros.</p>
+                        </div>
+                        <a href="#/ajuda" class="btn btn-primary btn-sm px-4">Ir para Ajuda</a>
+                    </div>
+                </div>
+
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">✨ MedCollab</h2>
                     <p>
