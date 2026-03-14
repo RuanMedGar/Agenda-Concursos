@@ -857,7 +857,7 @@ export class BatchImportPage {
             // Eventos do Rascunho
             const btnBack = container.querySelector('#btn-back-input');
             const btnGoVal = container.querySelector('#btn-go-validation');
-            const btnBindInst = container.querySelector('#btn-bind-inst');
+            const btnRebindInst = container.querySelector('#btn-rebind-inst');
 
             if (btnBack) btnBack.addEventListener('click', () => {
                 this.activeTab = 'input';
