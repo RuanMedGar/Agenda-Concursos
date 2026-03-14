@@ -11,7 +11,7 @@ export const UserOnboarding = {
         },
         {
             title: '👤 Sua Identidade Digital',
-            content: 'Não usamos e-mail ou senha. Você possui uma **Identificação Única** anônima. Ela garante que só você possa acessar seus favoritos e checklists.',
+            content: 'Não usamos e-mail ou senha. Seus dados ficam guardados diretamente no seu dispositivo, garantindo sua total privacidade.',
             element: '[data-page="perfil"]',
             buttonText: 'Próximo'
         },
