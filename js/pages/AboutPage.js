@@ -1,6 +1,6 @@
 /**
  * @file AboutPage.js
- * @description Página informativa sobre o projeto, autor e visão do ecossistema.
+ * @description Página informativa sobre o projeto, autor e regras de governança.
  */
 
 export class AboutPage {
@@ -37,8 +37,8 @@ export class AboutPage {
                             <i class="ph-bold ph-question text-2xl"></i>
                         </div>
                         <div class="flex-1">
-                            <h2 class="card-title mb-1 text-primary">Dúvidas ou Dificuldades?</h2>
-                            <p class="text-muted text-sm">Acesse nossa Central de Ajuda para perguntas frequentes, regras de votação e detalhes sobre privacidade.</p>
+                            <h2 class="card-title mb-1">Dúvidas ou Dificuldades?</h2>
+                            <p class="text-muted">Acesse nossa Central de Ajuda para entender melhor os conceitos de P2P, Votações e como manter seus dados seguros.</p>
                         </div>
                         <a href="#/ajuda" class="btn btn-primary btn-sm px-4">Ir para Ajuda</a>
                     </div>
@@ -48,13 +48,14 @@ export class AboutPage {
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">ℹ️ O que é a Agenda Residência?</h2>
                      <p class="mb-4">
-                        A <strong>Agenda Residência</strong> é uma <strong>agenda compartilhada</strong> dos certames de residência do Brasil. Você <strong>edita uma vez, todos se beneficiam</strong>. Outra pessoa edita por você, você recebe <strong>mastigadinho</strong> na sua agenda resumida. 🤝
+                        A <strong>Agenda Residência</strong> é isso, uma <strong>agenda compartilhada</strong> dos certames de residência do Brasil. Você <strong>edita uma vez, todos se beneficiam</strong>. Outra pessoa edita por você, você recebe <strong>mastigadinho</strong> na sua agenda resumida. 🤝
+                        Para evitar espertinhos, <strong>tudo é votado</strong> antes da aprovação. Basicamente, uma <strong>agenda por pares</strong>. ⚖️
                     </p>
-                    <p class="mb-4">
-                        É uma ferramenta <strong>descentralizada e colaborativa</strong> projetada para reunir informações sobre os processos seletivos de residência médica no Brasil em um único lugar e <strong>encerrar o edital-hell</strong>. 🛡️
+                     <p class="mb-4">
+                        A <strong>Agenda Residência</strong> é uma ferramenta <strong>descentralizada e colaborativa</strong> projetada para reunir informações sobre os processos seletivos de residência médica no Brasil em um único lugar e <strong>encerrar o edital-hell</strong>. 🛡️
                     </p>
                     <p>
-                        Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong>. Basicamente, uma <strong>agenda por pares</strong>, onde a comunidade decide o que é verdade através de votos. ⚖️
+                        Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong> e a sincronização ocorre conforme são editados, enquanto tem gente online ao mesmo tempo. 🌐
                     </p>
                 </div>
 
@@ -81,7 +82,7 @@ export class AboutPage {
                         </li>
                     </ul>
                     <p class="mb-4">
-                        E bem, se tem uma coisa que nossa área precisa é de <strong>bons sistemas de informação</strong>. Quant as vezes você já quis matar um sistema de prontuário? 😅 <br>
+                        E bem, se tem uma coisa que nossa área precisa é de <strong>bons sistemas de informação</strong>. Quantas vezes você já quis matar um sistema de prontuário? 😅 <br>
                         Foi nesse sentido que eu me <strong>reconciliei com minhas duas habilidades</strong>.
                     </p>
                     <p class="mb-4">
@@ -96,36 +97,33 @@ export class AboutPage {
                     </p>
                 </div>
 
-                <!-- PWA Install (Contextual) -->
-                <div id="about-pwa-card" class="card mb-6 border-2 border-primary/30 bg-primary/5 hidden text-center md:text-left">
-                    <div class="flex flex-col md:flex-row items-center gap-4">
+                <div id="about-pwa-card" class="card mb-6 border-2 border-primary/30 bg-primary/5 hidden">
+                    <div class="flex items-center gap-4">
                         <div class="p-3 bg-primary rounded-xl text-white">
                             <i class="ph-bold ph-download-simple text-2xl"></i>
                         </div>
                         <div class="flex-1">
                             <h2 class="card-title mb-1">Instalar Aplicativo (PWA)</h2>
-                            <p class="text-muted text-sm">Acesse a Agenda com um clique pela sua tela de início, com carregamento instantâneo.</p>
+                            <p class="text-muted">Acesse a Agenda com um clique pela sua tela de início, com carregamento instantâneo e ícone dedicado.</p>
                         </div>
-                        <button id="btn-install-pwa-about" class="btn btn-primary btn-sm px-6">Instalar Agora</button>
+                        <button id="btn-install-pwa-about" class="btn btn-primary btn-sm px-4">Instalar</button>
                     </div>
                 </div>
 
-                <!-- 4. MedCollab e Versão -->
                 <div class="card mb-6">
                     <h2 class="card-title mb-4">✨ MedCollab</h2>
                     <p>
-                       A <strong>Agenda residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de <strong>priorizar a colaboração</strong> e o <strong>conhecimento compartilhado</strong> entre médicos. ✨
+                       A <strong>Agenda residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de <strong>priorizar a colaboração</strong> e o <strong>conhecimento compartilhado</strong> entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo. ✨
                     </p>
                     <p class="mt-4">
-                       Contato: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. 🚀
+                       Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
                     </p>
                 </div>
-
-                <div class="text-center mt-8 p-6 opacity-80">
-                    <span id="btn-show-changelog" class="badge badge-info px-4 py-2 font-mono shadow-sm cursor-pointer hover:opacity-100 transition-all border border-primary/20" style="background: var(--bg-card); color: var(--primary);" title="Ver Histórico de Versões">
+                <div class="text-center mt-8">
+                    <span id="btn-show-changelog" class="badge badge-info px-3 py-1 font-mono shadow-sm cursor-pointer hover:opacity-80 transition-opacity" style="background: var(--primary); color: white;" title="Ver Histórico de Versões">
                         Versão ${APP_VERSION}
                     </span>
-                    <p class="text-muted text-xs mt-3">✨ MedCollab • ${new Date().getFullYear()}</p>
+                    <p class="text-muted mt-2">✨ MedCollab • ${new Date().getFullYear()}</p>
                 </div>
             </div>
         `;
