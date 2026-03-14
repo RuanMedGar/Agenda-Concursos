@@ -84,8 +84,23 @@ export class PerfilPage {
                         </div>
                         <div class="p-6">
                             <div class="flex flex-col items-center space-y-8">
-                                <!-- Avatar Centralizado -->
-                                <div class="flex flex-col items-center gap-4">
+                                <!-- Formulário (Topo) -->
+                                <div class="w-full space-y-5">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                        <div class="form-group">
+                                            <label class="form-label text-[10px] uppercase font-bold text-muted tracking-widest mb-2 block text-center sm:text-left">Nome</label>
+                                            <input type="text" id="input-nome" class="form-input !bg-gray-50/50 text-center" value="${this.escapeHtml(this.nomeAtual.split(' ')[0] || '')}" placeholder="Seu nome">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label text-[10px] uppercase font-bold text-muted tracking-widest mb-2 block text-center sm:text-left">Sobrenome</label>
+                                            <input type="text" id="input-sobrenome" class="form-input !bg-gray-50/50 text-center" value="${this.escapeHtml(this.nomeAtual.split(' ').slice(1).join(' ') || '')}" placeholder="Seu sobrenome">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Avatar (Meio) -->
+                                <div class="flex flex-col items-center gap-4 py-4 border-y border-gray-50 w-full">
+                                    <label class="form-label text-[10px] uppercase font-bold text-muted tracking-widest mb-2 block">Identidade Visual</label>
                                     <div class="avatar-preview-container shadow-lg" style="width: 130px; height: 130px; border-radius: 50%; overflow: hidden; background: #ffffff; display: flex; align-items: center; justify-content: center; border: 4px solid var(--primary-light); cursor: pointer; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);" id="btn-change-emoji-main" title="Mudar Emoji">
                                         ${this.avatarAtual
                 ? `<img src="${this.avatarAtual}" style="width: 100%; height: 100%; object-fit: cover;" id="perfil-avatar-preview">`
@@ -103,23 +118,10 @@ export class PerfilPage {
                                     ${this.avatarAtual ? `<button class="btn btn-xs text-danger hover:underline" id="btn-remover-avatar" style="font-size: 11px; background: none; border: none; cursor: pointer;">Remover Foto</button>` : ''}
                                 </div>
 
-                                <!-- Formulário Unificado -->
-                                <div class="w-full space-y-6 pt-2 border-t border-gray-50">
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                        <div class="form-group">
-                                            <label class="form-label text-[10px] uppercase font-bold text-muted tracking-widest mb-2 block">Nome</label>
-                                            <input type="text" id="input-nome" class="form-input !bg-gray-50/50" value="${this.escapeHtml(this.nomeAtual.split(' ')[0] || '')}" placeholder="Seu nome">
-                                        </div>
-                                        <div class="form-group">
-                                            <label class="form-label text-[10px] uppercase font-bold text-muted tracking-widest mb-2 block">Sobrenome</label>
-                                            <input type="text" id="input-sobrenome" class="form-input !bg-gray-50/50" value="${this.escapeHtml(this.nomeAtual.split(' ').slice(1).join(' ') || '')}" placeholder="Seu sobrenome">
-                                        </div>
-                                    </div>
-                                    
-                                    <button class="btn btn-primary w-full py-4 rounded-xl shadow-md hover:scale-[1.01] transition-all font-bold" id="btn-salvar-perfil">
-                                        Salvar Alterações
-                                    </button>
-                                </div>
+                                <!-- Ação Final -->
+                                <button class="btn btn-primary w-full py-4 rounded-xl shadow-md hover:scale-[1.01] transition-all font-bold" id="btn-salvar-perfil">
+                                    Salvar Alterações
+                                </button>
                             </div>
                         </div>
                     </div>
