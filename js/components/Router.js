@@ -13,6 +13,7 @@ import { VotacoesPage } from '../pages/VotacoesPage.js';
 import { PerfilPage } from '../pages/PerfilPage.js';
 import { AboutPage } from '../pages/AboutPage.js';
 import { BatchImportPage } from '../pages/BatchImportPage.js';
+import { AjudaPage } from '../pages/AjudaPage.js';
 
 /**
  * @class Router
@@ -107,6 +108,9 @@ export class Router {
                 break;
             case 'sobre':
                 this.currentPage = new AboutPage();
+                break;
+            case 'ajuda':
+                this.currentPage = new AjudaPage();
                 break;
             default:
                 // Fallback para rota desconhecida
