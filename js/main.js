@@ -64,6 +64,11 @@ class App {
             // Gerencia os FABs (Floating Action Buttons) globais para Mobile
             this.setupFABs();
 
+            // Inicializa o Onboarding Interativo (Guia de Boas-Vindas)
+            const { UserOnboarding } = await import('./components/UserOnboarding.js');
+            await UserOnboarding.init();
+
+
 
 
             // Sincronia via URL (?sync=ABCDEF) - Suporte a QR Code Nativo

@@ -1,61 +1,68 @@
-# Plano de Implementação Técnico — Issue #10 (Batch IA Parser)
+# Plano de Implementação Técnico — Sistema de Educação do Usuário
 
-Este documento detalha o refinamento da arquitetura para a funcionalidade de **Importação em Lote** do sistema Agenda Residência.
+Este documento detalha a implementação das camadas de ajuda e onboarding para o Agenda Residência.
 
-## ⚙️ Arquitetura de Fluxo (Pipeline)
+## ⚙️ Camada 1: Onboarding Interativo
 
-O processo de ingestão de um edital segue as seguintes etapas:
+### Arquitetura
+O sistema será disparado pelo `main.js` ao detectar que o usuário não possui a flag `onboarding_completed` no `localStorage`.
 
-1.  **Ingestão:** Upload de múltiplos arquivos (PDF, DOCX, TXT) via `FileService`.
-2.  **Preparação:** Extração de texto plano (pdf.js e mammoth.js).
-3.  **Processamento IA:** Chamada ao `AIProcessorService` para geração do JSON estruturado via Master Prompt.
-4.  **Refinamento Sônico (Similaridade):** Uso do `js/utils/stringUtils.js` -> `similaridade` para fazer o "Smart Match" de nomes extraídos com registros existentes no banco.
-5.  **Revisão do Usuário (Draft):** Ajustes manuais na interface.
-6.  **Padrões de Validação:** Checagem de integridade lógica (Datas e Vagas).
-7.  **Proposta P2P:** Envio do lote para a rede através de uma votação de tipo `batch_criar`.
+### Fluxo de Passos
+1.  **Welcome**: "Sua agenda é 100% sua". Foco em soberania.
+2.  **Identidade**: Apontar para o ID no perfil. Explicar que não há senha, apenas sua chave secreta.
+3.  **Rede**: Focar no ícone de conexão. Explicar que você troca dados diretamente com outros médicos.
+4.  **Colaboração**: Mostrar o botão de propor alteração. Explicar o consenso.
 
 ---
 
-## 🛠️ Detalhes da Refatoração (`BatchImportPage.js`)
+## ⚙️ Camada 2: Central de Ajuda & Manual
 
-### Vínculo Automático por Similaridade
-A função `autoCorrectData()` será aprimorada para:
--   **Instituições:** Se a similaridade for > 0.85, vincular o ID local automaticamente e exibir como "Vínculo Detectado".
--   **Programas:** O mesmo processo será aplicado à lista de especialidades extraídas do edital, mapeando-as para a árvore oficial de programas da residência médica.
+### Estrutura de Rotas (`Router.js`)
+- Adicionar `/ajuda` mapeada para `AjudaPage.js`.
+- O conteúdo será segmentado por âncoras (`#p2p`, `#backups`, `#votos`) para permitir links diretos dos tooltips.
 
+### Mapeamento de Termos (`js/utils/help-map.js`)
+Um dicionário centralizado para os tooltips contextuais:
 ```javascript
-// Exemplo de integração (js/utils/stringUtils.js)
-import { similaridade } from '../utils/stringUtils.js';
-
-// No loop de programas:
-const sim = similaridade(p.nome, existing.especialidade);
-if (sim > 0.85) p.matchedId = existing.id;
+export const HelpMap = {
+  'p2p': {
+    title: 'O que é P2P?',
+    summary: 'Conexão direta entre navegadores sem servidor central.',
+    link: '/ajuda#p2p'
+  },
+  'cid': {
+    title: 'Root CID',
+    summary: 'O identificador único da versão atual do seu banco de dados.',
+    link: '/ajuda#fireproof'
+  }
+}
 ```
 
-### Validação de Integridade Lógica
-A aba de Validação (Step 3) deve executar as seguintes checagens:
--   **Consistência de Datas:** `dataInicio` <= `dataFim` para todas as etapas.
--   **Vagas Positivas:** Todas as quantidades devem ser inteiros > 0.
--   **Relacionamentos:** Cada vaga deve estar associada a um programa que conste na lista de programas do certame.
+---
 
-### Redes e P2P (Votação Granular)
-O `VotacaoService.proporLote` encapsula o JSON do rascunho. Durante a votação:
--   Os peers da rede podem votar "Sim" ou "Não" para o lote todo ou para itens individuais (Sub-votos).
--   Se um item (ex: Etapa de Inscrição com data errada) for rejeitado por maioria, ele é removido do lote final no momento da aprovação (`_aplicarBatchComplexo`), mas o restante das informações (Vagas e Especialidades) é preservado e inserido.
+## 🛠️ Detalhes de Componentização
+
+### Componente `InfoBubble`
+- Um pequeno elemento HTML que renderiza um `(?)`.
+- Ao clicar, abre um `Modal` ou `Toast` persistente com o sumário do `HelpMap` e o link "Ler Manual completo".
+
+### Persistência do Estado
+- `localStorage.setItem('agenda_onboarding_done', 'true')` após conclusão.
+- Função `App.resetOnboarding()` para limpar a flag e recarregar a página.
 
 ---
 
 ## 🧪 Estratégia de Testes
 
-1.  **Parser Unitário:** Validar que `FileService` extrai o texto corretamente de arquivos "limpos" (texto real).
-2.  **Sanidade do Prompt:** Testar se o retorno da IA (OpenAI/Gemini) mantém o schema JSON esperado.
-3.  **Similaridade Mockada:** Testar se programas com nomes ligeiramente diferentes (ex: "Gastro" v. "Gastroenterologia") são vinculados corretamente.
-4.  **Teste de Integridade P2P:** Simular dois peers votando em um lote, um deles desmarcando um item, para validar a resolução granular final.
+1.  **Primeiro Acesso**: Limpar LocalStorage e validar se o tour inicia automaticamente.
+2.  **Navegação**: Verificar se os links dos tooltips caem nas âncoras corretas do manual.
+3.  **Responsividade**: Testar o tour em telas mobile (elementos podem ficar escondidos pelo teclado ou sidebar).
+4.  **Performance**: Garantir que o carregamento da biblioteca de tour não atrase o First Paint do app.
 
 ---
 
 ## 📅 Roadmap de Entrega
-1.  **Refatoração do `BatchImportPage.js`** (async/await e similaridade).
-2.  **Criação do `SchemaValidatorService`**.
-3.  **Melhoria das mensagens de erro na UI**.
-4.  **Validação de ponta-a-ponta (P2P)**.
+1.  **Setup de Rota e Manual Base** (Markdown).
+2.  **Implementação do HelpMap e InfoBubbles**.
+3.  **Engine de Tour Integrada**.
+4.  **Polimento Visual e Ilustrações**.

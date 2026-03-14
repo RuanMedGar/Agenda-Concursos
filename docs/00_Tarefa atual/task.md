@@ -1,39 +1,39 @@
-# Tarefa: 🦾 Automação — Cadastro em Lote (Batch/IA)
+# Tarefa: ✨ Sistema de Educação do Usuário (Onboarding + Manual)
 
 ## 🎯 Objetivo
-Habilitar a extração automatizada de editais completos (períodos, vagas e especialidades) a partir de arquivos PDF ou textos puros utilizando Inteligência Artificial (BYOK - Bring Your Own Key) e garantir a integridade dos dados via consenso P2P.
+Reduzir a barreira de entrada e educar o usuário sobre os conceitos inovadores do app (P2P, Local-first, Votação Descentralizada) através de um tour interativo e uma Central de Ajuda detalhada.
 
 ## 🛠️ Problema Atual
-O cadastro de novos editais é manual, lento e sujeito a erros de digitação. Já existe uma estrutura básica no `BatchImportPage.js`, mas faltam validações de schema, automação de vínculos (similaridade) e polimento de UX.
+O Agenda Residência utiliza tecnologias que rompem com o modelo tradicional de "conta e servidor". Usuários novos podem ficar confusos sobre como os dados são salvos, por que não precisam de login e como funciona a rede P2P de médicos.
 
 ## 📋 Checklist de Execução
 
-### 1. Inteligência de Vínculos (Similaridade)
-- [x] Utilizar `js/utils/stringUtils.js` -> `similaridade` para mapear nomes de instituições extraídas para IDs no banco local.
-- [x] Aplicar a mesma lógica para **Programas/Especialidades**, vinculando nomes extraídos (ex: "Clínica Med.") aos nomes padronizados (ex: "Clínica Médica").
-- [x] Implementar auto-vínculo imediato ao carregar o rascunho.
+### 1. Central de Ajuda (Manual)
+- [ ] Criar a rota `/ajuda` no `Router.js`.
+- [ ] Implementar a página de Manual com conteúdo Markdown sobre P2P, Soberania de Dados, Consenso e Backups.
+- [ ] Adicionar botão de acesso na Sidebar e na página "Sobre".
 
-### 2. Validação e Integridade
-- [x] Implementar `SchemaValidatorService` para checar regras de negócio (Datas consistentes, Vagas > 0, etc).
-- [x] Exibir mensagens de erro específicas na aba de "Validação" com botões de "Correção Rápida".
-- [x] Garantir que o `VotacaoService.proporLote` envie os dados higienizados para a rede.
+### 2. Onboarding Interativo (Tour)
+- [ ] Escolher e integrar uma engine de tour (Ex: Shepherd.js ou customizada).
+- [ ] Implementar os passos do tour: Identidade (UUID), Ícone de Rede e Propostas de Votos.
+- [ ] Garantir que o tour dispare apenas no primeiro acesso (via `localStorage`).
+- [ ] Adicionar opção "Refazer Tutorial" no menu de ajuda.
 
-### 3. Melhorias de UI/UX
-- [x] Melhorar exibição de logs de processamento e sincronização de estilos.
-- [ ] Implementar visualização de "Diferenças" mais clara antes do commit final.
-- [x] Corrigir race-conditions de `async/await` no `BatchImportPage.js` (especialmente no `autoCorrectData`).
-- [ ] Sincronizar estilos do `prototype_batch_import.html` com o componente principal.
+### 3. Tooltips Contextuais (Educação JIT)
+- [ ] Criar o componente utilitário `InfoBubble(termId)`.
+- [ ] Criar o mapeamento centralizado de termos em `js/utils/help-map.js`.
+- [ ] Espalhar ícones `(?)` em pontos críticos: Status WebRTC, Root CID no Dashboard e Fluxo de Votação.
 
-### 4. Consenso e P2P
-- [x] Validar o fluxo de "Aprovação Granular" (onde um par pode rejeitar apenas um item do lote sem invalidar o edital).
-- [x] Corrigida máquina de estados de votação P2P para suportar lotes.
-- [x] Implementado fallback de busca por nome para instituições em lotes P2P.
-- [ ] Testar persistência final no `CertamesDAO` após aprovação do lote.
+### 4. Polimento e UX
+- [ ] Integrar ilustrações educativas nas seções do manual.
+- [ ] Garantir responsividade total do manual e do tour em dispositivos mobile.
+- [ ] Validar acessibilidade (Aria-labels nos tooltips e tour).
 
 ## ⚠️ Fora de Escopo (Out of Scope)
-- ❌ **OCR de PDFs Scaneados:** O sistema suporta apenas PDFs de texto e DOCX. Editais salvos como imagem não serão processados nativamente nesta fase.
+- ❌ **Suporte via Chat em tempo real:** A ajuda é estática e educativa, não um suporte técnico direto.
+- ❌ **Tradução para outros idiomas:** Inicialmente apenas em Português (PT-BR).
 
 ## Status 
-- [x] **Plano de implementação definido.**
-- [x] **Extração básica funcional.**
-- [x] **Refatoração de similaridade e validação concluída.**
+- [x] **Plano de sistema definido/unificado.**
+- [ ] **Infraestrutura de ajuda (rota/página) em desenvolvimento.**
+- [ ] **Engine de onboarding em fase de testes.**

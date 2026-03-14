@@ -1,43 +1,43 @@
-# Plano de Testes — Issue #10 (Batch IA Parser)
+# Plano de Testes — Sistema de Educação do Usuário (Onboarding + Manual)
 
-Este plano descreve como validar a nova funcionalidade de importação em lote de editais via IA.
+Este plano descreve como validar a jornada de aprendizado do usuário no app.
 
-## 🧪 1. Testes Unitários e Funcionais (Serviços)
+## 🧪 1. Testes de Onboarding (Primeiro Acesso)
 
-### `FileService`
-- [ ] Testar extração de texto de PDF (Texto real, não imagem).
-- [ ] Testar extração de DOCX com formatação simples.
-- [ ] Validar comportamento quando arquivos corrompidos ou não suportados são enviados.
+### Inicialização
+- [ ] Limpar `localStorage` e recarregar: o tour deve aparecer na primeira tela.
+- [ ] Validar que o tour NÃO aparece se `agenda_onboarding_done` estiver como `true`.
+- [ ] Testar fechamento prematuro: o usuário deve ser perguntado se deseja pular ou se o tour deve ser lembrado depois.
 
-### `AIProcessorService`
-- [ ] Simular retorno JSON da IA com schema correto.
-- [ ] Testar erro em caso de retorno JSON malformado (limpeza de markdown).
-- [ ] Validar master prompt com diferentes provedores (Gemini, Groq, OpenAI).
+### Passos do Tour
+- [ ] Validar se os diálogos do tour estão apontando corretamente para os elementos da UI (Anchor checking).
+- [ ] Testar navegação Próximo/Anterior dentro do tour.
+- [ ] Validar o passo de "Votação" simulando um clique guiado.
 
-### `StringUtils` (Similaridade)
-- [ ] Testar match exato (1.0).
-- [ ] Testar match por substring ("USP SP" v. "Universidade de São Paulo").
-- [ ] Validar threshold de similaridade (> 0.85) para programas de residência comuns.
+## 📱 2. Testes da Central de Ajuda
 
-## 📱 2. Testes de Interface (UI)
+### Navegação
+- [ ] Acessar `/ajuda` via Sidebar.
+- [ ] Acessar `/ajuda` via link na página "Sobre".
+- [ ] Testar âncoras internas: clicar em um link no sumário deve rolar a página para a seção correta.
 
-### Fluxo de Importação (`BatchImportPage`)
-- [ ] **Aba 1 (Input):** Carregamento de APIs Keys (BYOK) salvas no LocalStorage.
-- [ ] **Aba 2 (Draft):** Verificação de preenchimento automático de IDs de instituições e programas ao abrir o rascunho.
-- [ ] **Aba 2 (Edição):** Validar que alterações manuais em campos de rascunho atualizam o estado interno corretamente.
-- [ ] **Aba 3 (Validação):** Exibição de alertas de erro (ex: data final < data início).
-- [ ] **Aba 3 (Ação):** Botão "Corrigir Agora" executando a normalização automática sem erros de UI.
+### Conteúdo
+- [ ] Validar se todas as imagens/ilustrações carregam corretamente.
+- [ ] Checar links externos (GitHub do Trystero, MDN do IndexedDB).
 
-## ⚡ 3. Testes P2P e Consenso (Rede)
+## ⚡ 3. Testes de Tooltips Contextuais (InfoBubbles)
 
-### `VotacaoService`
-- [ ] Propor um lote (Batch Create) e validar broadcast na rede.
-- [ ] Receber um voto "Sim" parcial (desmarcando um item do lote) por um peer secundário.
-- [ ] Validar que ao atingir o consenso, o item desmarcado NÃO entra no banco (`db.put`).
-- [ ] Validar criação correta de registros em cascata no `CertamesDAO`, `EtapasDAO` e `CertameProgramasDAO`.
+### Interação
+- [ ] Clicar no `(?)` ao lado do Status de Rede: deve abrir popup com explicação P2P.
+- [ ] Validar se o link "Saiba Mais" dentro do popup leva ao Manual na seção correta.
+- [ ] Testar tooltips em mobile (Toque longo vs Toque simples).
+
+### Integridade
+- [ ] Garantir que o `HelpMap` tem definições para todos os IDs usados no código.
+- [ ] Testar fallback: se uma `InfoBubble` for chamada com um ID inexistente, não deve quebrar a UI (exibir "Ajuda não encontrada").
 
 ## 📈 4. Critérios de Aceite
-- [ ] O edital completo deve ser importado em menos de 1 minuto (incluindo tempo de IA).
-- [ ] Pelo menos 80% das instituições conhecidas devem ser vinculadas automaticamente via similaridade.
-- [ ] O erro de JSON malformado deve ser tratado com mensagem amigável para o usuário.
-- [ ] A votação de lote deve permitir aprovado/rejeitado granularmente sem quebrar o consenso.
+- [ ] 100% das âncoras de "Saiba Mais" nos tooltips devem funcionar.
+- [ ] O tour deve ser concluído sem erros de console mesmo se o elemento alvo ainda estiver carregando.
+- [ ] O manual deve ser legível em telas a partir de 320px de largura.
+- [ ] A inclusão do sistema de ajuda não deve aumentar o bundle inicial do JS em mais de 15KB (gzip).

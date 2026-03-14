@@ -9,6 +9,8 @@
 @import url('css/responsive.css');
 @import url('css/components/votacao-card.css');
 @import url('css/components/batch-super-card.css');
+@import url('css/components/onboarding.css');
+
 
 /* Customizations or overrides can go here */
 .hidden {
