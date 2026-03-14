@@ -90,8 +90,7 @@ export const SupabaseService = {
             const { error: dbError } = await this.client
                 .from('snapshots')
                 .insert([{
-                    cid: rootCID,
-                    created_at: new Date().toISOString()
+                    cid: rootCID
                 }]);
 
             if (dbError) throw dbError;
@@ -132,14 +131,16 @@ export const SupabaseService = {
     async signS3Request(path, method = 'GET') {
         if (!await this.init()) throw new Error('Supabase not initialized');
 
+        // Extrai o CID do path (ex: "bafy...car" -> "bafy...")
+        const cid = path.split('/').pop()?.split('.').shift() || null;
+
         const { data, error } = await this.client.functions.invoke('fireproof-s3-sign', {
-            body: { path, method }
+            body: { path, method, cid }
         });
 
         if (error) throw error;
         if (!data) throw new Error('No signature received');
 
-        // Retorna o objeto esperado pelo fireproof (signedUrl ou o objeto de upload)
         return data;
     },
 

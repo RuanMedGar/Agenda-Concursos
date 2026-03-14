@@ -5,10 +5,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS, DELETE',
 }
 
 serve(async (req) => {
+    // 1. Lidar com requisições OPTIONS (CORS Preflight)
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders })
     }
@@ -19,38 +19,21 @@ serve(async (req) => {
             Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
         )
 
-        const { path, method, cid } = await req.json()
+        // 2. Extrair dados da requisição do conector Fireproof
+        const { path, method } = await req.json()
 
         if (!path) {
             throw new Error('Path is required')
         }
 
-        console.log(`[Fireproof Sign] Method: ${method}, Path: ${path}, CID: ${cid}`)
+        console.log(`[Fireproof Sign] Method: ${method}, Path: ${path}`)
 
-        // Trava de segurança: Somente quem tem a Service Role Key pode deletar do bucket
-        const authHeader = req.headers.get('Authorization')
-        const isServiceRole = authHeader === `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`
+        // 3. Gerar URL assinada (Upload ou Download)
+        // Fireproof v0.24 S3 connector usa URLs assinadas para persistência e resgate.
 
         let result;
-
-        // 1. Lógica para evitar duplicidade (INSERT/PUT)
         if (method === 'PUT' || method === 'POST') {
-            // Se o CID for fornecido, verifica se já existe na tabela de snapshots
-            if (cid) {
-                const { data: existing } = await supabaseClient
-                    .from('snapshots')
-                    .select('cid')
-                    .eq('cid', cid)
-                    .single()
-
-                if (existing) {
-                    return new Response(
-                        JSON.stringify({ error: 'Conflict', message: 'Snapshot já existe no sistema.', alreadyExists: true }),
-                        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
-                    )
-                }
-            }
-
+            // Para uploads de blocos .car
             const { data, error } = await supabaseClient
                 .storage
                 .from('snapshots')
@@ -58,29 +41,12 @@ serve(async (req) => {
 
             if (error) throw error
             result = data
-
-        } else if (method === 'DELETE') {
-            if (!isServiceRole) {
-                return new Response(
-                    JSON.stringify({ error: 'Unauthorized', message: 'Apenas o sistema via Trigger pode deletar snapshots.' }),
-                    { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
-                )
-            }
-            // 2. Lógica para exclusão (Chamada pela Trigger do Banco)
-            const { data, error } = await supabaseClient
-                .storage
-                .from('snapshots')
-                .remove([path])
-
-            if (error) throw error
-            result = { success: true, deleted: path }
-
         } else {
-            // 3. Lógica para download (GET)
+            // Para downloads (GET)
             const { data, error } = await supabaseClient
                 .storage
                 .from('snapshots')
-                .createSignedUrl(path, 60)
+                .createSignedUrl(path, 60) // Expira em 60 segundos
 
             if (error) throw error
             result = data
