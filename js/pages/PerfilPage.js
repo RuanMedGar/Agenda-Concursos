@@ -80,7 +80,7 @@ export class PerfilPage {
                 <div class="space-y-6">
                     <div class="card h-full">
                         <div class="card-header border-b border-gray-50 pb-3 mb-4">
-                            <h3 class="card-title">Identificação Visual</h3>
+                            <h3 class="card-title" data-help="identidade">Identificação Visual</h3>
                         </div>
                         <div class="p-2 space-y-6">
                             <div class="flex flex-col md:flex-row gap-8 items-center md:items-start">
@@ -174,7 +174,7 @@ export class PerfilPage {
         return `
             <div class="text-center space-y-4 py-2">
                 <div class="px-2 space-y-2">
-                    <h4 class="text-sm font-bold text-gray-800">Sincronize com outro dispositivo</h4>
+                    <h4 class="text-sm font-bold text-gray-800" data-help="sincronia">Sincronize com outro dispositivo</h4>
                     <p class="text-[11px] text-gray-500 leading-relaxed px-4">
                         Pareie dois aparelhos para mesclar seus dados de forma segura. <br>
                         Ideal para migrar entre celular e computador ou tablet.

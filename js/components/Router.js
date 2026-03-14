@@ -14,6 +14,8 @@ import { PerfilPage } from '../pages/PerfilPage.js';
 import { AboutPage } from '../pages/AboutPage.js';
 import { BatchImportPage } from '../pages/BatchImportPage.js';
 import { AjudaPage } from '../pages/AjudaPage.js';
+import { InfoBubble } from './InfoBubble.js';
+
 
 /**
  * @class Router
@@ -48,7 +50,7 @@ export class Router {
      * Cuida do desmonte da pagina anterior e montagem da nova.
      * @param {boolean} force - Se verdadeiro, recarrega a pagina mesmo se for a mesma rota.
      */
-    handleRoute(force = false) {
+    async handleRoute(force = false) {
         // Rota padrao eh agenda se o hash estiver vazio
         const fullHash = window.location.hash || '#/agenda';
 
@@ -120,7 +122,9 @@ export class Router {
 
         // Montagem: Injeta o conteudo da nova pagina no container principal
         if (this.currentPage && this.currentPage.mount) {
-            this.currentPage.mount(this.contentEl, params);
+            await this.currentPage.mount(this.contentEl, params);
+            // Escaneia tooltips contextuais após a montagem da página
+            setTimeout(() => InfoBubble.scan(), 100);
         }
     }
 

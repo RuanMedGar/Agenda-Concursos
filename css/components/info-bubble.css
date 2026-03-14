@@ -1,0 +1,134 @@
+/* Tooltip / InfoBubble Component Styles */
+
+.info-bubble-container {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+    margin-left: 0.25rem;
+    vertical-align: middle;
+}
+
+.info-bubble-trigger {
+    color: var(--primary);
+    opacity: 0.6;
+    cursor: help;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    padding: 2px;
+    border-radius: 50%;
+}
+
+.info-bubble-trigger:hover {
+    opacity: 1;
+    background: var(--primary-light);
+    transform: scale(1.1);
+}
+
+.info-bubble-tooltip {
+    position: absolute;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    width: 280px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+    visibility: hidden;
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    pointer-events: none;
+}
+
+.info-bubble-container:hover .info-bubble-tooltip,
+.info-bubble-container.active .info-bubble-tooltip {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+}
+
+.info-bubble-tooltip h4 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.info-bubble-tooltip p {
+    margin: 0 0 1rem 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--text-color);
+}
+
+.info-bubble-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--primary);
+    text-decoration: none;
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+    width: 100%;
+}
+
+.info-bubble-link:hover {
+    text-decoration: underline;
+}
+
+/* Arrow */
+.info-bubble-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 8px;
+    border-style: solid;
+    border-color: var(--surface) transparent transparent transparent;
+}
+
+.info-bubble-tooltip::before {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 9px;
+    border-style: solid;
+    border-color: var(--border) transparent transparent transparent;
+    margin-top: 1px;
+}
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+    .info-bubble-tooltip {
+        position: fixed;
+        bottom: 2rem;
+        left: 1rem;
+        right: 1rem;
+        width: auto;
+        transform: translateY(20px);
+        margin: 0 auto;
+    }
+
+    .info-bubble-container.active .info-bubble-tooltip {
+        transform: translateY(0);
+    }
+
+    .info-bubble-tooltip::after,
+    .info-bubble-tooltip::before {
+        display: none;
+    }
+}
