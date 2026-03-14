@@ -236,27 +236,28 @@ export const VotacaoService = {
             instituicao: {
                 nome: raw.instituicao?.nome || '',
                 sigla: raw.instituicao?.sigla || null,
-                id: raw.instituicao?.id || raw.instituicao?.matchedId || raw.instituicao?.bancoId || null,
+                id: raw.instituicao?.id || raw.instituicao?.matchedId || raw.instituicao?.bancoId || (raw.instituicao?.isNovo ? (crypto.randomUUID?.() || Date.now().toString(36)) : null),
                 isNovo: raw.instituicao?.isNovo || false
             },
             certame: {
+                id: raw.certame?.id || (crypto.randomUUID?.() || Date.now().toString(36)),
                 ano: raw.certame?.ano || new Date().getFullYear().toString(),
                 semestre: raw.certame?.semestre || "1"
             },
             programas: (raw.programas || []).map(p => ({
-                id: p.id || p._id || crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                id: p.id || p._id || p.matchedId || (crypto.randomUUID?.() || Math.random().toString(36).substr(2)),
                 nome: p.nome || '',
                 tipo: p.tipo || 'Acesso Direto',
                 matchedId: p.matchedId || null
             })),
             vagas: (raw.vagas || []).map(v => ({
-                id: v.id || v._id || crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                id: v.id || v._id || (crypto.randomUUID?.() || Math.random().toString(36).substr(2)),
                 programa: v.programa || '',
                 quantidade: parseInt(v.quantidade) || 0,
                 perfil: v.perfil || 'Ampla'
             })),
             cronograma: (raw.cronograma || []).map(c => ({
-                id: c.id || c._id || crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                id: c.id || c._id || (crypto.randomUUID?.() || Math.random().toString(36).substr(2)),
                 etapa: c.etapa || '',
                 subetapa: c.subetapa || '',
                 perfil: c.perfil || null,
@@ -755,6 +756,39 @@ export const VotacaoService = {
                 status: 'inscricoes_abertas'
             });
 
+            // --- NOVO: Extrair e criar perfis (Única vez por Certame) ---
+            // Para evitar AC duplicada e garantir unicidade, vamos criar um mapa de nomes para IDs
+            const perfisMapeados = {}; // { 'ac': 'ampla', 'ppi': 'id_gerado', ... }
+
+            for (const v of (batch.vagas || [])) {
+                // Limpa e padroniza a string digitada
+                const nomeBruto = (v.perfil && v.perfil.trim()) ? v.perfil.trim() : 'Ampla Concorrência';
+
+                // Cria uma chave única para deduplicação em memória (espaços viram _, sem acentos, lowercase)
+                const key = nomeBruto.toLowerCase()
+                    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                    .replace(/[^a-z0-9]/g, ''); // Letras e números apenas para a chave
+
+                // Se for Ampla ou variante, mapeia direto
+                if (key.includes('ampla') || key === 'ac' || key === 'geral') {
+                    perfisMapeados[key] = 'ampla';
+                    // Padroniza a string visual se por acaso ainda for usada
+                    v.perfil = 'Ampla Concorrência';
+                } else if (!perfisMapeados[key]) {
+                    // Perfil novo descoberto (ex: ppi, pcd) - Criar com ID determinístico baseado no certame
+                    const idPerfil = `perf_${certameId}_${key}`;
+                    perfisMapeados[key] = idPerfil;
+
+                    // Grava no banco apenas 1x (idempotente por ser ID estável)
+                    await PerfisDAO.criar({
+                        id: idPerfil,
+                        certameId: certameId,
+                        nome: nomeBruto.toUpperCase(),
+                        descricao: 'Extraído automaticamente do edital'
+                    });
+                }
+            }
+
             // 2. Programas e Vagas
             for (const p of (batch.programas || [])) {
                 let progId = p.matchedId || p.id || p.bancoId;
@@ -766,39 +800,6 @@ export const VotacaoService = {
                         especialidade: p.nome || 'Especialidade Não Definida',
                         tipo: p.tipo || 'Acesso Direto'
                     });
-                }
-
-                // --- NOVO: Extrair e criar perfis ---
-                // Para evitar AC duplicada e garantir unicidade, vamos criar um mapa de nomes para IDs
-                const perfisMapeados = {}; // { 'ac': 'ampla', 'ppi': 'id_gerado', ... }
-
-                for (const v of (batch.vagas || [])) {
-                    // Limpa e padroniza a string digitada
-                    const nomeBruto = (v.perfil && v.perfil.trim()) ? v.perfil.trim() : 'Ampla Concorrência';
-
-                    // Cria uma chave única para deduplicação em memória (espaços viram _, sem acentos, lowercase)
-                    const key = nomeBruto.toLowerCase()
-                        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                        .replace(/[^a-z0-9]/g, ''); // Letras e números apenas para a chave
-
-                    // Se for Ampla ou variante, mapeia direto
-                    if (key.includes('ampla') || key === 'ac' || key === 'geral') {
-                        perfisMapeados[key] = 'ampla';
-                        // Padroniza a string visual se por acaso ainda for usada
-                        v.perfil = 'Ampla Concorrência';
-                    } else if (!perfisMapeados[key]) {
-                        // Perfil novo descoberto (ex: ppi, pcd)
-                        const idPerfil = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substr(2, 4);
-                        perfisMapeados[key] = idPerfil;
-
-                        // Grava no banco apenas 1x
-                        await PerfisDAO.criar({
-                            id: idPerfil,
-                            certameId: certameId,
-                            nome: nomeBruto.toUpperCase(), // PPI em maiusculo fica meior
-                            descricao: 'Extraído automaticamente do edital'
-                        });
-                    }
                 }
 
                 const vagasPrograma = (batch.vagas || []).filter(v => v.programa === p.nome);
