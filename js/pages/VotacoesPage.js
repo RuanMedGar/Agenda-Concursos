@@ -384,7 +384,7 @@ export class VotacoesPage {
 
         container.innerHTML = `
             <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
-                <h1 class="page-title" data-help="consenso">🗳️ Votações</h1>
+                <h1 class="page-title" data-help="consenso" data-placement="bottom">🗳️ Votações</h1>
             </div>
             
             <div class="tabs" style="overflow-x: auto; white-space: nowrap; padding-bottom: 5px;">

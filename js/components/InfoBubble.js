@@ -24,14 +24,14 @@ export class InfoBubble {
         if (!targetEl) return;
 
         const container = document.createElement('span');
-        container.className = 'info-bubble-container';
+        container.className = `info-bubble-container ${options.placement || ''}`;
 
         const trigger = document.createElement('span');
         trigger.className = 'info-bubble-trigger';
         trigger.innerHTML = options.icon || '<i class="ph ph-question"></i>';
 
         const tooltip = document.createElement('div');
-        tooltip.className = 'info-bubble-tooltip';
+        tooltip.className = `info-bubble-tooltip ${options.placement || ''}`;
         tooltip.innerHTML = `
             <h4><i class="ph ph-info"></i> ${helpData.title}</h4>
             <p>${helpData.summary}</p>
@@ -74,9 +74,11 @@ export class InfoBubble {
         const targets = document.querySelectorAll('[data-help]');
         targets.forEach(el => {
             const key = el.getAttribute('data-help');
+            const placement = el.getAttribute('data-placement');
             if (key && !el.querySelector('.info-bubble-container')) {
-                this.inject(key, el);
+                this.inject(key, el, { placement });
             }
         });
     }
+
 }

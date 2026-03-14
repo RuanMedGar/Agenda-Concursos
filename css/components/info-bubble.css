@@ -45,6 +45,18 @@
     pointer-events: none;
 }
 
+/* Placement: Bottom (Tooltip goes down) */
+.info-bubble-tooltip.bottom {
+    bottom: auto;
+    top: 125%;
+    transform: translateX(-50%) translateY(-10px);
+}
+
+.info-bubble-container:hover .info-bubble-tooltip.bottom,
+.info-bubble-container.active .info-bubble-tooltip.bottom {
+    transform: translateX(-50%) translateY(0);
+}
+
 .info-bubble-container:hover .info-bubble-tooltip,
 .info-bubble-container.active .info-bubble-tooltip {
     visibility: visible;
@@ -109,6 +121,21 @@
     border-style: solid;
     border-color: var(--border) transparent transparent transparent;
     margin-top: 1px;
+}
+
+/* Arrow for Bottom placement */
+.info-bubble-tooltip.bottom::after {
+    top: auto;
+    bottom: 100%;
+    border-color: transparent transparent var(--surface) transparent;
+}
+
+.info-bubble-tooltip.bottom::before {
+    top: auto;
+    bottom: 100%;
+    border-color: transparent transparent var(--border) transparent;
+    margin-top: 0;
+    margin-bottom: 1px;
 }
 
 /* Mobile adjustments */
