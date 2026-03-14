@@ -64,10 +64,6 @@ class App {
             // Gerencia os FABs (Floating Action Buttons) globais para Mobile
             this.setupFABs();
 
-            // Inicializa o Onboarding Interativo (Guia de Boas-Vindas)
-            const { UserOnboarding } = await import('./components/UserOnboarding.js');
-            await UserOnboarding.init();
-
 
 
 
@@ -392,6 +388,11 @@ class App {
         document.getElementById('modal-overlay').classList.remove('active');
 
         import('./components/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${displayName}!`));
+
+        // Inicializa o Onboarding Interativo apenas após o usuário se identificar
+        import('./components/UserOnboarding.js').then(({ UserOnboarding }) => {
+            UserOnboarding.init();
+        });
     }
 
     /**
