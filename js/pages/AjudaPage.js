@@ -1,7 +1,7 @@
 /**
  * AjudaPage.js
  * Página da Central de Ajuda do Agenda Residência.
- * Fornece educação sobre P2P, privacidade, sincronização e o sistema de votação.
+ * Focada em Perguntas Frequentes (FAQ) e suporte ao usuário.
  */
 export class AjudaPage {
     constructor() {
@@ -11,118 +11,76 @@ export class AjudaPage {
     async mount() {
         this.render();
         this.setupListeners();
-
-        // Scroll para tópico específico se houver parâmetro na URL
-        const urlParams = new URLSearchParams(window.location.hash.split('?')[1]);
-        const topic = urlParams.get('topic');
-        if (topic) {
-            setTimeout(() => {
-                const element = document.getElementById(`help-${topic}`);
-                if (element) {
-                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    element.classList.add('highlight-section');
-                    setTimeout(() => element.classList.remove('highlight-section'), 2000);
-                }
-            }, 300);
-        }
     }
 
     render() {
         this.container.innerHTML = `
-            <div class="page-container animate-fade-in">
-                <header class="page-header">
-                    <h1 class="page-title">
+            <div class="page-container animate-fade-in max-w-4xl mx-auto">
+                <header class="page-header text-center mb-10">
+                    <h1 class="page-title text-3xl mb-2">
                         <i class="ph ph-question text-primary"></i> Central de Ajuda
                     </h1>
-                    <p class="text-muted">Entenda como funciona o primeiro app médico local-first e descentralizado.</p>
+                    <p class="text-muted">Tire suas dúvidas e aprenda a usar o app.</p>
                 </header>
 
-                <div class="help-grid">
-                    <!-- Sidebar de Navegação Rápida -->
-                    <aside class="help-sidebar card">
-                        <nav>
-                            <ul class="help-nav-list">
-                                <li><a href="#help-p2p"><i class="ph ph-globe"></i> O que é P2P?</a></li>
-                                <li><a href="#help-identidade"><i class="ph ph-fingerprint"></i> Sua Identidade</a></li>
-                                <li><a href="#help-consenso"><i class="ph ph-users-three"></i> Votação e Consenso</a></li>
-                                <li><a href="#help-fireproof"><i class="ph ph-database"></i> Onde ficam meus dados?</a></li>
-                                <li><a href="#help-sincronia"><i class="ph ph-arrows-left-right"></i> Sincronização</a></li>
-                                <li><a href="#help-faq"><i class="ph ph-chat-circle-dots"></i> Perguntas Frequentes</a></li>
-                            </ul>
-                        </nav>
-                        <div class="help-footer mt-6 pt-4 border-t">
-                            <button id="btn-restart-tour" class="btn btn-secondary btn-sm w-full">
-                                <i class="ph ph-play"></i> Refazer Guia Inicial
-                            </button>
-                        </div>
-                    </aside>
-
-                    <!-- Conteúdo Principal -->
-                    <div class="help-content-area">
-                        
-                        <section id="help-p2p" class="help-section card">
-                            <h2><i class="ph-fill ph-globe-hemisphere-west"></i> O que é P2P?</h2>
-                            <p>P2P (Peer-to-Peer ou "Ponto a Ponto") significa que este aplicativo não depende de um servidor central gigante no meio de tudo.</p>
-                            <div class="help-feature-box">
-                                <strong>Diferente de apps comuns:</strong> No modelo tradicional, tudo o que você faz vai para um servidor. No P2P, seu navegador conversa diretamente com o navegador de outros médicos conectados.
-                            </div>
-                            <p>Isso garante que o sistema seja **indestrutível**: enquanto houver dois médicos com o app aberto, a rede continua viva.</p>
-                        </section>
-
-                        <section id="help-identidade" class="help-section card">
-                            <h2><i class="ph-fill ph-fingerprint"></i> Sua Identidade Digital</h2>
-                            <p>Privacidade é nosso pilar. Por isso, **não pedimos seu e-mail, telefone ou senha**.</p>
-                            <ul>
-                                <li><strong>Anônimo por padrão:</strong> Seu nome de exibição é apenas para os outros médicos saberem quem votou ou propôs algo.</li>
-                                <li><strong>Identificação Única:</strong> O sistema gera uma chave secreta no seu dispositivo. Ela é o seu "passaporte".</li>
-                                <li><strong>Aviso Importante:</strong> Se você limpar todos os dados do navegador ou trocar de celular sem sincronizar, você perderá seus favoritos.</li>
-                            </ul>
-                        </section>
-
-                        <section id="help-consenso" class="help-section card">
-                            <h2><i class="ph-fill ph-users-three"></i> Como funciona a Votação?</h2>
-                            <p>Como não há um "dono" do sistema, a verdade sobre os editais é decidida pela comunidade médica.</p>
-                            <div class="help-steps">
-                                <div class="help-step"><span class="step-num">1</span> <strong>Proposta:</strong> Você percebe uma data errada e sugere a correção.</div>
-                                <div class="help-step"><span class="step-num">2</span> <strong>Propagação:</strong> Sua sugestão viaja pela rede P2P para todos os médicos online.</div>
-                                <div class="help-step"><span class="step-num">3</span> <strong>Consenso:</strong> Outros usuários votam. Quando o quórum é atingido, a data muda automaticamente para todo mundo!</div>
-                            </div>
-                        </section>
-
-                        <section id="help-fireproof" class="help-section card">
-                            <h2><i class="ph-fill ph-database"></i> Onde os dados ficam guardados?</h2>
-                            <p>Seus dados moram no seu celular/computador. Usamos tecnologias de banco de dados local que permitem que o app funcione 100% offline.</p>
-                            <p>Quando você marca uma prova como favorita ou faz um checklist, essa informação é gravada instantaneamente no seu armazenamento local persistente (IndexedDB).</p>
-                        </section>
-
-                        <section id="help-sincronia" class="help-section card">
-                            <h2><i class="ph-fill ph-arrows-left-right"></i> Sincronização e Multi-dispositivos</h2>
-                            <p>Quer levar seus dados do computador para o celular? É fácil e sem cadastro.</p>
-                            <ol>
-                                <li>Vá em <strong>Perfil</strong> no dispositivo "antigo".</li>
-                                <li>Clique em <strong>Sincronizar Dispositivo</strong>.</li>
-                                <li>No dispositivo novo, escolha "Receber Sincronia" e aponte a câmera para o QR Code.</li>
-                            </ol>
-                            <p>Em segundos, toda a sua agenda e favoritos são clonados de um aparelho para o outro via rede direta.</p>
-                        </section>
-
-                        <section id="help-faq" class="help-section card">
-                            <h2><i class="ph-fill ph-chat-circle-dots"></i> Perguntas Frequentes</h2>
-                            <div class="faq-item">
-                                <strong>O app é gratuito?</strong>
-                                <p>Sim, e sempre será. O código é aberto e mantido pela comunidade médica e voluntários.</p>
-                            </div>
-                            <div class="faq-item">
-                                <strong>Posso usar sem internet?</strong>
-                                <p>Sim! Você consegue ver toda a sua agenda e checklists offline. A internet só é necessária para receber atualizações de novos editais ou sincronizar com outros aparelhos.</p>
-                            </div>
-                            <div class="faq-item">
-                                <strong>Meus dados estão seguros?</strong>
-                                <p>Sim. Como nenhum dado privado sai do seu aparelho, não há um servidor central que possa ser invadido para roubar suas informações.</p>
-                            </div>
-                        </section>
-
+                <div class="help-content-area">
+                    
+                    <!-- Destaque: Tutorial Inicial -->
+                    <div class="card mb-8 bg-primary/5 border-2 border-primary/10 text-center">
+                        <h2 class="text-lg font-bold text-primary mb-2">Precisa de um guia rápido?</h2>
+                        <p class="mb-4 text-muted">Se você pulou o tutorial de boas-vindas ou quer ver os passos novamente, clique abaixo.</p>
+                        <button id="btn-restart-tour" class="btn btn-primary mx-auto">
+                            <i class="ph ph-play"></i> Iniciar Tour Interativo
+                        </button>
                     </div>
+
+                    <div class="card help-section">
+                        <h2 class="mb-6"><i class="ph-fill ph-chat-circle-dots"></i> Perguntas Frequentes (FAQ)</h2>
+                        
+                        <div class="faq-item">
+                            <strong>O app é gratuito?</strong>
+                            <p>Sim, e sempre será. O código é aberto e mantido pela comunidade médica e voluntários sem fins lucrativos.</p>
+                        </div>
+
+                        <div class="faq-item">
+                            <strong>Onde meus dados ficam salvos?</strong>
+                            <p>Diferente de apps comuns, seus favoritos e informações ficam salvos **apenas no seu próprio dispositivo**. Isso garante privacidade total.</p>
+                        </div>
+
+                        <div class="faq-item">
+                            <strong>Posso usar sem internet?</strong>
+                            <p>Sim! Você consegue ver toda a sua agenda e checklists offline. A internet só é necessária para receber atualizações de novos editais ou sincronizar votos com outros médicos.</p>
+                        </div>
+
+                        <div class="faq-item">
+                            <strong>Como atualizo meu nome ou avatar?</strong>
+                            <p>Basta ir na página <a href="#/perfil" class="text-primary hover:underline font-medium">Minhas Informações</a>. Lá você pode trocar seu nome de exibição e seu ícone a qualquer momento.</p>
+                        </div>
+
+                        <div class="faq-item">
+                            <strong>Meus dados estão seguros?</strong>
+                            <p>Sim. Como nenhum dado privado sai do seu aparelho para nuvens centrais, não há um "servidor central" que possa ser invadido para roubar suas informações.</p>
+                        </div>
+
+                        <div class="faq-item">
+                            <strong>E se eu limpar o cache do navegador?</strong>
+                            <p>Se você fizer uma limpeza total de dados do navegador, poderá perder seus favoritos locais. Recomendamos usar a função de **Sincronia** ou de **Links de Backup** se pretender trocar de aparelho.</p>
+                        </div>
+
+                        <div class="faq-item border-none">
+                            <strong>Como o app sobrevive sem anúncios?</strong>
+                            <p>O Agenda Residência é um projeto movido por colaboração. Caso queira apoiar os custos de manter a rede viva, você pode fazer uma doação clicando no ícone de coração ❤️ na barra lateral.</p>
+                        </div>
+                    </div>
+
+                    <!-- Link para explicação técnica -->
+                    <div class="text-center mt-8">
+                        <p class="text-muted mb-4">Deseja saber mais sobre as regras de votação ou como funciona a rede P2P?</p>
+                        <a href="#/sobre" class="btn btn-secondary btn-sm">
+                            <i class="ph ph-info"></i> Ler Manifesto e Regras Técnicas
+                        </a>
+                    </div>
+
                 </div>
             </div>
         `;
@@ -132,20 +90,10 @@ export class AjudaPage {
         // Reiniciar Tour
         document.getElementById('btn-restart-tour')?.addEventListener('click', async () => {
             const { UserOnboarding } = await import('../components/UserOnboarding.js');
+            // Remove a flag para que o init funcione se o usuário recarregar, 
+            // ou inicia direto se estiver na página.
             localStorage.removeItem('agenda_onboarding_done');
             UserOnboarding.start();
-        });
-
-        // Clique suave nos links da sidebar (âncoras internas)
-        document.querySelectorAll('.help-nav-list a').forEach(anchor => {
-            anchor.addEventListener('click', (e) => {
-                e.preventDefault();
-                const targetId = anchor.getAttribute('href').substring(1);
-                const element = document.getElementById(targetId);
-                if (element) {
-                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-            });
         });
     }
 }
