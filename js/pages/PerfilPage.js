@@ -82,44 +82,43 @@ export class PerfilPage {
                         <div class="card-header border-b border-gray-50 pb-3 mb-4">
                             <h3 class="card-title" data-help="identidade" data-placement="bottom">Identificação Visual</h3>
                         </div>
-                        <div class="p-2 space-y-6">
-                            <div class="flex flex-col md:flex-row gap-8 items-center md:items-start">
-                                <!-- Coluna do Avatar -->
+                        <div class="p-6">
+                            <div class="flex flex-col items-center space-y-8">
+                                <!-- Avatar Centralizado -->
                                 <div class="flex flex-col items-center gap-4">
-                                    <div class="avatar-preview-container shadow-inner" style="width: 110px; height: 110px; border-radius: 50%; overflow: hidden; background: #f8fafc; display: flex; align-items: center; justify-content: center; border: 4px solid white; cursor: pointer; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);" id="btn-change-emoji-main" title="Mudar Emoji">
+                                    <div class="avatar-preview-container shadow-lg" style="width: 130px; height: 130px; border-radius: 50%; overflow: hidden; background: #ffffff; display: flex; align-items: center; justify-content: center; border: 4px solid var(--primary-light); cursor: pointer; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);" id="btn-change-emoji-main" title="Mudar Emoji">
                                         ${this.avatarAtual
                 ? `<img src="${this.avatarAtual}" style="width: 100%; height: 100%; object-fit: cover;" id="perfil-avatar-preview">`
-                : `<span style="font-size: 3.8rem;" id="perfil-avatar-placeholder">${this.emojiAtual}</span>`}
+                : `<span style="font-size: 4.5rem;" id="perfil-avatar-placeholder">${this.emojiAtual}</span>`}
                                     </div>
                                     <div class="flex gap-2">
-                                        <label class="btn btn-xs btn-secondary px-3 py-2 cursor-pointer" title="Escolher Foto">
+                                        <label class="btn btn-xs btn-secondary px-4 py-2 cursor-pointer shadow-sm" title="Escolher Foto">
                                             <i class="ph ph-image"></i> Foto
                                             <input type="file" id="input-avatar" accept="image/*" style="display: none;">
                                         </label>
-                                        <button class="btn btn-xs btn-secondary px-3 py-2" id="btn-trigger-emoji" title="Escolher Emoji">
+                                        <button class="btn btn-xs btn-secondary px-4 py-2 shadow-sm" id="btn-trigger-emoji" title="Escolher Emoji">
                                             <i class="ph ph-smiley"></i> Emoji
                                         </button>
                                     </div>
-                                    ${this.avatarAtual ? `<button class="btn btn-xs text-danger hover:underline mt-[-5px]" id="btn-remover-avatar" style="font-size: 10px; padding: 0; background: none; border: none; cursor: pointer;">Remover Foto</button>` : ''}
+                                    ${this.avatarAtual ? `<button class="btn btn-xs text-danger hover:underline" id="btn-remover-avatar" style="font-size: 11px; background: none; border: none; cursor: pointer;">Remover Foto</button>` : ''}
                                 </div>
 
-                                <!-- Coluna de Inputs -->
-                                <div class="flex-1 w-full space-y-5 pt-1">
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <!-- Formulário Unificado -->
+                                <div class="w-full space-y-6 pt-2 border-t border-gray-50">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                         <div class="form-group">
-                                            <label class="form-label text-[10px] uppercase font-bold text-muted">Nome</label>
-                                            <input type="text" id="input-nome" class="form-input" value="${this.escapeHtml(this.nomeAtual.split(' ')[0] || '')}" placeholder="Seu nome">
+                                            <label class="form-label text-[10px] uppercase font-bold text-muted tracking-widest mb-2 block">Nome</label>
+                                            <input type="text" id="input-nome" class="form-input !bg-gray-50/50" value="${this.escapeHtml(this.nomeAtual.split(' ')[0] || '')}" placeholder="Seu nome">
                                         </div>
                                         <div class="form-group">
-                                            <label class="form-label text-[10px] uppercase font-bold text-muted">Sobrenome</label>
-                                            <input type="text" id="input-sobrenome" class="form-input" value="${this.escapeHtml(this.nomeAtual.split(' ').slice(1).join(' ') || '')}" placeholder="Seu sobrenome">
+                                            <label class="form-label text-[10px] uppercase font-bold text-muted tracking-widest mb-2 block">Sobrenome</label>
+                                            <input type="text" id="input-sobrenome" class="form-input !bg-gray-50/50" value="${this.escapeHtml(this.nomeAtual.split(' ').slice(1).join(' ') || '')}" placeholder="Seu sobrenome">
                                         </div>
                                     </div>
-                                    <div class="flex justify-end pt-3">
-                                        <button class="btn btn-primary px-8 py-2.5 shadow-sm" id="btn-salvar-perfil">
-                                            Salvar Alterações
-                                        </button>
-                                    </div>
+                                    
+                                    <button class="btn btn-primary w-full py-4 rounded-xl shadow-md hover:scale-[1.01] transition-all font-bold" id="btn-salvar-perfil">
+                                        Salvar Alterações
+                                    </button>
                                 </div>
                             </div>
                         </div>
