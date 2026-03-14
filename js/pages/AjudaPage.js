@@ -20,7 +20,7 @@ export class AjudaPage {
                     <h1 class="page-title">
                         <i class="ph ph-question text-primary"></i> Central de Ajuda
                     </h1>
-                    <p class="text-muted">Tire suas dúvidas e entenda como funciona o nosso ecossistema.</p>
+                    <p class="text-muted">Entenda como funciona o primeiro app médico local-first e descentralizado.</p>
                 </header>
 
                 <div class="help-content-area">
@@ -40,17 +40,17 @@ export class AjudaPage {
                         
                         <div class="faq-item">
                             <strong>O app é gratuito?</strong>
-                            <p>Sim, e sempre será. O código é aberto e mantido pela comunidade médica e voluntários sem fins lucrativos.</p>
-                        </div>
-
-                        <div class="faq-item">
-                            <strong>Onde meus dados ficam salvos?</strong>
-                            <p>Diferente de apps comuns, seus favoritos e informações ficam salvos **apenas no seu próprio dispositivo**. Isso garante privacidade total.</p>
+                            <p>Sim, e sempre será. O código é aberto e mantido pela comunidade médica e voluntários.</p>
                         </div>
 
                         <div class="faq-item">
                             <strong>Posso usar sem internet?</strong>
-                            <p>Sim! Você consegue ver toda a sua agenda e checklists offline. A internet só é necessária para receber atualizações de novos editais ou sincronizar votos com outros médicos.</p>
+                            <p>Sim! Você consegue ver toda a sua agenda e checklists offline. A internet só é necessária para receber atualizações de novos editais ou sincronizar com outros aparelhos.</p>
+                        </div>
+
+                        <div class="faq-item">
+                            <strong>Meus dados estão seguros?</strong>
+                            <p>Sim. Como nenhum dado privado sai do seu aparelho, não há um servidor central que possa ser invadido para roubar suas informações.</p>
                         </div>
 
                         <div class="faq-item">
@@ -59,78 +59,78 @@ export class AjudaPage {
                         </div>
                     </section>
 
-                    <!-- Regras de Funcionamento -->
+                    <!-- Regras de Funcionamento (Original do About) -->
                     <section class="info-card">
-                        <h2 class="info-card-title"><i class="ph ph-scales"></i> Regras de Funcionamento</h2>
+                        <h2 class="info-card-title">⚖️ Regras de Funcionamento</h2>
                         <p>
                             Toda mudança no ecossistema da Agenda é <strong>decidida pela comunidade</strong>. O sistema utiliza <strong>Consenso Distribuído</strong> com regras específicas para garantir a <strong>integridade dos dados</strong>:
                         </p>
                         <div class="info-grid">
                             <div class="info-grid-item text-center">
-                                <span class="block uppercase text-[10px] font-bold tracking-wider text-muted mb-1">Criação</span>
+                                <span class="block uppercase text-muted mb-1 text-[10px] font-bold tracking-wider">Criação</span>
                                 <span class="text-2xl font-bold text-primary">50%</span>
-                                <span class="block text-xs text-muted mt-1">Metade dos votos</span>
+                                <span class="block text-muted mt-1 text-xs">Metade dos votos</span>
                             </div>
                             <div class="info-grid-item text-center">
-                                <span class="block uppercase text-[10px] font-bold tracking-wider text-muted mb-1">Edição</span>
+                                <span class="block uppercase text-muted mb-1 text-[10px] font-bold tracking-wider">Edição</span>
                                 <span class="text-2xl font-bold text-primary">33%</span>
-                                <span class="block text-xs text-muted mt-1">1/3 dos votos</span>
+                                <span class="block text-muted mt-1 text-xs">1/3 dos votos</span>
                             </div>
                             <div class="info-grid-item text-center">
-                                <span class="block uppercase text-[10px] font-bold tracking-wider text-muted mb-1">Exclusão</span>
+                                <span class="block uppercase text-muted mb-1 text-[10px] font-bold tracking-wider">Exclusão</span>
                                 <span class="text-2xl font-bold text-primary">66%</span>
-                                <span class="block text-xs text-muted mt-1">2/3 dos votos</span>
+                                <span class="block text-muted mt-1 text-xs">2/3 dos votos</span>
                             </div>
                         </div>
                         <ul class="info-list">
                             <li>
-                                <i class="ph ph-check-circle"></i>
+                                <span class="bullet text-primary">●</span>
                                 <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>5 votos</strong>. 🗳️</span>
                             </li>
                             <li>
-                                <i class="ph ph-clock"></i>
+                                <span class="bullet text-primary">●</span>
                                 <span><strong>Duração e Consenso:</strong> As votações duram até 24h, mas são encerradas <strong>imediatamente</strong> assim que o quórum e o percentual necessário são atingidos. ⏱️</span>
                             </li>
                             <li>
-                                <i class="ph ph-note"></i>
+                                <span class="bullet text-primary">●</span>
                                 <span><strong>Justificativa Técnica:</strong> É <strong>obrigatório</strong> descrever o motivo da alteração (máx. 140 caracteres) para orientar os pares. 📝</span>
                             </li>
                         </ul>
                     </section>
 
-                    <!-- Principais Funcionalidades -->
+                    <!-- Principais Funcionalidades (Original do About) -->
                     <section class="info-card">
-                        <h2 class="info-card-title"><i class="ph ph-rocket-launch"></i> Principais Funcionalidades</h2>
+                        <h2 class="info-card-title">🚀 Principais Funcionalidades</h2>
                         <div class="info-grid">
                             <div class="info-grid-item">
-                                <h4><i class="ph ph-calendar"></i> Minha Agenda</h4>
-                                <p>Acompanhe apenas os certames que você marcou interesse. Tenha uma linha do tempo clara de provas e inscrições personalizada.</p>
+                                <h4>📅 Minha Agenda</h4>
+                                <p>Acompanhe <strong>apenas os certames que você marcou interesse</strong>. Tenha uma <strong>linha do tempo clara</strong> de provas e inscrições personalizada.</p>
                             </div>
                             <div class="info-grid-item">
-                                <h4><i class="ph ph-house"></i> Certames</h4>
-                                <p>Explore todos os editais disponíveis no ecossistema. Veja detalhes de instituições e programas.</p>
+                                <h4>🏠 Certames</h4>
+                                <p>Explore <strong>todos os editais disponíveis</strong> no ecossistema. Veja detalhes de instituições e programas.</p>
                             </div>
                             <div class="info-grid-item">
-                                <h4><i class="ph ph-hand-pointing"></i> Votações</h4>
-                                <p>O coração do app. Aqui você aprova ou rejeita propostas da comunidade.</p>
+                                <h4>🗳️ Votações</h4>
+                                <p>O <strong>coração do app</strong>. Aqui você <strong>aprova ou rejeita propostas</strong> da comunidade.</p>
                             </div>
                             <div class="info-grid-item">
-                                <h4><i class="ph ph-user"></i> Minhas Informações</h4>
-                                <p>Gerencie sua identidade na rede e controle seus dados locais.</p>
+                                <h4>👤 Minhas Informações</h4>
+                                <p>Gerencie sua <strong>identidade na rede</strong> e controle seus <strong>dados locais</strong>.</p>
                             </div>
                         </div>
                     </section>
 
-                    <!-- Privacidade -->
+                    <!-- Privacidade e Sincronização (Original do About) -->
                     <section class="info-card border-l-4 border-primary">
-                        <h2 class="info-card-title"><i class="ph ph-shield-check"></i> Privacidade e Sincronização</h2>
+                        <h2 class="info-card-title">🔐 Privacidade e Sincronização</h2>
                         <p>
                             Por ser uma aplicação <strong>focada em privacidade</strong>, seus dados pessoais (preferências da agenda, apelido e avatar) são armazenados <strong>exclusivamente no seu dispositivo atual</strong>. 📱
                         </p>
-                        <div class="p-4 bg-blue-50 border border-blue-100 rounded-xl text-blue-800 mb-6 text-sm">
+                        <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg text-blue-800 mb-4 text-sm">
                             <strong>🌐 Natureza Replicativa:</strong> As informações (como novos editais ou votos) se <strong>espalham</strong> quando os usuários se conectam entre si. Se você está <strong>offline</strong> ou sozinho na rede, poderá ver apenas os dados que já foram <strong>sincronizados anteriormente</strong> no seu dispositivo.
                         </div>
-                        <div class="info-grid-item !bg-white/5 !border-white/10">
+                        <div class="info-grid-item !bg-white/5 !border-white/10 !mb-0">
                             <h4 class="font-bold mb-2">⚠️ Limitação de Cross-Device</h4>
                             <p class="text-sm">
                                 Se você acessar a Agenda em outro celular ou computador, suas informações pessoais <strong>não aparecerão automaticamente</strong>, pois não há uma conta centralizada nas nuvens monitorando você. Mas você pode <strong>sincronizar ou exportar</strong> seus dados, afinal, <strong>eles são só seus</strong>. 🗝️
@@ -138,25 +138,56 @@ export class AjudaPage {
                         </div>
                     </section>
 
-                    <!-- Conexão -->
+                    <!-- Modos de Conexão (Original do About) -->
                     <section class="info-card">
-                        <h2 class="info-card-title"><i class="ph ph-globe"></i> Modos de Conexão</h2>
-                        <div class="info-grid">
-                            <div class="info-grid-item">
-                                <h4><i class="ph ph-users"></i> Conexão Direta</h4>
-                                <p>É o estado ideal. Seus dados são trocados diretamente com outros usuários online agora (P2P).</p>
+                        <h2 class="info-card-title">🌐 Modos de Conexão</h2>
+                        <p>
+                            O sistema utiliza uma arquitetura híbrida para garantir que você nunca fique sem informação:
+                        </p>
+                        <div class="info-list space-y-4">
+                            <div class="flex gap-3">
+                                <div class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                                    <span class="text-green-700 font-bold text-xs">P2P</span>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-primary">Conexão Direta</h4>
+                                    <p class="!text-left text-sm opacity-80">
+                                        É o estado ideal. Seus dados são trocados diretamente com outros usuários online agora. É a forma mais rápida, segura e privada de colaborar.
+                                    </p>
+                                </div>
                             </div>
-                            <div class="info-grid-item">
-                                <h4><i class="ph ph-cloud"></i> Modo Nuvem</h4>
-                                <p>Se você estiver sozinho na rede, o sistema busca na nuvem as atualizações enviadas anteriormente.</p>
+                            <div class="flex gap-3">
+                                <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                                    <span class="text-blue-700 font-bold text-xs text-center">☁️</span>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-primary">Modo Nuvem</h4>
+                                    <p class="!text-left text-sm opacity-80">
+                                        Se você estiver sozinho na rede, o sistema busca na nuvem as atualizações enviadas por outros usuários anteriormente, garantindo que nada escape.
+                                    </p>
+                                </div>
                             </div>
-                            <div class="info-grid-item">
-                                <h4><i class="ph ph-battery-charging"></i> Economia de Bateria</h4>
-                                <p>Nosso motor desliga conexões desnecessárias em celulares para economizar seu uso de energia.</p>
+                            <div class="flex gap-3">
+                                <div class="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center flex-shrink-0">
+                                    <span class="text-yellow-700 font-bold text-xs">🔍</span>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-primary">Single-Channel Survivor</h4>
+                                    <p class="!text-left text-sm opacity-80">
+                                        Nosso motor de rede inteligente desliga conexões desnecessárias em celulares para <strong>economizar sua bateria</strong>, mantendo apenas o mínimo para não perder o contato com a malha.
+                                    </p>
+                                </div>
                             </div>
-                            <div class="info-grid-item">
-                                <h4><i class="ph ph-monitor"></i> Supernodes</h4>
-                                <p>Computadores atuam como pilares, mantendo sinalizações constantes para a rede.</p>
+                            <div class="flex gap-3">
+                                <div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
+                                    <span class="text-purple-700 font-bold text-xs">💻</span>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-primary">Supernodes (Desktops)</h4>
+                                    <p class="!text-left text-sm opacity-80">
+                                        Computadores atuam como pilares da rede, mantendo sinalizações constantes para ajudar novos usuários a se encontrarem, permitindo que os celulares descansem.
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     </section>
