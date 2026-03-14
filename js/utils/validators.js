@@ -1,35 +1,32 @@
-/**
- * @file validators.js
- * @description Conjunto de funcoes para validacao de regras de negocio e integridade de dados.
- * Inclui verificacoes de ciclos em grafos de pre-requisitos e validacao de formatos (URLs).
- */
+import { QUALQUER_ESPECIALIDADE_ID } from './constants.js';
 
 /**
  * Verifica se a adicao de um pre-requisito a um programa criaria uma dependencia circular.
  * Essencial para evitar loops infinitos em algoritmos de busca e formatacao de cadeias.
  * 
  * @param {string} programaId - ID do programa que esta sendo editado.
- * @param {string} candidatoPreReqId - ID do programa que se deseja definir como pre-requisito.
+ * @param {string|string[]} propostoPreReqId - ID(s) do(s) programa(s) que se deseja definir como pre-requisito.
  * @param {Array<Object>} todosProgramas - Lista global de programas para percurso.
  * @returns {boolean} True se houver ciclo (invalido), False caso contrario (valido).
  */
-export function verificarCiclo(programaId, candidatoPreReqId, todosProgramas) {
-    if (!candidatoPreReqId) return false;
+export function verificarCiclo(programaId, propostoPreReqId, todosProgramas) {
+    if (!propostoPreReqId) return false;
 
     // Suporte para múltiplos pre-requisitos ou único
-    const candidatos = Array.isArray(candidatoPreReqId) ? candidatoPreReqId : [candidatoPreReqId];
+    const listaProposta = Array.isArray(propostoPreReqId) ? propostoPreReqId : [propostoPreReqId];
 
-    for (const candidatoId of candidatos) {
-        if (!candidatoId) continue;
+    for (const preReqId of listaProposta) {
+        if (!preReqId || preReqId === QUALQUER_ESPECIALIDADE_ID) continue;
+
         // Auto-referencia eh um ciclo imediato
-        if (programaId == candidatoId) return true;
+        if (programaId == preReqId) return true;
 
         const visited = new Set();
-        let queue = [candidatoId];
+        let queue = [preReqId];
 
         /**
          * Algoritmo de percurso em largura (BFS).
-         * Sobe a arvore de dependencias do pre-requisito
+         * Sobe a arvore de dependencias do pre-requisito para ver se encontra o programa atual
          */
         while (queue.length > 0) {
             const currentId = queue.shift();

@@ -8,6 +8,7 @@ import { VotacaoService } from '../db/services/VotacaoService.js';
 import { SchemaValidatorService } from '../db/services/SchemaValidatorService.js';
 import { Toast } from '../components/Toast.js';
 import { SearchableSelect } from '../components/SearchableSelect.js';
+import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL } from '../utils/constants.js';
 
 export class BatchImportPage {
     constructor() {
@@ -770,7 +771,8 @@ export class BatchImportPage {
                                 instituicao: typeof raw.instituicao === 'string' ? { nome: raw.instituicao, sigla: '' } : (raw.instituicao || {}),
                                 programas: (raw.programas || raw.especialidades || []).map(p => ({
                                     nome: p.nome || p.especialidade || p,
-                                    tipo: p.tipo || 'Acesso Direto'
+                                    tipo: p.tipo || 'Acesso Direto',
+                                    preRequisito: p.preRequisito || null
                                 })),
                                 vagas: (raw.vagas || raw.quadro_vagas || []).map(v => ({
                                     programa: v.programa || v.especialidade || '',
@@ -1244,6 +1246,11 @@ export class BatchImportPage {
                         console.log(`[BatchIA] Conflito de I.A em: "${p.nome}". Sugerindo ${topMatches.length} opções pro avaliador.`);
                         p.suggestions = topMatches.map(m => m.data);
                     }
+                }
+
+                // Normalização de Pré-requisito Genérico
+                if (p.preRequisito && normalizarString(p.preRequisito).includes(normalizarString(QUALQUER_ESPECIALIDADE_LABEL))) {
+                    p.preRequisitosIds = [QUALQUER_ESPECIALIDADE_ID];
                 }
             }
         }

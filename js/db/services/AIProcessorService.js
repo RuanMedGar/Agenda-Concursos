@@ -40,6 +40,7 @@ Sua tarefa é ler o texto do edital e extrair as informações solicitadas no fo
 3. PERFIS DE BONIFICAÇÃO: Mapeie rigorosamente PROVAB, PRMGFC ou "Adicional de 10%" como o perfil "Bonificação". Se houver uma etapa exclusiva para isso (ex: envio de documentos), marque o "perfil" da etapa como "Bonificação".
 4. NORMALIZAÇÃO: SEMPRE use "Ampla Concorrência" para AC/Universal. Use "PPI" para Pretos, Pardos e Indígenas. Use apenas o nome por extenso das especialidades (ex: use "Clínica Médica" em vez de "CM").
 5. VERACIDADE: Se uma data não existir expressamente, deixe como null. NUNCA invente datas.
+6. PRÉ-REQUISITOS GENÉRICOS: Se um programa de Área de Atuação exigir "qualquer programa de residência" ou "conclusão de residência prévia" sem especificar qual, use "Qualquer Especialidade Médica" no campo de pré-requisito ou descrição.
 
 REGRAS:
 1. Retorne APENAS o JSON válido. Sem blocos markdown, sem introduções.
@@ -49,7 +50,7 @@ REGRAS:
 ESTRUTURA JSON:
 {
     "instituicao": { "nome": "Nome Completo", "sigla": "SIGLA" },
-    "programas": [ { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito" } ],
+    "programas": [ { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito", "preRequisito": "Opcional: Nome da especialidade base ou 'Qualquer Especialidade Médica'" } ],
     "vagas": [ { "programa": "Nome Exato", "quantidade": 0, "perfil": "Ampla Concorrência | PPI | PCD | etc" } ],
     "cronograma": [ { "etapa": "Tipo", "perfil": "Geral | Bonificação | PPI | etc", "subetapa": "Descrição", "dataInicio": "YYYY-MM-DD", "dataFim": "YYYY-MM-DD" } ]
 }

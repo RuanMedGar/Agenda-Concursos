@@ -75,6 +75,8 @@ export function formatarTempoRelativo(date) {
     return 'agora mesmo';
 }
 
+import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL } from './constants.js';
+
 /**
  * Gera recursivamente uma string representando a linhagem de pre-requisitos de um programa.
  * @param {string} programaId - ID do programa inicial.
@@ -84,6 +86,9 @@ export function formatarTempoRelativo(date) {
  */
 export function formatarCadeiaPreRequisito(programaId, todosProgramas, visited = new Set()) {
     if (!programaId || visited.has(programaId)) return '';
+
+    if (programaId === QUALQUER_ESPECIALIDADE_ID) return QUALQUER_ESPECIALIDADE_LABEL;
+
     visited.add(programaId);
 
     const programa = todosProgramas.find(p => p.id == programaId);

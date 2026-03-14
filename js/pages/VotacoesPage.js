@@ -15,6 +15,7 @@ import { VotacaoService } from '../db/services/VotacaoService.js';
 import { FireproofService } from '../db/services/FireproofService.js';
 import { Toast } from '../components/Toast.js';
 import { formatarData, formatarDataHora, formatarCadeiaPreRequisito, formatarSemestre } from '../utils/formatters.js';
+import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL } from '../utils/constants.js';
 
 /**
  * @class VotacoesPage
@@ -944,29 +945,34 @@ export class VotacoesPage {
             case 'dataHoraUnica':
                 return formatarDataHora(valor);
             case 'preRequisitoId':
+                if (valor === QUALQUER_ESPECIALIDADE_ID) return QUALQUER_ESPECIALIDADE_LABEL;
                 const prog = this.programas.find(p => p.id === valor || p.id == valor);
-                return prog ? formatarCadeiaPreRequisito(prog.id, this.programas) : `< span class="text-xs italic text-gray-500" > ID ${this._truncateId(valor)}</span > `;
+                return prog ? formatarCadeiaPreRequisito(prog.id, this.programas) : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
             case 'preRequisitosIds':
-                if (!Array.isArray(valor)) return String(valor);
+                if (!Array.isArray(valor)) {
+                    if (valor === QUALQUER_ESPECIALIDADE_ID) return QUALQUER_ESPECIALIDADE_LABEL;
+                    return String(valor);
+                }
                 return valor.map(id => {
+                    if (id === QUALQUER_ESPECIALIDADE_ID) return QUALQUER_ESPECIALIDADE_LABEL;
                     const p = this.programas.find(pr => pr.id === id || pr.id == id);
-                    return p ? p.especialidade : `< span class="text-xs italic text-gray-500" > ID ${this._truncateId(id)}</span > `;
+                    return p ? p.especialidade : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(id)}</span>`;
                 }).join(' ou ');
             case 'programaId':
                 const programa = this.programas.find(p => p.id === valor || p.id == valor);
-                return programa ? programa.especialidade : `< span class="text-xs italic text-gray-500" > ID ${this._truncateId(valor)}</span > `;
+                return programa ? programa.especialidade : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
             case 'certameId':
                 const certame = this.certames.find(c => c.id === valor || c.id == valor);
                 if (certame) {
                     const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
-                    return `${inst?.nome || '???'} - ${formatarSemestre(certame.ano, certame.semestre)} `;
+                    return `${inst?.nome || '???'} - ${formatarSemestre(certame.ano, certame.semestre)}`;
                 }
-                return `< span class="text-xs italic text-gray-500" > ID ${this._truncateId(valor)}</span > `;
+                return `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
             case 'etapaPaiId':
-                return `< span class="text-xs italic text-gray-500" > ID Etapa ${this._truncateId(valor)}</span > `;
+                return `<span class="text-xs italic text-gray-500">ID Etapa ${this._truncateId(valor)}</span>`;
             case 'instituicaoId':
                 const inst = this.instituicoes.find(i => i.id === valor || i.id == valor);
-                return inst ? inst.nome : `< span class="text-xs italic text-gray-500" > ID ${this._truncateId(valor)}</span > `;
+                return inst ? inst.nome : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
             case 'acessoDireto':
                 return valor ? 'Habilitado' : 'Não Habilitado';
             case 'vagas':

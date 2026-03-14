@@ -10,6 +10,7 @@ import { FireproofService } from '../db/services/FireproofService.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
 import { SearchableSelect } from '../components/SearchableSelect.js';
+import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL } from '../utils/constants.js';
 
 /**
  * @class ProgramasPage
@@ -121,11 +122,13 @@ export class ProgramasPage {
         const resolverPreReq = (p) => {
             if (p.preRequisitosIds && p.preRequisitosIds.length > 0) {
                 return p.preRequisitosIds.map(id => {
+                    if (id === QUALQUER_ESPECIALIDADE_ID) return QUALQUER_ESPECIALIDADE_LABEL;
                     const pr = this.programas.find(pr => pr.id == id);
                     return pr ? pr.especialidade : '—';
                 }).join(', ');
             }
             if (p.preRequisitoId) {
+                if (p.preRequisitoId === QUALQUER_ESPECIALIDADE_ID) return QUALQUER_ESPECIALIDADE_LABEL;
                 const pr = this.programas.find(pr => pr.id == p.preRequisitoId);
                 return pr ? pr.especialidade : '—';
             }
@@ -305,8 +308,12 @@ export class ProgramasPage {
         // Setup Searchable Select
         const searchableContainer = document.getElementById('searchable-select-container');
         if (searchableContainer) {
+            const options = [
+                { id: QUALQUER_ESPECIALIDADE_ID, label: QUALQUER_ESPECIALIDADE_LABEL },
+                ...this.programas.map(p => ({ id: p.id, label: p.especialidade }))
+            ];
             new SearchableSelect(searchableContainer, {
-                options: this.programas.map(p => ({ id: p.id, label: p.especialidade })),
+                options,
                 name: 'preRequisitosIds',
                 multiple: true,
                 placeholder: 'Buscar especialidade...'
@@ -407,8 +414,12 @@ export class ProgramasPage {
 
         const searchableContainerEdit = document.getElementById('searchable-select-container-edit');
         if (searchableContainerEdit) {
+            const options = [
+                { id: QUALQUER_ESPECIALIDADE_ID, label: QUALQUER_ESPECIALIDADE_LABEL },
+                ...this.programas.filter(p => p.id != id).map(p => ({ id: p.id, label: p.especialidade }))
+            ];
             new SearchableSelect(searchableContainerEdit, {
-                options: this.programas.filter(p => p.id != id).map(p => ({ id: p.id, label: p.especialidade })),
+                options,
                 selectedIds: currentSelected.map(String),
                 name: 'preRequisitosIds',
                 multiple: true,
