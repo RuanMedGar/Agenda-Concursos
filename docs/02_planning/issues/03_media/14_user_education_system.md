@@ -40,7 +40,14 @@ Uma página dedicada (`/ajuda` ou `/manual`) com conteúdo educativo.
 
 ## 🎨 Design e Recursos
 - **Ilustrações**: Utilizar recursos visuais educativos (Ex: [Recursos Frontend](https://github.com/yurimutti/recursos-frontend)).
-- **Tooltips contextuais**: Adicionar ícones `(?)` ao lado de termos técnicos em todo o app que levam à seção correspondente do manual.
+- **Tooltips contextuais (Educação JIT - Just-in-Time)**:
+    - **Conceito**: Implementar ícones discretos `(?)` ao lado de termos que podem gerar dúvida no momento do uso (ex: ao lado do status de rede, no campo de Root CID, etc).
+    - **Comportamento**: 
+        - **Hover/Toque**: Exibe um micro-card com uma definição de 1 parágrafo (via `Toast` minimalista ou `PopOver`).
+        - **Click/Ação**: Botão "Saiba Mais" dentro do tooltip que redireciona o usuário para a âncora específica no Manual (ex: `/ajuda#o-que-e-p2p`).
+    - **Principais Termos**: `P2P`, `Root CID`, `Consenso`, `Epistulae Oedipae` (Trystero), `IndexedDB`, `Formatos .car`.
+    - **Implementação Técnica**: Criar um componente utilitário `InfoBubble(termId)` que busca a definição e o link de um mapeamento centralizado (`js/utils/help-map.js`), facilitando a manutenção do conteúdo sem espalhar strings pelo código.
+
 
 ## ✅ Critérios de Aceite
 - [ ] Implementar a rota `/ajuda`.
