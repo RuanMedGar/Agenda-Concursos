@@ -6,6 +6,13 @@
 
 import { fireproof, CID, DagCBOR, CarWriter, CarReader } from '../../deps.js';
 import { NetworkService, peersMap, peerCount } from './NetworkService.js';
+import {
+    DB_NAME,
+    GC_INTERVAL_MS,
+    GC_TOMBSTONE_TTL_MS,
+    CLOUD_WRITE_COOLDOWN_MOBILE_MS,
+    CLOUD_WRITE_COOLDOWN_DESKTOP_MS
+} from '../../utils/constants.js';
 
 /**
  * @namespace FireproofService
@@ -36,7 +43,7 @@ export const FireproofService = {
         if (this.db) return;
 
         // Inicializa o banco de dados via import local (deps.js)
-        this.db = fireproof('agenda-residencia-v024');
+        this.db = fireproof(DB_NAME);
 
         // 🛠️ Polyfill para o método connect (ausente em algumas versões mas usado no projeto)
         if (typeof this.db.connect !== 'function') {
@@ -145,13 +152,13 @@ export const FireproofService = {
     async triggerAutoCleanup() {
         const lastRun = localStorage.getItem('fireproof_gc_last_run');
         const now = Date.now();
-        const interval = 24 * 60 * 60 * 1000; // 24 horas
+        const interval = GC_INTERVAL_MS; // 24 horas
 
         if (!lastRun || (now - parseInt(lastRun)) > interval) {
             try {
                 // Remove fisicamente tombstones com mais de 3 anos de vida
                 // (O período de Soft-Delete de 180 dias é controlado nas DAOs)
-                const TRES_ANOS_MS = 3 * 365 * 24 * 60 * 60 * 1000;
+                const TRES_ANOS_MS = GC_TOMBSTONE_TTL_MS;
                 await this.cleanupTombstones(TRES_ANOS_MS);
                 localStorage.setItem('fireproof_gc_last_run', now.toString());
             } catch (e) {
@@ -249,7 +256,7 @@ export const FireproofService = {
                     // ☁️ MODO NUVEM (Fallback/Isolado): 
                     // O aplicativo salva os dados no Supabase diretamente via .car Blob
                     const isMobile = NetworkService.isMobile();
-                    const cloudCooldown = isMobile ? 120 * 1000 : 30 * 1000; // 2 min (mobile) | 30s (desktop)
+                    const cloudCooldown = isMobile ? CLOUD_WRITE_COOLDOWN_MOBILE_MS : CLOUD_WRITE_COOLDOWN_DESKTOP_MS;
 
                     console.log(`[Ignifugus] ☁️ Sincronismo Cloud (${isMobile ? 'Mobile' : 'Desktop'}) acionado...`);
 

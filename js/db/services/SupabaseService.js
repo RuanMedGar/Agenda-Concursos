@@ -5,17 +5,18 @@
  */
 
 import { createClient } from '../../deps.js';
+import { SUPABASE_URL, SUPABASE_KEY, CLOUD_WRITE_COOLDOWN_MS } from '../../utils/constants.js';
 
 export const SUPABASE_CONFIG = {
-    url: 'https://ylxrlzrcueqfpqhcbrgz.supabase.co',
-    key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlseHJsenJjdWVxZnBxaGNicmd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0MTIzOTMsImV4cCI6MjA4Nzk4ODM5M30.2KKTHA57BeNPnKt2bO1izlpF8aIgRLy0VFNq9dmYSe4'
+    url: SUPABASE_URL,
+    key: SUPABASE_KEY
 };
 
 export const SupabaseService = {
     client: null,
     initialized: false,
     lastWrite: 0,
-    WRITE_COOLDOWN: 2 * 60 * 1000, // 2 minutos entre backups
+    WRITE_COOLDOWN: CLOUD_WRITE_COOLDOWN_MS, // 2 minutos entre backups
 
     /**
      * Inicializa o cliente Supabase apenas quando necessário.

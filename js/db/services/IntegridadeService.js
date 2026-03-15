@@ -11,6 +11,7 @@ import { ProgramasDAO } from '../daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from '../daos/CertameProgramasDAO.js';
 import { PerfisDAO } from '../daos/PerfisDAO.js';
 import { verificarCiclo } from '../../utils/validators.js';
+import { DOC_PAYLOAD_LIMIT_BYTES } from '../../utils/constants.js';
 
 export const IntegridadeService = {
     /**
@@ -55,7 +56,7 @@ export const IntegridadeService = {
 
         // 1. Verificação de Tamanho (Proteção contra Flooding/Spam)
         const size = JSON.stringify(dados).length;
-        if (size > 50000) { // 50KB limit per doc
+        if (size > DOC_PAYLOAD_LIMIT_BYTES) { // 50KB limit per doc
             return { valido: false, motivo: 'Payload muito grande (possível tentativa de spam).' };
         }
 

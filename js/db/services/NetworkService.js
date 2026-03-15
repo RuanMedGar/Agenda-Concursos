@@ -16,6 +16,14 @@
 
 import { TrysteroAdapter } from './TrysteroAdapter.js';
 import { DeviceUtils } from '../../utils/deviceUtils.js';
+import {
+    ROOM_NAME,
+    P2P_ISOLATION_TIMEOUT_MS,
+    P2P_PROPOSAL_LIMIT_BYTES,
+    P2P_HEARTBEAT_INTERVAL_MS,
+    P2P_WAKEUP_GAP_LIMIT_MS,
+    P2P_RECONNECT_LOCKOUT_MS
+} from '../../utils/constants.js';
 
 // ── Estado global ──────────────────────────────────────────────────────────
 export let isolationTargetTime = 0;
@@ -57,10 +65,6 @@ let onProposalReceived = () => { };
 let onVoteReceived = () => { };
 let onSyncRequest = () => { };
 let onSyncResponse = () => { };
-
-// Identificadores de sala — fixos e consistentes
-const APP_ID = 'agenda-residencia';
-const ROOM_NAME = 'main-room';
 
 // ── NetworkService ─────────────────────────────────────────────────────────
 
@@ -194,13 +198,13 @@ export const NetworkService = {
 
                 // Se o gap for maior que 5 minutos (300.000ms), 
                 // assumimos que o dispositivo acordou de suspensão profunda.
-                if (gap > 5 * 60 * 1000) {
+                if (gap > P2P_WAKEUP_GAP_LIMIT_MS) {
                     console.warn(`[NetworkService] 💓 Batimento restaurado após gap de ${Math.round(gap / 60000)}m. Forçando reconexão...`);
                     this.reconnect();
                 }
 
                 lastHeartbeat = now;
-            }, 60 * 1000); // Batida a cada 1 minuto (Leve)
+            }, P2P_HEARTBEAT_INTERVAL_MS); // Batida a cada 1 minuto (Leve)
         }
     },
 
@@ -212,7 +216,7 @@ export const NetworkService = {
     startIsolationTimer() {
         if (fallbackTimer) clearTimeout(fallbackTimer);
 
-        isolationTargetTime = Date.now() + 60 * 1000;
+        isolationTargetTime = Date.now() + P2P_ISOLATION_TIMEOUT_MS;
 
         fallbackTimer = setTimeout(async () => {
             if (peerCount === 0) {
@@ -226,7 +230,7 @@ export const NetworkService = {
                 // Notifica a UI para mudar para Modo Nuvem
                 NetworkService.updatePeerCountUI(0);
             }
-        }, 60000); // 60s (Fase de Reconhecimento Rápido)
+        }, P2P_ISOLATION_TIMEOUT_MS); // 60s (Fase de Reconhecimento Rápido)
     },
 
     /**
@@ -292,7 +296,7 @@ export const NetworkService = {
     canReconnect() {
         const now = Date.now();
         const diff = now - lastInitTime;
-        const limit = 1 * 60 * 1000; // 1 minuto (60s)
+        const limit = P2P_RECONNECT_LOCKOUT_MS; // 1 minuto (60s)
 
         return {
             can: diff >= limit,
@@ -434,7 +438,7 @@ export const NetworkService = {
         receiveProposal((data, peerId) => {
             // Proteção contra payload excessivo (Mitigação de inundação)
             const payloadSize = JSON.stringify(data).length;
-            if (payloadSize > 500000) { // 500KB limite para propostas
+            if (payloadSize > P2P_PROPOSAL_LIMIT_BYTES) { // 500KB limite para propostas
                 console.warn(`[P2P] 🛡️ Payload de proposta recusado de ${peerId} (tamanho: ${payloadSize} bytes)`);
                 return;
             }
