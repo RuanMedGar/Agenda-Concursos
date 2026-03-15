@@ -1,38 +1,45 @@
+
 /**
- * @file pwaManager.js
- * @description Utilitário para gerenciar o ciclo de vida do PWA, instalações e atualizações.
+ * Captura o evento de instalação o mais cedo possível, 
+ * mesmo antes do objeto ser inicializado pelo main.js.
  */
+window.addEventListener('beforeinstallprompt', (e) => {
+    // Previne que o Chrome Android mostre o mini-infobar automático
+    e.preventDefault();
+
+    // Guarda o evento para acionar mais tarde
+    PWAManager.deferredPrompt = e;
+
+    // Se o container já estiver pronto (init já rodou), mostra agora
+    if (PWAManager.installContainer) {
+        PWAManager.installContainer.style.display = 'block';
+    }
+});
 
 export const PWAManager = {
     deferredPrompt: null,
+    installContainer: null,
+    btnInstall: null,
 
     /**
-     * Inicializa os ouvintes de evento para instalação do PWA.
+     * Inicializa as referências de interface e as associa ao evento capturado.
      */
     init() {
         this.installContainer = document.getElementById('install-pwa-container');
         this.btnInstall = document.getElementById('btn-install-pwa');
 
+        // Se o evento disparou ANTES do init, mostramos o botão agora
+        if (this.deferredPrompt && this.installContainer) {
+            this.installContainer.style.display = 'block';
+        }
+
         this.setupEventListeners();
     },
 
     /**
-     * Configura os ouvintes de eventos nativos do navegador.
+     * Configura os demais ouvintes de eventos (instalação concluída e clique).
      */
     setupEventListeners() {
-        window.addEventListener('beforeinstallprompt', (e) => {
-            // Previne que o Chrome Android mostre o mini-infobar automático
-            e.preventDefault();
-
-            // Guarda o evento para acionar mais tarde
-            this.deferredPrompt = e;
-
-            // Exibe nosso botão amigável de instalação
-            if (this.installContainer) {
-                this.installContainer.style.display = 'block';
-            }
-        });
-
         if (this.btnInstall) {
             this.btnInstall.addEventListener('click', async () => {
                 await this.install();

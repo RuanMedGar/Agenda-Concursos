@@ -35,6 +35,9 @@ class App {
             // Inicializa Modal de Conexão
             window.connectionModal = new ConnectionModal();
 
+            // Configura os ouvintes do PWA e botão de instalar
+            PWAManager.init();
+
             // Inicializa modulo visual de logs do sistema
             Logger.init();
 
@@ -60,8 +63,6 @@ class App {
             // Inicia o observador de notificações/badges pendentes
             this.setupBadges();
 
-            // Configura os ouvintes do PWA e botão de instalar
-            PWAManager.init();
 
             // Gerencia os FABs (Floating Action Buttons) globais para Mobile
             this.setupFABs();
