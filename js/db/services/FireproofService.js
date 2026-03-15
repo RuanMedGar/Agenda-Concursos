@@ -243,7 +243,7 @@ export const FireproofService = {
             if (root) {
                 const syncMode = NetworkService.getSyncMode();
 
-                if (syncMode === 'p2p' && room) {
+                if (syncMode === 'p2p') {
                     if (this._lastAnnouncedRoot !== root) {
                         this._lastAnnouncedRoot = root;
                         try {

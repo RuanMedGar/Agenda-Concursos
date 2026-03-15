@@ -118,14 +118,14 @@ export const NetworkService = {
         // Corrida Inicial: Disparamos as conexões simultaneamente sem usar 'await' bloqueante
         const promessasSinalizacao = [];
 
-        // 2.1 Nostr Room
+        // 2.1 Nostr Room (Primary)
         promessasSinalizacao.push(new Promise((resolve) => {
             try {
                 const rNostr = TrysteroAdapter.joinRoom('nostr', {
                     relayRedundancy: 2
                 });
 
-                NetworkService._setupRoom(rNostr, 'primary');
+                this._setupRoom(rNostr, 'primary');
                 console.log(`[NetworkService] 📡 Nostr Signaling disparado na sala "${ROOM_NAME}"`);
                 resolve();
             } catch (e) {
@@ -134,11 +134,11 @@ export const NetworkService = {
             }
         }));
 
-        // 2.2 Torrent Room
-        promessasSinalizacao.push(new Promise(async (resolve) => {
+        // 2.2 Torrent Room (Fallback/Secondary)
+        promessasSinalizacao.push(new Promise((resolve) => {
             try {
                 const rTorrent = TrysteroAdapter.joinRoom('torrent');
-                NetworkService._setupRoom(rTorrent, 'torrent');
+                this._setupRoom(rTorrent, 'torrent');
                 console.log(`[NetworkService] 🧲 Torrent Signaling disparado na sala "${ROOM_NAME}"`);
                 resolve();
             } catch (e) {
@@ -268,6 +268,7 @@ export const NetworkService = {
         roomTorrent = null;
         peersMap = {};
         this._teardownLock = false;
+        this._senders = null; // Limpa emissores
 
         // 3. Pausa reconexões automáticas de relays (Battery Saving v0.22.0)
         TrysteroAdapter.pauseReconnection();
@@ -339,51 +340,101 @@ export const NetworkService = {
         const [sendProposalCancel, receiveProposalCancel] = r.makeAction('prop_cancel');
 
         // 🔥 Fireproof P2P Transport (Fase Delta Sync)
-        const [sendAnnounce, receiveAnnounce] = r.makeAction('fp-announce'); // 11 bytes
-        const [sendRequestDelta, receiveRequestDelta] = r.makeAction('fp-req-delta'); // 12 bytes
-        const [sendDeltaChunk, receiveDeltaChunk] = r.makeAction('fp-chunk'); // 8 bytes
+        const [sendAnnounce, receiveAnnounce] = r.makeAction('fp-announce');
+        const [sendRequestDelta, receiveRequestDelta] = r.makeAction('fp-req-delta');
+        const [sendDeltaChunk, receiveDeltaChunk] = r.makeAction('fp-chunk');
 
-        // Exposição para o FireproofService
+        // Registro de Senders dinâmicos para suportar Single-Channel Survivor
+        if (!this._senders) {
+            this._senders = {
+                proposal: { primary: null, torrent: null },
+                vote: { primary: null, torrent: null },
+                syncReq: { primary: null, torrent: null },
+                syncRes: { primary: null, torrent: null },
+                propCancel: { primary: null, torrent: null },
+                fpAnnounce: { primary: null, torrent: null },
+                fpReqDelta: { primary: null, torrent: null },
+                fpChunk: { primary: null, torrent: null }
+            };
+        }
+
+        const s = this._senders;
+        const key = type === 'primary' ? 'primary' : 'torrent';
+
+        s.proposal[key] = sendProposal;
+        s.vote[key] = sendVote;
+        s.syncReq[key] = sendSyncReq;
+        s.syncRes[key] = sendSyncRes;
+        s.propCancel[key] = sendProposalCancel;
+        s.fpAnnounce[key] = sendAnnounce;
+        s.fpReqDelta[key] = sendRequestDelta;
+        s.fpChunk[key] = sendDeltaChunk;
+
+        // --- Interface Pública Unificada (Dispatcher) ---
+
         this.announceRoot = (root) => {
             if (!root) return;
-            sendAnnounce({ root });
+            if (room && s.fpAnnounce.primary) s.fpAnnounce.primary({ root });
+            if (roomTorrent && s.fpAnnounce.torrent) s.fpAnnounce.torrent({ root });
         };
 
         this.requestDelta = (remoteRoot, localRoot, targetId) => {
             let finalTarget = targetId;
-
-            // Se nenhum target for especificado, tentamos encontrar um peer que anunciou essa raiz
             if (!finalTarget && remoteRoot && rootPeersMap[remoteRoot]) {
                 const peers = Array.from(rootPeersMap[remoteRoot]);
                 if (peers.length > 0) {
-                    // Sorteia um dos peers que tem a raiz para distribuir a carga (Source Selection)
                     finalTarget = peers[Math.floor(Math.random() * peers.length)];
-                    console.log(`[P2P] 🎯 Selecionando peer ${finalTarget} para baixar delta de ${remoteRoot}`);
                 }
             }
 
-            if (!finalTarget) {
-                console.warn(`[P2P] ⚠️ Tentativa de solicitar delta de ${remoteRoot} sem peer conhecido.`);
-                return;
-            }
+            if (!finalTarget) return;
 
-            sendRequestDelta({ from: localRoot, to: remoteRoot }, finalTarget);
+            const payload = { from: localRoot, to: remoteRoot };
+            if (room && s.fpReqDelta.primary) s.fpReqDelta.primary(payload, finalTarget);
+            if (roomTorrent && s.fpReqDelta.torrent) s.fpReqDelta.torrent(payload, finalTarget);
         };
 
         this.deliverDelta = (data, targetId, metadata) => {
             if (!peersMap[targetId]) return;
-            sendDeltaChunk(data, targetId, metadata);
+            if (room && s.fpChunk.primary) s.fpChunk.primary(data, targetId, metadata);
+            if (roomTorrent && s.fpChunk.torrent) s.fpChunk.torrent(data, targetId, metadata);
         };
 
+        this.broadcastProposal = (data) => {
+            if (room && s.proposal.primary) s.proposal.primary(data);
+            if (roomTorrent && s.proposal.torrent) s.proposal.torrent(data);
+        };
+
+        this.broadcastProposalCancel = (data) => {
+            if (room && s.propCancel.primary) s.propCancel.primary(data);
+            if (roomTorrent && s.propCancel.torrent) s.propCancel.torrent(data);
+        };
+
+        this.broadcastVote = (data) => {
+            if (room && s.vote.primary) s.vote.primary(data);
+            if (roomTorrent && s.vote.torrent) s.vote.torrent(data);
+        };
+
+        this.requestSync = async () => {
+            const root = await import('./FireproofService.js').then(m => m.FireproofService.getRootCID());
+            const payload = { ts: Date.now(), root };
+            if (room && s.syncReq.primary) s.syncReq.primary(payload);
+            if (roomTorrent && s.syncReq.torrent) s.syncReq.torrent(payload);
+            if (root) this.announceRoot(root);
+        };
+
+        this.sendSyncData = (data, targetId) => {
+            if (!peersMap[targetId]) return;
+            if (room && s.syncRes.primary) try { s.syncRes.primary(data, targetId); } catch (e) { }
+            if (roomTorrent && s.syncRes.torrent) try { s.syncRes.torrent(data, targetId); } catch (e) { }
+        };
+
+        // Handlers de recebimento
         receiveAnnounce((data, peerId) => {
             if (!data.root) return;
             console.log(`[P2P] 📢 Root anunciado por ${peerId}: ${data.root}`);
-
-            // Tracking: quem tem o quê
             if (!rootPeersMap[data.root]) rootPeersMap[data.root] = new Set();
             rootPeersMap[data.root].add(peerId);
-
-            // Delega para o Fireproof considerar o sync
             import('./FireproofService.js').then(m => m.FireproofService.connectRemote(data.root, peerId));
         });
 
@@ -395,55 +446,9 @@ export const NetworkService = {
             if (this.onDeltaReceived) this.onDeltaReceived(data, metadata, peerId);
         });
 
-        // Compatibilidade Legada (Mapeamento para novos canais)
-        this.requestBlock = (cid, targetId) => this.requestDelta(cid, null, targetId);
-        this.deliverBlock = (data, targetId, metadata) => this.deliverDelta(data, targetId, metadata);
-
-        // Define broadcasts combinados se as duas salas existirem
-        const originalProposal = this.broadcastProposal;
-        this.broadcastProposal = (data) => {
-            if (originalProposal && type === 'torrent') originalProposal(data);
-            sendProposal(data);
-        };
-
-        const originalCancel = this.broadcastProposalCancel;
-        this.broadcastProposalCancel = (data) => {
-            if (originalCancel && type === 'torrent') originalCancel(data);
-            sendProposalCancel(data);
-        };
-
-        const originalVote = this.broadcastVote;
-        this.broadcastVote = (data) => {
-            if (originalVote && type === 'torrent') originalVote(data);
-            sendVote(data);
-        };
-
-        const originalSync = this.requestSync;
-        this.requestSync = async () => {
-            if (originalSync && type === 'torrent') originalSync();
-            const root = await import('./FireproofService.js').then(m => m.FireproofService.getRootCID());
-
-            // Reconciliação dupla: Protocolo P2P + Protocolo Fireproof
-            sendSyncReq({ ts: Date.now(), root });
-            if (root) this.announceRoot(root);
-        };
-
-        this.sendSyncData = (data, targetId) => {
-            // Tenta enviar para o peer específico na sala onde ele está (se ele ainda estiver presente)
-            if (!peersMap[targetId]) return;
-            try { sendSyncRes(data, targetId); } catch (e) { }
-        };
-
-        // Handlers de recebimento → delegam para o VotacaoService
         receiveProposal((data, peerId) => {
-            // Proteção contra payload excessivo (Mitigação de inundação)
             const payloadSize = JSON.stringify(data).length;
-            if (payloadSize > P2P_PROPOSAL_LIMIT_BYTES) { // 500KB limite para propostas
-                console.warn(`[P2P] 🛡️ Payload de proposta recusado de ${peerId} (tamanho: ${payloadSize} bytes)`);
-                return;
-            }
-
-            console.log(`[P2P] 📥 Proposal de ${peerId}`);
+            if (payloadSize > P2P_PROPOSAL_LIMIT_BYTES) return;
             onProposalReceived(data, peerId);
         });
 
@@ -454,31 +459,24 @@ export const NetworkService = {
             if (this.onProposalCancelReceived) this.onProposalCancelReceived(data, peerId);
         });
 
-        // Troca de identidade entre peers (nick + UUID do sistema + tipo de nó)
+        // Identidade e Single-Channel Survivor
         receiveNick((payload, peerId) => {
-            // Suporta formato antigo (string) e novo (objeto { nick, usuarioId })
             const nick = typeof payload === 'string' ? payload : payload.nick;
             const usuarioId = typeof payload === 'object' ? payload.usuarioId : null;
             const isSupernode = typeof payload === 'object' ? !!payload.isSupernode : false;
             const emoji = typeof payload === 'object' ? payload.emoji : null;
 
             peersMap[peerId] = { ...peersMap[peerId], peerId, nick, usuarioId, isSupernode, emoji };
-            console.log(`[P2P] 🪪 Identidade recebida de ${peerId}: nick=${nick}, usuarioId=${usuarioId}, Supernode=${isSupernode}, Emoji=${emoji}`);
             this.updatePeerCountUI(Object.keys(peersMap).length);
-
-            // Persistência de peers conhecidos (para Radar Offline e Banning)
             this._salvarPeersRecentes(nick, peerId, usuarioId);
 
             const isNostrWinning = (type === 'primary');
+            this.updateTimeline(type === 'primary' ? 'nostr' : 'torrent', 'connected', `Identidade: ${nick}`);
 
             if (isSupernode) {
                 if (this._teardownLock) return;
                 this._teardownLock = true;
-
                 console.warn(`[NetworkService] 🔋 Fase 3 (Ancoragem): Supernode encontrado no ${type}. Desligando redundância...`);
-
-                // Se encontramos um Supernode, mantemos o canal onde ele está e fechamos o OUTRO.
-                // NUNCA fechamos ambos, pois o Trystero fecharia a conexão WebRTC junto.
                 if (isNostrWinning && roomTorrent) {
                     try { roomTorrent.leave(); } catch (e) { } roomTorrent = null;
                     this.updateTimeline('torrent', 'idle', 'Abatido (Supernode no Nostr)');
@@ -486,30 +484,19 @@ export const NetworkService = {
                     try { room.leave(); } catch (e) { } room = null;
                     this.updateTimeline('nostr', 'idle', 'Abatido (Supernode no Torrent)');
                 }
-            } else {
-                // Single-Channel Survivor para Light Nodes:
-                if (this._teardownLock) return;
-
-                // Elegeremos o NOSTR (primary) como vencedor determinístico para evitar que 
-                // dois peers escolham canais diferentes e se desconectem um do outro (Network Split).
-                if (isNostrWinning && roomTorrent) {
-                    this._teardownLock = true;
-                    console.log('[NetworkService] 🔋 Fase 3 (Single-Channel Survivor): Nostr vencedor, desligando redundância Torrent.');
-                    try { roomTorrent.leave(); } catch (e) { } roomTorrent = null;
-                    this.updateTimeline('torrent', 'idle', 'Tracker desligado');
-                }
-                // Se o Torrent vencer na velocidade, não matamos o Nostr. Esperamos o "onPeerJoin" do Nostr 
-                // acontecer para então matar o Torrent com segurança seguindo a regra acima.
+            } else if (!this._teardownLock && isNostrWinning && roomTorrent) {
+                this._teardownLock = true;
+                console.log('[NetworkService] 🔋 Fase 3 (Single-Channel Survivor): Nostr vencedor, desligando redundância Torrent.');
+                try { roomTorrent.leave(); } catch (e) { } roomTorrent = null;
+                this.updateTimeline('torrent', 'idle', 'Tracker desligado');
             }
         });
 
-        // Peer entrou
         r.onPeerJoin((peerId) => {
             console.log(`[P2P] 🟢 Peer conectado: ${peerId}`);
             peersMap[peerId] = peersMap[peerId] || { peerId, nick: '...', isSupernode: false };
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
-            // Envia nossa identidade completa para o novo peer (nick, UUID e capacidade de Supernode)
             const sendMyIdentity = async () => {
                 const isSupernode = await DeviceUtils.isSupernodeCapable();
                 const meuNick = localStorage.getItem('userDisplayName') || 'Anon';
@@ -519,24 +506,17 @@ export const NetworkService = {
             };
             sendMyIdentity();
 
-            // Solicita sincronização enviando nosso estado atual (Bootstrapping seletivo)
             import('./FireproofService.js').then(async m => {
                 const root = await m.FireproofService.getRootCID();
                 if (root) this.announceRoot(root);
             });
         });
 
-        // Peer saiu
         r.onPeerLeave((peerId) => {
             console.log(`[P2P] 🔴 Peer desconectou: ${peerId}`);
             delete peersMap[peerId];
-
-            // Limpa tracking de raízes deste peer
             Object.values(rootPeersMap).forEach(peerSet => peerSet.delete(peerId));
-
             this.updatePeerCountUI(Object.keys(peersMap).length);
-
-            // Fase 4: Gatilho Oportunista (Rede Frágil)
             this._checkFragileNetwork();
         });
     },
