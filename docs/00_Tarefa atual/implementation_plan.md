@@ -47,18 +47,67 @@ Este documento detalha o plano para extrair lógicas utilitárias do `js/main.js
 
 ---
 
+# Fase 2: Modais e Componentes de Página
+
+Este tópico detalha a migração de modais legados para o componente central `Modal`, a extração de formulários complexos e a padronização dos controladores de página para reduzir o acoplamento.
+
+## ⚙️ Módulo 6: Consolidação do Sistema de Modais
+**Objetivo**: Eliminar manipulações diretas de DOM (`modal-overlay`) e garantir consistência visual no fluxo de entrada.
+- **Main.js**: Migrar o `mostrarModalBoasVindas()` para usar `modal.open()`.
+- **UIHelpers.js**: Migrar o `showPeersModal()` para usar `modal.open()`.
+- **AboutPage.js**: Garantir que o `abrirChangelog()` e `abrirSobre()` usem o componente central.
+
+## ⚙️ Módulo 7: Desmembramento de "Fat Pages"
+**Objetivo**: Reduzir a complexidade de arquivos gigantes (>1000 linhas) através da extração de componentes de UI e lógica de estado.
+- **CertamesPage.js**: 
+  - Extrair `CertameForm.js` e `EtapaForm.js` (Lógica de CRUD).
+  - Criar `CertameDetailView.js` para as extensas template strings de visualização.
+- **BatchImportPage.js**:
+  - Mover renderizadores de abas (`renderInputTab`, `renderDraftTab`, `renderValidationTab`) para componentes/arquivos especialistas.
+  - Implementar um gerenciador de estado simples para o fluxo de importação.
+
+## ⚙️ Módulo 8: Melhoria do Componente Modal (DX)
+**Objetivo**: Tornar o uso do Modal menos imperativo, eliminando a busca manual por elementos via `document.getElementById` após abrir modais.
+- **Event Delegation**: Permitir passar um mapa de eventos `{ selector: callback }` no `modal.open`.
+- **Form Auto-binding**: Método para extrair `FormData` automaticamente.
+- **Fragment Support**: Permitir injeção de `DocumentFragment` ou `HTMLElement` em vez de apenas strings HTML.
+
+## ⚙️ Módulo 9: Padronização de Page Controllers
+**Objetivo**: Centralizar utilitários duplicados e automatizar limpezas de memória.
+- **Base Utilities**: Criar `js/utils/pageUtils.js` com versões globais de `escapeHtml`, `updateFAB` e templates de `loading/empty state`.
+- **Automatic Cleanup**: Padronizar o `unmount()` para garantir o fechamento automático de modais abertos e limpeza de CustomEvents.
+
+## ⚙️ Módulo 10: Reorganização da Estrutura de Pastas
+**Objetivo**: Melhorar a "discovery" do código e separar componentes genéricos de lógicas de negócio específicas.
+- **UI vs Features**: Subdividir `js/components/` em `/ui` (genéricos: Modal, Toast) e `/features` (complexos: ConnectionModal, EtapaTree).
+- **Domain Services**: Avaliar a separação em `js/db/services/` entre serviços de Infraestrutura (P2P, Storage) e serviços de Domínio (Votacao, Integridade).
+
+---
+
+# 📂 Avaliação da Estrutura de Pastas (Mental Model)
+
+| Diretório | Status | Observação / Ação |
+| :--- | :--- | :--- |
+| `js/components/` | ⚠️ Misto | Atualmente mistura componentes atômicos (Toast) com órgãos complexos (ConnectionModal). Proposta: `/ui` vs `/features`. |
+| `js/pages/` | ⚠️ Fat Pages | Controladores muito grandes. O Módulo 7 vai atacar isso extraindo sub-componentes. |
+| `js/utils/` | ✅ Saudável | Centralização está funcionando bem. Deve continuar crescendo conforme extraímos lógicas do `main.js`. |
+| `js/db/` | ✅ Organizado | Divisão DAO/Service é clara. Apenas refinamento semântico no Módulo 10. |
+| `js/vendor/` | ✅ Isolado | Bibliotecas externas estão bem localizadas, não poluem o `js/`. |
+
+---
+
 ## 🧪 Estratégia de Verificação
 1.  **Boot Stress Test**: Garantir que o app inicializa corretamente sem erros de importação após as extrações.
 2.  **PWA Test**: Provocar uma atualização de Service Worker e validar se o manager intercepta e avisa o usuário.
-3.  **Logs Test**: Executar `console.error` em uma página e verificar se aparece corretamente no modal de logs (agora via Utils).
-4.  **Integridade**: Validar que as comunicações P2P continuam funcionando com as constantes movidas.
+3.  **Logs Test**: Executar `console.error` em uma página e verificar se aparece corretamente no modal de logs.
+4.  **Integridade do Fluxo**: Validar se o cadastro de um certame do zero (novo modal/form) reflete corretamente no banco IndexedDB.
 
 ---
 
 ## 📅 Roadmap de Refatoração
-1.  **Migração dos Logs** — ✅
-2.  **Criação do Constants.js** — ✅
-3.  **Implementação do PWAManager** — ✅
-4.  **Extração de UI Helpers** — ✅
-5.  **Extração de Schema Validations** — ✅
-6.  **Finalização e Revisão do Main.js** — ✅
+1.  **Módulos 1 a 5** — ✅ CONCLUÍDO
+2.  **Módulo 6: Consolidação de Modais** — 🔄 PENDENTE
+3.  **Módulo 7: Desmembramento de Pages** — 🔄 PENDENTE
+4.  **Módulo 8: Melhoria do Modal.js** — 🔄 PENDENTE
+5.  **Módulo 9: Padronização de Controladores** — 🔄 PENDENTE
+6.  **Módulo 10: Reorganização de Pastas** — 🔄 PENDENTE

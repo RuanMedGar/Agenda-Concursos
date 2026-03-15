@@ -1,39 +1,48 @@
-# Tarefa: ✨ Sistema de Educação do Usuário (Onboarding + Manual)
+# Tarefa: 🧹 Refatoração: Expansão do Módulo de Utilidades (Utils) e Limpeza do Main
 
 ## 🎯 Objetivo
-Reduzir a barreira de entrada e educar o usuário sobre os conceitos inovadores do app (P2P, Local-first, Votação Descentralizada) através de um tour interativo e uma Central de Ajuda detalhada.
+Promover uma refatoração arquitetural "enxugando" o `main.js` e as *Pages*, movendo lógicas de suporte puramente táticas para arquivos especialistas na pasta `js/utils/`, seguindo os princípios de SRP (Single Responsibility Principle) e Clean Code.
 
 ## 🛠️ Problema Atual
-O Agenda Residência utiliza tecnologias que rompem com o modelo tradicional de "conta e servidor". Usuários novos podem ficar confusos sobre como os dados são salvos, por que não precisam de login e como funciona a rede P2P de médicos.
+O arquivo `js/main.js` cresceu além do ideal (passando de 800 linhas), contendo lógicas mistas de inicialização, PWA, logs e helpers UI. Isso dificulta a manutenção e torna o código menos testável.
 
 ## 📋 Checklist de Execução
 
-### 1. Central de Ajuda (Manual)
-- [ ] Criar a rota `/ajuda` no `Router.js`.
-- [ ] Implementar a página de Manual com conteúdo Markdown sobre P2P, Soberania de Dados, Consenso e Backups.
-- [ ] Adicionar botão de acesso na Sidebar e na página "Sobre".
+### 1. Desacoplamento de Logs
+- [ ] Criar `js/utils/logger.js`.
+- [ ] Mover lógica de interceptação de console e exibição visual do `main.js`.
+- [ ] Inicializar via `Logger.init()` no boot do app.
 
-### 2. Onboarding Interativo (Tour)
-- [ ] Escolher e integrar uma engine de tour (Ex: Shepherd.js ou customizada).
-- [ ] Implementar os passos do tour: Identidade (UUID), Ícone de Rede e Propostas de Votos.
-- [ ] Garantir que o tour dispare apenas no primeiro acesso (via `localStorage`).
-- [ ] Adicionar opção "Refazer Tutorial" no menu de ajuda.
+### 2. Gestão Centralizada de PWA
+- [ ] Criar `js/utils/pwaManager.js`.
+- [ ] Mover listeners de Service Worker e lógica de `beforeinstallprompt`.
+- [ ] Centralizar a gestão da flag `deferredPrompt`.
 
-### 3. Tooltips Contextuais (Educação JIT)
-- [ ] Criar o componente utilitário `InfoBubble(termId)`.
-- [ ] Criar o mapeamento centralizado de termos em `js/utils/help-map.js`.
-- [ ] Espalhar ícones `(?)` em pontos críticos: Status WebRTC, Root CID no Dashboard e Fluxo de Votação.
+### 3. Configurações e Constantes
+- [ ] Criar `js/utils/constants.js`.
+- [ ] Mover "Magic Numbers" e strings de configuração (Limites P2P, IDs de Room, Timouts).
+- [ ] Substituir referências hardcoded por constantes exportadas.
 
-### 4. Polimento e UX
-- [ ] Integrar ilustrações educativas nas seções do manual.
-- [ ] Garantir responsividade total do manual e do tour em dispositivos mobile.
-- [ ] Validar acessibilidade (Aria-labels nos tooltips e tour).
+### 4. Helpers de UI Global
+- [ ] Criar `js/utils/ui-helpers.js`.
+- [ ] Mover formatadores de badges e handlers genéricos de sidebar/UI.
+- [ ] Unificar comportamentos visuais repetitivos entre páginas.
+
+### 5. Validação de Esquemas (Puras)
+- [ ] Criar `js/utils/schemaValidation.js`.
+- [ ] Implementar validações de estrutura de objetos (ex: Propostas P2P).
+- [ ] Isolar verificações do `IntegridadeService.js` para torná-lo um "Consumer" de validações.
+
+### 6. Limpeza Final
+- [ ] Reduzir `js/main.js` para focá-lo apenas em bootstrap de módulos vitais.
+- [ ] Garantir que não existam ciclos de dependência reversa (Utils dependendo de Pages).
 
 ## ⚠️ Fora de Escopo (Out of Scope)
-- ❌ **Suporte via Chat em tempo real:** A ajuda é estática e educativa, não um suporte técnico direto.
-- ❌ **Tradução para outros idiomas:** Inicialmente apenas em Português (PT-BR).
+- ❌ **Refatoração de Services complexos**: O foco é em lógicas de suporte e helpers, não no motor de banco de dados ou rede em si.
+- ❌ **Mudança de Design**: A interface deve permanecer idêntica; trata-se de uma refatoração puramente estrutural.
 
 ## Status 
-- [x] **Plano de sistema definido/unificado.**
-- [ ] **Infraestrutura de ajuda (rota/página) em desenvolvimento.**
-- [ ] **Engine de onboarding em fase de testes.**
+- [x] **Plano de refatoração definido.**
+- [ ] **Logger movido para utils.**
+- [ ] **PWA Manager implementado.**
+- [ ] **Main.js reduzido e testado.**

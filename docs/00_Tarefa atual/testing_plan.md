@@ -1,43 +1,28 @@
-# Plano de Testes — Sistema de Educação do Usuário (Onboarding + Manual)
+# Plano de Testes — Refatoração Utils e Main
 
-Este plano descreve como validar a jornada de aprendizado do usuário no app.
+## 🛠️ Cenários de Teste
 
-## 🧪 1. Testes de Onboarding (Primeiro Acesso)
+### 1. Inicialização e Bootstrap
+- **Teste**: Abrir o aplicativo em uma aba anônima.
+- **Resultado Esperado**: O app deve carregar sem erros no console. O `main.js` deve carregar os novos módulos de utils e inicializar o Logger e PWA Manager silenciosamente.
 
-### Inicialização
-- [ ] Limpar `localStorage` e recarregar: o tour deve aparecer na primeira tela.
-- [ ] Validar que o tour NÃO aparece se `agenda_onboarding_done` estiver como `true`.
-- [ ] Testar fechamento prematuro: o usuário deve ser perguntado se deseja pular ou se o tour deve ser lembrado depois.
+### 2. Captura de Logs (via Utils)
+- **Teste**: Forçar um `console.warn("Teste de Refatoração")` e abrir o modal de logs.
+- **Resultado Esperado**: O aviso deve aparecer no modal visual, provando que a ponte entre o console global e o novo arquivo especialista (`logger.js`) está ativa.
 
-### Passos do Tour
-- [ ] Validar se os diálogos do tour estão apontando corretamente para os elementos da UI (Anchor checking).
-- [ ] Testar navegação Próximo/Anterior dentro do tour.
-- [ ] Validar o passo de "Votação" simulando um clique guiado.
+### 3. Instalação PWA
+- **Teste**: Simular evento `beforeinstallprompt` (via DevTools se necessário) ou aguardar o card de instalação na página Sobre.
+- **Resultado Esperado**: O `PWAManager.js` deve gerenciar o estado do prompt e permitir a instalação quando o botão for clicado.
 
-## 📱 2. Testes da Central de Ajuda
+### 4. Sincronia P2P com Constantes
+- **Teste**: Iniciar uma votação ou editar um perfil em um dispositivo e verificar o recebimento em outro.
+- **Resultado Esperado**: A comunicação deve fluir normalmente. Isso valida que as constantes movidas para `constants.js` (como IDs de sala e limites de tamanho) estão sendo lidas corretamente.
 
-### Navegação
-- [ ] Acessar `/ajuda` via Sidebar.
-- [ ] Acessar `/ajuda` via link na página "Sobre".
-- [ ] Testar âncoras internas: clicar em um link no sumário deve rolar a página para a seção correta.
+### 5. Navegação e Sidebar
+- **Teste**: Alternar entre páginas e testar o colapso/expansão da sidebar no mobile e desktop.
+- **Resultado Esperado**: O comportamento visual deve estar íntegro. Valida a migração dos helpers de UI.
 
-### Conteúdo
-- [ ] Validar se todas as imagens/ilustrações carregam corretamente.
-- [ ] Checar links externos (GitHub do Trystero, MDN do IndexedDB).
-
-## ⚡ 3. Testes de Tooltips Contextuais (InfoBubbles)
-
-### Interação
-- [ ] Clicar no `(?)` ao lado do Status de Rede: deve abrir popup com explicação P2P.
-- [ ] Validar se o link "Saiba Mais" dentro do popup leva ao Manual na seção correta.
-- [ ] Testar tooltips em mobile (Toque longo vs Toque simples).
-
-### Integridade
-- [ ] Garantir que o `HelpMap` tem definições para todos os IDs usados no código.
-- [ ] Testar fallback: se uma `InfoBubble` for chamada com um ID inexistente, não deve quebrar a UI (exibir "Ajuda não encontrada").
-
-## 📈 4. Critérios de Aceite
-- [ ] 100% das âncoras de "Saiba Mais" nos tooltips devem funcionar.
-- [ ] O tour deve ser concluído sem erros de console mesmo se o elemento alvo ainda estiver carregando.
-- [ ] O manual deve ser legível em telas a partir de 320px de largura.
-- [ ] A inclusão do sistema de ajuda não deve aumentar o bundle inicial do JS em mais de 15KB (gzip).
+## 📊 Métricas de Sucesso
+- **Redução de Linhas no main.js**: Esperado sair de >800 linhas para <400 linhas.
+- **Carga de Rede**: Nenhum aumento no tamanho total do bundle (apenas redistribuição).
+- **Zero Regressão**: Nenhuma funcionalidade existente deve parar de funcionar.
