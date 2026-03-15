@@ -11,6 +11,7 @@
     background: var(--bg-light);
     min-height: 100vh;
     transition: margin-left var(--transition-normal);
+    /* Voltando para normal (mais discreto) */
     position: relative;
     padding-bottom: 2rem;
 }
@@ -21,9 +22,8 @@
 
 .content-area {
     padding: 1.5rem;
-    transition: padding-left var(--transition-normal);
-    max-width: 1400px;
-    margin: 0 auto;
+    transition: all var(--transition-normal);
+    width: 100%;
 }
 
 @media (min-width: 769px) {
@@ -89,13 +89,18 @@
     color: var(--slate-700);
     align-items: center;
     justify-content: center;
-    transition: var(--transition-fast);
+    transition: all var(--transition-normal);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 @media (min-width: 769px) {
     body.menu-collapsed .menu-toggle-btn {
         display: flex;
-        animation: fadeInScale 0.3s var(--transition-bounce) forwards;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
     }
 }
 

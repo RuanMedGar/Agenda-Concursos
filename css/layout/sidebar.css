@@ -15,6 +15,25 @@
     box-shadow: var(--shadow-sm);
 }
 
+/* Sidebar States */
+.sidebar.collapsed {
+    transform: translateX(-260px);
+}
+
+.sidebar.open {
+    transform: translateX(0) !important;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-260px);
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+    }
+}
+
 .sidebar-header {
     padding: 1.5rem;
     display: flex;
@@ -88,36 +107,63 @@
 }
 
 .sidebar-action-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-md);
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-lg);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--slate-400);
+    color: var(--slate-600);
+    /* Mais escuro/vísivel */
+    background: var(--slate-50);
+    border: 1px solid var(--border);
     cursor: pointer;
-    transition: var(--transition-fast);
+    transition: var(--transition-bounce);
+    font-size: 1.25rem;
 }
 
 .sidebar-action-btn:hover {
+    transform: translateY(-2px);
+}
+
+#btn-share-app-float:hover {
+    background: var(--primary-50);
+    color: var(--primary-600);
+    border-color: var(--primary-200);
+}
+
+#btn-show-donate:hover {
+    background: var(--danger-light);
+    color: var(--danger);
+    border-color: #fecaca;
+    /* Red-200 */
+}
+
+#btn-show-status:hover {
     background: var(--slate-100);
     color: var(--primary-600);
+    border-color: var(--slate-200);
 }
 
 .status-indicator {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 700;
+    gap: 0.375rem;
 }
 
 .status-badge {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
     background: var(--slate-300);
+}
+
+#sidebar-peers-count {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--slate-700);
+    font-family: var(--font-body);
 }
 
 .status-badge.online {
