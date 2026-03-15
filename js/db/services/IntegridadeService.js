@@ -12,6 +12,7 @@ import { CertameProgramasDAO } from '../daos/CertameProgramasDAO.js';
 import { PerfisDAO } from '../daos/PerfisDAO.js';
 import { verificarCiclo } from '../../utils/validators.js';
 import { DOC_PAYLOAD_LIMIT_BYTES } from '../../utils/constants.js';
+import { SchemaValidation } from '../../utils/schemaValidation.js';
 
 export const IntegridadeService = {
     /**
@@ -60,7 +61,21 @@ export const IntegridadeService = {
             return { valido: false, motivo: 'Payload muito grande (possível tentativa de spam).' };
         }
 
-        // 2. Verificação de Unicidade Semântica (Colisões)
+        // 2. Verificação de Integridade Estrutural (Schema)
+        if (operacao === 'criar' || operacao === 'editar') {
+            let isSchemaValid = true;
+            switch (entidade) {
+                case 'instituicoes': isSchemaValid = SchemaValidation.isValidInstituicao(dados); break;
+                case 'programas': isSchemaValid = SchemaValidation.isValidPrograma(dados); break;
+                case 'certames': isSchemaValid = SchemaValidation.isValidCertame(dados); break;
+            }
+
+            if (!isSchemaValid) {
+                return { valido: false, motivo: `Dados inválidos: O objeto ${entidade} não segue a estrutura esperada.` };
+            }
+        }
+
+        // 3. Verificação de Unicidade Semântica (Colisões)
         if (operacao === 'criar' || operacao === 'editar') {
             try {
                 switch (entidade) {

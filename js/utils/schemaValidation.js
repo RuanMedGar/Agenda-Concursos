@@ -1,0 +1,81 @@
+/**
+ * @file schemaValidation.js
+ * @description Funções puras para validação de estrutura de dados (Schema) 
+ * dos objetos que trafegam na rede P2P e são persistidos no banco.
+ */
+
+export const SchemaValidation = {
+    /**
+     * Valida se um objeto possui as propriedades obrigatórias.
+     * @param {Object} obj - Objeto a ser validado.
+     * @param {string[]} required - Lista de campos obrigatórios.
+     * @returns {boolean}
+     */
+    hasRequired(obj, required) {
+        if (!obj || typeof obj !== 'object') return false;
+        return required.every(field => {
+            const value = obj[field];
+            return value !== undefined && value !== null && value !== '';
+        });
+    },
+
+    /**
+     * Valida uma Instituição.
+     */
+    isValidInstituicao(obj) {
+        const required = ['nome', 'sigla', 'uf'];
+        if (!this.hasRequired(obj, required)) return false;
+        if (obj.sigla.length < 2) return false;
+        if (obj.uf.length !== 2) return false;
+        return true;
+    },
+
+    /**
+     * Valida um Programa.
+     */
+    isValidPrograma(obj) {
+        const required = ['especialidade', 'tipo'];
+        if (!this.hasRequired(obj, required)) return false;
+        return true;
+    },
+
+    /**
+     * Valida um Certame (Edital).
+     */
+    isValidCertame(obj) {
+        const required = ['instituicaoId', 'ano', 'semestre'];
+        if (!this.hasRequired(obj, required)) return false;
+        const ano = parseInt(obj.ano);
+        if (isNaN(ano) || ano < 2020 || ano > 2100) return false;
+        return true;
+    },
+
+    /**
+     * Valida uma Proposta de Votação (P2P).
+     */
+    isValidProposal(obj) {
+        const required = ['entidade', 'operacao', 'dados', 'autorId'];
+        if (!this.hasRequired(obj, required)) return false;
+
+        const validEntidades = ['instituicoes', 'programas', 'certames', 'etapas', 'vagas'];
+        if (!validEntidades.includes(obj.entidade)) return false;
+
+        const validOperacoes = ['criar', 'editar', 'deletar'];
+        if (!validOperacoes.includes(obj.operacao)) return false;
+
+        return true;
+    },
+
+    /**
+     * Valida um Voto (P2P).
+     */
+    isValidVote(obj) {
+        const required = ['votacaoId', 'usuarioId', 'escolha'];
+        if (!this.hasRequired(obj, required)) return false;
+
+        const validEscolhas = ['aprovar', 'rejeitar'];
+        if (!validEscolhas.includes(obj.escolha)) return false;
+
+        return true;
+    }
+};

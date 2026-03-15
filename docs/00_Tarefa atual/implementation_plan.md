@@ -1,68 +1,64 @@
-# Plano de Implementação Técnico — Sistema de Educação do Usuário
+# Plano de Implementação Técnico — Refatoração e Limpeza de Arquitetura
 
-Este documento detalha a implementação das camadas de ajuda e onboarding para o Agenda Residência.
+Este documento detalha o plano para extrair lógicas utilitárias do `js/main.js` para módulos especialistas em `js/utils/`.
 
-## ⚙️ Camada 1: Onboarding Interativo
-
-### Arquitetura
-O sistema será disparado pelo `main.js` ao detectar que o usuário não possui a flag `onboarding_completed` no `localStorage`.
-
-### Fluxo de Passos
-1.  **Welcome**: "Sua agenda é 100% sua". Foco em soberania.
-2.  **Identidade**: Apontar para o ID no perfil. Explicar que não há senha, apenas sua identificação única.
-3.  **Rede**: Focar no ícone de conexão. Explicar que você troca dados diretamente com outros médicos.
-4.  **Colaboração**: Mostrar o botão de propor alteração. Explicar o consenso.
-
----
-
-## ⚙️ Camada 2: Central de Ajuda & Manual
-
-### Estrutura de Rotas (`Router.js`)
-- Adicionar `/ajuda` mapeada para `AjudaPage.js`.
-- O conteúdo será segmentado por âncoras (`#p2p`, `#backups`, `#votos`) para permitir links diretos dos tooltips.
-
-### Mapeamento de Termos (`js/utils/help-map.js`)
-Um dicionário centralizado para os tooltips contextuais:
-```javascript
-export const HelpMap = {
-  'p2p': {
-    title: 'O que é P2P?',
-    summary: 'Conexão direta entre navegadores sem servidor central.',
-    link: '/ajuda#p2p'
-  },
-  'cid': {
-    title: 'Root CID',
-    summary: 'O identificador único da versão atual do seu banco de dados.',
-    link: '/ajuda#fireproof'
+## ✅ Módulo 1: Logger (Interceptação de Console) [CONCLUÍDO]
+**Destino**: `js/utils/logger.js`
+- **O que sai do Main**: Funções que envelopam `console.log`, `info`, `warn` e `error`.
+- **Interface**: 
+  ```javascript
+  export const Logger = {
+    init: () => { ... },
+    showLogModal: () => { ... }
   }
-}
-```
+  ```
+
+## ✅ Módulo 2: PWA Manager [CONCLUÍDO]
+**Destino**: `js/utils/pwaManager.js`
+- **O que sai do Main**: Eventos de `beforeinstallprompt`, `updatefound`, e lógica de instalação.
+- **Interface**:
+  ```javascript
+  export const PWAManager = {
+    init: () => { ... },
+    install: async () => { ... },
+    isInstallable: () => { ... }
+  }
+  ```
+
+## ✅ Módulo 3: Configurações e Constantes [CONCLUÍDO]
+**Destino**: `js/utils/constants.js`
+- **O que sai de todo o App**: 
+  - `P2P_MAX_PAYLOAD = 50000`
+  - `TRYSTERO_ROOM = 'agenda-residencia-sync'`
+  - `SYNC_INTERVAL = 30000`
+- **Benefício**: Facilidade de ajuste fino da rede P2P em um único local.
+
+## ✅ Módulo 4: UI Helpers [CONCLUÍDO]
+**Destino**: `js/utils/ui-helpers.js`
+- **O que sai das Pages/Main**:
+  - `updateBadgeValue(id, value)`
+  - `toggleSidebar()`
+  - `formatDateShort(date)`
+
+## ✅ Módulo 5: Schema Validation [CONCLUÍDO]
+**Destino**: `js/utils/schemaValidation.js`
+- **Objetivo**: Funções puras que validam se um objeto recebido via P2P segue a estrutura esperada (Propriedades obrigatórias, tipos de dados).
+- **Exemplo**: `isValidProposal(obj)`, `isValidProfile(obj)`.
 
 ---
 
-## 🛠️ Detalhes de Componentização
-
-### Componente `InfoBubble`
-- Um pequeno elemento HTML que renderiza um `(?)`.
-- Ao clicar, abre um `Modal` ou `Toast` persistente com o sumário do `HelpMap` e o link "Ler Manual completo".
-
-### Persistência do Estado
-- `localStorage.setItem('agenda_onboarding_done', 'true')` após conclusão.
-- Função `App.resetOnboarding()` para limpar a flag e recarregar a página.
+## 🧪 Estratégia de Verificação
+1.  **Boot Stress Test**: Garantir que o app inicializa corretamente sem erros de importação após as extrações.
+2.  **PWA Test**: Provocar uma atualização de Service Worker e validar se o manager intercepta e avisa o usuário.
+3.  **Logs Test**: Executar `console.error` em uma página e verificar se aparece corretamente no modal de logs (agora via Utils).
+4.  **Integridade**: Validar que as comunicações P2P continuam funcionando com as constantes movidas.
 
 ---
 
-## 🧪 Estratégia de Testes
-
-1.  **Primeiro Acesso**: Limpar LocalStorage e validar se o tour inicia automaticamente.
-2.  **Navegação**: Verificar se os links dos tooltips caem nas âncoras corretas do manual.
-3.  **Responsividade**: Testar o tour em telas mobile (elementos podem ficar escondidos pelo teclado ou sidebar).
-4.  **Performance**: Garantir que o carregamento da biblioteca de tour não atrase o First Paint do app.
-
----
-
-## 📅 Roadmap de Entrega
-1.  **Setup de Rota e Manual Base** (Markdown).
-2.  **Implementação do HelpMap e InfoBubbles**.
-3.  **Engine de Tour Integrada**.
-4.  **Polimento Visual e Ilustrações**.
+## 📅 Roadmap de Refatoração
+1.  **Migração dos Logs** — ✅
+2.  **Criação do Constants.js** — ✅
+3.  **Implementação do PWAManager** — ✅
+4.  **Extração de UI Helpers** — ✅
+5.  **Extração de Schema Validations** — ✅
+6.  **Finalização e Revisão do Main.js** — ✅

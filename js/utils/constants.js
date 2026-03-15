@@ -29,7 +29,7 @@ export const SUPABASE_URL = 'https://ylxrlzrcueqfpqhcbrgz.supabase.co';
 export const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlseHJsenJjdWVxZnBxaGNicmd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI0MTIzOTMsImV4cCI6MjA4Nzk4ODM5M30.2KKTHA57BeNPnKt2bO1izlpF8aIgRLy0VFNq9dmYSe4';
 
 // Cooldown para escrita preventina (Backup na Nuvem)
-export const CLOUD_WRITE_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutos padrão
+export const CLOUD_WRITE_COOLDOWN_MS = 3 * 60 * 1000; // 3 minutos padrão
 export const CLOUD_WRITE_COOLDOWN_MOBILE_MS = 5 * 60 * 1000; // 5 minutos mobile
 export const CLOUD_WRITE_COOLDOWN_DESKTOP_MS = 2 * 60 * 1000; // 2 minutos desktop (se isolado)
 
