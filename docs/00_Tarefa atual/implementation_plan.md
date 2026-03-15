@@ -9,7 +9,7 @@ O sistema será disparado pelo `main.js` ao detectar que o usuário não possui 
 
 ### Fluxo de Passos
 1.  **Welcome**: "Sua agenda é 100% sua". Foco em soberania.
-2.  **Identidade**: Apontar para o ID no perfil. Explicar que não há senha, apenas sua chave secreta.
+2.  **Identidade**: Apontar para o ID no perfil. Explicar que não há senha, apenas sua identificação única.
 3.  **Rede**: Focar no ícone de conexão. Explicar que você troca dados diretamente com outros médicos.
 4.  **Colaboração**: Mostrar o botão de propor alteração. Explicar o consenso.
 

@@ -10,7 +10,7 @@ export const HelpMap = {
     },
     'identidade': {
         title: 'Sua Identificação Única',
-        summary: 'Seu nome é apenas visual. Como não usamos e-mail ou senha, seus dados ficam salvos no seu aparelho. Você pode sincronizá-los diretamente com outro celular se precisar.',
+        summary: 'Seu nome é apenas visual. Como não usamos e-mail ou senha, seus dados ficam salvos no seu aparelho. Você pode sincronizá-los diretamente com outro dispositivo se precisar.',
         link: '#/ajuda?topic=identidade'
     },
     'consenso': {

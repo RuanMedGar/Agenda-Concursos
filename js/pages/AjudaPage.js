@@ -20,7 +20,6 @@ export class AjudaPage {
                     <h1 class="page-title">
                         <i class="ph ph-question text-primary"></i> Central de Ajuda
                     </h1>
-                    <p class="text-muted">Entenda como funciona o primeiro app médico local-first e descentralizado.</p>
                 </header>
 
                 <div class="help-content-area">
@@ -40,22 +39,22 @@ export class AjudaPage {
                         
                         <div class="faq-item">
                             <strong>O app é gratuito?</strong>
-                            <p>Sim, e sempre será. O código é aberto e mantido pela comunidade médica e voluntários.</p>
+                            <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. Os dados são inseridos e atualizados pelos próprios usuários da comunidade médica.</p>
                         </div>
 
                         <div class="faq-item">
                             <strong>Posso usar sem internet?</strong>
-                            <p>Sim! Você consegue ver toda a sua agenda e checklists offline. A internet só é necessária para receber atualizações de novos editais ou sincronizar com outros aparelhos.</p>
+                            <p>Sim! Você consegue ver toda a sua agenda e checklists offline. Você pode até sugerir mudanças sem internet, mas elas só serão validadas quando você estiver online. A conexão também é necessária para receber atualizações de novos editais ou sincronizar com outros aparelhos.</p>
                         </div>
 
                         <div class="faq-item">
                             <strong>Meus dados estão seguros?</strong>
-                            <p>Sim. Como nenhum dado privado sai do seu aparelho, não há um servidor central que possa ser invadido para roubar suas informações.</p>
+                            <p>Sim. Nenhum dado privado sai do seu aparelho. Os certames que você segue, o seu perfil na prova, as etapas que você concluiu, tudo isso fica unica e exclusivamente no seu aparelho. Não há um servidor central que possa ser invadido para roubar suas informações.</p>
                         </div>
 
                         <div class="faq-item">
                             <strong>Como atualizo meu nome ou avatar?</strong>
-                            <p>Basta ir na página <a href="#/perfil" class="text-primary hover:underline font-medium">Minhas Informações</a>. Lá você pode trocar seu nome de exibição e seu ícone a qualquer momento.</p>
+                            <p>Basta ir na página <a href="#/perfil" class="text-primary hover:underline font-medium">Minhas Informações</a>. Lá você pode trocar seu nome de exibição e seu ícone a qualquer momento. Sua foto, no entanto é meramente decorativa, não sendo enviada para ninguém. </p>
                         </div>
                     </section>
 
