@@ -1,0 +1,270 @@
+/**
+ * @file ImportDraftTab.js
+ * @description Componente para renderização da aba de rascunho da importação em lote.
+ */
+
+export const ImportDraftTab = {
+    render(props) {
+        const { parsedData, allInstituicoes, allProgramas } = props;
+        if (!parsedData) return '<div class="empty-state">Nenhum dado processado.</div>';
+
+        const data = parsedData;
+
+        return `
+            <div class="draft-container" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                <div class="card bg-surface" style="border-left: 4px solid var(--warning, #f59e0b);">
+                    <div class="card-body">
+                        <h3 style="margin-bottom: 0.25rem;"><i class="ph ph-magic-wand"></i> Revisão de Extração da IA</h3>
+                        <p class="text-sm text-muted">Revise os dados antes de propor o cadastro em lote na rede. Os botões para avançar estão ao final da página.</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <h3>1. Instituição Promotora</h3>
+                            <span class="badge bg-warning" style="font-size: 0.75rem;">Ação Necessária</span>
+                        </div>
+                        ${this.renderDraftInstituicao(data.instituicao, allInstituicoes)}
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <h3 style="margin-bottom: 1rem;">2. Programas (${data.programas?.length || 0})</h3>
+                        ${this.renderDraftProgramas(data.programas, allProgramas)}
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <h3 style="margin-bottom: 1rem;">3. Vagas (${data.vagas?.length || 0})</h3>
+                        ${this.renderDraftVagas(data.vagas)}
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <h3 style="margin-bottom: 1rem;">4. Cronograma (${data.cronograma?.length || 0})</h3>
+                        ${this.renderDraftCronograma(data.cronograma)}
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 1rem; border-top: 2px solid var(--primary);">
+                    <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                        <button id="btn-back-input" class="btn btn-outline" style="display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="ph ph-arrow-left"></i> Voltar para Edição RAW
+                        </button>
+                        ${(() => {
+                const instOk = parsedData.instituicao?.id || parsedData.instituicao?.bancoId || parsedData.instituicao?.isNovo;
+                const progsOk = (!parsedData.programas || parsedData.programas.length === 0) || parsedData.programas.every(p => p.matchedId || p.id);
+                const isV = instOk && progsOk;
+                const tooltipMsg = !instOk ? "A Instituição precisa ser vinculada ou criada." : (!progsOk ? "Todos os programas precisam ser vinculados aos registros existentes." : "");
+
+                return `
+                            <div class="alert alert-info" style="margin-bottom: 0; font-size: 0.8rem; background: var(--surface); border: 1px solid var(--border);">
+                                <i class="ph ph-info"></i> Certifique-se de que todos os dados acima estão corretos.
+                            </div>
+                            <div title="${tooltipMsg}" style="cursor: ${!isV ? 'not-allowed' : 'pointer'}">
+                                <button id="btn-go-validation" class="btn ${isV ? 'btn-primary' : 'btn-outline'}" 
+                                        style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 2rem; pointer-events: ${!isV ? 'none' : 'auto'}; opacity: ${!isV ? '0.5' : '1'};">
+                                    Continuar para Validação <i class="ph ph-arrow-right"></i>
+                                </button>
+                            </div>
+                            `;
+            })()}
+                    </div>
+                </div>
+            </div>
+        `;
+    },
+
+    renderDraftInstituicao(inst, allInstituicoes) {
+        if (!inst) return '<p class="text-danger">Instituição não encontrada.</p>';
+
+        const isOk = inst.id || inst.matchedId || inst.isNovo;
+        let suggestionsHTML = '';
+        if (inst.suggestions && inst.suggestions.length > 0) {
+            suggestionsHTML = `
+                <div class="mb-2" style="font-size: 0.75rem; color: var(--text-muted); background: #fffbeb; padding: 0.5rem; border-radius: 8px; border: 1px solid #fef3c7;">
+                    <i class="ph ph-sparkle" style="color: #d97706;"></i> <strong>Dúvida na IA:</strong> Pode ser qualquer uma destas: 
+                    ${inst.suggestions.map(s => `<span class="badge bg-white text-muted" style="border:1px solid #ddd; margin-left: 4px;">${s.nome} (${s.sigla})</span>`).join('')}
+                </div>
+            `;
+        }
+
+        const alerta = isOk ? `
+                <div class="alert alert-success" style="margin-bottom: 0; background: rgba(16, 185, 129, 0.05); border: 1px dashed var(--success); padding: 0.75rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="ph-bold ph-check-circle" style="color: var(--success); font-size: 1.1rem;"></i> 
+                        <div style="flex: 1;">
+                            <strong style="color: var(--success); font-size: 0.85rem;">Instituição Vinculada</strong>
+                            <p class="text-xs mb-0" style="color: var(--text-muted); margin-top: 2px;">${inst.isNovo ? 'Esta instituição será cadastrada como nova na rede.' : 'Corresponde a um registro oficial no seu banco de dados.'}</p>
+                        </div>
+                        <button class="btn btn-ghost btn-sm text-primary" id="btn-rebind-inst" style="font-size: 0.7rem;">Mudar</button>
+                    </div>
+                </div>
+            ` : `
+                <div class="alert alert-warning" style="margin-bottom: 0; background: rgba(245, 158, 11, 0.05); border: 1px dashed var(--warning); padding: 1rem;">
+                    <i class="ph ph-warning" style="font-size: 1.2rem; margin-bottom: 0.5rem; display: block;"></i> 
+                    <strong style="display: block; margin-bottom: 0.25rem;">Vínculo Obrigatório</strong>
+                    <p class="text-xs mb-3" style="color: var(--text-muted);">Não conseguimos ter certeza qual é a instituição no catálogo. Selecione abaixo ou marque como nova.</p>
+                    
+                    ${suggestionsHTML}
+
+                    <div id="searchable-inst-container" class="mb-3"></div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 0.75rem;">
+                        <span class="text-xs text-muted">Não encontrou?</span>
+                        <button class="btn btn-primary btn-sm" id="btn-create-inst" style="font-size: 0.75rem;">Criar Nova Instituição</button>
+                    </div>
+                </div>
+            `;
+
+        return `
+            <div style="background: var(--background); padding: 1.25rem; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.02);">
+                <div style="display: grid; grid-template-columns: 1fr 120px; gap: 1rem; margin-bottom: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label text-xs uppercase font-bold text-muted">Nome Extraído pela IA</label>
+                        <input type="text" class="form-control" value="${this._escapeHtml(inst.name || inst.nome || '')}" readonly style="background: #fcfcfc;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label text-xs uppercase font-bold text-muted">Sigla</label>
+                        <input type="text" class="form-control" value="${this._escapeHtml(inst.sigla || '')}" readonly style="background: #fcfcfc; text-align: center; font-weight: 700;">
+                    </div>
+                </div>
+                ${alerta}
+            </div>
+        `;
+    },
+
+    renderDraftProgramas(programas, allProgramas) {
+        if (!programas || !programas.length) return '<p class="text-muted">Nenhum programa extraído.</p>';
+        return `
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>Nome da Especialidade</th>
+                            <th>Tipo Acesso</th>
+                            <th width="50"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${programas.map((p, i) => {
+            const progOk = p.matchedId || p.id;
+            let contentHTML = '';
+
+            if (progOk) {
+                contentHTML = `
+                    <input type="text" class="form-control form-control-sm prog-name" value="${this._escapeHtml(p.nome || '')}" readonly>
+                    <div style="margin-top: 4px; display: flex; align-items: center; gap: 0.5rem; height: 20px;">
+                        <span class="badge bg-success" style="padding: 2px 6px; font-size: 0.65rem;"><i class="ph-bold ph-link"></i> Vinculado</span>
+                    </div>
+                `;
+            } else {
+                let suggestionsHTML = '';
+                if (p.suggestions && p.suggestions.length > 0) {
+                    suggestionsHTML = `<div class="mb-1" style="font-size: 0.70rem; color: var(--text-muted); line-height: 1.2;">Sugestões IA: ${p.suggestions.map(s => `<strong style="color:var(--primary)">${this._escapeHtml(s.especialidade)}</strong>`).join(', ')}</div>`;
+                }
+
+                contentHTML = `
+                    <div style="font-weight: 600; color: var(--text-main); margin-bottom: 0.25rem;">Extraído: <span class="bg-warning-light p-1 rounded text-xs">${this._escapeHtml(p.nome || 'N/A')}</span></div>
+                    ${suggestionsHTML}
+                    <div id="searchable-prog-${i}" class="searchable-prog-container" data-idx="${i}" style="margin-top: 4px;"></div>
+                    <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 0.25rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; height: 20px;">
+                            <span class="badge bg-warning" style="padding: 2px 6px; font-size: 0.65rem;"><i class="ph-bold ph-warning"></i> Revisor Especializado Solicitado</span>
+                        </div>
+                        <div class="text-muted" style="font-size: 0.7rem; padding-left: 2px;">
+                            <i class="ph ph-info"></i> Se não encontrar no catálogo, você precisará cadastrar este programa primeiro no menu <strong>Programas</strong>.
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                            <tr style="border-left: 3px solid ${progOk ? 'var(--success)' : 'var(--warning)'}; background: ${progOk ? 'transparent' : 'rgba(245, 158, 11, 0.02)'}">
+                                <td>
+                                    ${contentHTML}
+                                </td>
+                                <td style="vertical-align: top; padding-top: 10px;">
+                                    ${progOk ? `<span class="badge ${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'bg-success' : 'bg-info'}" style="font-size: 0.75rem;">${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'Acesso Direto' : 'Pré-requisito'}</span>` : '<span class="badge bg-light text-muted" style="border: 1px dashed var(--border);">Aguardando vínculo</span>'}
+                                </td>
+                                <td style="vertical-align: top;"><button class="btn btn-ghost btn-sm text-danger btn-remove-prog" data-idx="${i}"><i class="ph ph-trash"></i></button></td>
+                            </tr>
+                        `}).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    },
+
+    renderDraftVagas(vagas) {
+        if (!vagas || !vagas.length) return '<p class="text-muted">Nenhuma vaga extraída.</p>';
+        return `
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>Programa</th>
+                            <th>Perfil / Cota</th>
+                            <th width="80">Qtd</th>
+                            <th width="50"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${vagas.map((v, i) => `
+                            <tr>
+                                <td><input type="text" class="form-control form-control-sm" value="${this._escapeHtml(v.programa || '')}"></td>
+                                <td><input type="text" class="form-control form-control-sm" value="${this._escapeHtml(v.perfil || 'Ampla Concorrência')}"></td>
+                                <td><input type="number" class="form-control form-control-sm" value="${v.quantidade || 0}"></td>
+                                <td><button class="btn btn-ghost btn-sm text-danger"><i class="ph ph-trash"></i></button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    },
+
+    renderDraftCronograma(crono) {
+        if (!crono || !crono.length) return '<p class="text-muted">Nenhum cronograma extraído.</p>';
+        return `
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>Etapa / Subetapa</th>
+                            <th width="150">Perfil / Público</th>
+                            <th width="120">Início</th>
+                            <th width="120">Fim</th>
+                            <th width="50"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${crono.map((c, i) => `
+                            <tr data-index="${i}">
+                                <td>
+                                    <div style="font-weight: 600;">${this._escapeHtml(c.etapa || '')}</div>
+                                    <div class="text-xs text-muted">${this._escapeHtml(c.subetapa || '')}</div>
+                                </td>
+                                <td><input type="text" class="form-control form-control-sm edit-perfil" value="${this._escapeHtml(c.perfil || '')}" placeholder="Geral"></td>
+                                <td><input type="date" class="form-control form-control-sm edit-inicio" value="${c.dataInicio || ''}"></td>
+                                <td><input type="date" class="form-control form-control-sm edit-fim" value="${c.dataFim || ''}"></td>
+                                <td><button class="btn btn-ghost btn-sm text-danger btn-remove-etapa"><i class="ph ph-trash"></i></button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    },
+
+    _escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+};

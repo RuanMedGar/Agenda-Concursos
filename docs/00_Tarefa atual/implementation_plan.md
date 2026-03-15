@@ -57,15 +57,23 @@ Este tópico detalha a migração de modais legados para o componente central `M
 - **UIHelpers.js**: Migrar o `showPeersModal()` para usar `modal.open()`.
 - **AboutPage.js**: Garantir que o `abrirChangelog()` e `abrirSobre()` usem o componente central.
 
-## ⚙️ Módulo 7.1: Desmembramento da `CertamesPage.js`
-**Objetivo**: Reduzir a complexidade do arquivo principal (>2000 linhas).
-- **Extração de Formulários**: Criar `js/components/forms/CertameForm.js` e `EtapaForm.js`.
-- **Extração de Visualização**: Criar `js/components/views/CertameDetailView.js` para isolar as template strings de detalhamento.
+## ⚙️ Módulo 7.1: Desmembramento da `CertamesPage.js` [EM ANDAMENTO]
+**Objetivo**: Reduzir a complexidade do arquivo principal (>1300 linhas).
+- **✅ Componentes Já Extraídos**:
+  - `CertameForm.js`: Criação e edição de dados gerais.
+  - `EtapaForm.js`: Cronograma e marcos.
+  - `CertameDetailView.js`: Template principal de detalhes.
+- **⏳ Pendente (Fase Atual)**:
+  - **Extração de Vagas**: Criar `js/components/forms/VagasForm.js` para gerenciar vagas por programa (Especialidades).
+  - **Extração de Perfis**: Criar `js/components/forms/PerfilForm.js` para gerenciar perfis de candidatos.
+  - **Limpeza de Bindings**: Migrar a lógica de `bindDetailEvents` para sub-componentes ou helpers.
+  - **Utilitários**: Mover filtros de cronograma para `pageUtils.js`.
 
-## ⚙️ Módulo 7.2: Refatoração da `BatchImportPage.js`
+## ✅ Módulo 7.2: Refatoração da `BatchImportPage.js` [CONCLUÍDO]
 **Objetivo**: Organizar o fluxo de trabalho de importação em lote (>1400 linhas).
-- **Componentização de Abas**: Mover renderizadores (`renderInputTab`, `renderDraftTab`, `renderValidationTab`) para arquivos específicos.
-- **State Management**: Implementar um gerenciador de estado para o fluxo de importação.
+- **Componentização de Abas**: Renderizadores movidos para `js/components/import/` (`ImportInputTab.js`, `ImportDraftTab.js`, `ImportValidationTab.js`).
+- **Isolamento de Domínio**: Criado `js/db/services/BatchNormalizationService.js` para gerenciar auto-correção, vínculos fonéticos e Quick Fixes.
+- **Limpeza de Estado**: Controlador de página agora delega renderização e normalização, focando apenas na coordenação do fluxo.
 
 ## ⚙️ Módulo 8: Melhoria do Componente Modal (DX)
 **Objetivo**: Tornar o uso do Modal menos imperativo, eliminando a busca manual por elementos via `document.getElementById` após abrir modais.
@@ -115,7 +123,13 @@ Este tópico detalha a migração de modais legados para o componente central `M
 1.  **Módulos 1 a 5** — ✅ CONCLUÍDO
 2.  **Módulo 6: Consolidação de Modais** — ✅ CONCLUÍDO
 3.  **Módulo 7.1: Desmembramento da `CertamesPage`** — 🔄 EM ANDAMENTO
-4.  **Módulo 7.2: Refatoração da `BatchImportPage`** — 🔄 PENDENTE
+4.  **Módulo 7.2: Refatoração da `BatchImportPage`** — ✅ CONCLUÍDO
 5.  **Módulo 8: Melhoria do Modal.js** — ✅ CONCLUÍDO
 6.  **Módulo 9: Padronização de Controladores** — 🔄 PENDENTE
 7.  **Módulo 10: Reorganização de Pastas** — 🔄 PENDENTE
+8.  **Módulo 11: Refatoração do `components.css`** — 🔄 PENDENTE
+    - **Objetivo**: O arquivo `components.css` tornou-se massivo e difícil de manter.
+    - **Ações**: 
+      - Segmentar em arquivos menores por categoria (ex: `forms.css`, `modals.css`, `cards.css`, `buttons.css`).
+      - Padronizar variáveis e tokens de design remanescentes.
+      - Garantir que estilos específicos de componentes residam perto de seus respectivos arquivos JS ou em subpastas de CSS dedicadas.

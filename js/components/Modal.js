@@ -56,17 +56,37 @@ export class Modal {
     /**
      * Abre a modal com conteudo dinamico.
      * @param {string} title - Titulo a ser exibido no cabecalho.
-     * @param {string} content - HTML ou texto para o corpo da modal.
-     * @param {string} [footer=''] - (Opcional) HTML para o rodape.
+     * @param {string|HTMLElement|DocumentFragment} content - HTML, texto ou Elemento para o corpo da modal.
+     * @param {string|HTMLElement|DocumentFragment} [footer=''] - (Opcional) HTML ou Elemento para o rodape.
+     * @param {Object} [events={}] - (Opcional) Mapa de eventos { 'seletor': callback } ou { 'seletor': { click: callback } }.
      */
-    open(title, content, footer = '') {
+    open(title, content, footer = '', events = {}) {
         if (!this.overlay || !this.modal) return;
 
-        this.titleEl.textContent = title;
-        this.bodyEl.innerHTML = content;
-        this.footerEl.innerHTML = footer;
+        this._clearEvents(); // Remove eventos de modais anteriores
 
-        // Ativa a classe CSS que torna a modal visivel (ex: display: block ou opacity: 1)
+        this.titleEl.textContent = title;
+
+        // Suporte para String ou Elementos DOM no Body
+        this.bodyEl.innerHTML = '';
+        if (content instanceof HTMLElement || content instanceof DocumentFragment) {
+            this.bodyEl.appendChild(content);
+        } else {
+            this.bodyEl.innerHTML = content;
+        }
+
+        // Suporte para String ou Elementos DOM no Footer
+        this.footerEl.innerHTML = '';
+        if (footer instanceof HTMLElement || footer instanceof DocumentFragment) {
+            this.footerEl.appendChild(footer);
+        } else if (footer) {
+            this.footerEl.innerHTML = footer;
+        }
+
+        // Vinculação automática de eventos (Delegation)
+        this._bindEvents(events);
+
+        // Ativa a classe CSS que torna a modal visivel
         this.overlay.classList.add('active');
     }
 
@@ -145,37 +165,80 @@ export class Modal {
                 <button class="btn btn-danger" id="confirm-submit">Confirmar Ação</button>
             `;
 
-            this.open(title, content, footer);
-
-            const textarea = document.getElementById('justification-text');
-            textarea.focus();
-
-            const handleCancel = () => {
-                this.close();
-                resolve(null);
-            };
-
-            const handleSubmit = () => {
-                const value = textarea.value.trim();
-                if (value.length < 5) {
-                    textarea.classList.add('is-invalid');
-                    textarea.focus();
-                    return;
-                }
-                this.close();
-                resolve(value);
-            };
-
-            document.getElementById('confirm-cancel').addEventListener('click', handleCancel);
-            document.getElementById('confirm-submit').addEventListener('click', handleSubmit);
-
-            // Sucesso ao apertar Ctrl+Enter
-            textarea.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                    handleSubmit();
+            this.open(title, content, footer, {
+                '#confirm-cancel': () => {
+                    this.close();
+                    resolve(null);
+                },
+                '#confirm-submit': () => {
+                    const textarea = document.getElementById('justification-text');
+                    const value = textarea?.value?.trim();
+                    if (value && value.length >= 5) {
+                        this.close();
+                        resolve(value);
+                    } else {
+                        textarea?.classList.add('is-invalid');
+                        textarea?.focus();
+                    }
+                },
+                '#justification-text': {
+                    keydown: (e) => {
+                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                            document.getElementById('confirm-submit')?.click();
+                        }
+                    }
                 }
             });
+
+            setTimeout(() => document.getElementById('justification-text')?.focus(), 50);
         });
+    }
+
+    /**
+     * Extrai automaticamente os dados de um formulário dentro do modal.
+     * @param {string} [selector='form'] - Seletor do formulário.
+     * @returns {Object|null} Objeto com os dados ou null se não encontrado.
+     */
+    getFormData(selector = 'form') {
+        const form = this.bodyEl.querySelector(selector);
+        if (!form) return null;
+        const formData = new FormData(form);
+        return Object.fromEntries(formData.entries());
+    }
+
+    /**
+     * Vincula eventos de forma declarativa aos elementos da modal.
+     * @private
+     * @param {Object} eventMap 
+     */
+    _bindEvents(eventMap) {
+        this._abortController = new AbortController();
+        const { signal } = this._abortController;
+
+        Object.entries(eventMap).forEach(([selector, config]) => {
+            // Se o config for uma função, assume-se que é o callback de 'click'
+            const events = typeof config === 'function' ? { click: config } : config;
+
+            Object.entries(events).forEach(([eventType, callback]) => {
+                this.modal.addEventListener(eventType, (e) => {
+                    const target = e.target.closest(selector);
+                    if (target && this.modal.contains(target)) {
+                        callback.call(target, e);
+                    }
+                }, { signal });
+            });
+        });
+    }
+
+    /**
+     * Limpa os listeners de eventos vinculados ao modal para evitar duplicidade.
+     * @private
+     */
+    _clearEvents() {
+        if (this._abortController) {
+            this._abortController.abort();
+            this._abortController = null;
+        }
     }
 }
 

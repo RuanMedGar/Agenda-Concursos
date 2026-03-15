@@ -2,6 +2,7 @@
  * @file uiHelpers.js
  * @description Utilitários para manipulação de interface, sidebar, modais e componentes comuns.
  */
+import { modal } from '../components/Modal.js';
 
 export const UIHelpers = {
     /**
@@ -177,20 +178,13 @@ export const UIHelpers = {
      * Exibe um modal com a lista de usuários da rede.
      */
     showPeersModal(peersMap) {
-        const overlay = document.getElementById('modal-overlay');
-        const title = document.getElementById('modal-title');
-        const body = document.getElementById('modal-body');
-        const footer = document.getElementById('modal-footer');
-
-        if (!overlay || !title || !body || !footer) return;
-
         const onlineIds = Object.keys(peersMap);
         const recentPeersData = localStorage.getItem('recent_peers');
         const recentPeers = recentPeersData ? JSON.parse(recentPeersData) : [];
         const offlineRecent = recentPeers.filter(rp => !onlineIds.includes(rp.peerId));
 
-        title.textContent = '👥 Rede de Usuários';
-        body.innerHTML = `
+        const title = '👥 Rede de Usuários';
+        const body = `
             <div class="peers-list" style="display: flex; flex-direction: column; gap: 1.5rem;">
                 <div>
                     <h4 style="font-size: 0.65rem; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">Online Agora (${onlineIds.length})</h4>
@@ -227,13 +221,11 @@ export const UIHelpers = {
                 ` : ''}
             </div>
         `;
-        footer.innerHTML = `<button class="btn btn-secondary" id="btn-close-peers-modal">Fechar</button>`;
+        const footer = `<button class="btn btn-secondary" id="btn-close-peers-modal">Fechar</button>`;
 
-        document.getElementById('btn-close-peers-modal')?.addEventListener('click', () => {
-            overlay.classList.remove('active');
+        modal.open(title, body, footer, {
+            '#btn-close-peers-modal': () => modal.close()
         });
-
-        overlay.classList.add('active');
     },
 
     /**

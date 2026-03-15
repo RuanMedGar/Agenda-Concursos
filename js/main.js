@@ -12,6 +12,7 @@ import { ConnectionModal } from './components/ConnectionModal.js';
 import { Logger } from './utils/logger.js';
 import { PWAManager } from './utils/pwaManager.js';
 import { UIHelpers } from './utils/uiHelpers.js';
+import { modal } from './components/Modal.js';
 
 /**
  * @class App
@@ -144,13 +145,8 @@ class App {
      * Renderiza e exibe um modal de configuracao inicial.
      */
     mostrarModalBoasVindas() {
-        const overlay = document.getElementById('modal-overlay');
-        const title = document.getElementById('modal-title');
-        const body = document.getElementById('modal-body');
-        const footer = document.getElementById('modal-footer');
-
-        title.textContent = 'Bem-vindo ao Agenda Residência!';
-        body.innerHTML = `
+        const title = 'Bem-vindo ao Agenda Residência!';
+        const body = `
             <p class="mb-4">Este é um sistema colaborativo descentralizado. Para começar, identifique-se:</p>
             <div class="form-row" style="display: flex; gap: 1rem;">
                 <input type="text" id="input-nome" class="form-input" placeholder="Nome" autofocus>
@@ -158,17 +154,11 @@ class App {
             </div>
             <p class="mt-4 text-sm text-gray-500">Seu nome será usado para identificar suas propostas e votos na rede.</p>
         `;
-        footer.innerHTML = `<button class="btn btn-primary" id="btn-iniciar">Começar Agora</button>`;
-
-        overlay.classList.add('active');
-
-        const inputNome = document.getElementById('input-nome');
-        const inputSobre = document.getElementById('input-sobrenome');
-        const btn = document.getElementById('btn-iniciar');
+        const footer = `<button class="btn btn-primary" id="btn-iniciar">Começar Agora</button>`;
 
         const save = () => {
-            const n = inputNome.value.trim();
-            const s = inputSobre.value.trim();
+            const n = document.getElementById('input-nome')?.value.trim();
+            const s = document.getElementById('input-sobrenome')?.value.trim();
             if (n && s) {
                 this.salvarUsuario(`${n} ${s}`);
             } else {
@@ -176,16 +166,15 @@ class App {
             }
         };
 
-        // Atalho de teclado para confirmar apelido
-        inputNome?.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') inputSobre.focus();
+        modal.open(title, body, footer, {
+            '#btn-iniciar': save,
+            '#input-nome': {
+                keypress: (e) => { if (e.key === 'Enter') document.getElementById('input-sobrenome')?.focus(); }
+            },
+            '#input-sobrenome': {
+                keypress: (e) => { if (e.key === 'Enter') save(); }
+            }
         });
-        inputSobre?.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') save();
-        });
-
-        // Clique no botao de confirmar
-        btn?.addEventListener('click', save);
     }
 
     /**
@@ -223,7 +212,7 @@ class App {
         }
 
         document.body.classList.remove('welcome-mode');
-        document.getElementById('modal-overlay').classList.remove('active');
+        modal.close();
 
         import('./components/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${displayName}!`));
 

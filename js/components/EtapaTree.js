@@ -149,18 +149,7 @@ export class EtapaTree {
      */
     bindEvents(container) {
         // Kebab menus específicos da árvore
-        container.querySelectorAll('.etapa-kebab .kebab-trigger').forEach(trigger => {
-            trigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const menu = trigger.parentElement;
-
-                container.querySelectorAll('.kebab-menu.active').forEach(m => {
-                    if (m !== menu) m.classList.remove('active');
-                });
-
-                menu.classList.toggle('active');
-            });
-        });
+        PageUtils.bindKebabEvents(container);
 
         // Eventos de Edicao
         container.querySelectorAll('[data-action="edit"]').forEach(btn => {
@@ -189,10 +178,50 @@ export class EtapaTree {
             });
         });
 
-        // Fecha kebabs ao clicar fora
-        document.addEventListener('click', () => {
-            container.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
-        });
+    }
+
+    /**
+     * Filtra recursivamente uma árvore de etapas baseado em critérios de visibilidade.
+     * @static
+     * @param {Array} etapas - Árvore de etapas.
+     * @param {Object} criterios - { ocultarExpiradas, ocultarConcluidas, ocultarNaoUteis, perfisUsuario, etapasConcluidas }
+     */
+    static filter(etapas, criterios) {
+        const { ocultarExpiradas, ocultarConcluidas, ocultarNaoUteis, perfisUsuario, etapasConcluidas } = criterios;
+        const setPerfis = new Set(perfisUsuario || []);
+        const helper = new EtapaTree();
+
+        const filtrarRecursivo = (lista) => {
+            return lista
+                .filter(e => {
+                    // 1. Filtro de Perfil (se ativo)
+                    if (ocultarNaoUteis && e.perfil) {
+                        const perfilEtapa = Array.isArray(e.perfil) ? e.perfil : [e.perfil];
+                        if (perfilEtapa.length > 0) {
+                            const match = perfilEtapa.some(p => setPerfis.has(p));
+                            if (!match) return false;
+                        }
+                    }
+
+                    // 2. Filtro de Expiradas (se ativo)
+                    if (ocultarExpiradas && helper.isExpirada(e)) {
+                        return false;
+                    }
+
+                    // 3. Filtro de Concluídas (se ativo)
+                    if (ocultarConcluidas && etapasConcluidas.has(e.id || e._id)) {
+                        return false;
+                    }
+
+                    return true;
+                })
+                .map(e => ({
+                    ...e,
+                    filhos: e.filhos ? filtrarRecursivo(e.filhos) : []
+                }));
+        };
+
+        return filtrarRecursivo(etapas);
     }
 }
 
