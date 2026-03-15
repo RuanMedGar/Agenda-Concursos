@@ -8,9 +8,9 @@ import { VotacaoService } from '../db/services/VotacaoService.js';
 import { VotacoesDAO } from '../db/daos/VotacoesDAO.js';
 import { FireproofService } from '../db/services/FireproofService.js';
 import { PageUtils } from '../utils/pageUtils.js';
-import { modal } from '../components/Modal.js';
-import { Toast } from '../components/Toast.js';
-import { SearchableSelect } from '../components/SearchableSelect.js';
+import { modal } from '../components/ui/Modal.js';
+import { Toast } from '../components/ui/Toast.js';
+import { SearchableSelect } from '../components/ui/SearchableSelect.js';
 import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL } from '../utils/constants.js';
 
 /**

@@ -3,8 +3,8 @@
  * @description Template para a lista de certames (Desktop e Mobile).
  */
 
-import { PageUtils } from '../../utils/pageUtils.js';
-import { formatarData } from '../../utils/formatters.js';
+import { PageUtils } from '../../../utils/pageUtils.js';
+import { formatarData } from '../../../utils/formatters.js';
 
 export const CertameListView = {
     /**

@@ -5,10 +5,10 @@
  * rede P2P, roteamento e gerenciamento global de estado da interface.
  */
 
-import { Router } from './components/Router.js';
+import { Router } from './components/features/Router.js';
 import { FireproofService } from './db/services/FireproofService.js';
-import { Toast } from './components/Toast.js';
-import { ConnectionModal } from './components/ConnectionModal.js';
+import { Toast } from './components/ui/Toast.js';
+import { ConnectionModal } from './components/features/ConnectionModal.js';
 import { Logger } from './utils/logger.js';
 import { PWAManager } from './utils/pwaManager.js';
 import { UIHelpers } from './utils/uiHelpers.js';

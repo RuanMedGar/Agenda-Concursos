@@ -10,7 +10,7 @@ import { FireproofService } from '../db/services/FireproofService.js';
 import { StorageService } from '../db/services/StorageService.js';
 import { formatarData, formatarDataHora } from '../utils/formatters.js';
 import { PageUtils } from '../utils/pageUtils.js';
-import { Toast } from '../components/Toast.js';
+import { Toast } from '../components/ui/Toast.js';
 
 export class AgendaPage {
     constructor() {

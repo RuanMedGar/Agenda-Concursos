@@ -14,7 +14,7 @@ import { PerfisDAO } from '../db/daos/PerfisDAO.js';
 import { VotacaoService } from '../db/services/VotacaoService.js';
 import { FireproofService } from '../db/services/FireproofService.js';
 import { PageUtils } from '../utils/pageUtils.js';
-import { Toast } from '../components/Toast.js';
+import { Toast } from '../components/ui/Toast.js';
 import { formatarData, formatarDataHora, formatarCadeiaPreRequisito, formatarSemestre } from '../utils/formatters.js';
 import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL } from '../utils/constants.js';
 

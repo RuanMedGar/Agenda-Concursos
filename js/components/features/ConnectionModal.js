@@ -1,4 +1,4 @@
-import { DeviceUtils } from '../utils/deviceUtils.js';
+import { DeviceUtils } from '../../utils/deviceUtils.js';
 
 export class ConnectionModal {
     constructor() {
@@ -63,7 +63,7 @@ export class ConnectionModal {
         });
 
         this.reconnectBtn.addEventListener('click', async () => {
-            const { NetworkService } = await import('../db/services/NetworkService.js');
+            const { NetworkService } = await import('../../db/services/NetworkService.js');
             NetworkService.reconnect();
         });
 
@@ -215,7 +215,7 @@ export class ConnectionModal {
 
             // Tenta obter o tempo REAL do serviço de rede se ainda não tivermos (Sincronia Puxada)
             if (this.isolationTargetTime === 0) {
-                import('../db/services/NetworkService.js').then(m => {
+                import('../../db/services/NetworkService.js').then(m => {
                     if (m.isolationTargetTime > 0) {
                         this.isolationTargetTime = m.isolationTargetTime;
                     }

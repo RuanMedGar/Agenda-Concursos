@@ -3,7 +3,7 @@
  * @description Centraliza a lógica de gerenciamento de identidade local (localStorage) e boas-vindas.
  */
 
-import { modal } from '../components/Modal.js';
+import { modal } from '../components/ui/Modal.js';
 import { UIHelpers } from './uiHelpers.js';
 
 export const IdentityUtils = {

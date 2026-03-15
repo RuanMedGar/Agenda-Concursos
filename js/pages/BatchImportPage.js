@@ -3,15 +3,15 @@ import { AIProcessorService } from '../db/services/AIProcessorService.js';
 import { VotacaoService } from '../db/services/VotacaoService.js';
 import { SchemaValidatorService } from '../db/services/SchemaValidatorService.js';
 import { BatchNormalizationService } from '../db/services/BatchNormalizationService.js';
-import { Toast } from '../components/Toast.js';
-import { SearchableSelect } from '../components/SearchableSelect.js';
-import { modal } from '../components/Modal.js';
+import { Toast } from '../components/ui/Toast.js';
+import { SearchableSelect } from '../components/ui/SearchableSelect.js';
+import { modal } from '../components/ui/Modal.js';
 import { PageUtils } from '../utils/pageUtils.js';
 
 // Novas extrações (Módulo 7.2)
-import { ImportInputTab } from '../components/import/ImportInputTab.js';
-import { ImportDraftTab } from '../components/import/ImportDraftTab.js';
-import { ImportValidationTab } from '../components/import/ImportValidationTab.js';
+import { ImportInputTab } from '../components/features/import/ImportInputTab.js';
+import { ImportDraftTab } from '../components/features/import/ImportDraftTab.js';
+import { ImportValidationTab } from '../components/features/import/ImportValidationTab.js';
 
 export class BatchImportPage {
     constructor() {

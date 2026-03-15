@@ -3,9 +3,9 @@
  * @description Componente para gerenciamento de formulários de Certame (Criação/Edição).
  */
 
-import { modal } from '../Modal.js';
-import { Toast } from '../Toast.js';
-import { VotacaoService } from '../../db/services/VotacaoService.js';
+import { modal } from '../../ui/Modal.js';
+import { Toast } from '../../ui/Toast.js';
+import { VotacaoService } from '../../../db/services/VotacaoService.js';
 
 export const CertameForm = {
     /**

@@ -2,7 +2,7 @@
  * @file AboutPage.js
  * @description Página informativa sobre o projeto, autor e visão do ecossistema.
  */
-import { modal } from '../components/Modal.js';
+import { modal } from '../components/ui/Modal.js';
 
 export class AboutPage {
     constructor() { }

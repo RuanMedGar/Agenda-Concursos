@@ -3,11 +3,11 @@
  * @description Componente para gerenciamento de formulários de Etapa (Criação/Edição/Exclusão).
  */
 
-import { modal } from '../Modal.js';
-import { Toast } from '../Toast.js';
-import { VotacaoService } from '../../db/services/VotacaoService.js';
-import { EtapasDAO } from '../../db/daos/EtapasDAO.js';
-import { StorageService } from '../../db/services/StorageService.js';
+import { modal } from '../../ui/Modal.js';
+import { Toast } from '../../ui/Toast.js';
+import { VotacaoService } from '../../../db/services/VotacaoService.js';
+import { EtapasDAO } from '../../../db/daos/EtapasDAO.js';
+import { StorageService } from '../../../db/services/StorageService.js';
 
 export const EtapaForm = {
     /**

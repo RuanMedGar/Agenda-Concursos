@@ -4,7 +4,7 @@
  * Fornece explicações rápidas sobre termos técnicos integradas ao HelpMap.
  */
 
-import { HelpMap } from '../utils/help-map.js';
+import { HelpMap } from '../../utils/help-map.js';
 
 export class InfoBubble {
     /**

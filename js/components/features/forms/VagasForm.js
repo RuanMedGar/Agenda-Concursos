@@ -3,12 +3,12 @@
  * @description Componente para gerenciamento de vagas de programas em um certame.
  */
 
-import { modal } from '../Modal.js';
-import { Toast } from '../Toast.js';
-import { SearchableSelect } from '../SearchableSelect.js';
-import { VotacaoService } from '../../db/services/VotacaoService.js';
-import { CertameProgramasDAO } from '../../db/daos/CertameProgramasDAO.js';
-import { PageUtils } from '../../utils/pageUtils.js';
+import { modal } from '../../ui/Modal.js';
+import { Toast } from '../../ui/Toast.js';
+import { SearchableSelect } from '../../ui/SearchableSelect.js';
+import { VotacaoService } from '../../../db/services/VotacaoService.js';
+import { CertameProgramasDAO } from '../../../db/daos/CertameProgramasDAO.js';
+import { PageUtils } from '../../../utils/pageUtils.js';
 
 export const VagasForm = {
     /**

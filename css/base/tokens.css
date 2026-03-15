@@ -6,21 +6,21 @@
     --font-body: 'Atkinson Hyperlegible', sans-serif;
 
     /* 
-     * BLUE PALETTE - "Azure Professional"
-     * Chromatic Blue: Identifiable as blue, but slightly desaturated to prevent strain.
-     * Balanced between the "washed out" gray and the "neon" electric blue.
+     * BLUE PALETTE - "Logo Identity"
+     * Derived from assets/icons/logo.svg (#2258a9)
+     * High trust, professional medical identity.
      */
-    --primary-50: #f0f7ff;
-    --primary-100: #e0effe;
-    --primary-200: #bae0fd;
-    --primary-300: #7cc8fb;
-    --primary-400: #38adf8;
-    --primary-500: #0ea1e9;
-    --primary-600: #0284c7;
-    /* Brand Blue: Clearly blue, soft but vibrant enough */
-    --primary-700: #0369a1;
-    --primary-800: #075985;
-    --primary-900: #0c4a6e;
+    --primary-50: #f1f6fc;
+    --primary-100: #e2edf9;
+    --primary-200: #bcd5f1;
+    --primary-300: #82b0e4;
+    --primary-400: #4285d2;
+    --primary-500: #2a6ab8;
+    --primary-600: #2258a9;
+    /* Base Brand Blue from Logo */
+    --primary-700: #1d488b;
+    --primary-800: #1c3e73;
+    --primary-900: #1b355f;
 
     /* Legacy compatibility mappings */
     --primary: var(--primary-600);

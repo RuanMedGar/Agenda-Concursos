@@ -48,21 +48,22 @@ Este documento detalha o plano para extrair lógicas utilitárias do `js/main.js
 5.  ~~**Módulo 8: Melhoria do Modal.js** — ✅ CONCLUÍDO~~
 6.  ~~**Módulo 9: Padronização de Controladores** — ✅ CONCLUÍDO~~
 7.  ~~**Módulo 12: Expansão (Instituições/Programas)** — ✅ CONCLUÍDO~~
-8.  **Módulo 10: Reorganização de Pastas** — 🔄 PENDENTE
-9.  **Módulo 11: Refatoração de CSS** — 🔄 PENDENTE
+8.  **Módulo 10: Reorganização de Pastas** — 🔄 EM PROGRESSO
+9.  ~~**✅ Módulo 11: Refatoração de CSS [CONCLUÍDO]**~~
 
 ---
 
-## ⚙️ Módulo 11: Refatoração de CSS e Arquitetura Modular
-**Objetivo**: Fragmentar o arquivo `css/components.css` (atualmente massivo) em uma estrutura modular e escalável.
-- **Ações**: 
-  - **Categorização**: Criar pastas para organizar os estilos:
-    - `/css/base/`: Reset, variáveis globais (tokens) e tipografia base.
-    - `/css/components/`: Estilos atômicos (botões, inputs, badges, cards, checkboxes).
-    - `/css/layout/`: Estrestrutas globais (sidebar, navbar, main-container).
-    - `/css/features/`: Componentes complexos (Modais, Toasts, EtapaTree).
-    - `/css/pages/`: Ajustes específicos de página.
-  - **Unificação de Tokens**: Garantir que cores e espaçamentos usem variáveis do `:root`.
+## ~~✅ Módulo 11: Refatoração de CSS e Arquitetura Modular [CONCLUÍDO]~~
+**Objetivo**: ~~Fragmentar o arquivo `css/components.css` (atualmente massivo) em uma estrutura modular e escalável.~~
+- ~~**✅ Ações**:~~ 
+  - ~~**✅ Categorização**: Criar pastas para organizar os estilos:~~
+    - ~~`/css/base/`: Reset, variáveis globais (tokens) e tipografia base.~~
+    - ~~`/css/components/`: Estilos atômicos (botões, inputs, badges, cards, checkboxes).~~
+    - ~~`/css/layout/`: Estrestrutas globais (sidebar, navbar, main-container).~~
+    - ~~`/css/features/`: Componentes complexos (Modais, Toasts, EtapaTree).~~
+    - ~~`/css/pages/`: Ajustes específicos de página.~~
+  - ~~**✅ Unificação de Tokens**: Garantir que cores e espaçamentos usem variáveis do `:root`.~~
+  - ~~**✅ Identidade Visual**: Implementação da fonte Atkinson Hyperlegible e paleta Azure Professional.~~
 
 ## ~~✅ Módulo 12: Expansão da Modularização (Próximas Páginas) [CONCLUÍDO]~~
 **Objetivo**: Aplicar o padrão de refatoração da `CertamesPage.js` nas demais páginas.

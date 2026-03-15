@@ -6,8 +6,8 @@
 
 import { StorageService } from '../db/services/StorageService.js';
 import { IdentityService } from '../db/services/IdentityService.js';
-import { Toast } from '../components/Toast.js';
-import { modal } from '../components/Modal.js';
+import { Toast } from '../components/ui/Toast.js';
+import { modal } from '../components/ui/Modal.js';
 import { PageUtils } from '../utils/pageUtils.js';
 
 import { ANIMAL_EMOJIS } from '../utils/emojis.js';

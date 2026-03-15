@@ -3,7 +3,7 @@
  * @description Centraliza utilitários comuns a controladores de página (Page Controllers).
  */
 
-import { Toast } from '../components/Toast.js';
+import { Toast } from '../components/ui/Toast.js';
 
 export const PageUtils = {
     /**

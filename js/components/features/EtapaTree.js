@@ -5,7 +5,7 @@
  * incluindo informacoes de prazos e acoes de gerenciamento.
  */
 
-import { formatarData, formatarDataHora } from '../utils/formatters.js';
+import { formatarData, formatarDataHora } from '../../utils/formatters.js';
 
 /**
  * @class EtapaTree

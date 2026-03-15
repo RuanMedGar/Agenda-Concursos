@@ -3,10 +3,10 @@
  * @description Componente para gerenciamento de perfis de candidatos em um certame.
  */
 
-import { modal } from '../Modal.js';
-import { Toast } from '../Toast.js';
-import { VotacaoService } from '../../db/services/VotacaoService.js';
-import { PageUtils } from '../../utils/pageUtils.js';
+import { modal } from '../../ui/Modal.js';
+import { Toast } from '../../ui/Toast.js';
+import { VotacaoService } from '../../../db/services/VotacaoService.js';
+import { PageUtils } from '../../../utils/pageUtils.js';
 
 export const PerfilForm = {
     /**

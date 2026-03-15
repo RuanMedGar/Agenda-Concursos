@@ -2,7 +2,7 @@
  * @file uiHelpers.js
  * @description Utilitários para manipulação de interface, sidebar, modais e componentes comuns.
  */
-import { modal } from '../components/Modal.js';
+import { modal } from '../components/ui/Modal.js';
 
 export const UIHelpers = {
     /**

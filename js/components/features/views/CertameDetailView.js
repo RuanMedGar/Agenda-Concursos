@@ -3,9 +3,9 @@
  * @description Componente para renderização da página de detalhes de um certame.
  */
 
-import { formatarSemestre, formatarData } from '../../utils/formatters.js';
+import { formatarSemestre, formatarData } from '../../../utils/formatters.js';
 import { EtapaTree } from '../EtapaTree.js';
-import { PageUtils } from '../../utils/pageUtils.js';
+import { PageUtils } from '../../../utils/pageUtils.js';
 
 export const CertameDetailView = {
     /**

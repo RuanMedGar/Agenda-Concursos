@@ -5,18 +5,18 @@
  * Gerencia a renderizacao condicional no container principal e a troca de estado de link ativo no menu.
  */
 
-import { InstituicoesPage } from '../pages/InstituicoesPage.js';
-import { CertamesPage } from '../pages/CertamesPage.js';
-import { AgendaPage } from '../pages/AgendaPage.js';
-import { ProgramasPage } from '../pages/ProgramasPage.js';
-import { VotacoesPage } from '../pages/VotacoesPage.js';
-import { PerfilPage } from '../pages/PerfilPage.js';
-import { AboutPage } from '../pages/AboutPage.js';
-import { BatchImportPage } from '../pages/BatchImportPage.js';
-import { AjudaPage } from '../pages/AjudaPage.js';
-import { InfoBubble } from './InfoBubble.js';
-import { modal } from './Modal.js';
-import { PageUtils } from '../utils/pageUtils.js';
+import { InstituicoesPage } from '../../pages/InstituicoesPage.js';
+import { CertamesPage } from '../../pages/CertamesPage.js';
+import { AgendaPage } from '../../pages/AgendaPage.js';
+import { ProgramasPage } from '../../pages/ProgramasPage.js';
+import { VotacoesPage } from '../../pages/VotacoesPage.js';
+import { PerfilPage } from '../../pages/PerfilPage.js';
+import { AboutPage } from '../../pages/AboutPage.js';
+import { BatchImportPage } from '../../pages/BatchImportPage.js';
+import { AjudaPage } from '../../pages/AjudaPage.js';
+import { InfoBubble } from '../ui/InfoBubble.js';
+import { modal } from '../ui/Modal.js';
+import { PageUtils } from '../../utils/pageUtils.js';
 
 
 /**

@@ -3,7 +3,7 @@
  * @description Módulo responsável por interceptar logs do console e gerenciar a interface de logs/diagnósticos.
  */
 
-import { Toast } from '../components/Toast.js';
+import { Toast } from '../components/ui/Toast.js';
 
 export const Logger = {
     /**

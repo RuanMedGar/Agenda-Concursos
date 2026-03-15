@@ -23,21 +23,21 @@ import { VotacoesDAO } from '../db/daos/VotacoesDAO.js';
 import { VotacoesPage } from './VotacoesPage.js';
 import { VotacaoService } from '../db/services/VotacaoService.js';
 import { FireproofService } from '../db/services/FireproofService.js';
-import { EtapaTree } from '../components/EtapaTree.js';
-import { modal } from '../components/Modal.js';
-import { Toast } from '../components/Toast.js';
+import { EtapaTree } from '../components/features/EtapaTree.js';
+import { modal } from '../components/ui/Modal.js';
+import { Toast } from '../components/ui/Toast.js';
 import { StorageService } from '../db/services/StorageService.js';
 import { formatarSemestre, formatarData, formatarDataHora, formatarCadeiaPreRequisito } from '../utils/formatters.js';
-import { SearchableSelect } from '../components/SearchableSelect.js';
+import { SearchableSelect } from '../components/ui/SearchableSelect.js';
 import { PageUtils } from '../utils/pageUtils.js';
 
 // Novas extrações (Módulo 7.1)
-import { CertameForm } from '../components/forms/CertameForm.js';
-import { EtapaForm } from '../components/forms/EtapaForm.js';
-import { VagasForm } from '../components/forms/VagasForm.js';
-import { PerfilForm } from '../components/forms/PerfilForm.js';
-import { CertameDetailView } from '../components/views/CertameDetailView.js';
-import { CertameListView } from '../components/views/CertameListView.js';
+import { CertameForm } from '../components/features/forms/CertameForm.js';
+import { EtapaForm } from '../components/features/forms/EtapaForm.js';
+import { VagasForm } from '../components/features/forms/VagasForm.js';
+import { PerfilForm } from '../components/features/forms/PerfilForm.js';
+import { CertameDetailView } from '../components/features/views/CertameDetailView.js';
+import { CertameListView } from '../components/features/views/CertameListView.js';
 
 export class CertamesPage {
     constructor() {
