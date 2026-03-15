@@ -9,6 +9,7 @@ import { Router } from './components/Router.js';
 import { FireproofService } from './db/services/FireproofService.js';
 import { Toast } from './components/Toast.js';
 import { ConnectionModal } from './components/ConnectionModal.js';
+import { Logger } from './utils/logger.js';
 
 /**
  * @class App
@@ -34,7 +35,7 @@ class App {
             window.connectionModal = new ConnectionModal();
 
             // Inicializa modulo visual de logs do sistema
-            this.setupLogs();
+            Logger.init();
 
             // Configura informacoes do usuario local (apelido)
             this.setupUsuario();
@@ -103,177 +104,6 @@ class App {
         }
     }
 
-    /**
-     * Intercepta os consoles nativos do navegador e os apresenta também no Modal de Logs.
-     */
-    setupLogs() {
-        const logsContent = document.getElementById('logs-content');
-        const overlay = document.getElementById('logs-modal-overlay');
-        const btnShowStatus = document.getElementById('btn-show-status');
-        const btnOpenLogs = document.getElementById('btn-open-logs');
-        const btnCloseLogs = document.getElementById('logs-modal-close');
-        const btnClearLogs = document.getElementById('btn-clear-logs');
-        const badge = document.getElementById('status-badge');
-
-        const appendLog = (msg, type = 'INFO') => {
-            if (!logsContent) return;
-            const time = new Date().toLocaleTimeString();
-            let color = '#a3e635'; // verde info
-            if (type === 'WARN') color = '#fbbf24'; // amarelo warning
-            if (type === 'ERROR') color = '#f87171'; // vermelho erro
-
-            const line = document.createElement('div');
-            line.style.color = color;
-
-            // Tratamento melhorado para objetos e erros
-            let text = msg;
-            if (msg instanceof Error) {
-                text = `${msg.message}\n${msg.stack}`;
-            } else if (typeof msg === 'object') {
-                try {
-                    text = JSON.stringify(msg, (key, value) =>
-                        typeof value === 'bigint' ? value.toString() : value, 2);
-                } catch (e) {
-                    text = String(msg);
-                }
-            }
-
-            line.textContent = `[${time}] [${type}] ${text}`;
-            logsContent.appendChild(line);
-            logsContent.scrollTop = logsContent.scrollHeight;
-        };
-
-        const originalLog = console.log;
-        const originalWarn = console.warn;
-        const originalError = console.error;
-
-        console.log = (...args) => {
-            originalLog(...args);
-            appendLog(args.join(' '), 'INFO');
-        };
-
-        console.warn = (...args) => {
-            originalWarn(...args);
-            appendLog(args.join(' '), 'WARN');
-        };
-
-        console.error = (...args) => {
-            originalError(...args);
-            appendLog(args.map(arg => arg instanceof Error ? `${arg.message}\n${arg.stack}` : arg).join(' '), 'ERROR');
-        };
-
-        // Captura erros globais não tratados
-        window.addEventListener('error', (event) => {
-            appendLog(`Erro não capturado: ${event.message} em ${event.filename}:${event.lineno}`, 'ERROR');
-        });
-
-        window.addEventListener('unhandledrejection', (event) => {
-            appendLog(`Promessa rejeitada sem tratamento: ${event.reason}`, 'ERROR');
-        });
-
-        // Status Modal
-        btnShowStatus?.addEventListener('click', async () => {
-            window.connectionModal.show();
-        });
-
-        // Logs Modal
-        btnOpenLogs?.addEventListener('click', () => {
-            window.connectionModal.hide();
-            overlay.classList.add('active');
-        });
-        btnCloseLogs?.addEventListener('click', () => overlay.classList.remove('active'));
-
-        btnClearLogs?.addEventListener('click', () => {
-            if (logsContent) logsContent.innerHTML = '';
-        });
-
-        // Exportação de Logs
-        document.getElementById('btn-copy-logs')?.addEventListener('click', async () => {
-            if (!logsContent) return;
-            try {
-                await navigator.clipboard.writeText(logsContent.innerText);
-                Toast.success('Logs copiados para a área de transferência!');
-            } catch (err) {
-                Toast.error('Erro ao copiar logs.');
-                console.error(err);
-            }
-        });
-
-        document.getElementById('btn-download-logs')?.addEventListener('click', () => {
-            if (!logsContent) return;
-            try {
-                const blob = new Blob([logsContent.innerText], { type: 'text/plain' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                const data = new Date().toISOString().split('T')[0];
-                a.href = url;
-                a.download = `agenda-residencia-logs-${data}.txt`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                Toast.success('Download dos logs iniciado.');
-            } catch (err) {
-                Toast.error('Erro ao baixar logs.');
-                console.error(err);
-            }
-        });
-
-        // Donate Modal
-        const donateOverlay = document.getElementById('donate-modal-overlay');
-        const btnShowDonate = document.getElementById('btn-show-donate');
-        const btnCloseDonate = document.getElementById('donate-modal-close');
-
-        btnShowDonate?.addEventListener('click', () => donateOverlay.classList.add('active'));
-        btnCloseDonate?.addEventListener('click', () => donateOverlay.classList.remove('active'));
-
-        // Copy PIX Code
-        document.getElementById('btn-copy-pix')?.addEventListener('click', () => {
-            const pixCode = "00020126580014BR.GOV.BCB.PIX01362cab2fe5-c5c7-4085-a074-9f432d90bf585204000053039865802BR5925MEDCOLLAB SERVICOS MEDICO6009SAO PAULO61080540900062250521PpNbGLoX7KEiMWm1i5t6r6304445B";
-            navigator.clipboard.writeText(pixCode).then(() => {
-                Toast.success('Código PIX copiado com sucesso! 🎉');
-                const btn = document.getElementById('btn-copy-pix');
-                if (btn) {
-                    const originalHtml = btn.innerHTML;
-                    btn.innerHTML = '<i class="ph ph-check"></i> Copiado!';
-                    setTimeout(() => {
-                        btn.innerHTML = originalHtml;
-                    }, 2000);
-                }
-            }).catch(err => {
-                console.error('Erro ao copiar:', err);
-                Toast.error('Erro ao copiar código. Tente selecionar e copiar manualmente.');
-            });
-        });
-
-        // Fechar ao clicar fora
-        window.addEventListener('click', (e) => {
-            // Se estiver no modo de boas-vindas, bloqueia o fechamento de qualquer overlay por clique fora
-            if (document.body.classList.contains('welcome-mode')) return;
-
-            if (e.target === overlay) overlay.classList.remove('active');
-            if (e.target === donateOverlay) donateOverlay.classList.remove('active');
-        });
-
-        // Observer para atualizar o badge e contador do botão flutuante
-        const observer = new MutationObserver(() => {
-            const stTrystero = document.getElementById('st-trystero')?.textContent;
-            const peersCount = document.getElementById('st-peers')?.textContent || '0';
-            const sidebarCounter = document.getElementById('sidebar-peers-count');
-
-            if (sidebarCounter) sidebarCounter.textContent = peersCount;
-
-            badge.className = 'status-badge';
-            if (stTrystero === 'Conectado') badge.classList.add('online');
-            else if (stTrystero === 'Standby') badge.classList.add('connecting');
-            else badge.classList.add('offline');
-
-        });
-        const peersLabel = document.getElementById('st-peers');
-        if (peersLabel) {
-            observer.observe(peersLabel, { characterData: true, childList: true, subtree: true });
-        }
-    }
 
 
 
