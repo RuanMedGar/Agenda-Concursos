@@ -10,6 +10,7 @@ import { FireproofService } from './db/services/FireproofService.js';
 import { Toast } from './components/Toast.js';
 import { ConnectionModal } from './components/ConnectionModal.js';
 import { Logger } from './utils/logger.js';
+import { PWAManager } from './utils/pwaManager.js';
 
 /**
  * @class App
@@ -60,7 +61,7 @@ class App {
             this.setupBadges();
 
             // Configura os ouvintes do PWA e botão de instalar
-            this.setupPWA();
+            PWAManager.init();
 
             // Gerencia os FABs (Floating Action Buttons) globais para Mobile
             this.setupFABs();
@@ -508,55 +509,6 @@ class App {
         FireproofService.subscribe(debouncedAtualizarBadges);
     }
 
-    /**
-     * Intercepta o evento nativo 'beforeinstallprompt' para controlar a UI
-     * de instalação do PWA e customizar o momento e a aparência do botão "Instalar".
-     */
-    setupPWA() {
-        let deferredPrompt;
-        const installContainer = document.getElementById('install-pwa-container');
-        const btnInstall = document.getElementById('btn-install-pwa');
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            // Previne que o Chrome Android mostre o mini-infobar automático caso queira (opcional)
-            e.preventDefault();
-
-            // Guarda o evento para acionar mais tarde
-            deferredPrompt = e;
-
-            // Exibe nosso botão amigável de instalação no menu lateral
-            if (installContainer) {
-                installContainer.style.display = 'block';
-            }
-        });
-
-        if (btnInstall) {
-            btnInstall.addEventListener('click', async () => {
-                // Esconde nosso botão
-                installContainer.style.display = 'none';
-
-                // Exibe o prompt nativo de instalação do Sistema/Browser
-                if (deferredPrompt) {
-                    deferredPrompt.prompt();
-
-                    // Aguarda o usuário responder ao prompt nativo
-                    const { outcome } = await deferredPrompt.userChoice;
-                    console.log(`[PWA] Escolha do usuário na instalação: ${outcome}`);
-
-                    // Limpa a promessa pois ela só pode ser usada uma vez
-                    deferredPrompt = null;
-                }
-            });
-        }
-
-        window.addEventListener('appinstalled', (evt) => {
-            console.log('[PWA] Aplicativo instalado com sucesso pelo prompt.');
-            if (installContainer) {
-                installContainer.style.display = 'none';
-            }
-            deferredPrompt = null;
-        });
-    }
 
     /**
      * Gerencia a exibição e ações dos FABs Mobile.
