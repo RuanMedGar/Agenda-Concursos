@@ -9,6 +9,7 @@ import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
 import { FireproofService } from '../db/services/FireproofService.js';
 import { StorageService } from '../db/services/StorageService.js';
 import { formatarData, formatarDataHora } from '../utils/formatters.js';
+import { PageUtils } from '../utils/pageUtils.js';
 import { Toast } from '../components/Toast.js';
 
 export class AgendaPage {
@@ -28,14 +29,14 @@ export class AgendaPage {
      */
     async mount(container, params = {}) {
         this.container = container;
-        this.container.innerHTML = '<div class="text-center">Carregando sua agenda...</div>';
+        PageUtils.renderState(this.container, 'loading', 'Carregando sua agenda...');
 
         try {
             await this._carregarDados();
             this.render(this.container);
         } catch (error) {
             console.error('[AgendaPage] Erro ao carregar dados:', error);
-            this.container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro ao carregar agenda: ${error.message}</p></div>`;
+            PageUtils.renderState(this.container, 'error', `Erro ao carregar agenda: ${error.message}`);
         }
     }
 
@@ -291,7 +292,7 @@ export class AgendaPage {
                 <div class="card-status-bar"></div>
                 <div class="card-header">
                     <div class="inst-badge ${concluida ? '!bg-slate-200 !text-slate-600' : ''}">
-                        <i class="ph-bold ph-buildings"></i> ${instituicao?.sigla || (instituicao ? this.escapeHtml(instituicao.nome) : 'Instituição')} ${certame.ano}.${certame.semestre}
+                        <i class="ph-bold ph-buildings"></i> ${instituicao?.sigla || (instituicao ? PageUtils.escapeHtml(instituicao.nome) : 'Instituição')} ${certame.ano}.${certame.semestre}
                     </div>
                     <div class="time-badge">
                         ${labelDias}
@@ -300,8 +301,8 @@ export class AgendaPage {
                 
                 <div class="card-body">
                     <h3 class="etapa-title">
-                        ${this.escapeHtml(etapa.nome)}
-                        ${etapa.perfil ? (Array.isArray(etapa.perfil) ? etapa.perfil.map(p => `<span class="perfil-badge">${this.escapeHtml(p)}</span>`).join(' ') : `<span class="perfil-badge">${this.escapeHtml(etapa.perfil)}</span>`) : ''}
+                        ${PageUtils.escapeHtml(etapa.nome)}
+                        ${etapa.perfil ? (Array.isArray(etapa.perfil) ? etapa.perfil.map(p => `<span class="perfil-badge">${PageUtils.escapeHtml(p)}</span>`).join(' ') : `<span class="perfil-badge">${PageUtils.escapeHtml(etapa.perfil)}</span>`) : ''}
                     </h3>
                     <div class="etapa-date">
                         <i class="ph-bold ph-calendar-blank"></i> ${this._formatarDataEtapa(etapa)}
@@ -413,10 +414,5 @@ export class AgendaPage {
         });
     }
 
-    escapeHtml(text) {
-        if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
+
 }

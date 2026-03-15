@@ -13,6 +13,7 @@ import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
 import { PerfisDAO } from '../db/daos/PerfisDAO.js';
 import { VotacaoService } from '../db/services/VotacaoService.js';
 import { FireproofService } from '../db/services/FireproofService.js';
+import { PageUtils } from '../utils/pageUtils.js';
 import { Toast } from '../components/Toast.js';
 import { formatarData, formatarDataHora, formatarCadeiaPreRequisito, formatarSemestre } from '../utils/formatters.js';
 import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL } from '../utils/constants.js';
@@ -48,7 +49,7 @@ export class VotacoesPage {
      */
     async mount(container, params = {}) {
         this.container = container;
-        container.innerHTML = '<div class="text-center">Sincronizando votações com a rede...</div>';
+        PageUtils.renderState(this.container, 'loading', 'Sincronizando votações com a rede...');
 
         try {
             await this._carregarDados();
@@ -107,7 +108,7 @@ export class VotacoesPage {
             // Auto-refresh reativo nativo
             this.unsubscribe = FireproofService.subscribe(() => this.refresh());
         } catch (error) {
-            container.innerHTML = `<div class="empty-state"><p class="text-danger">Falha na sincronização: ${error.message}</p></div>`;
+            PageUtils.renderState(this.container, 'error', `Falha na sincronização: ${error.message}`);
         }
     }
 
@@ -534,7 +535,7 @@ export class VotacoesPage {
         if (votacao.status === 'cancelada') narrative = `Esta proposta foi ⛔ <strong>CANCELADA</strong> pelo autor.`;
         else if (votacao.status !== 'pendente') narrative = `Votação concluída com sucesso! Status final: ${votacao.status.toUpperCase()}`;
 
-        const proposerInfo = `${votacao.autorEmoji ? votacao.autorEmoji + ' ' : ''}${this.escapeHtml(votacao.autorNome || this.getNickname(votacao.criadoPor))}`;
+        const proposerInfo = `${votacao.autorEmoji ? votacao.autorEmoji + ' ' : ''}${PageUtils.escapeHtml(votacao.autorNome || this.getNickname(votacao.criadoPor))}`;
 
         let motivoAguardando = '';
         if (totalVotos < quorumMinimo) {
@@ -562,7 +563,7 @@ export class VotacoesPage {
                     
                     ${votacao.justificativa ? `
                     <div class="justificativa-box">
-                        <strong>Motivo: </strong>"${this.escapeHtml(votacao.justificativa)}"
+                        <strong>Motivo: </strong>"${PageUtils.escapeHtml(votacao.justificativa)}"
                     </div>
                     ` : ''}
                     
@@ -691,8 +692,8 @@ export class VotacoesPage {
                     <i class="ph-bold ph-buildings" style="color: var(--primary);"></i> Instituição Promotora
                 </h4>
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div class="batch-inst-name">${this.escapeHtml(batch.instituicao.nome)}</div>
-                    <div class="batch-inst-sigla">${this.escapeHtml(batch.instituicao.sigla || '-')}</div>
+                    <div class="batch-inst-name">${PageUtils.escapeHtml(batch.instituicao.nome)}</div>
+                    <div class="batch-inst-sigla">${PageUtils.escapeHtml(batch.instituicao.sigla || '-')}</div>
                 </div>
             </div>`;
         }
@@ -728,7 +729,7 @@ export class VotacoesPage {
                             <div class="batch-item-row ${!isSelected ? 'is-unchecked' : ''}">
                                 <div style="display: flex; align-items: center; gap: 10px;">
                                     ${toggle}
-                                    <span style="font-weight: 600; color: var(--text-color);">${this.escapeHtml(p.nome)}</span>
+                                    <span style="font-weight: 600; color: var(--text-color);">${PageUtils.escapeHtml(p.nome)}</span>
                                 </div>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">${vagasHtml}</div>
                             </div>
@@ -765,7 +766,7 @@ export class VotacoesPage {
                                         <input type="checkbox" class="cb-subvoto-group" ${!algumaDesmarcada ? 'checked' : ''}>
                                         <span class="batch-switch-slider"></span>
                                     </label>` : ''}
-                                    <i class="ph ph-calendar-blank"></i> ${this.escapeHtml(etapa)}
+                                    <i class="ph ph-calendar-blank"></i> ${PageUtils.escapeHtml(etapa)}
                                 </div>
                                 <div class="batch-etapa-children">
                                     ${subetapas.map(c => {
@@ -779,9 +780,9 @@ export class VotacoesPage {
                                             <div class="batch-cron-row ${!isSelected ? 'is-unchecked' : ''}">
                                                 ${toggle}
                                                 <div>
-                                                    <div class="batch-cron-name">${this.escapeHtml(c.subetapa)}</div>
+                                                    <div class="batch-cron-name">${PageUtils.escapeHtml(c.subetapa)}</div>
                                                     <div class="batch-cron-meta">
-                                                        ${c.perfil && c.perfil !== 'Geral' ? `<span class="batch-cron-perfil">${this.escapeHtml(c.perfil)}</span>` : ''}
+                                                        ${c.perfil && c.perfil !== 'Geral' ? `<span class="batch-cron-perfil">${PageUtils.escapeHtml(c.perfil)}</span>` : ''}
                                                     </div>
                                                 </div>
                                                 <div class="batch-cron-dates">
@@ -1307,13 +1308,13 @@ export class VotacoesPage {
         // Contexto de Instituição (quando a entidade é a própria instituição)
         if (votacao.entidade === 'instituicoes') {
             const inst = this.instituicoes.find(i => i.id === votacao.entidadeId || i.id == votacao.entidadeId) || dados;
-            html += `<div class="mt-1 text-[10px] text-muted"><strong>🏢 Instituição:</strong> ${this.escapeHtml(inst.nome || inst.sigla || '???')}</div>`;
+            html += `<div class="mt-1 text-[10px] text-muted"><strong>🏢 Instituição:</strong> ${PageUtils.escapeHtml(inst.nome || inst.sigla || '???')}</div>`;
         }
 
         // Contexto de Programa (quando a entidade é o próprio programa)
         if (votacao.entidade === 'programas') {
             const prog = this.programas.find(p => p.id === votacao.entidadeId || p.id == votacao.entidadeId) || dados;
-            html += `<div class="mt-1 text-[10px] text-muted"><strong>🩺 Programa:</strong> ${this.escapeHtml(prog.especialidade || '???')}</div>`;
+            html += `<div class="mt-1 text-[10px] text-muted"><strong>🩺 Programa:</strong> ${PageUtils.escapeHtml(prog.especialidade || '???')}</div>`;
         }
 
         // Contexto de Certame (quando o registro pertence a um certame)
@@ -1335,7 +1336,7 @@ export class VotacoesPage {
 
         // Contexto de Nome (para Etapas e Perfis)
         if (votacao.operacao === 'editar' && (votacao.entidade === 'etapas' || votacao.entidade === 'perfis')) {
-            html += `<div class="mt-0.5 text-[10px] text-muted"><strong>🏷️ Registro:</strong> ${this.escapeHtml(dados.nome || 'Sem nome')}</div>`;
+            html += `<div class="mt-0.5 text-[10px] text-muted"><strong>🏷️ Registro:</strong> ${PageUtils.escapeHtml(dados.nome || 'Sem nome')}</div>`;
         }
 
         return html ? `<div class="context-box border-l-2 border-primary/30 pl-2 bg-white/5 rounded-r mt-2">${html}</div>` : '';
@@ -1351,14 +1352,5 @@ export class VotacoesPage {
         return `${s.substring(0, 5)}...${s.substring(s.length - 5)} `;
     }
 
-    /**
-     * Escapa caracteres especiais para evitar XSS.
-     */
-    escapeHtml(text) {
-        if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
 }
 

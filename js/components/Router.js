@@ -15,6 +15,8 @@ import { AboutPage } from '../pages/AboutPage.js';
 import { BatchImportPage } from '../pages/BatchImportPage.js';
 import { AjudaPage } from '../pages/AjudaPage.js';
 import { InfoBubble } from './InfoBubble.js';
+import { modal } from './Modal.js';
+import { PageUtils } from '../utils/pageUtils.js';
 
 
 /**
@@ -80,6 +82,10 @@ export class Router {
         this.navLinks.forEach(link => {
             link.classList.toggle('active', link.dataset.page === route);
         });
+
+        // Limpeza Global: Fecha modais e reseta o FAB antes de trocar de página
+        modal.close();
+        PageUtils.setupFAB(false);
 
         // Limpeza: Chama o metodo unmount da pagina atual se ele existir
         if (this.currentPage && this.currentPage.unmount) {

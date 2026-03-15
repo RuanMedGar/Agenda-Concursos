@@ -9,6 +9,7 @@
 import { InstituicoesDAO } from '../db/daos/InstituicoesDAO.js';
 import { VotacaoService } from '../db/services/VotacaoService.js';
 import { FireproofService } from '../db/services/FireproofService.js';
+import { PageUtils } from '../utils/pageUtils.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
 
@@ -31,7 +32,7 @@ export class InstituicoesPage {
      */
     async mount(container) {
         this.container = container;
-        this.container.innerHTML = '<div class="text-center">Carregando instituicoes...</div>';
+        PageUtils.renderState(this.container, 'loading', 'Carregando instituições...');
 
         try {
             // Busca dados atualizados 
@@ -44,7 +45,7 @@ export class InstituicoesPage {
             // Configura auto-refresh quando houver mudancas na rede ou localmente
             this.unsubscribe = FireproofService.subscribe(() => this.refresh());
         } catch (error) {
-            this.container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro ao carregar: ${error.message}</p></div>`;
+            PageUtils.renderState(this.container, 'error', `Erro ao carregar: ${error.message}`);
         }
     }
 
@@ -55,9 +56,6 @@ export class InstituicoesPage {
         if (this.unsubscribe) {
             this.unsubscribe();
         }
-        modal.close();
-        // Limpa FAB
-        window.dispatchEvent(new CustomEvent('update-fab', { detail: { show: false } }));
     }
 
     /**
@@ -85,14 +83,7 @@ export class InstituicoesPage {
      */
     render(container) {
         // Configura FAB para Nova Instituição
-        window.dispatchEvent(new CustomEvent('update-fab', {
-            detail: {
-                show: true,
-                action: () => this.abrirModalCriacao(),
-                icon: 'ph ph-plus',
-                title: 'Nova Instituição'
-            }
-        }));
+        PageUtils.setupFAB(true, () => this.abrirModalCriacao(), 'ph ph-plus', 'Nova Instituição');
 
         // Se a estrutura base não existe, cria
         if (!container.querySelector('.page-header')) {
@@ -107,7 +98,7 @@ export class InstituicoesPage {
                 <div class="filters">
                     <div class="filter-group">
                         <label class="filter-label">Filtrar por nome ou sigla</label>
-                        <input type="text" class="filter-input" id="filtro-inst" placeholder="Ex: USP, Unicamp..." value="${this.escapeHtml(this.filtro)}">
+                        <input type="text" class="filter-input" id="filtro-inst" placeholder="Ex: USP, Unicamp..." value="${PageUtils.escapeHtml(this.filtro)}">
                     </div>
                 </div>
                 
@@ -156,8 +147,8 @@ export class InstituicoesPage {
                                 <tr data-id="${inst.id}">
                                     <td><strong>${this.escapeHtml(inst.nome)}</strong></td>
                                     <td>${inst.sigla ? this.escapeHtml(inst.sigla) : '—'}</td>
-                                    <td>${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : '—'}</td>
-                                    <td>${inst.site ? `<a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
+                                    <td>${(inst.cidade || inst.uf) ? `${PageUtils.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${PageUtils.escapeHtml(inst.uf || '')}` : '—'}</td>
+                                    <td>${inst.site ? `<a href="${PageUtils.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
                                     <td style="text-align: right;" onclick="event.stopPropagation()">
                                         <div class="kebab-menu">
                                             <button class="kebab-trigger">⋮</button>
@@ -186,18 +177,18 @@ export class InstituicoesPage {
                                 <button class="kebab-item text-danger btn-excluir" data-id="${inst.id}" title="Excluir">🗑️</button>
                             </div>
                         </div>
-                        ${inst.sigla ? `<span class="mobile-card-tag text-primary">${this.escapeHtml(inst.sigla)}</span>` : ''}
-                        <h3 class="mobile-card-title">${this.escapeHtml(inst.nome)}</h3>
+                        ${inst.sigla ? `<span class="mobile-card-tag text-primary">${PageUtils.escapeHtml(inst.sigla)}</span>` : ''}
+                        <h3 class="mobile-card-title">${PageUtils.escapeHtml(inst.nome)}</h3>
                         
                         <div class="mobile-card-info">
                             <div class="mobile-card-info-item">
                                 <i class="ph ph-map-pin"></i>
-                                <span>${(inst.cidade || inst.uf) ? `${this.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${this.escapeHtml(inst.uf || '')}` : 'Localização não definida'}</span>
+                                <span>${(inst.cidade || inst.uf) ? `${PageUtils.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${PageUtils.escapeHtml(inst.uf || '')}` : 'Localização não definida'}</span>
                             </div>
                             ${inst.site ? `
                                 <div class="mobile-card-info-item">
                                     <i class="ph ph-globe"></i>
-                                    <a href="${this.escapeHtml(inst.site)}" target="_blank" class="text-primary font-bold">Acessar Site Institucional</a>
+                                    <a href="${PageUtils.escapeHtml(inst.site)}" target="_blank" class="text-primary font-bold">Acessar Site Institucional</a>
                                 </div>
                             ` : ''}
                         </div>
@@ -235,19 +226,8 @@ export class InstituicoesPage {
      * Vincula eventos que dependem da renderização da lista.
      */
     bindActionEvents() {
-        // Kebab menus
-        document.querySelectorAll('.kebab-trigger').forEach(trigger => {
-            trigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const menu = trigger.parentElement;
-
-                document.querySelectorAll('.kebab-menu.active').forEach(m => {
-                    if (m !== menu) m.classList.remove('active');
-                });
-
-                menu.classList.toggle('active');
-            });
-        });
+        // Kebab menus (Centralizado no PageUtils)
+        PageUtils.bindKebabEvents(this.container);
 
         // Delega eventos de edição para cada linha da tabela
         document.querySelectorAll('.btn-editar').forEach(btn => {
@@ -265,10 +245,7 @@ export class InstituicoesPage {
             });
         });
 
-        // Fecha kebabs ao clicar fora
-        document.addEventListener('click', () => {
-            document.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
-        });
+
     }
 
     /**
@@ -361,25 +338,25 @@ export class InstituicoesPage {
             <form id="form-instituicao-edit">
                 <div class="form-group">
                     <label class="form-label">Nome *</label>
-                    <input type="text" class="form-input" name="nome" value="${this.escapeHtml(instituicao.nome)}" required>
+                    <input type="text" class="form-input" name="nome" value="${PageUtils.escapeHtml(instituicao.nome)}" required>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label">Sigla (opcional)</label>
-                        <input type="text" class="form-input" name="sigla" value="${this.escapeHtml(instituicao.sigla || '')}">
+                        <input type="text" class="form-input" name="sigla" value="${PageUtils.escapeHtml(instituicao.sigla || '')}">
                     </div>
                     <div class="form-group">
                         <label class="form-label">UF</label>
-                        <input type="text" class="form-input" name="uf" value="${this.escapeHtml(instituicao.uf || '')}" maxlength="2">
+                        <input type="text" class="form-input" name="uf" value="${PageUtils.escapeHtml(instituicao.uf || '')}" maxlength="2">
                     </div>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Cidade</label>
-                    <input type="text" class="form-input" name="cidade" value="${this.escapeHtml(instituicao.cidade || '')}">
+                    <input type="text" class="form-input" name="cidade" value="${PageUtils.escapeHtml(instituicao.cidade || '')}">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Site</label>
-                    <input type="url" class="form-input" name="site" value="${this.escapeHtml(instituicao.site || '')}">
+                    <input type="url" class="form-input" name="site" value="${PageUtils.escapeHtml(instituicao.site || '')}">
                 </div>
                 <div class="form-group border-t border-white/5 pt-3 mt-3">
                     <label class="form-label">Justificativa <span class="text-danger">*</span></label>
@@ -451,15 +428,5 @@ export class InstituicoesPage {
         }
     }
 
-    /**
-     * Sanitizador de string para evitar XSS ao injetar no HTML.
-     * @param {string} text 
-     * @returns {string} Texto escapado.
-     */
-    escapeHtml(text) {
-        if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
+
 }

@@ -6,6 +6,7 @@ import { BatchNormalizationService } from '../db/services/BatchNormalizationServ
 import { Toast } from '../components/Toast.js';
 import { SearchableSelect } from '../components/SearchableSelect.js';
 import { modal } from '../components/Modal.js';
+import { PageUtils } from '../utils/pageUtils.js';
 
 // Novas extrações (Módulo 7.2)
 import { ImportInputTab } from '../components/import/ImportInputTab.js';

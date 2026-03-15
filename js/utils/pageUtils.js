@@ -85,6 +85,124 @@ export const PageUtils = {
             });
             window._kebabOutsideBound = true;
         }
+    },
+
+    /**
+     * Renderiza um estado padronizado (loading, empty, error) em um container.
+     * @param {HTMLElement} container 
+     * @param {'loading' | 'empty' | 'error'} type 
+     * @param {string} [message]
+     */
+    renderState(container, type, message = '') {
+        if (!container) return;
+
+        let html = '';
+        switch (type) {
+            case 'loading':
+                html = `
+                    <div class="empty-state">
+                        <i class="ph ph-circle-notch spinner" style="font-size: 2rem; color: var(--primary);"></i>
+                        <p>${message || 'Carregando dados...'}</p>
+                    </div>
+                `;
+                break;
+            case 'empty':
+                html = `
+                    <div class="empty-state">
+                        <i class="ph ph-folder-open" style="font-size: 3rem; color: var(--gray-400);"></i>
+                        <p>${message || 'Nenhum registro encontrado.'}</p>
+                    </div>
+                `;
+                break;
+            case 'error':
+                html = `
+                    <div class="empty-state">
+                        <i class="ph ph-warning-circle" style="font-size: 3rem; color: var(--danger);"></i>
+                        <p>${message || 'Ocorreu um erro ao carregar os dados.'}</p>
+                    </div>
+                `;
+                break;
+        }
+
+        container.innerHTML = html;
+    },
+
+    /**
+     * Monta uma estrutura de árvore a partir de uma lista flat de etapas.
+     * @param {Array} etapas 
+     * @returns {Array} Raízes da árvore organizada.
+     */
+    montarArvoreEtapas(etapas) {
+        if (!etapas || !etapas.length) return [];
+        const mapa = new Map();
+        const raizes = [];
+
+        etapas.forEach(etapa => {
+            mapa.set(etapa.id || etapa._id, { ...etapa, filhos: [] });
+        });
+
+        etapas.forEach(etapa => {
+            const id = etapa.id || etapa._id;
+            const no = mapa.get(id);
+            if (!etapa.etapaPaiId) {
+                raizes.push(no);
+            } else {
+                const pai = mapa.get(etapa.etapaPaiId);
+                if (pai) pai.filhos.push(no);
+                else raizes.push(no);
+            }
+        });
+
+        const ordenar = (no) => {
+            no.filhos.sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+            no.filhos.forEach(ordenar);
+        };
+
+        raizes.sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+        raizes.forEach(ordenar);
+        return raizes;
+    },
+
+    /**
+     * Calcula a última data passada e a próxima data futura de um conjunto de etapas.
+     * @param {Array} etapas 
+     * @returns {{ ultimo: Object|null, proximo: Object|null }}
+     */
+    calcularDatasCronograma(etapas) {
+        if (!etapas || !etapas.length) return { ultimo: null, proximo: null };
+
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        let ultimo = null;
+        let proximo = null;
+
+        etapas.forEach(e => {
+            const horaUnica = e.dataHoraUnica || e.data_hora_unica || e.datahoraunica || e.hora_unica;
+            const dtInicio = e.dataInicio || e.data_inicio;
+            const dtFim = e.dataFim || e.data_fim;
+
+            const datas = [dtInicio, dtFim, horaUnica]
+                .filter(d => d)
+                .map(d => new Date(d));
+
+            datas.forEach(d => {
+                const dt = new Date(d);
+                dt.setHours(0, 0, 0, 0);
+
+                if (dt <= hoje) {
+                    if (!ultimo || dt > ultimo.data) {
+                        ultimo = { data: dt, nome: e.nome };
+                    }
+                } else {
+                    if (!proximo || dt < proximo.data) {
+                        proximo = { data: dt, nome: e.nome };
+                    }
+                }
+            });
+        });
+
+        return { ultimo, proximo };
     }
 };
 

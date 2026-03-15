@@ -71,7 +71,7 @@ export class CertamesPage {
 
     async mount(container, params = {}) {
         this.container = container;
-        this.container.innerHTML = '<div class="text-center">Carregando...</div>';
+        PageUtils.renderState(this.container, 'loading');
 
         try {
             await this._carregarDados();
@@ -145,8 +145,8 @@ export class CertamesPage {
 
         this.datasCertames.clear();
         for (const [certameId, lista] of etapasAgrupadas) {
-            this.etapasPorCertame.set(certameId, this._montarArvoreLocal(lista));
-            this.datasCertames.set(certameId, this._calcularDatasLocais(lista));
+            this.etapasPorCertame.set(certameId, PageUtils.montarArvoreEtapas(lista));
+            this.datasCertames.set(certameId, PageUtils.calcularDatasCronograma(lista));
         }
 
         // Agrupa Perfis
@@ -203,45 +203,12 @@ export class CertamesPage {
         });
     }
 
-    /**
-     * Auxiliar síncrono para montar árvore de etapas em memória.
-     * @private
-     */
-    _montarArvoreLocal(etapas) {
-        const mapa = new Map();
-        const raizes = [];
 
-        etapas.forEach(etapa => {
-            mapa.set(etapa.id, { ...etapa, filhos: [] });
-        });
-
-        etapas.forEach(etapa => {
-            const no = mapa.get(etapa.id);
-            if (!etapa.etapaPaiId) {
-                raizes.push(no);
-            } else {
-                const pai = mapa.get(etapa.etapaPaiId);
-                if (pai) pai.filhos.push(no);
-                else raizes.push(no); // Orfão vira raiz
-            }
-        });
-
-        const ordenar = (no) => {
-            no.filhos.sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-            no.filhos.forEach(ordenar);
-        };
-
-        raizes.sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-        raizes.forEach(ordenar);
-        return raizes;
-    }
 
     unmount() {
         if (this.unsubscribe) {
             this.unsubscribe();
         }
-        modal.close();
-        PageUtils.setupFAB(false);
     }
 
     async refresh() {
@@ -297,47 +264,6 @@ export class CertamesPage {
                 }
             });
         }
-    }
-
-    /**
-     * Auxiliar síncrono para calcular datas de uma lista de etapas já filtrada.
-     * @private
-     */
-    _calcularDatasLocais(etapas) {
-        if (!etapas || !etapas.length) return { ultimo: null, proximo: null };
-
-        const hoje = new Date();
-        hoje.setHours(0, 0, 0, 0);
-
-        let ultimo = null;
-        let proximo = null;
-
-        etapas.forEach(e => {
-            const horaUnica = e.dataHoraUnica || e.data_hora_unica || e.datahoraunica || e.hora_unica;
-            const dtInicio = e.dataInicio || e.data_inicio;
-            const dtFim = e.dataFim || e.data_fim;
-
-            const datas = [dtInicio, dtFim, horaUnica]
-                .filter(d => d)
-                .map(d => new Date(d));
-
-            datas.forEach(d => {
-                const dt = new Date(d);
-                dt.setHours(0, 0, 0, 0);
-
-                if (dt <= hoje) {
-                    if (!ultimo || dt > ultimo.data) {
-                        ultimo = { data: dt, nome: e.nome };
-                    }
-                } else {
-                    if (!proximo || dt < proximo.data) {
-                        proximo = { data: dt, nome: e.nome };
-                    }
-                }
-            });
-        });
-
-        return { ultimo, proximo };
     }
 
     _calcularDatas(certameId) {

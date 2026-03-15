@@ -7,6 +7,7 @@ import { ProgramasDAO } from '../db/daos/ProgramasDAO.js';
 import { VotacaoService } from '../db/services/VotacaoService.js';
 import { VotacoesDAO } from '../db/daos/VotacoesDAO.js';
 import { FireproofService } from '../db/services/FireproofService.js';
+import { PageUtils } from '../utils/pageUtils.js';
 import { modal } from '../components/Modal.js';
 import { Toast } from '../components/Toast.js';
 import { SearchableSelect } from '../components/SearchableSelect.js';
@@ -24,7 +25,7 @@ export class ProgramasPage {
 
     async mount(container) {
         this.container = container;
-        this.container.innerHTML = '<div class="text-center">Carregando catálogo de especialidades...</div>';
+        PageUtils.renderState(this.container, 'loading', 'Carregando catálogo de especialidades...');
 
         try {
             this.programas = await ProgramasDAO.listarTodos();
@@ -33,7 +34,7 @@ export class ProgramasPage {
 
             this.unsubscribe = FireproofService.subscribe(() => this.refresh());
         } catch (error) {
-            this.container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro crítico: ${error.message}</p></div>`;
+            PageUtils.renderState(this.container, 'error', `Erro crítico: ${error.message}`);
         }
     }
 
@@ -41,9 +42,6 @@ export class ProgramasPage {
         if (this.unsubscribe) {
             this.unsubscribe();
         }
-        modal.close();
-        // Limpa FAB
-        window.dispatchEvent(new CustomEvent('update-fab', { detail: { show: false } }));
     }
 
     async refresh() {
@@ -63,14 +61,7 @@ export class ProgramasPage {
 
     render(container) {
         // Configura FAB para Novo Programa
-        window.dispatchEvent(new CustomEvent('update-fab', {
-            detail: {
-                show: true,
-                action: () => this.abrirModalCriacao(),
-                icon: 'ph ph-plus',
-                title: 'Novo Programa'
-            }
-        }));
+        PageUtils.setupFAB(true, () => this.abrirModalCriacao(), 'ph ph-plus', 'Novo Programa');
 
         if (!container.querySelector('.page-header')) {
             container.innerHTML = `
@@ -84,7 +75,7 @@ export class ProgramasPage {
                 <div class="filters">
                     <div class="filter-group">
                         <label class="filter-label">Filtrar por nome da especialidade</label>
-                        <input type="text" class="filter-input" id="filtro-nome" placeholder="Ex: Cardiologia..." value="${this.escapeHtml(this.filtro)}">
+                        <input type="text" class="filter-input" id="filtro-nome" placeholder="Ex: Cardiologia..." value="${PageUtils.escapeHtml(this.filtro)}">
                     </div>
                 </div>
                 
@@ -184,13 +175,13 @@ export class ProgramasPage {
                                     <button class="kebab-item text-danger btn-excluir" data-id="${p.id}" title="Excluir">🗑️</button>
                                 </div>
                             </div>
-                            <h3 class="mobile-card-title" style="margin-bottom: ${opcoes.preReq ? '0.5rem' : '0'}">${this.escapeHtml(p.especialidade)}</h3>
+                            <h3 class="mobile-card-title" style="margin-bottom: ${opcoes.preReq ? '0.5rem' : '0'}">${PageUtils.escapeHtml(p.especialidade)}</h3>
                             
                             ${opcoes.preReq ? `
                                 <div class="mobile-card-info">
                                     <div class="mobile-card-info-item">
                                         <i class="ph ph-link" style="font-size: 0.8rem; opacity: 0.7;"></i>
-                                        <span class="text-xs font-semibold text-muted">${this.escapeHtml(resolverPreReq(p))}</span>
+                                        <span class="text-xs font-semibold text-muted">${PageUtils.escapeHtml(resolverPreReq(p))}</span>
                                     </div>
                                 </div>
                             ` : ''}
@@ -238,19 +229,8 @@ export class ProgramasPage {
     }
 
     bindActionEvents() {
-        // Kebab menus
-        document.querySelectorAll('.kebab-trigger').forEach(trigger => {
-            trigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const menu = trigger.parentElement;
-
-                document.querySelectorAll('.kebab-menu.active').forEach(m => {
-                    if (m !== menu) m.classList.remove('active');
-                });
-
-                menu.classList.toggle('active');
-            });
-        });
+        // Kebab menus (Centralizado no PageUtils)
+        PageUtils.bindKebabEvents(this.container);
 
         document.querySelectorAll('.btn-editar').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -266,10 +246,7 @@ export class ProgramasPage {
             });
         });
 
-        // Fecha kebabs ao clicar fora
-        document.addEventListener('click', () => {
-            document.querySelectorAll('.kebab-menu.active').forEach(m => m.classList.remove('active'));
-        });
+
     }
 
     abrirModalCriacao() {
@@ -379,7 +356,7 @@ export class ProgramasPage {
             <form id="form-programa-edit">
                 <div class="form-group">
                     <label class="form-label">Especialidade *</label>
-                    <input type="text" class="form-input" name="especialidade" value="${this.escapeHtml(programa.especialidade)}" required>
+                    <input type="text" class="form-input" name="especialidade" value="${PageUtils.escapeHtml(programa.especialidade)}" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Tipo de Programa *</label>
@@ -483,10 +460,5 @@ export class ProgramasPage {
         }
     }
 
-    escapeHtml(text) {
-        if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
+
 }
