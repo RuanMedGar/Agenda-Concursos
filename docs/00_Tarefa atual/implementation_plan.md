@@ -57,14 +57,15 @@ Este tópico detalha a migração de modais legados para o componente central `M
 - **UIHelpers.js**: Migrar o `showPeersModal()` para usar `modal.open()`.
 - **AboutPage.js**: Garantir que o `abrirChangelog()` e `abrirSobre()` usem o componente central.
 
-## ⚙️ Módulo 7: Desmembramento de "Fat Pages"
-**Objetivo**: Reduzir a complexidade de arquivos gigantes (>1000 linhas) através da extração de componentes de UI e lógica de estado.
-- **CertamesPage.js**: 
-  - Extrair `CertameForm.js` e `EtapaForm.js` (Lógica de CRUD).
-  - Criar `CertameDetailView.js` para as extensas template strings de visualização.
-- **BatchImportPage.js**:
-  - Mover renderizadores de abas (`renderInputTab`, `renderDraftTab`, `renderValidationTab`) para componentes/arquivos especialistas.
-  - Implementar um gerenciador de estado simples para o fluxo de importação.
+## ⚙️ Módulo 7.1: Desmembramento da `CertamesPage.js`
+**Objetivo**: Reduzir a complexidade do arquivo principal (>2000 linhas).
+- **Extração de Formulários**: Criar `js/components/forms/CertameForm.js` e `EtapaForm.js`.
+- **Extração de Visualização**: Criar `js/components/views/CertameDetailView.js` para isolar as template strings de detalhamento.
+
+## ⚙️ Módulo 7.2: Refatoração da `BatchImportPage.js`
+**Objetivo**: Organizar o fluxo de trabalho de importação em lote (>1400 linhas).
+- **Componentização de Abas**: Mover renderizadores (`renderInputTab`, `renderDraftTab`, `renderValidationTab`) para arquivos específicos.
+- **State Management**: Implementar um gerenciador de estado para o fluxo de importação.
 
 ## ⚙️ Módulo 8: Melhoria do Componente Modal (DX)
 **Objetivo**: Tornar o uso do Modal menos imperativo, eliminando a busca manual por elementos via `document.getElementById` após abrir modais.
@@ -112,8 +113,9 @@ Este tópico detalha a migração de modais legados para o componente central `M
 
 ## 📅 Roadmap de Refatoração
 1.  **Módulos 1 a 5** — ✅ CONCLUÍDO
-2.  **Módulo 6: Consolidação de Modais** — 🔄 PENDENTE
-3.  **Módulo 7: Desmembramento de Pages** — 🔄 PENDENTE
-4.  **Módulo 8: Melhoria do Modal.js** — 🔄 PENDENTE
-5.  **Módulo 9: Padronização de Controladores** — 🔄 PENDENTE
-6.  **Módulo 10: Reorganização de Pastas** — 🔄 PENDENTE
+2.  **Módulo 6: Consolidação de Modais** — ✅ CONCLUÍDO
+3.  **Módulo 7.1: Desmembramento da `CertamesPage`** — 🔄 EM ANDAMENTO
+4.  **Módulo 7.2: Refatoração da `BatchImportPage`** — 🔄 PENDENTE
+5.  **Módulo 8: Melhoria do Modal.js** — ✅ CONCLUÍDO
+6.  **Módulo 9: Padronização de Controladores** — 🔄 PENDENTE
+7.  **Módulo 10: Reorganização de Pastas** — 🔄 PENDENTE
