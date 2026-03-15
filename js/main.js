@@ -35,6 +35,10 @@ class App {
     async init() {
         console.log('🏗️ Iniciando aplicação...');
         try {
+            // [PRIORIDADE ABSOLUTA] Configura informacoes do usuario local (apelido e boas-vindas)
+            // Nada deve ser renderizado ou conectado antes do usuário ter uma identidade
+            await IdentityUtils.setup();
+
             // Inicializa Modal de Conexão
             window.connectionModal = new ConnectionModal();
 
@@ -43,9 +47,6 @@ class App {
 
             // Inicializa modulo visual de logs do sistema
             Logger.init();
-
-            // Configura informacoes do usuario local (apelido e boas-vindas)
-            IdentityUtils.setup();
 
             // Configura comportamento da barra lateral e menu responsivo
             UIHelpers.initSidebar({

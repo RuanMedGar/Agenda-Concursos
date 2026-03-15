@@ -10,26 +10,31 @@ export const IdentityUtils = {
     /**
      * Gerencia a identificacao do usuario no sistema distribuido.
      * Verifica o localStorage por um apelido existente ou solicita um novo.
+     * @returns {Promise<void>}
      */
     setup() {
-        let usuarioId = localStorage.getItem('usuarioId');
+        return new Promise((resolve) => {
+            this._welcomeResolve = resolve;
+            let usuarioId = localStorage.getItem('usuarioId');
 
-        // Gera um UUID persistente se ainda não existir (primeira abertura)
-        if (!usuarioId) {
-            document.body.classList.add('welcome-mode');
-            this.mostrarModalBoasVindas();
-        } else {
-            // UUID já existe. Verifica se também tem nome de exibição.
-            const displayName = localStorage.getItem('userDisplayName');
-            if (!displayName) {
-                // Migração: usuários antigos tênm nome no usuarioId → migrar
-                localStorage.setItem('userDisplayName', usuarioId);
-                const novoId = crypto.randomUUID();
-                localStorage.setItem('usuarioId', novoId);
+            // Gera um UUID persistente se ainda não existir (primeira abertura)
+            if (!usuarioId) {
+                document.body.classList.add('welcome-mode');
+                this.mostrarModalBoasVindas();
+            } else {
+                // UUID já existe. Verifica se também tem nome de exibição.
+                const displayName = localStorage.getItem('userDisplayName');
+                if (!displayName) {
+                    // Migração: usuários antigos tênm nome no usuarioId → migrar
+                    localStorage.setItem('userDisplayName', usuarioId);
+                    const novoId = crypto.randomUUID();
+                    localStorage.setItem('usuarioId', novoId);
+                }
+                document.body.classList.remove('welcome-mode');
+                UIHelpers.updateSidebarProfile(localStorage.getItem('userDisplayName'), localStorage.getItem('userAvatar'));
+                resolve();
             }
-            document.body.classList.remove('welcome-mode');
-            UIHelpers.updateSidebarProfile(localStorage.getItem('userDisplayName'), localStorage.getItem('userAvatar'));
-        }
+        });
     },
 
     /**
@@ -106,6 +111,12 @@ export const IdentityUtils = {
         modal.close();
 
         import('../components/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${displayName}!`));
+
+        // Resolve a promessa de inicialização de identidade
+        if (this._welcomeResolve) {
+            this._welcomeResolve();
+            this._welcomeResolve = null;
+        }
 
         // Inicializa o Onboarding Interativo apenas após o usuário se identificar
         import('../components/UserOnboarding.js').then(({ UserOnboarding }) => {
