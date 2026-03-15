@@ -32,3 +32,7 @@ export const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdX
 export const CLOUD_WRITE_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutos padrão
 export const CLOUD_WRITE_COOLDOWN_MOBILE_MS = 5 * 60 * 1000; // 5 minutos mobile
 export const CLOUD_WRITE_COOLDOWN_DESKTOP_MS = 30 * 1000; // 30s desktop (se isolado)
+
+// ── Domínio e Regras de Negócio ──────────────────────────────────────────
+export const QUALQUER_ESPECIALIDADE_ID = 'any-specialty';
+export const QUALQUER_ESPECIALIDADE_LABEL = 'Qualquer Especialidade Médica';
