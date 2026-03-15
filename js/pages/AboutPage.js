@@ -30,36 +30,7 @@ export class AboutPage {
                     <h1 class="page-title">ℹ️ Sobre o Projeto</h1>
                 </header>
 
-                <!-- 1. Central de Ajuda (Dúvidas) -->
-                <div class="info-card border-primary/20 bg-primary/5">
-                    <div class="flex items-center gap-4">
-                        <div class="p-3 bg-primary/10 rounded-xl text-primary md:flex hidden">
-                            <i class="ph ph-question text-2xl"></i>
-                        </div>
-                        <div class="flex-1">
-                            <h2 class="text-xl font-bold mb-1 text-primary">Dúvidas ou Dificuldades?</h2>
-                            <p class="text-muted !text-left !mb-0 text-sm">Acesse nossa Central de Ajuda para perguntas frequentes, regras de votação e detalhes sobre privacidade.</p>
-                        </div>
-                        <a href="#/ajuda" class="btn btn-primary btn-sm px-4 whitespace-nowrap">Ir para Ajuda</a>
-                    </div>
-                </div>
-
-                <!-- 2. O que é o projeto -->
-                <section class="info-card">
-                    <h2 class="info-card-title">ℹ️ O que é a Agenda Residência?</h2>
-                     <p>
-                        A <strong>Agenda Residência</strong> é isso, uma <strong>agenda compartilhada</strong> dos certames de residência do Brasil. Você <strong>edita uma vez, todos se beneficiam</strong>. Outra pessoa edita por você, você recebe <strong>mastigadinho</strong> na sua agenda resumida. 🤝
-                        Para evitar espertinhos, <strong>tudo é votado</strong> antes da aprovação. Basicamente, uma <strong>agenda por pares</strong>. ⚖️
-                    </p>
-                     <p>
-                        A <strong>Agenda Residência</strong> é uma ferramenta <strong>descentralizada e colaborativa</strong> projetada para reunir informações sobre os processos seletivos de residência médica no Brasil em um único lugar e <strong>encerrar o edital-hell</strong>. 🛡️
-                    </p>
-                    <p>
-                        Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong> e a sincronização ocorre conforme são editados, enquanto tem gente online ao mesmo tempo. 🌐
-                    </p>
-                </section>
-
-                <!-- 3. Sobre o Autor -->
+                <!-- 1. Sobre o Autor -->
                 <section class="info-card">
                     <h2 class="info-card-title">👨‍⚕️&&👨‍💻 Oi, aqui é o Ruan!</h2>
                     <p>
@@ -97,6 +68,46 @@ export class AboutPage {
                     </p>
                 </section>
 
+                <!-- 2. O que é o projeto -->
+                <section class="info-card">
+                    <h2 class="info-card-title">ℹ️ O que é a Agenda Residência?</h2>
+                     <p>
+                        A <strong>Agenda Residência</strong> é isso, uma <strong>agenda compartilhada</strong> dos certames de residência do Brasil. Você <strong>edita uma vez, todos se beneficiam</strong>. Outra pessoa edita por você, você recebe <strong>mastigadinho</strong> na sua agenda resumida. 🤝
+                        Para evitar espertinhos, <strong>tudo é votado</strong> antes da aprovação. Basicamente, uma <strong>agenda por pares</strong>. ⚖️
+                     </p>
+                     <p>
+                        A <strong>Agenda Residência</strong> é uma ferramenta <strong>descentralizada e colaborativa</strong> projetada para reunir informações sobre os processos seletivos de residência médica no Brasil em um único lugar e <strong>encerrar o edital-hell</strong>. 🛡️
+                    </p>
+                    <p>
+                        Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong> e a sincronização ocorre conforme são editados, enquanto tem gente online ao mesmo tempo. 🌐
+                    </p>
+                </section>
+
+                <!-- 3. MedCollab e Versão -->
+                <section class="info-card">
+                    <h2 class="info-card-title">✨ MedCollab</h2>
+                    <p>
+                       A <strong>Agenda residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de <strong>priorizar a colaboração</strong> e o <strong>conhecimento compartilhado</strong> entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo. ✨
+                    </p>
+                    <p>
+                       Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
+                    </p>
+                </section>
+
+                <!-- 4. Central de Ajuda (Dúvidas) - FINAL -->
+                <div class="info-card border-primary/20 bg-primary/5">
+                    <div class="flex items-center gap-4">
+                        <div class="p-3 bg-primary/10 rounded-xl text-primary md:flex hidden">
+                            <i class="ph ph-question text-2xl"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h2 class="text-xl font-bold mb-1 text-primary">Dúvidas ou Dificuldades?</h2>
+                            <p class="text-muted !text-left !mb-0 text-sm">Acesse nossa Central de Ajuda para perguntas frequentes, regras de votação e detalhes sobre privacidade.</p>
+                        </div>
+                        <a href="#/ajuda" class="btn btn-primary btn-sm px-4 whitespace-nowrap">Ir para Ajuda</a>
+                    </div>
+                </div>
+
                 <!-- PWA Install (Contextual) -->
                 <div id="about-pwa-card" class="info-card border-primary/30 bg-primary/5 hidden text-center md:text-left">
                     <div class="flex flex-col md:flex-row items-center gap-4">
@@ -110,17 +121,6 @@ export class AboutPage {
                         <button id="btn-install-pwa-about" class="btn btn-primary btn-sm px-6">Instalar Agora</button>
                     </div>
                 </div>
-
-                <!-- 4. MedCollab e Versão -->
-                <section class="info-card">
-                    <h2 class="info-card-title">✨ MedCollab</h2>
-                    <p>
-                       A <strong>Agenda residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de <strong>priorizar a colaboração</strong> e o <strong>conhecimento compartilhado</strong> entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo. ✨
-                    </p>
-                    <p>
-                       Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
-                    </p>
-                </section>
 
                 <div class="text-center mt-8 pb-10 opacity-80">
                     <span id="btn-show-changelog" class="badge badge-info px-4 py-2 font-mono shadow-sm cursor-pointer hover:opacity-100 transition-all border border-primary/20" style="background: var(--bg-card); color: var(--primary);" title="Ver Histórico de Versões">
