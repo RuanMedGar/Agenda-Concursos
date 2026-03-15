@@ -4,7 +4,6 @@
 @import url('base/tokens.css');
 @import url('base/reset.css');
 @import url('base/animations.css');
-@import url('base/responsive.css');
 
 /* 2. Layout Layer */
 @import url('layout/header.css');
@@ -32,6 +31,9 @@
 /* 5. Page Layer (Ajustes finos) */
 @import url('pages/global-pages.css');
 @import url('pages/info.css');
+
+/* 6. Mobile & Responsive (Must be last to override components) */
+@import url('base/responsive.css');
 
 /* Utilities & Overrides */
 .hidden {

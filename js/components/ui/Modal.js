@@ -88,6 +88,17 @@ export class Modal {
 
         // Ativa a classe CSS que torna a modal visivel
         this.overlay.classList.add('active');
+
+        // Fecha a sidebar no mobile se estiver aberta para garantir foco total na modal
+        if (window.innerWidth <= 768) {
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar && sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                document.getElementById('sidebar-overlay')?.classList.remove('active');
+                document.documentElement.classList.remove('no-scroll');
+                document.body.classList.remove('no-scroll');
+            }
+        }
     }
 
     /**

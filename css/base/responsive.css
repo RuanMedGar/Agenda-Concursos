@@ -64,9 +64,10 @@
     }
 
     .modal-overlay {
-        left: 0;
+        left: 0 !important;
         padding: 1rem;
         padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+        z-index: 2500 !important;
     }
 
     .content-area {
