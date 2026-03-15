@@ -144,8 +144,8 @@ export class ProgramasPage {
                             <tbody>
                                 ${lista.map(p => `
                                     <tr data-id="${p.id}">
-                                        <td><strong>${this.escapeHtml(p.especialidade)}</strong></td>
-                                        ${opcoes.preReq ? `<td>${this.escapeHtml(resolverPreReq(p))}</td>` : ''}
+                                        <td><strong>${PageUtils.escapeHtml(p.especialidade)}</strong></td>
+                                        ${opcoes.preReq ? `<td>${PageUtils.escapeHtml(resolverPreReq(p))}</td>` : ''}
                                         <td style="text-align: right;" onclick="event.stopPropagation()">
                                             <div class="kebab-menu">
                                                 <button class="kebab-trigger">⋮</button>

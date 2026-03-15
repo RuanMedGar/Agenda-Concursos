@@ -1,0 +1,177 @@
+/* Global FAB for Mobile */
+.mobile-fab-container {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 1800;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 1rem;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.fab-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-xl);
+    border: none;
+    cursor: pointer;
+    transition: var(--transition-bounce);
+    font-size: 1.75rem;
+    position: relative;
+}
+
+.fab-primary {
+    background: var(--primary-600);
+    color: white;
+}
+
+.fab-primary:hover {
+    transform: scale(1.1) rotate(5deg);
+    background: var(--primary-700);
+}
+
+.fab-primary:active {
+    transform: scale(0.9);
+}
+
+.fab-secondary {
+    background: var(--surface);
+    color: var(--slate-600);
+    width: 48px;
+    height: 48px;
+    font-size: 1.25rem;
+}
+
+.fab-secondary:hover {
+    transform: scale(1.1);
+    color: var(--primary-600);
+}
+
+.fab-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: var(--primary-600);
+    color: white;
+    font-size: 0.65rem;
+    font-weight: 800;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 2px solid var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 769px) {
+    .mobile-fab-container {
+        display: none !important;
+    }
+}
+
+/* Common UI States / Helpers */
+.hidden {
+    display: none !important;
+}
+
+.invisible {
+    visibility: hidden;
+}
+
+.text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.text-xs {
+    font-size: 0.75rem !important;
+}
+
+.text-sm {
+    font-size: 0.875rem !important;
+}
+
+.text-lg {
+    font-size: 1.125rem !important;
+}
+
+.text-xl {
+    font-size: 1.25rem !important;
+}
+
+.text-primary {
+    color: var(--primary-600) !important;
+}
+
+.text-success {
+    color: var(--success) !important;
+}
+
+.text-danger {
+    color: var(--danger) !important;
+}
+
+.text-warning {
+    color: var(--warning) !important;
+}
+
+.text-muted {
+    color: var(--slate-500) !important;
+}
+
+.font-bold {
+    font-weight: 700 !important;
+}
+
+.font-semibold {
+    font-weight: 600 !important;
+}
+
+.font-medium {
+    font-weight: 500 !important;
+}
+
+.bg-primary-light {
+    background-color: var(--primary-50) !important;
+}
+
+.bg-success-light {
+    background-color: var(--success-light) !important;
+}
+
+.bg-danger-light {
+    background-color: var(--danger-light) !important;
+}
+
+.shadow-soft {
+    box-shadow: var(--shadow-md) !important;
+}
+
+.flex {
+    display: flex !important;
+}
+
+.items-center {
+    align-items: center !important;
+}
+
+.justify-between {
+    justify-content: space-between !important;
+}
+
+.gap-2 {
+    gap: 0.5rem !important;
+}
+
+.gap-4 {
+    gap: 1rem !important;
+}

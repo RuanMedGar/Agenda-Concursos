@@ -8,6 +8,7 @@ import { StorageService } from '../db/services/StorageService.js';
 import { IdentityService } from '../db/services/IdentityService.js';
 import { Toast } from '../components/Toast.js';
 import { modal } from '../components/Modal.js';
+import { PageUtils } from '../utils/pageUtils.js';
 
 import { ANIMAL_EMOJIS } from '../utils/emojis.js';
 import { QRCode } from '../deps.js';
@@ -103,11 +104,11 @@ export class PerfilPage {
                                     <div class="flex-1 grid grid-cols-1 gap-4">
                                         <div class="form-group">
                                             <label class="form-label text-[10px] uppercase font-bold text-muted tracking-widest mb-1 block">Nome</label>
-                                            <input type="text" id="input-nome" class="form-input !bg-gray-50/50" value="${this.escapeHtml(this.nomeAtual.split(' ')[0] || '')}" placeholder="Seu nome">
+                                            <input type="text" id="input-nome" class="form-input !bg-gray-50/50" value="${PageUtils.escapeHtml(this.nomeAtual.split(' ')[0] || '')}" placeholder="Seu nome">
                                         </div>
                                         <div class="form-group">
                                             <label class="form-label text-[10px] uppercase font-bold text-muted tracking-widest mb-1 block">Sobrenome</label>
-                                            <input type="text" id="input-sobrenome" class="form-input !bg-gray-50/50" value="${this.escapeHtml(this.nomeAtual.split(' ').slice(1).join(' ') || '')}" placeholder="Seu sobrenome">
+                                            <input type="text" id="input-sobrenome" class="form-input !bg-gray-50/50" value="${PageUtils.escapeHtml(this.nomeAtual.split(' ').slice(1).join(' ') || '')}" placeholder="Seu sobrenome">
                                         </div>
                                     </div>
                                 </div>
@@ -416,10 +417,5 @@ export class PerfilPage {
         });
     }
 
-    escapeHtml(text) {
-        if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
+
 }

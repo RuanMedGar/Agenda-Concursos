@@ -145,8 +145,8 @@ export class InstituicoesPage {
                         <tbody>
                             ${filtradas.map(inst => `
                                 <tr data-id="${inst.id}">
-                                    <td><strong>${this.escapeHtml(inst.nome)}</strong></td>
-                                    <td>${inst.sigla ? this.escapeHtml(inst.sigla) : '—'}</td>
+                                    <td><strong>${PageUtils.escapeHtml(inst.nome)}</strong></td>
+                                    <td>${inst.sigla ? PageUtils.escapeHtml(inst.sigla) : '—'}</td>
                                     <td>${(inst.cidade || inst.uf) ? `${PageUtils.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${PageUtils.escapeHtml(inst.uf || '')}` : '—'}</td>
                                     <td>${inst.site ? `<a href="${PageUtils.escapeHtml(inst.site)}" target="_blank" class="text-primary">Link</a>` : '—'}</td>
                                     <td style="text-align: right;" onclick="event.stopPropagation()">

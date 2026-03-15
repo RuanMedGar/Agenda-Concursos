@@ -1,0 +1,131 @@
+/* Badges */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-full);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+
+.badge-primary {
+    background: var(--primary-100);
+    color: var(--primary-800);
+}
+
+.badge-success {
+    background: var(--success-light);
+    color: var(--success);
+}
+
+.badge-warning {
+    background: var(--warning-light);
+    color: var(--warning);
+}
+
+.badge-danger {
+    background: var(--danger-light);
+    color: var(--danger);
+}
+
+.badge-neutral {
+    background: var(--slate-100);
+    color: var(--slate-600);
+}
+
+.pending-badge {
+    background: var(--danger);
+    color: white;
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: var(--radius-full);
+    min-width: 20px;
+    text-align: center;
+    font-weight: 800;
+}
+
+/* Tables */
+.table-container {
+    background: var(--surface);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--border);
+    margin-top: 1.5rem;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.table th,
+.table td {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--slate-100);
+}
+
+.table th {
+    background: var(--slate-50);
+    font-weight: 700;
+    color: var(--slate-500);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.table tr:hover {
+    background: var(--slate-50);
+}
+
+.table tr:last-child td {
+    border-bottom: none;
+}
+
+.clickable-row {
+    cursor: pointer;
+    transition: var(--transition-fast);
+}
+
+.clickable-row:hover {
+    background-color: var(--primary-50) !important;
+}
+
+/* Beautiful Action Buttons inside tables */
+.btn-star-container {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-star {
+    font-size: 1.5rem;
+    color: var(--slate-300);
+    transition: var(--transition-bounce);
+    cursor: pointer;
+}
+
+.btn-star.active {
+    color: #fbbf24;
+    filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.4));
+    transform: scale(1.1);
+}
+
+.btn-share-certame {
+    color: var(--slate-400);
+    transition: var(--transition-fast);
+}
+
+.btn-share-certame:hover {
+    color: var(--primary-600);
+}

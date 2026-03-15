@@ -2,16 +2,16 @@
 
 Este documento detalha o plano para extrair lógicas utilitárias do `js/main.js` para módulos especialistas em `js/utils/`.
 
-## ✅ Módulo 9: Padronização de Page Controllers [CONCLUÍDO]
+## ~~✅ Módulo 9: Padronização de Page Controllers [CONCLUÍDO]~~
 **Objetivo**: Centralizar utilitários duplicados e automatizar o ciclo de vida das páginas (limpeza de memória e UI).
-- **✅ Base Utilities (`js/utils/pageUtils.js`)**:
-  - `escapeHtml`: Eliminar a duplicação da função de sanitização presente em quase todas as páginas.
-  - `setupFAB(action, icon, title)`: Substituir o disparo manual de `CustomEvent('update-fab')` por um helper simples de uma linha.
-  - `renderState(container, type)`: Padronizar o HTML de "Carregando" e "Lista Vazia" (CSS e Ícones) em todo o app.
-- **✅ Automatic Cleanup (Gestão de unmount)**:
-  - **Modal Safe-Close**: Garantir que `modal.close()` seja chamado ao trocar de rota, evitando "modais fantasmas" sobre a nova página.
-  - **Memory Safety**: Padronizar a desconexão de `Fireproof.subscribe()` para evitar múltiplos renders e vazamento de memória.
-  - **FAB Reset**: Garantir que o botão flutuante seja escondido automaticamente ao navegar para páginas informativas (ex: Sobre).
+- ~~**✅ Base Utilities (`js/utils/pageUtils.js`)**:~~
+  - ~~`escapeHtml`: Eliminar a duplicação da função de sanitização presente em quase todas as páginas.~~
+  - ~~`setupFAB(action, icon, title)`: Substituir o disparo manual de `CustomEvent('update-fab')` por um helper simples de uma linha.~~
+  - ~~`renderState(container, type)`: Padronizar o HTML de "Carregando" e "Lista Vazia" (CSS e Ícones) em todo o app.~~
+- ~~**✅ Automatic Cleanup (Gestão de unmount)**:~~
+  - ~~**Modal Safe-Close**: Garantir que `modal.close()` seja chamado ao trocar de rota, evitando "modais fantasmas" sobre a nova página.~~
+  - ~~**Memory Safety**: Padronizar a desconexão de `Fireproof.subscribe()` para evitar múltiplos renders e vazamento de memória.~~
+  - ~~**FAB Reset**: Garantir que o botão flutuante seja escondido automaticamente ao navegar para páginas informativas (ex: Sobre).~~
 
 ## ⚙️ Módulo 10: Reorganização da Estrutura de Pastas
 **Objetivo**: Melhorar a "discovery" do código e separar componentes genéricos de lógicas de negócio específicas.
@@ -41,13 +41,13 @@ Este documento detalha o plano para extrair lógicas utilitárias do `js/main.js
 ---
 
 ## 📅 Roadmap de Refatoração
-1.  **Módulos 1 a 5** — ✅ CONCLUÍDO
-2.  **Módulo 6: Consolidação de Modais** — ✅ CONCLUÍDO
-3.  **Módulo 7.1: Desmembramento da `CertamesPage`** — ✅ CONCLUÍDO
-4.  **Módulo 7.2: Refatoração da `BatchImportPage`** — ✅ CONCLUÍDO
-5.  **Módulo 8: Melhoria do Modal.js** — ✅ CONCLUÍDO
-6.  **Módulo 9: Padronização de Controladores** — ✅ CONCLUÍDO
-7.  **Módulo 12: Expansão (Instituições/Programas)** — ✅ CONCLUÍDO
+1.  ~~**Módulos 1 a 5** — ✅ CONCLUÍDO~~
+2.  ~~**Módulo 6: Consolidação de Modais** — ✅ CONCLUÍDO~~
+3.  ~~**Módulo 7.1: Desmembramento da `CertamesPage`** — ✅ CONCLUÍDO~~
+4.  ~~**Módulo 7.2: Refatoração da `BatchImportPage`** — ✅ CONCLUÍDO~~
+5.  ~~**Módulo 8: Melhoria do Modal.js** — ✅ CONCLUÍDO~~
+6.  ~~**Módulo 9: Padronização de Controladores** — ✅ CONCLUÍDO~~
+7.  ~~**Módulo 12: Expansão (Instituições/Programas)** — ✅ CONCLUÍDO~~
 8.  **Módulo 10: Reorganização de Pastas** — 🔄 PENDENTE
 9.  **Módulo 11: Refatoração de CSS** — 🔄 PENDENTE
 
@@ -64,10 +64,10 @@ Este documento detalha o plano para extrair lógicas utilitárias do `js/main.js
     - `/css/pages/`: Ajustes específicos de página.
   - **Unificação de Tokens**: Garantir que cores e espaçamentos usem variáveis do `:root`.
 
-## ✅ Módulo 12: Expansão da Modularização (Próximas Páginas) [CONCLUÍDO]
+## ~~✅ Módulo 12: Expansão da Modularização (Próximas Páginas) [CONCLUÍDO]~~
 **Objetivo**: Aplicar o padrão de refatoração da `CertamesPage.js` nas demais páginas.
-- **✅ Alvos**: `InstituicoesPage.js`, `ProgramasPage.js`, `VotacoesPage.js` e `AgendaPage.js`.
-- **✅ Padronização**:
-  - **PageUtils**: Uso massivo de `renderState`, `setupFAB`, `bindKebabEvents` e `escapeHtml`.
-  - **Unmount Simplificado**: Limpeza manual removida (automática via Router).
-  - **Redução de Código**: Remoção de funções utilitárias locais duplicadas.
+- ~~**✅ Alvos**: `InstituicoesPage.js`, `ProgramasPage.js`, `VotacoesPage.js` e `AgendaPage.js`.~~
+- ~~**✅ Padronização**:~~
+  - ~~**PageUtils**: Uso massivo de `renderState`, `setupFAB`, `bindKebabEvents` e `escapeHtml`.~~
+  - ~~**Unmount Simplificado**: Limpeza manual removida (automática via Router).~~
+  - ~~**Redução de Código**: Remoção de funções utilitárias locais duplicadas.~~
