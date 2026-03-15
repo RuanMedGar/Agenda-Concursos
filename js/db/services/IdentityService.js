@@ -6,7 +6,7 @@
 
 import { StorageService } from './StorageService.js';
 import { ANIMAL_EMOJIS } from '../../utils/emojis.js';
-import { modal } from '../../components/Modal.js';
+import { modal } from '../../components/ui/Modal.js';
 import { NetworkService } from './NetworkService.js';
 import { Trystero, QRCode } from '../../deps.js';
 

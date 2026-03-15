@@ -13,10 +13,11 @@ Este documento detalha o plano para extrair lógicas utilitárias do `js/main.js
   - ~~**Memory Safety**: Padronizar a desconexão de `Fireproof.subscribe()` para evitar múltiplos renders e vazamento de memória.~~
   - ~~**FAB Reset**: Garantir que o botão flutuante seja escondido automaticamente ao navegar para páginas informativas (ex: Sobre).~~
 
-## ⚙️ Módulo 10: Reorganização da Estrutura de Pastas
+## ~~✅ Módulo 10: Reorganização da Estrutura de Pastas [CONCLUÍDO]~~
 **Objetivo**: Melhorar a "discovery" do código e separar componentes genéricos de lógicas de negócio específicas.
-- **UI vs Features**: Subdividir `js/components/` em `/ui` (genéricos: Modal, Toast) e `/features` (complexos: ConnectionModal, EtapaTree).
-- **Domain Services**: Avaliar a separação em `js/db/services/` entre serviços de Infraestrutura (P2P, Storage) e serviços de Domínio (Votacao, Integridade).
+- ~~**✅ UI vs Features**: Subdividir `js/components/` em `/ui` (genéricos: Modal, Toast) e `/features` (complexos: ConnectionModal, EtapaTree).~~
+- ~~**✅ Domain Services**: Avaliar a separação em `js/db/services/` entre serviços de Infraestrutura (P2P, Storage) e serviços de Domínio (Votacao, Integridade).~~
+  - *Nota: Estrutura Services/DAO já estava sólida, foco foi na reorganização dos components.*
 
 ---
 
@@ -48,7 +49,7 @@ Este documento detalha o plano para extrair lógicas utilitárias do `js/main.js
 5.  ~~**Módulo 8: Melhoria do Modal.js** — ✅ CONCLUÍDO~~
 6.  ~~**Módulo 9: Padronização de Controladores** — ✅ CONCLUÍDO~~
 7.  ~~**Módulo 12: Expansão (Instituições/Programas)** — ✅ CONCLUÍDO~~
-8.  **Módulo 10: Reorganização de Pastas** — 🔄 EM PROGRESSO
+8.  ~~**Módulo 10: Reorganização de Pastas** — ✅ CONCLUÍDO~~
 9.  ~~**✅ Módulo 11: Refatoração de CSS [CONCLUÍDO]**~~
 
 ---

@@ -1,14 +1,15 @@
 /* Main CSS Bundle (Reorganized Architecture) */
 
-/* 1. Base Layer (Tokens & Reset) */
+/* 1. Base Layer (Tokens, Reset, Animations, Responsive) */
 @import url('base/tokens.css');
 @import url('base/reset.css');
+@import url('base/animations.css');
+@import url('base/responsive.css');
 
 /* 2. Layout Layer */
 @import url('layout/header.css');
 @import url('layout/sidebar.css');
-@import url('layout.css');
-/* Temporário até migrar tudo */
+@import url('layout/main-layout.css');
 
 /* 3. Component Layer */
 @import url('components/buttons.css');
@@ -19,22 +20,18 @@
 @import url('components/tabs.css');
 @import url('components/tables.css');
 @import url('components/states.css');
-
-/* 4. Features & Specifics */
-@import url('animations.css');
-@import url('p2p-status.css');
-@import url('p2p-timeline.css');
 @import url('components/votacao-card.css');
 @import url('components/batch-super-card.css');
 @import url('components/onboarding.css');
 @import url('components/info-bubble.css');
 
-/* 5. Page Layer (Ajustes finos) */
-@import url('pages.css');
-@import url('pages/info.css');
+/* 4. Features & Specifics */
+@import url('features/p2p-status.css');
+@import url('features/p2p-timeline.css');
 
-/* 6. Responsive Fixes */
-@import url('responsive.css');
+/* 5. Page Layer (Ajustes finos) */
+@import url('pages/global-pages.css');
+@import url('pages/info.css');
 
 /* Utilities & Overrides */
 .hidden {

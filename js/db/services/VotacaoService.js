@@ -16,7 +16,7 @@ import { CertameProgramasDAO } from '../daos/CertameProgramasDAO.js';
 import { PerfisDAO } from '../daos/PerfisDAO.js';
 import { NetworkService, peerCount } from './NetworkService.js';
 import { IntegridadeService } from './IntegridadeService.js';
-import { Toast } from '../../components/Toast.js';
+import { Toast } from '../../components/ui/Toast.js';
 
 /**
  * Configuracoes padrao para o sistema de votacao.
