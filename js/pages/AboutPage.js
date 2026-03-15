@@ -163,7 +163,7 @@ export class AboutPage {
         modal.open('📜 Histórico de Versões', '<div class="text-center p-4">Carregando histórico...</div>');
 
         try {
-            const response = await fetch('./docs/history/changelog.md');
+            const response = await fetch('./docs/05_history/changelog.md');
             if (!response.ok) throw new Error('Não foi possível carregar o arquivo do changelog.');
 
             const markdown = await response.text();
