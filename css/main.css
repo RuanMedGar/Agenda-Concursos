@@ -1,0 +1,27 @@
+/* Main CSS Bundle */
+@import url('base.css');
+@import url('layout.css');
+@import url('components.css');
+@import url('pages.css');
+@import url('pages/info.css');
+@import url('p2p-status.css');
+
+
+@import url('p2p-timeline.css');
+@import url('animations.css');
+@import url('responsive.css');
+@import url('components/votacao-card.css');
+@import url('components/batch-super-card.css');
+@import url('components/onboarding.css');
+@import url('components/info-bubble.css');
+
+
+
+/* Customizations or overrides can go here */
+.hidden {
+    display: none !important;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
