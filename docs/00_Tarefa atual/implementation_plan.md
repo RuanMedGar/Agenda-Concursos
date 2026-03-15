@@ -73,9 +73,15 @@ Este tópico detalha a migração de modais legados para o componente central `M
 - **Fragment Support**: Permitir injeção de `DocumentFragment` ou `HTMLElement` em vez de apenas strings HTML.
 
 ## ⚙️ Módulo 9: Padronização de Page Controllers
-**Objetivo**: Centralizar utilitários duplicados e automatizar limpezas de memória.
-- **Base Utilities**: Criar `js/utils/pageUtils.js` com versões globais de `escapeHtml`, `updateFAB` e templates de `loading/empty state`.
-- **Automatic Cleanup**: Padronizar o `unmount()` para garantir o fechamento automático de modais abertos e limpeza de CustomEvents.
+**Objetivo**: Centralizar utilitários duplicados e automatizar o ciclo de vida das páginas (limpeza de memória e UI).
+- **Base Utilities (`js/utils/pageUtils.js`)**:
+  - `escapeHtml`: Eliminar a duplicação da função de sanitização presente em quase todas as páginas.
+  - `setupFAB(action, icon, title)`: Substituir o disparo manual de `CustomEvent('update-fab')` por um helper simples de uma linha.
+  - `renderState(container, type)`: Padronizar o HTML de "Carregando" e "Lista Vazia" (CSS e Ícones) em todo o app.
+- **Automatic Cleanup (Gestão de unmount)**:
+  - **Modal Safe-Close**: Garantir que `modal.close()` seja chamado ao trocar de rota, evitando "modais fantasmas" sobre a nova página.
+  - **Memory Safety**: Padronizar a desconexão de `Fireproof.subscribe()` para evitar múltiplos renders e vazamento de memória.
+  - **FAB Reset**: Garantir que o botão flutuante seja escondido automaticamente ao navegar para páginas informativas (ex: Sobre).
 
 ## ⚙️ Módulo 10: Reorganização da Estrutura de Pastas
 **Objetivo**: Melhorar a "discovery" do código e separar componentes genéricos de lógicas de negócio específicas.
