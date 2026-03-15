@@ -2,6 +2,7 @@
  * @file AboutPage.js
  * @description Página informativa sobre o projeto, autor e visão do ecossistema.
  */
+import { modal } from '../components/Modal.js';
 
 export class AboutPage {
     constructor() { }
@@ -157,7 +158,6 @@ export class AboutPage {
     }
 
     async abrirChangelog() {
-        const { modal } = await import('../components/Modal.js');
         const { obfuscate } = await import('../utils/ui-obfuscator.js');
 
         modal.open('📜 Histórico de Versões', '<div class="text-center p-4">Carregando histórico...</div>');
