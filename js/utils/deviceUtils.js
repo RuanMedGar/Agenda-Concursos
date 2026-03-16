@@ -34,19 +34,69 @@ export const DeviceUtils = {
     },
 
     /**
-     * Determina se o dispositivo atual tem capacidade para atuar como Supernode.
-     * @returns {Promise<boolean>}
+     * Categoriza o dispositivo em Tiers de capacidade (Onda 1 - P2P Sharding)
+     * Tier 1: Light Node (Mobile) - Limite agressivo de conexões.
+     * Tier 2: Regular Node (Desktop/Laptop comum) - Participação moderada.
+     * Tier 3: Supernode (Workstations/Servidores) - Ancoragem da rede.
+     * @returns {number} 1, 2 ou 3
      */
-    async isSupernodeCapable() {
-        const isMobile = this.isMobile();
+    getDeviceTier() {
+        // Detecção de Mobile é o critério principal de exclusão para Supernodes
+        if (this.isMobile()) return 1;
 
-        // Se for Desktop, assume que é Supernode
-        if (!isMobile) {
-            return true;
+        const cores = navigator.hardwareConcurrency || 2;
+
+        // navigator.deviceMemory não é suportado em todos os browsers (ex: Firefox/Safari)
+        let memory = navigator.deviceMemory;
+
+        // Se a memória for desconhecida, fazemos uma estimativa conservadora baseada em cores
+        if (memory === undefined || memory === null) {
+            // Em PCs modernos, 4+ cores geralmente indicam uma máquina Tier 2+
+            memory = cores >= 4 ? 4 : 2;
         }
 
-        // Se for Mobile, retorna false. 
-        // Celulares sofrem suspensão agressiva de conexões pelo SO, não devem ancorar a rede.
-        return false;
+        // Supernode (Tier 3): Desktop potente (8+ cores e 8GB+ RAM)
+        if (cores >= 8 && memory >= 8) return 3;
+
+        // Regular Node (Tier 2): Outros desktops/laptops
+        return 2;
+    },
+
+    /**
+     * Retorna um objeto com métricas detalhadas de hardware para o handshake P2P.
+     * @async
+     * @returns {Promise<Object>}
+     */
+    async getHardwareScore() {
+        let batteryLevel = null;
+        let isCharging = true;
+
+        try {
+            // API de bateria não é suportada em todos os browsers/contextos (ex: iOS)
+            if (navigator.getBattery) {
+                const battery = await navigator.getBattery();
+                batteryLevel = battery.level;
+                isCharging = battery.charging;
+            }
+        } catch (e) {
+            console.debug('[DeviceUtils] Falha ao obter dados de bateria:', e.message);
+        }
+
+        return {
+            tier: this.getDeviceTier(),
+            cores: navigator.hardwareConcurrency || 'unknown',
+            memory: navigator.deviceMemory || 'unknown',
+            battery: batteryLevel,
+            isCharging: isCharging,
+            platform: navigator.platform
+        };
+    },
+
+    /**
+     * Determina se o dispositivo atual é um nó de confiança (Tier 2 ou 3)
+     * @returns {boolean}
+     */
+    isSupernodeCapable() {
+        return this.getDeviceTier() >= 2;
     }
 };

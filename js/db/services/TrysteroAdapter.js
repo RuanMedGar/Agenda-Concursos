@@ -13,10 +13,11 @@ export const TrysteroAdapter = {
      * Cria uma sala Trystero baseada no tipo de transporte.
      * @param {'nostr'|'torrent'|'supabase'} type 
      * @param {Object} config Configurações extras (ex: credenciais Supabase)
+     * @param {string} roomName Nome da sala (default para constants.js)
      * @returns {Object} Instância da sala
      */
-    joinRoom(type = 'nostr', config = {}) {
-        console.log(`[TrysteroAdapter] 🚪 Entrando na sala via ${type.toUpperCase()}...`);
+    joinRoom(type = 'nostr', config = {}, roomName = ROOM_NAME) {
+        console.log(`[TrysteroAdapter] 🚪 Entrando na sala "${roomName}" via ${type.toUpperCase()}...`);
 
         try {
             if (type === 'nostr') {
@@ -26,11 +27,11 @@ export const TrysteroAdapter = {
                 };
                 if (config.relayUrls) nostrConfig.relayUrls = config.relayUrls;
 
-                return Trystero.joinRoom(nostrConfig, ROOM_NAME);
+                return Trystero.joinRoom(nostrConfig, roomName);
             }
 
             if (type === 'torrent') {
-                return Trystero.torrent.joinRoom({ appId: APP_ID }, ROOM_NAME);
+                return Trystero.torrent.joinRoom({ appId: APP_ID }, roomName);
             }
 
             if (type === 'supabase') {
@@ -38,10 +39,10 @@ export const TrysteroAdapter = {
                     appId: APP_ID,
                     supabaseUrl: config.supabaseUrl,
                     supabaseKey: config.supabaseKey
-                }, ROOM_NAME);
+                }, roomName);
             }
         } catch (error) {
-            console.error(`[TrysteroAdapter] ❌ Erro ao entrar na sala (${type}):`, error);
+            console.error(`[TrysteroAdapter] ❌ Erro ao entrar na sala "${roomName}" (${type}):`, error);
             throw error;
         }
     },

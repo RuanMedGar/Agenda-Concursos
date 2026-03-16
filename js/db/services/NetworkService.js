@@ -60,15 +60,61 @@ let cloudFallbackTimer = null;
 /** @type {number} Timestamp da última inicialização bem-sucedida */
 let lastInitTime = 0;
 
+/** @type {Set<string>} Cache de IDs de mensagens processadas para evitar loops (Deduplicação) */
+const seenMessages = new Set();
+const GOSSIP_CACHE_MAX_SIZE = 500;
+
 // Callbacks configurados pelo VotacaoService
 let onProposalReceived = () => { };
 let onVoteReceived = () => { };
 let onSyncRequest = () => { };
 let onSyncResponse = () => { };
 
+// Limites de Conexão (Mobile Shield - Onda 1)
+const MAX_CONNECTIONS_LIGHT = 6;  // Limite para Tier 1 (Mobile)
+const MAX_CONNECTIONS_REGULAR = 12; // Limite para Tier 2
+
 // ── NetworkService ─────────────────────────────────────────────────────────
 
 export const NetworkService = {
+
+    /**
+     * Verifica se a mensagem é nova e a adiciona ao cache de deduplicação.
+     * @private
+     */
+    _isMessageNew(data) {
+        if (!data || !data.id) return true; // Se não tem ID, deixa passar (legado)
+        if (seenMessages.has(data.id)) return false;
+
+        seenMessages.add(data.id);
+
+        // Mantém o tamanho do cache saudável
+        if (seenMessages.size > GOSSIP_CACHE_MAX_SIZE) {
+            const firstIt = seenMessages.values().next().value;
+            seenMessages.delete(firstIt);
+        }
+
+        return true;
+    },
+
+    /**
+     * Reencaminha uma mensagem para os pares conectados (Protocolo Gossip).
+     * @private
+     */
+    _forwardGossip(type, data) {
+        // Controle de TTL (saltos) para evitar loops infinitos caso a deduplicação falhe
+        if (!data._hops) data._hops = 0;
+        data._hops++;
+        if (data._hops > 10) return;
+
+        const s = this._senders;
+        if (!s || !s[type]) return;
+
+        // No Trystero, o envio sem TargetId é um broadcast para todos os conectados na sala.
+        // O destinatário original ignorará via deduplicação.
+        if (room && s[type].primary) s[type].primary(data);
+        if (roomTorrent && s[type].torrent) s[type].torrent(data);
+    },
 
     /**
      * Retorna o modo de sincronização atual.
@@ -401,6 +447,8 @@ export const NetworkService = {
         };
 
         this.broadcastProposal = (data) => {
+            if (!data.id) data.id = `prop-${selfId}-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+            seenMessages.add(data.id);
             if (room && s.proposal.primary) s.proposal.primary(data);
             if (roomTorrent && s.proposal.torrent) s.proposal.torrent(data);
         };
@@ -411,6 +459,8 @@ export const NetworkService = {
         };
 
         this.broadcastVote = (data) => {
+            if (!data.id) data.id = `vote-${selfId}-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+            seenMessages.add(data.id);
             if (room && s.vote.primary) s.vote.primary(data);
             if (roomTorrent && s.vote.torrent) s.vote.torrent(data);
         };
@@ -447,26 +497,78 @@ export const NetworkService = {
         });
 
         receiveProposal((data, peerId) => {
+            if (!this._isMessageNew(data)) return;
             const payloadSize = JSON.stringify(data).length;
             if (payloadSize > P2P_PROPOSAL_LIMIT_BYTES) return;
+
+            // Repassa para a malha (Gossip)
+            this._forwardGossip('proposal', data);
+
             onProposalReceived(data, peerId);
         });
 
-        receiveVote((data, peerId) => onVoteReceived(data, peerId));
+        receiveVote((data, peerId) => {
+            if (!this._isMessageNew(data)) return;
+
+            // Repassa para a malha (Gossip)
+            this._forwardGossip('vote', data);
+
+            onVoteReceived(data, peerId);
+        });
         receiveSyncReq((data, peerId) => onSyncRequest(data, peerId));
         receiveSyncRes((data, peerId) => onSyncResponse(data, peerId));
         receiveProposalCancel((data, peerId) => {
             if (this.onProposalCancelReceived) this.onProposalCancelReceived(data, peerId);
         });
 
-        // Identidade e Single-Channel Survivor
+        // Troca de identidade entre peers (nick + UUID do sistema + tipo de nó + hardware metrics)
         receiveNick((payload, peerId) => {
-            const nick = typeof payload === 'string' ? payload : payload.nick;
-            const usuarioId = typeof payload === 'object' ? payload.usuarioId : null;
-            const isSupernode = typeof payload === 'object' ? !!payload.isSupernode : false;
-            const emoji = typeof payload === 'object' ? payload.emoji : null;
+            const localTier = DeviceUtils.getDeviceTier();
+            const supernodeCount = Object.values(peersMap).filter(p => p.isSupernode).length;
 
-            peersMap[peerId] = { ...peersMap[peerId], peerId, nick, usuarioId, isSupernode, emoji };
+            // Mobile Shield: Proteção contra sobrecarga de conexão em celulares
+            if (localTier === 1 && peerCount >= MAX_CONNECTIONS_LIGHT) {
+                const isRemoteSupernode = payload?.isSupernode || (payload?.hardware?.tier >= 2);
+
+                // Caso 1: Novo peer é um Supernode -> Sacrificamos um nó fraco para abrir vaga
+                if (isRemoteSupernode) {
+                    const weakPeerId = Object.keys(peersMap).find(id => !peersMap[id].isSupernode);
+                    if (weakPeerId) {
+                        console.log(`[Mobile Shield] ♻️ Abrindo vaga para Supernode: Desconectando do peer comum ${weakPeerId}`);
+                        delete peersMap[weakPeerId];
+                    }
+                }
+                // Caso 2: Novo peer é um Celular E já temos Supernodes -> Recusamos para poupar rádio
+                else if (supernodeCount > 0) {
+                    console.warn(`[Mobile Shield] 🛑 Ignorando peer ${peerId} (Tier 1). Já possuímos âncoras Supernode e estamos no limite.`);
+                    return;
+                }
+                // Caso 3: Novo peer é um Celular, MAS não temos NENHUM Supernode -> Permitimos a malha esparsa
+                else {
+                    console.log(`[Mobile Shield] 🌐 Malha Esparsa: Aceitando peer ${peerId} (Tier 1) pois não há Supernodes disponíveis.`);
+                }
+            }
+
+            // Suporta formato antigo (string) e novo (objeto completo)
+            if (typeof payload === 'string') {
+                peersMap[peerId] = { ...peersMap[peerId], peerId, nick: payload };
+            } else {
+                const { nick, usuarioId, isSupernode, emoji, hardware } = payload;
+                peersMap[peerId] = {
+                    ...peersMap[peerId],
+                    peerId,
+                    nick,
+                    usuarioId,
+                    isSupernode: isSupernode || (hardware?.tier >= 2),
+                    emoji,
+                    hardware: hardware || null
+                };
+
+                console.log(`[P2P] 🆔 Identidade recebida de ${peerId}: nick=${nick}, Supernode=${peersMap[peerId].isSupernode}`);
+                if (hardware) {
+                    console.log(`[P2P] ⚡ Hardware Metrics: Tier ${hardware.tier}, CPU: ${hardware.cores}, RAM: ${hardware.memory}GB, Bat: ${hardware.battery ? Math.round(hardware.battery * 100) + '%' : 'N/A'}`);
+                }
+            }
             this.updatePeerCountUI(Object.keys(peersMap).length);
             this._salvarPeersRecentes(nick, peerId, usuarioId);
 
@@ -493,16 +595,31 @@ export const NetworkService = {
         });
 
         r.onPeerJoin((peerId) => {
+            // Verificação de limite síncrona antes do handshake pesado
+            const tier = DeviceUtils.getDeviceTier();
+            const limit = tier === 1 ? MAX_CONNECTIONS_LIGHT : (tier === 2 ? MAX_CONNECTIONS_REGULAR : 999);
+
+            if (peerCount >= limit) {
+                console.log(`[NetworkService] 🛑 Limite de conexões (${limit}) atingido para Tier ${tier}. Aguardando handshake para decidir evicção.`);
+            }
+
             console.log(`[P2P] 🟢 Peer conectado: ${peerId}`);
             peersMap[peerId] = peersMap[peerId] || { peerId, nick: '...', isSupernode: false };
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
             const sendMyIdentity = async () => {
-                const isSupernode = await DeviceUtils.isSupernodeCapable();
+                const hardware = await DeviceUtils.getHardwareScore();
                 const meuNick = localStorage.getItem('userDisplayName') || 'Anon';
                 const meuUsuarioId = localStorage.getItem('usuarioId') || null;
                 const meuEmoji = localStorage.getItem('userEmoji') || '👤';
-                sendNick({ nick: meuNick, usuarioId: meuUsuarioId, isSupernode, emoji: meuEmoji }, peerId);
+
+                sendNick({
+                    nick: meuNick,
+                    usuarioId: meuUsuarioId,
+                    isSupernode: hardware.tier >= 2,
+                    emoji: meuEmoji,
+                    hardware: hardware
+                }, peerId);
             };
             sendMyIdentity();
 

@@ -1,50 +1,35 @@
-# Tarefa: 🧹 Refatoração: Expansão do Módulo de Utilidades (Utils) e Limpeza do Main
+# Tarefa Atual: P2P Sharding V3 - Injeção de Inteligência
 
-## 🎯 Objetivo
-Promover uma refatoração arquitetural "enxugando" o `main.js` e as *Pages*, movendo lógicas de suporte puramente táticas para arquivos especialistas na pasta `js/utils/`, seguindo os princípios de SRP (Single Responsibility Principle) e Clean Code.
+**ID da Tarefa**: `task-p2p-sharding-v3`  
+**Status**: 🚧 EM DESENVOLVIMENTO  
+**Prioridade**: 🔴 ALTA (Core Infrastructure)
 
-## 🛠️ Problema Atual
-O arquivo `js/main.js` cresceu além do ideal (passando de 800 linhas), contendo lógicas mistas de inicialização, PWA, logs e helpers UI. Isso dificulta a manutenção e torna o código menos testável.
+## 📝 Descrição
+Refinar a lógica de rede P2P portando as melhorias de resiliência e escalabilidade da V2 para uma branch limpa (V3). O foco é garantir que o app suporte centenas de usuários através de sharding dinâmico e proteção de dispositivos móveis.
 
-## 📋 Checklist de Execução
+## 🛠️ Requisitos
+1.  **Proteção Mobile**: Celulares não podem ser sobrecarregados por conexões WebRTC.
+2.  **Escalabilidade**: A rede deve permitir fragmentação (Sharding) para reduzir tráfego.
+3.  **Resiliência**: Manter a sincronização via Cloud (Supabase) como fallback transparente quando o P2P isolar.
+4.  **Deduplicação**: Protocolo Gossip para propagar dados sem loops.
 
-### ~~1. Desacoplamento de Logs~~
-- ~~[x] Criar `js/utils/logger.js`.~~
-- ~~[x] Mover lógica de interceptação de console e exibição visual do `main.js`.~~
-- ~~[x] Inicializar via `Logger.init()` no boot do app.~~
+## 📂 Arquivos Envolvidos
+- `js/utils/deviceUtils.js`: Lógica de classificação de hardware.
+- `js/db/services/NetworkService.js`: Motor de rede principal.
+- `js/db/services/TrysteroAdapter.js`: Camada de abstração do Trystero.
+- `js/db/services/FireproofService.js`: Sincronia de banco e deltas.
 
-### ~~2. Gestão Centralizada de PWA~~
-- ~~[x] Criar `js/utils/pwaManager.js`.~~
-- ~~[x] Mover listeners de Service Worker e lógica de `beforeinstallprompt`.~~
-- ~~[x] Centralizar a gestão da flag `deferredPrompt`.~~
+## ✅ Checkpoint de Progresso
+- [x] Limpeza do ambiente e sincronia com `origin/main`.
+- [x] Criação da branch `feat/p2p-sharding-v3-clean`.
+- [x] Implementação do Sistema de Tiers (Hardware Scoring).
+- [x] Implementação do Mobile Shield (Connection Limit).
+- [x] Implementação de Deduplicação de Mensagens (Gossip).
+- [ ] Implementação de Orquestração por Densidade (Splitting/Merging).
+- [ ] Testes de carga simulados.
 
-### ~~3. Configurações e Constantes~~
-- ~~[x] Criar `js/utils/constants.js`.~~
-- ~~[x] Mover "Magic Numbers" e strings de configuração (Limites P2P, IDs de Room, Timouts).~~
-- ~~[x] Substituir referências hardcoded por constantes exportadas.~~
-
-### ~~4. Helpers de UI Global~~
-- ~~[x] Criar `js/utils/ui-helpers.js`.~~
-- ~~[x] Mover formatadores de badges e handlers genéricos de sidebar/UI.~~
-- ~~[x] Unificar comportamentos visuais repetitivos entre páginas.~~
-
-### ~~5. Validação de Esquemas (Puras)~~
-- ~~[x] Criar `js/utils/schemaValidation.js`.~~
-- ~~[x] Implementar validações de estrutura de objetos (ex: Propostas P2P).~~
-- ~~[x] Isolar verificações do `IntegridadeService.js` para torná-lo um "Consumer" de validações.~~
-
-### ~~6. Limpeza Final~~
-- ~~[x] Reduzir `js/main.js` para focá-lo apenas em bootstrap de módulos vitais.~~
-- ~~[x] Garantir que não existam ciclos de dependência reversa (Utils dependendo de Pages).~~
-
-## ⚠️ Fora de Escopo (Out of Scope)
-- ❌ **Refatoração de Services complexos**: O foco é em lógicas de suporte e helpers, não no motor de banco de dados ou rede em si.
-- ❌ **Mudança de Design**: A interface deve permanecer idêntica; trata-se de uma refatoração puramente estrutural.
-
-## Status 
-- ~~[x] **Plano de refatoração definido.**~~
-- ~~[x] **Logger movido para utils.**~~
-- ~~[x] **PWA Manager implementado.**~~
-- ~~[x] **Main.js reduzido e testado.**~~
-- ~~[x] **PageUtils implementado e integrado.**~~
-- ~~[x] **Global UI Cleanup centralizado no Router.**~~
+## 📌 Critério de Aceite
+- O app deve classificar o dispositivo corretamente no log.
+- Celulares não devem exceder 6 conexões WebRTC.
+- Dados devem se propagar entre pares via saltos (Gossip).
+- Ao atingir o limite de densidade, o usuário deve migrar para um shard dinâmico.
