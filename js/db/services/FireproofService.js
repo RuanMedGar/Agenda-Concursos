@@ -241,7 +241,12 @@ export const FireproofService = {
             }
 
             if (root) {
-                const syncMode = NetworkService.getSyncMode();
+                const syncMode = net.getSyncMode();
+
+                // Lógica de "Peer Fantasma" (Onda 2.3):
+                // A nuvem só é acionada se a rede P2P estiver literalmente morta (Modo Isolamento).
+                // Se houver malha P2P, a redundância entre os usuários é suficiente.
+                const shouldCheckpoint = (syncMode === 'cloud');
 
                 if (syncMode === 'p2p') {
                     if (this._lastAnnouncedRoot !== root) {
@@ -252,20 +257,20 @@ export const FireproofService = {
                             console.warn('[Ignifugus] Falha ao enviar update P2P:', err.message);
                         }
                     }
-                } else if (syncMode === 'cloud') {
-                    // ☁️ MODO NUVEM (Fallback/Isolado): 
-                    // O aplicativo salva os dados no Supabase diretamente via .car Blob
-                    const isMobile = NetworkService.isMobile();
+                }
+
+                if (shouldCheckpoint) {
+                    const isMobile = net.isMobile();
                     const cloudCooldown = isMobile ? CLOUD_WRITE_COOLDOWN_MOBILE_MS : CLOUD_WRITE_COOLDOWN_DESKTOP_MS;
 
-                    console.log(`[Ignifugus] ☁️ Sincronismo Cloud (${isMobile ? 'Mobile' : 'Desktop'}) acionado...`);
+                    console.log(`[Ignifugus] ⚓ Rede isolada (Modo Nuvem). Sincronizando com "Peer Fantasma" de segurança.`);
 
                     const { SupabaseService } = await import('./SupabaseService.js');
                     try {
                         const carBlob = await this.exportToCAR();
                         await SupabaseService.saveSnapshot(root, carBlob, cloudCooldown);
                     } catch (carErr) {
-                        console.warn('[Ignifugus] Falha ao exportar CAR para backup:', carErr.message);
+                        console.warn('[Ignifugus] Falha no Checkpoint de Segurança (Cloud):', carErr.message);
                         // Fallback: salva apenas o CID como beacon
                         await SupabaseService.saveSnapshot(root, null, cloudCooldown);
                     }

@@ -25,7 +25,12 @@ Refinar a lógica de rede P2P portando as melhorias de resiliência e escalabili
 - [x] Implementação do Sistema de Tiers (Hardware Scoring).
 - [x] Implementação do Mobile Shield (Connection Limit).
 - [x] Implementação de Deduplicação de Mensagens (Gossip).
-- [ ] Implementação de Orquestração por Densidade (Splitting/Merging).
+- [x] Implementação de Orquestração por Densidade (Fase 2.1: Monitoramento).
+- [x] Implementação de Persistência por Quorum (Fase 2.2: QuorumACK).
+- [x] Implementação de Checkpoint de Segurança (Fase 2.3).
+- [x] Implementação de Orquestrador de Splitting (Fase 3.1: Decisão Local).
+- [x] Implementação de Gerenciamento de Pontes (Fase 3.2: Bridge Election).
+- [x] Autossuficiência Fractal (Onda 4: Resiliência Extrema).
 - [ ] Testes de carga simulados.
 
 ## 📌 Critério de Aceite

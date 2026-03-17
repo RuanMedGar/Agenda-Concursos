@@ -41,6 +41,42 @@ export const TrysteroAdapter = {
                     supabaseKey: config.supabaseKey
                 }, roomName);
             }
+
+            if (type === 'p2p') {
+                // Onda 3.2: Bypass Signaling via P2P Mesh
+                const p2pSignalingProvider = (roomId, onSignal, onPeerJoin, onPeerLeave) => {
+                    // Vincula os handlers de recebimento global do NetworkService a esta instância de sala
+                    import('./NetworkService.js').then(m => {
+                        m.NetworkService._onP2PSignal = (signal, peerId, sid) => {
+                            if (sid === roomId) onSignal(signal, peerId);
+                        };
+
+                        m.NetworkService._onPeerJoin = (peerId, sid) => {
+                            if (sid === roomId) onPeerJoin(peerId);
+                        };
+
+                        // Notifica peers conhecidos sobre nossa presença nesta sub-sala (Discovery)
+                        m.NetworkService.broadcastProposal({
+                            type: 'shard_presence',
+                            roomId: roomId,
+                            peerId: m.TrysteroAdapter.getSelfId()
+                        });
+                    });
+
+                    return {
+                        sendSignal: (signal, targetId) => {
+                            import('./NetworkService.js').then(m => {
+                                m.NetworkService.sendP2PSignal(signal, targetId, roomId);
+                            });
+                        }
+                    };
+                };
+
+                return Trystero.joinRoom({
+                    appId: APP_ID,
+                    signaling: p2pSignalingProvider
+                }, roomName);
+            }
         } catch (error) {
             console.error(`[TrysteroAdapter] ❌ Erro ao entrar na sala "${roomName}" (${type}):`, error);
             throw error;

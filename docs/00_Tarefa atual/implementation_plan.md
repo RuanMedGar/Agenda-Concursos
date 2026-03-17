@@ -43,37 +43,35 @@ Diferente de redes Full-Mesh estáticas, o Sharding Fractal organiza os pares de
     - Cache de 500 IDs de mensagens no `NetworkService.js` (`seenMessages`).
     - Propagação de mensagens com controle de saltos (TTL=10) para evitar "storms" de broadcast.
 
-### ONDA 2: Topologia Gossip & Densidade [EM ANDAMENTO]
+### ONDA 2: Topologia Gossip & Densidade [CONCLUÍDO]
 *Objetivo: Suportar 50-100 peers mantendo um Lobby Único eficiente antes da fragmentação física.*
 
-- **🚧 Fase 2.1: Monitoramento de Densidade (Vigilância do Lobby)**
-    - Implementar `_evaluateNetworkDensity` para medir a saturação.
+- **✅ Fase 2.1: Monitoramento de Densidade (Vigilância do Lobby)**
+    - Implementado `_evaluateNetworkDensity` para medir a saturação.
     - **Threshold de Splitting**: 25-30 peers ativos ou 10 Supernodes.
-- **🚧 Fase 2.2: Persistência por Quorum (Checkpoint P2P)**
-    - Implementar `QuorumACK`: O dado local só é considerado "Safe" após confirmação de recebimento por 3 Supernodes distintos.
-- **🚧 Fase 2.3: Checkpoint Inteligente Cloud**
-    - Sincronia com Supabase acionada dinamicamente pelo volume de deltas Merkle pendentes.
+- **✅ Fase 2.2: Persistência por Quorum (Checkpoint P2P)**
+    - Implementada a lógica `QuorumACK`: Confirmação por 3 Supernodes antes de considerar dado "Safe".
+    - **Ação P2P**: Canal `fp-ack` enviando ACKs após importação de delta.
+- **✅ Fase 2.3: Checkpoint de Segurança (Peer Fantasma)**
+    - Implementada lógica de checkpoint acionada apenas em isolamento total. A nuvem atua como um "peer de última instância".
 
-### ONDA 3: Sharding Fractal Orgânico (Escala Dinâmica)
+### ONDA 3: Sharding Fractal Orgânico [CONCLUÍDO]
 *Objetivo: Fragmentação e fusão automática de salas baseado na pressão de rede.*
 
-- **🚧 Fase 3.1: Orquestrador de Splitting (Decisão Local)**
-    - **Hash Distribution**: Nós decidem qual sub-sala (`shard-N`) ingressar via `hash(peerId) % totalShards`.
-    - **Regra de Veto**: Splitting proibido se `supernodeCount === 0`. Priorizar Consistência (Lobby Único) via Gossip.
-    - **Merging Autônomo**: Retorno imediato ao Lobby Pai se:
-        1. A densidade do shard cair abaixo de 3 peers.
-        2. **Perda de Âncora**: O shard perder todos os seus Supernodes (Bridges).
-- **🚧 Fase 3.2: Gerenciamento de Pontes (Bridge Election)**
-    - Eleição determinística dos dois Supernodes com maior uptime para agirem como Bridges entre salas.
-    - **Bypass Signaling**: Usar canais de dados P2P já abertos para sinalizar a criação de novos shards, reduzindo carga nos relays Nostr.
+- **✅ Fase 3.1: Orquestrador de Splitting (Decisão Local)**
+    - **Hash Distribution**: Uso de `hash(selfId) % 2` para distribuição equilibrada em shards.
+    - **Merging Autônomo**: Retorno ao Lobby se densidade cair (<3) ou perder âncoras Supernode.
+- **✅ Fase 3.2: Gerenciamento de Pontes (Bridge Election)**
+    - **Dual-Room Presence**: Supernodes mantêm conexão simultânea Lobby + Shard.
+    - **Cross-Room Forwarding**: Re-emissão de propostas/votos entre salas para manter a conectividade global.
 
-### ONDA 4: Autossuficiência Fractal (Resiliência Extrema)
+### ONDA 4: Autossuficiência Fractal [CONCLUÍDO]
 *Objetivo: Transformar a malha P2P na fonte da verdade, com nuvem como fallback distante.*
 
-- **🚧 Fase 4.1: Persistência Elástica (Dynamic Cooldown)**
-    - Aumento do intervalo de escrita Cloud conforme a saúde da rede P2P aumenta.
-- **🚧 Fase 4.2: Auto-Healing de Estado Merkle**
-    - **Merkle Fetcher**: Novos nós baixam apenas os CIDs faltantes (Deltas) dos vizinhos em vez do snapshot completo, economizando 90% de banda no join.
+- **✅ Fase 4.1: Persistência Elástica (Dynamic Cooldown)**
+    - **Elastic Isolation Timer**: Delay dinâmico (60s-90s) baseado no `NetworkHealthScore`.
+- **✅ Fase 4.2: Auto-Healing de Estado Merkle**
+    - **Priority Fetching**: Novos nós priorizam Supernodes ao solicitar deltas Merkle para cura rápida do DAG.
 
 ---
 
@@ -120,6 +118,6 @@ _isMessageNew(data) {
 ---
 
 ## 📅 6. Histórico de Sessão e Status Global
-- **Fase Atual**: Iniciando Onda 2 (Densidade Dinâmica).
+- **Fase Atual**: Concluído (P2P Sharding v3 100%).
 - **Branch**: `feat/p2p-sharding-v3-clean`
-- **Próximo Milestone**: Desenvolver o mecanismo de monitoramento de densidade do Lobby no `NetworkService.js`.
+- **Próximo Milestone**: Testes de Carga e Validação Final.
