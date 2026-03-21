@@ -17,7 +17,7 @@ export const TrysteroAdapter = {
      * @returns {Object} Instância da sala
      */
     joinRoom(type = 'nostr', config = {}, roomName = ROOM_NAME) {
-        console.log(`[TrysteroAdapter] 🚪 Entrando na sala "${roomName}" via ${type.toUpperCase()}...`);
+        // console.log(`[TrysteroAdapter] 🚪 Entrando na sala "${roomName}" via ${type.toUpperCase()}...`);
 
         try {
             if (type === 'nostr') {

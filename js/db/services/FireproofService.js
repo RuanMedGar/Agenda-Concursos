@@ -39,7 +39,7 @@ export const FireproofService = {
      */
     async init() {
         if (this.initialized) return;
-        console.log('🔥 Inicializando Ignifugus...');
+        // console.log('🔥 Inicializando Ignifugus...');
         if (this.db) return;
 
         // Inicializa o banco de dados via import local (deps.js)
@@ -123,7 +123,7 @@ export const FireproofService = {
             if (crdt && crdt.clock.head.length > 0) {
                 await this.db.changes([], { limit: 1 });
             }
-            console.log('[Fireproof] 🩺 Banco de dados carregado.');
+            // console.log('[Fireproof] 🩺 Banco de dados carregado.');
         } catch (healthErr) {
             if (healthErr.message && healthErr.message.includes('missing block')) {
                 console.warn('[Fireproof] 🧩 Alguns blocos ainda estão em trânsito P2P. Sincronização em andamento...');
@@ -142,7 +142,7 @@ export const FireproofService = {
         this.triggerAutoCleanup();
 
         this.initialized = true;
-        console.log('✅ Ignifugus inicializado e conectado à Oedipa.');
+        // console.log('✅ Ignifugus inicializado e conectado à Oedipa.');
     },
 
     /**
@@ -199,7 +199,7 @@ export const FireproofService = {
 
             // 3. Receber atualizações de raízes (Roots) de outros peers nesta sala
             receiveUpdate(async (msg, peerId) => {
-                console.log(`[Ignifugus] 📡 Update de Raiz recebido de ${peerId}:`, msg.root);
+                // console.log(`[Ignifugus] 📡 Update de Raiz recebido de ${peerId}:`, msg.root);
                 if (msg.root) {
                     await this.connectRemote(msg.root, peerId);
                 }
@@ -338,7 +338,7 @@ export const FireproofService = {
                 // A própria reatividade nativa do subscribe() pegará a nova raiz e anunciará (se for inédita).
                 const newRoot = await this.getRootCID();
                 // Apenas avisamos localmente que o sync delta ajudou:
-                console.log(`[P2P] ✅ Sincronia de CAR concluída. Novo estado alcançado: ${newRoot}`);
+                // console.log(`[P2P] ✅ Sincronia de CAR concluída. Novo estado alcançado: ${newRoot}`);
             } catch (e) {
                 console.error(`[P2P] ❌ Falha ao importar delta recebido:`, e);
             }
@@ -385,7 +385,7 @@ export const FireproofService = {
             const current = await this.getRootCID();
             if (current === remoteRoot) return;
 
-            console.log(`[Fireproof] 🔗 Iniciando negociação de delta com ${peerId || 'broadcast'} para ${remoteRoot}`);
+            // console.log(`[Fireproof] 🔗 Iniciando negociação de delta com ${peerId || 'broadcast'} para ${remoteRoot}`);
 
             // Solicita o delta seletivo em vez do bloco completo
             if (peerId) {

@@ -33,7 +33,7 @@ class App {
      * @returns {Promise<void>}
      */
     async init() {
-        console.log('🏗️ Iniciando aplicação...');
+        // console.log('🏗️ Iniciando aplicação...');
         try {
             // [PRIORIDADE ABSOLUTA] Configura informacoes do usuario local (apelido e boas-vindas)
             // Nada deve ser renderizado ou conectado antes do usuário ter uma identidade
@@ -80,7 +80,7 @@ class App {
             // Verificar se há uma atualização pendente para mostrar o Changelog
             this.checkPendingChangelog();
 
-            console.log('✅ Aplicação pronta.');
+            // console.log('✅ Aplicação pronta.');
         } catch (error) {
             console.error('❌ Erro fatídico ao inicializar:', error);
             Toast.error('Erro crítico ao carregar a aplicação. Tente recarregar a página.');

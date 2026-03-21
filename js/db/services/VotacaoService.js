@@ -66,7 +66,7 @@ export const VotacaoService = {
      * @returns {Promise<void>}
      */
     async init() {
-        console.log('🚀 Inicializando VotacaoService...');
+        // console.log('🚀 Inicializando VotacaoService...');
 
         // Configura os callbacks que o NetworkService chamará ao receber dados via P2P
         NetworkService.setupHandlers({

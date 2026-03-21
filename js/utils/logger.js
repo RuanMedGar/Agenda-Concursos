@@ -60,6 +60,19 @@ export const Logger = {
     appendLog(msg, type = 'INFO') {
         if (!this.logsContent) return;
 
+        // Filtro Anti-Spam (Onda 4.2): Silencia ruído de infraestrutura instável
+        const isNoise = msg?.toString().includes('WebSocket') ||
+            msg?.toString().includes('tracker.') ||
+            msg?.toString().includes('RTCError') ||
+            msg?.toString().includes('User-Initiated Abort');
+
+        if (isNoise && type === 'ERROR') {
+            const now = Date.now();
+            // Silencia se for erro de rede repetido em menos de 60 segundos
+            if (this._lastNoiseTime && (now - this._lastNoiseTime < 60000)) return;
+            this._lastNoiseTime = now;
+        }
+
         const time = new Date().toLocaleTimeString();
         let color = '#a3e635'; // verde info
         if (type === 'WARN') color = '#fbbf24'; // amarelo warning

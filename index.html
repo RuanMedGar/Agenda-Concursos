@@ -256,7 +256,7 @@
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js', { type: 'module' })
                     .then(registration => {
-                        console.log('[App] Service Worker registrado com sucesso: ', registration.scope);
+                        // console.log('[App] Service Worker registrado com sucesso: ', registration.scope);
 
                         // Verifica se há atualização do Service Worker
                         registration.addEventListener('updatefound', () => {
