@@ -134,17 +134,17 @@ export class AjudaPage {
                     </section>
 
                     <!-- Privacidade e Sincronização (Original do About) -->
-                    <section class="info-card border-l-4 border-primary">
+                    <section class="info-card">
                         <h2 class="info-card-title">🔐 Privacidade e Sincronização</h2>
                         <p>
                             Por ser uma aplicação <strong>focada em privacidade</strong>, seus dados pessoais (preferências da agenda, apelido e avatar) são armazenados <strong>exclusivamente no seu dispositivo atual</strong>. 📱
                         </p>
-                        <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg text-blue-800 mb-4 text-sm">
+                        <p>
                             <strong>🌐 Natureza Replicativa:</strong> As informações (como novos editais ou votos) se <strong>espalham</strong> quando os usuários se conectam entre si. Se você está <strong>offline</strong> ou sozinho na rede, poderá ver apenas os dados que já foram <strong>sincronizados anteriormente</strong> no seu dispositivo.
-                        </div>
-                        <div class="p-3 bg-slate-50 border border-slate-100 rounded-lg mb-4 text-sm text-slate-700">
+                        </p>
+                        <p>
                             <strong>⚠️ Limitação de Cross-Device:</strong> Seus dados pessoais não aparecem automaticamente em novos aparelhos. Para sincronizá-los, acesse <a href="#/perfil" class="text-primary hover:underline font-bold">Minhas Informações</a> em ambos os dispositivos simultaneamente. Clique em <strong>Criar Pareamento</strong> em um deles e aponte a câmera ou digite o código no outro. Seus dados serão mesclados de forma segura, direta e privada.
-                        </div>
+                        </p>
                     </section>
 
                     <!-- Modos de Conexão (Original do About) -->
