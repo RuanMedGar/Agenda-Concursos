@@ -124,7 +124,7 @@ export class AjudaPage {
                             </div>
                             <div class="info-grid-item">
                                 <h4>🩺 Programas</h4>
-                                <p>Consulte a lista de especialidades, tipos de acesso (Direto/Pré-requisito) e as vagas cadastradas no sistema.</p>
+                                <p>Consulte a lista de especialidades e seus requisitos.</p>
                             </div>
                             <div class="info-grid-item">
                                 <h4>👤 Minhas Informações</h4>
@@ -145,7 +145,7 @@ export class AjudaPage {
                         <div class="info-grid-item !bg-white/5 !border-white/10 !mb-0">
                             <h4 class="font-bold mb-2">⚠️ Limitação de Cross-Device</h4>
                             <p class="text-sm">
-                                Se você acessar a Agenda em outro celular ou computador, suas informações pessoais <strong>não aparecerão automaticamente</strong>, pois não há uma conta centralizada nas nuvens monitorando você. Mas você pode <strong>sincronizar ou exportar</strong> seus dados, afinal, <strong>eles são só seus</strong>. 🗝️
+                                Como não existe uma conta centralizada monitorando você, seus dados pessoais não aparecem automaticamente em novos aparelhos. Para sincronizá-los, acesse <a href="#/perfil" class="text-primary hover:underline font-bold">Minhas Informações</a> em ambos os dispositivos simultaneamente. Clique em <strong>Criar Pareamento</strong> em um deles e aponte a câmera ou digite o código no outro. Seus dados serão mesclados de forma segura, direta e privada. 🗝️
                             </p>
                         </div>
                     </section>
