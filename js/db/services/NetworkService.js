@@ -17,6 +17,7 @@
 import { TrysteroAdapter } from './TrysteroAdapter.js';
 import { InstanceService } from './InstanceService.js';
 import { DeviceUtils } from '../../utils/deviceUtils.js';
+import { QuarantineService } from './QuarantineService.js';
 import {
     ROOM_NAME,
     P2P_ISOLATION_TIMEOUT_MS,
@@ -24,9 +25,6 @@ import {
     P2P_HEARTBEAT_INTERVAL_MS,
     P2P_WAKEUP_GAP_LIMIT_MS,
     P2P_RECONNECT_LOCKOUT_MS,
-    P2P_MAX_MPS,
-    P2P_RATE_LIMIT_WINDOW_MS,
-    P2P_QUARANTINE_DURATION_MS,
     P2P_QUORUM_SIZE,
     P2P_MAX_CONNECTIONS_MOBILE,
     P2P_MAX_CONNECTIONS_DESKTOP,
@@ -42,11 +40,6 @@ export let isolationTargetTime = 0;
 let lastHeartbeat = Date.now();
 let heartbeatInterval = null;
 
-/** @type {Map<string, {count: number, lastWindow: number, quarantineUntil: number}>} Mapa de controle de spam por peer */
-const peerMutationStats = new Map();
-
-/** @type {Map<string, number>} Mapa de desconfiança por peer (Reputação) */
-const peerDistrustScore = new Map();
 
 /** @type {Object|null} Sala ativa do Trystero */
 export let room = null;
@@ -121,50 +114,12 @@ export const NetworkService = {
     },
 
     /**
-     * Verifica se um peer excedeu o limite de mensagens e deve entrar em quarentena.
+    /**
+     * Delega verificação de rate limit ao QuarantineService.
      * @private
-     * @param {string} peerId 
-     * @returns {boolean} True se o peer estiver bloqueado.
      */
     _checkRateLimit(peerId) {
-        const now = Date.now();
-        let stats = peerMutationStats.get(peerId);
-
-        if (!stats) {
-            stats = { count: 0, lastWindow: now, quarantineUntil: 0 };
-            peerMutationStats.set(peerId, stats);
-        }
-
-        // 1. Verifica se já está em quarentena
-        if (stats.quarantineUntil > now) {
-            return true;
-        }
-
-        // 2. Reseta a janela de tempo se necessário
-        if (now - stats.lastWindow > P2P_RATE_LIMIT_WINDOW_MS) {
-            stats.count = 0;
-            stats.lastWindow = now;
-        }
-
-        // 3. Incrementa e verifica estouro
-        stats.count++;
-        if (stats.count > P2P_MAX_MPS) {
-            stats.quarantineUntil = now + P2P_QUARANTINE_DURATION_MS;
-            console.warn(`[NetworkService] 🛡️ Peer ${peerId} entrou em QUARENTENA por excesso de mensagens (${stats.count} mutações na janela).`);
-            
-            // 🔥 Onda 3: Alertas de Anticorpos
-            this.broadcastAnomaly(peerId, 'spam', `mps-${stats.count}`);
-
-            // Notifica a UI se possível (Toast via evento)
-
-            window.dispatchEvent(new CustomEvent('p2p-quarantine', { 
-                detail: { peerId, duration: P2P_QUARANTINE_DURATION_MS } 
-            }));
-            
-            return true;
-        }
-
-        return false;
+        return QuarantineService.checkRateLimit(peerId, this.broadcastAnomaly.bind(this));
     },
 
     /**
@@ -1031,66 +986,11 @@ export const NetworkService = {
 
         receiveAlert((data, peerId) => {
             if (!this._isMessageNew(data)) return;
-            const { targetPeerId, type, proof } = data;
-            
-            // 🔄 Auto-defesa: Se o alerta aponta para NÓS, verificamos se é legítimo.
-            // Se o doc acusado (proof) for válido localmente, o reporter está mentindo.
-            if (targetPeerId === selfId && proof) {
-                Promise.all([
-                    import('./FireproofService.js'),
-                    import('./IntegridadeService.js')
-                ]).then(async ([{ FireproofService }, { IntegridadeService }]) => {
-                    try {
-                        const doc = await FireproofService.db.get(proof);
-                        if (!doc) return; // Doc não existe aqui — alerta pode ser legítimo
-
-                        const val = await IntegridadeService.validarSyncDoc(doc);
-                        if (val.valido) {
-                            // O alerta é FALSO: doc é válido mas o peer nos acusou
-                            console.warn(`[NetworkService] ⚠️ Alerta FALSO de ${peerId}: doc "${proof}" é válido. Quarentenando falso reportador.`);
-
-                            // 1. Quarentena local imediata do falso reportador
-                            let stats = peerMutationStats.get(peerId) || { count: 0, lastWindow: Date.now(), quarantineUntil: 0 };
-                            stats.quarantineUntil = Date.now() + P2P_QUARANTINE_DURATION_MS;
-                            peerMutationStats.set(peerId, stats);
-
-                            window.dispatchEvent(new CustomEvent('p2p-quarantine', {
-                                detail: { peerId, duration: P2P_QUARANTINE_DURATION_MS, reason: 'false_report' }
-                            }));
-
-                            // 2. Counter-broadcast: alerta a rede sobre o falso reportador
-                            this.broadcastAnomaly(peerId, 'false_report', proof);
-                        }
-                    } catch (_) {
-                        // Doc não encontrado = rollback já ocorreu = alerta pode ser legítimo
-                    }
-                });
-                return; // Não incrementa score contra nós mesmos
-            }
-
-            // console.warn(`[NetworkService] 🛡️ Alerta de Anticorpo: Peer ${targetPeerId} reportado por ${peerId} (Motivo: ${type}).`);
-
-            let score = peerDistrustScore.get(targetPeerId) || 0;
-            score++;
-            peerDistrustScore.set(targetPeerId, score);
-
-            // Consenso de Banimento: Se 3 peers repudiam um peer, isolamos permanentemente na sessão
-            if (score >= 3) {
-                console.error(`[NetworkService] 🛡️ BANIMENTO POR CONSENSO: Peer ${targetPeerId} removido da malha de confiança.`);
-                
-                // Força quarentena longa (24h)
-                let stats = peerMutationStats.get(targetPeerId) || { count: 0, lastWindow: Date.now(), quarantineUntil: 0 };
-                stats.quarantineUntil = Date.now() + (24 * 60 * 60 * 1000);
-                peerMutationStats.set(targetPeerId, stats);
-
-                window.dispatchEvent(new CustomEvent('p2p-peer-banned', { 
-                    detail: { peerId: targetPeerId, reason: 'consenso_antimalicioso' } 
-                }));
-            }
-            
-            // Gossip do alerta
-            this._forwardGossip('alert', data);
+            QuarantineService.processAlert(data, peerId, selfId, this.broadcastAnomaly.bind(this));
+            // Gossip para alertas sobre terceiros (não sobre nós mesmos)
+            if (data.targetPeerId !== selfId) this._forwardGossip('alert', data);
         });
+
 
         receiveVerify(async (data, peerId) => {
             const { docId, cid } = data;
