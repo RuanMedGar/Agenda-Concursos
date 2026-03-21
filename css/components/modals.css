@@ -54,16 +54,18 @@ body.menu-collapsed .modal-overlay {
     box-shadow: var(--shadow-xl);
     display: flex;
     flex-direction: column;
-    
-    /* Ocultar barra de rolagem mas manter funcionalidade */
-    scrollbar-width: none; /* Firefox */
-    -ms-overflow-style: none; /* Edge/IE */
 }
 
-/* Ocultar barra de rolagem (Chrome/Safari/Opera) */
+/* Ocultar barra de rolagem em QUALQUER lugar dentro da modal (e na própria modal) */
+.modal, .modal *, .modal-body {
+    scrollbar-width: none !important; /* Firefox */
+    -ms-overflow-style: none !important; /* Edge/IE */
+}
+
 .modal::-webkit-scrollbar,
+.modal *::-webkit-scrollbar,
 .modal-body::-webkit-scrollbar {
-    display: none;
+    display: none !important; /* Chrome/Safari */
 }
 
 .modal-overlay.active .modal {
