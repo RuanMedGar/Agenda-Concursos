@@ -51,8 +51,8 @@ export const ImportDraftTab = {
                 </div>
 
                 <div class="card" style="margin-top: 1rem; border-top: 2px solid var(--primary);">
-                    <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
-                        <button id="btn-back-input" class="btn btn-outline" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div class="card-body" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        <button id="btn-back-input" class="btn btn-outline" style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
                             <i class="ph ph-arrow-left"></i> Voltar para Edição RAW
                         </button>
                         ${(() => {
@@ -123,12 +123,12 @@ export const ImportDraftTab = {
 
         return `
             <div style="background: var(--background); padding: 1.25rem; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.02);">
-                <div style="display: grid; grid-template-columns: 1fr 120px; gap: 1rem; margin-bottom: 1rem;">
-                    <div class="form-group">
+                <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+                    <div class="form-group" style="flex: 1; min-width: 200px;">
                         <label class="form-label text-xs uppercase font-bold text-muted">Nome Extraído pela IA</label>
                         <input type="text" class="form-control" value="${this._escapeHtml(inst.name || inst.nome || '')}" readonly style="background: #fcfcfc;">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" style="width: 120px; flex-shrink: 0;">
                         <label class="form-label text-xs uppercase font-bold text-muted">Sigla</label>
                         <input type="text" class="form-control" value="${this._escapeHtml(inst.sigla || '')}" readonly style="background: #fcfcfc; text-align: center; font-weight: 700;">
                     </div>

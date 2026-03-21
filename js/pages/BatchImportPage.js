@@ -59,10 +59,10 @@ export class BatchImportPage {
                 <h1 class="page-title"><i class="ph ${this.icon}"></i> ${this.title}</h1>
             </div>
 
-            <div class="tabs" style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem;">
-                <button class="tab ${this.activeTab === 'input' ? 'active' : ''}" data-tab="input" style="flex: 1;">1. Entrada</button>
-                <button class="tab ${this.activeTab === 'draft' ? 'active' : ''}" data-tab="draft" ${!this.parsedData ? 'disabled' : ''} style="flex: 1;">2. Rascunho</button>
-                <button class="tab ${this.activeTab === 'validation' ? 'active' : ''}" data-tab="validation" ${!this.parsedData ? 'disabled' : ''} style="flex: 1;">3. Validação</button>
+            <div class="tabs" style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button class="tab ${this.activeTab === 'input' ? 'active' : ''}" data-tab="input" style="flex: 1; min-width: 100px;">1. Entrada</button>
+                <button class="tab ${this.activeTab === 'draft' ? 'active' : ''}" data-tab="draft" ${!this.parsedData ? 'disabled' : ''} style="flex: 1; min-width: 100px;">2. Rascunho</button>
+                <button class="tab ${this.activeTab === 'validation' ? 'active' : ''}" data-tab="validation" ${!this.parsedData ? 'disabled' : ''} style="flex: 1; min-width: 100px;">3. Validação</button>
             </div>
 
             <div class="batch-content">

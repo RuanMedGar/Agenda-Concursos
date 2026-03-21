@@ -10,8 +10,8 @@ export const ImportInputTab = {
         return `
             <!-- Card de Explicação Breve -->
             <div class="card" style="margin-bottom: 2rem; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe;">
-                <div class="card-body" style="padding: 1.5rem; display: flex; gap: 1.25rem; align-items: flex-start;">
-                    <div style="background: var(--primary); color: white; padding: 0.75rem; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3);">
+                <div class="card-body" style="padding: 1.5rem; display: flex; gap: 1.25rem; align-items: flex-start; flex-wrap: wrap;">
+                    <div style="background: var(--primary); color: white; padding: 0.75rem; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3); flex-shrink: 0;">
                         <i class="ph-bold ph-lightning"></i>
                     </div>
                     <div>
@@ -32,15 +32,15 @@ export const ImportInputTab = {
             </div>
 
             <!-- Seletor de Método -->
-            <div class="method-selector" style="background: #f1f5f9; padding: 5px; border-radius: 14px; display: flex; gap: 5px; margin-bottom: 2.5rem;">
+            <div class="method-selector" style="background: #f1f5f9; padding: 5px; border-radius: 14px; display: flex; gap: 5px; margin-bottom: 2.5rem; flex-wrap: wrap;">
                 <button class="tab-pill ${inputMethod === 'manual' ? 'active' : ''}" 
                         data-method="manual" 
-                        style="flex: 1; padding: 12px; border: none; background: transparent; border-radius: 10px; font-weight: 600; font-size: 0.95rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s; font-family: inherit;">
+                        style="flex: 1; min-width: 140px; padding: 12px; border: none; background: transparent; border-radius: 10px; font-weight: 600; font-size: 0.95rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s; font-family: inherit;">
                     <i class="ph-bold ph-keyboard"></i> Sua IA favorita
                 </button>
                 <button class="tab-pill ${inputMethod === 'integrated' ? 'active' : ''}" 
                         data-method="integrated" 
-                        style="flex: 1; padding: 12px; border: none; background: transparent; border-radius: 10px; font-weight: 600; font-size: 0.95rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s; font-family: inherit;">
+                        style="flex: 1; min-width: 140px; padding: 12px; border: none; background: transparent; border-radius: 10px; font-weight: 600; font-size: 0.95rem; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s; font-family: inherit;">
                     <i class="ph-bold ph-magic-wand"></i> Extração Nativa (Beta)
                 </button>
             </div>
@@ -136,11 +136,11 @@ export const ImportInputTab = {
                     </div>
                     <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">Se você já tem acesso a um modelo avançado de inteligência artificial, pode usá-lo para gerar o código. Copie nossa instrução mestre:</p>
                     
-                    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 1rem; display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
-                        <div style="flex: 1; font-family: monospace; color: var(--text-muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 1rem; display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 200px; font-family: monospace; color: var(--text-muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             "Atue como um extrator estrito de editais médicos. Analise o texto seguinte e gere um JSON seguindo este esquema..."
                         </div>
-                        <button id="btn-copy-prompt" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem; background: #10a37f; border-color: #10a37f;">
+                        <button id="btn-copy-prompt" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem; background: #10a37f; border-color: #10a37f; white-space: nowrap;">
                             <i class="ph-bold ph-copy"></i> Copiar Prompt
                         </button>
                     </div>

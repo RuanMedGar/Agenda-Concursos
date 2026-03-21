@@ -74,20 +74,22 @@ export class CertamesPage {
     async mount(container, params = {}) {
         this.container = container;
         
+        // Processa possiveis parametros de redirecionamento (cross-navigation) IMEDIATAMENTE
+        if (params.instituicao) {
+            this.filtros.instituicaoSearch = [params.instituicao];
+        }
+        if (params.programa) {
+            this.filtros.programaSearch = [params.programa];
+        }
+
         // Renderiza estrutura Shell (Skeletons no renderContainer)
         await this.render(this.container);
 
         try {
             await this._carregarDados();
 
-            // Processa possiveis parametros de redirecionamento (cross-navigation)
-            if (params.instituicao) {
-                this.filtros.instituicaoSearch = [params.instituicao];
-            }
-            if (params.programa) {
-                this.filtros.programaSearch = [params.programa];
-            }
-
+            this.renderFilters(); // Inicializa os filtros com dados reais carregados
+            
             // Se houver um ID nos parametros, abre direto o detalhe
             if (params.id) {
                 this.selectedCertameId = params.id;
@@ -279,11 +281,19 @@ export class CertamesPage {
         `;
 
         PageUtils.bindFilterEvents(container);
+
+        // Se já tivermos dados (ex: refresh ou carregamento já concluído)
+        if (this.instituicoes.length > 0 || this.programas.length > 0) {
+            this.renderFilters();
+        }
+
         await this.renderList();
+    }
 
-        // Inicializa SearchableSelect para Instituição
-        // ... rest of render logic ...
-
+    /**
+     * Inicializa os componentes de filtro que dependem de dados carregados (SearchableSelect).
+     */
+    renderFilters() {
         // Inicializa SearchableSelect para Instituição
         const searchContainer = document.getElementById('filter-instituicao-container');
         if (searchContainer) {

@@ -108,7 +108,7 @@ export class InstituicoesPage {
         container.innerHTML = `
             <div class="page-header">
                 <h1 class="page-title font-heading flex items-center gap-3">
-                    <i class="ph-fill ph-buildings text-primary"></i> Instituições
+                    🏢 Instituições
                 </h1>
                 <div style="display: flex; gap: 0.5rem;">
                     <button class="btn btn-primary" id="btn-nova-instituicao">+ Nova Instituição</button>

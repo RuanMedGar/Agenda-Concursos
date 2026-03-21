@@ -36,7 +36,7 @@ export const SchemaValidation = {
      * Valida um Programa.
      */
     isValidPrograma(obj) {
-        const required = ['especialidade', 'tipo'];
+        const required = ['especialidade'];
         if (!this.hasRequired(obj, required)) return false;
         return true;
     },

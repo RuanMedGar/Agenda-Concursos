@@ -26,14 +26,19 @@ export class ProgramasPage {
         this._isSyncing = false;
     }
 
-    async mount(container) {
+    async mount(container, params = {}) {
         this.container = container;
         
+        // Se vier algum filtro via URL, seta antes do render
+        if (params.busca) this.filtro = params.busca;
+        if (params.prereq) this.filtroPreReq = Array.isArray(params.prereq) ? params.prereq : [params.prereq];
+
         // Layout Shell imediato
         this.render(this.container);
 
         try {
             this.programas = await ProgramasDAO.listarTodos();
+            this.renderFilters(); // Inicializa os filtros com dados reais
             this.renderList();
             this.bindEvents();
 
@@ -100,7 +105,7 @@ export class ProgramasPage {
         container.innerHTML = `
             <div class="page-header">
                 <h1 class="page-title font-heading flex items-center gap-3">
-                    <i class="ph-fill ph-stethoscope text-primary"></i> Programas de Residência
+                    🩺 Programas de Residência
                 </h1>
                 <div style="display: flex; gap: 0.5rem;">
                     <button class="btn btn-primary" id="btn-novo-programa">+ Novo Programa</button>
@@ -120,27 +125,36 @@ export class ProgramasPage {
         `;
         PageUtils.bindFilterEvents(container);
 
-        const preReqContainer = document.getElementById('filter-prereq-container');
-        if (preReqContainer) {
-            const mapOptions = this.programas.map(p => ({ id: p.id, label: p.especialidade }));
-            mapOptions.unshift({ id: QUALQUER_ESPECIALIDADE_ID, label: QUALQUER_ESPECIALIDADE_LABEL });
-
-            new SearchableSelect(preReqContainer, {
-                name: 'filtro-prereq-busca',
-                placeholder: 'Filtrar por pré-requisitos...',
-                options: mapOptions,
-                selectedIds: this.filtroPreReq || [],
-                multiple: true,
-                emptyMessage: "Nenhum programa correspondente encontrado.",
-                chipsContainerId: 'chips-prereq',
-                onChange: (vals) => {
-                    this.filtroPreReq = vals;
-                    this.renderList();
-                }
-            });
+        // Se já tivermos dados (ex: refresh), renderiza logo
+        if (this.programas.length > 0) {
+            this.renderFilters();
+            this.renderList();
         }
+    }
 
-        this.renderList();
+    /**
+     * Inicializa os componentes de filtro que dependem de dados carregados (SearchableSelect).
+     */
+    renderFilters() {
+        const preReqContainer = document.getElementById('filter-prereq-container');
+        if (!preReqContainer) return;
+
+        const mapOptions = this.programas.map(p => ({ id: p.id, label: p.especialidade }));
+        mapOptions.unshift({ id: QUALQUER_ESPECIALIDADE_ID, label: QUALQUER_ESPECIALIDADE_LABEL });
+
+        new SearchableSelect(preReqContainer, {
+            name: 'filtro-prereq-busca',
+            placeholder: 'Filtrar por pré-requisitos...',
+            options: mapOptions,
+            selectedIds: this.filtroPreReq || [],
+            multiple: true,
+            emptyMessage: "Nenhum programa correspondente encontrado.",
+            chipsContainerId: 'chips-prereq',
+            onChange: (vals) => {
+                this.filtroPreReq = vals;
+                this.renderList();
+            }
+        });
     }
 
     renderList() {
