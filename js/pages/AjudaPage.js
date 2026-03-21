@@ -39,7 +39,7 @@ export class AjudaPage {
                         
                         <div class="faq-item">
                             <strong>O app é gratuito?</strong>
-                            <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. Faça sua doação no <a href="javascript:void(0)" id="link-open-donate" class="text-primary hover:underline font-bold">ícone de coração no menu lateral</a>.</p>
+                            <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. <a href="javascript:void(0)" id="link-open-donate" class="text-primary hover:underline font-bold">Faça sua doação</a> no ícone de coração no menu lateral.</p>
                         </div>
 
                         <div class="faq-item">
