@@ -39,7 +39,7 @@ export class AjudaPage {
                         
                         <div class="faq-item">
                             <strong>O app é gratuito?</strong>
-                            <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. Faça sua doação no ícone de coração no menu lateral.</p>
+                            <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. Faça sua doação no <a href="javascript:void(0)" id="link-open-donate" class="text-primary hover:underline font-bold">ícone de coração no menu lateral</a>.</p>
                         </div>
 
                         <div class="faq-item">
@@ -220,6 +220,13 @@ export class AjudaPage {
             const { UserOnboarding } = await import('../components/ui/UserOnboarding.js');
             localStorage.removeItem('agenda_onboarding_done');
             UserOnboarding.start();
+        });
+
+        // Abrir modal de doação pelo link no texto
+        document.getElementById('link-open-donate')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            const overlay = document.getElementById('donate-modal-overlay');
+            if (overlay) overlay.classList.add('active');
         });
     }
 }
