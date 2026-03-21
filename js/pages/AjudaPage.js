@@ -119,6 +119,14 @@ export class AjudaPage {
                                 <p>O <strong>coração do app</strong>. Aqui você <strong>aprova ou rejeita propostas</strong> da comunidade.</p>
                             </div>
                             <div class="info-grid-item">
+                                <h4>🏢 Instituições</h4>
+                                <p>Veja o catálogo completo de instituições médicas, seus detalhes e todos os editais cadastrados para cada uma.</p>
+                            </div>
+                            <div class="info-grid-item">
+                                <h4>🩺 Programas</h4>
+                                <p>Consulte a lista de especialidades, tipos de acesso (Direto/Pré-requisito) e as vagas cadastradas no sistema.</p>
+                            </div>
+                            <div class="info-grid-item">
                                 <h4>👤 Minhas Informações</h4>
                                 <p>Gerencie sua <strong>identidade na rede</strong> e controle seus <strong>dados locais</strong>.</p>
                             </div>
