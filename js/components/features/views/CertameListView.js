@@ -12,49 +12,49 @@ export const CertameListView = {
      * @returns {string}
      */
     renderContainer(filtros) {
-        return `
-            <div class="filters-card card">
-                <div class="filters-grid">
-                    <div class="filter-group">
-                        <label class="filter-label"><i class="ph ph-buildings"></i> Instituição</label>
-                        <div id="filter-instituicao-container"></div>
-                    </div>
-                    
-                    <div class="filter-group">
-                        <label class="filter-label"><i class="ph ph-calendar"></i> Ano</label>
-                        <select class="form-select" id="filtro-ano">
-                            <option value="">Todos os anos</option>
-                            <option value="2026" ${filtros.ano === '2026' ? 'selected' : ''}>2026</option>
-                            <option value="2025" ${filtros.ano === '2025' ? 'selected' : ''}>2025</option>
-                            <option value="2024" ${filtros.ano === '2024' ? 'selected' : ''}>2024</option>
-                        </select>
-                    </div>
-
-                    <div class="filter-group">
-                        <label class="filter-label"><i class="ph ph-calendar-blank"></i> Semestre</label>
-                        <select class="form-select" id="filtro-semestre">
-                            <option value="">Todos</option>
-                            <option value="1" ${filtros.semestre === '1' ? 'selected' : ''}>1º Semestre</option>
-                            <option value="2" ${filtros.semestre === '2' ? 'selected' : ''}>2º Semestre</option>
-                        </select>
-                    </div>
-
-                    <div class="filter-group">
-                        <label class="filter-label"><i class="ph ph-stethoscope"></i> Especialidade</label>
-                        <input type="text" class="form-input" id="filtro-programa-busca" placeholder="Busca por nome..." value="${PageUtils.escapeHtml(filtros.programaSearch)}">
-                    </div>
-
-                    <div class="filter-group">
-                        <label class="filter-label"><i class="ph ph-star"></i> Status</label>
-                        <select class="form-select" id="filtro-seguidos">
-                            <option value="todos" ${filtros.seguidosStatus === 'todos' ? 'selected' : ''}>Todos os editais</option>
-                            <option value="seguidos" ${filtros.seguidosStatus === 'seguidos' ? 'selected' : ''}>⭐ Apenas Seguidos</option>
-                            <option value="nao-seguidos" ${filtros.seguidosStatus === 'nao-seguidos' ? 'selected' : ''}>Não Seguidos</option>
-                        </select>
-                    </div>
-                </div>
+        const filtrosHTML = `
+            <div class="filter-group" style="flex: 0 0 auto; width: 40px; align-items: center; justify-content: center; display: flex; flex-direction: column;">
+                <label class="filter-label" style="opacity: 0;">&nbsp;</label>
+                <button id="filtro-status-star" class="btn-star ${filtros.seguidosStatus === 'seguidos' ? 'active' : ''}" title="Filtrar apenas seguidos" style="font-size: 1.5rem; background: transparent; border: none; cursor: pointer; height: 46px; display: flex; align-items: center;">
+                    <i class="${filtros.seguidosStatus === 'seguidos' ? 'ph-fill ph-star' : 'ph ph-star'}"></i>
+                </button>
             </div>
 
+            <div class="filter-group">
+                <label class="filter-label"><i class="ph ph-buildings"></i> Instituição</label>
+                <div id="filter-instituicao-container"></div>
+            </div>
+            
+            <div class="filter-group">
+                <label class="filter-label"><i class="ph ph-calendar"></i> Ano</label>
+                <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="form-input" id="filtro-ano" placeholder="Ex: 2026" value="${filtros.ano || ''}">
+            </div>
+
+            <div class="filter-group">
+                <label class="filter-label"><i class="ph ph-calendar-blank"></i> Semestre</label>
+                <select class="form-select" id="filtro-semestre">
+                    <option value="">Todos</option>
+                    <option value="1" ${filtros.semestre === '1' ? 'selected' : ''}>1º Semestre</option>
+                    <option value="2" ${filtros.semestre === '2' ? 'selected' : ''}>2º Semestre</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label class="filter-label"><i class="ph ph-stethoscope"></i> Programas</label>
+                <div id="filter-programa-container"></div>
+            </div>
+        `;
+
+        const extraTagsHTML = `
+            <div id="filtros-tags-container" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem;">
+                <div id="chips-instituicao" class="searchable-select-chips" style="margin: 0; display: contents;"></div>
+                <div id="chips-programa" class="searchable-select-chips" style="margin: 0; display: contents;"></div>
+            </div>
+        `;
+
+        return `
+            ${PageUtils.renderFilterCard(filtrosHTML, 'Filtro de Certames', extraTagsHTML)}
+            
             <div id="certames-list-container">
                 <div class="text-center p-10">
                     <p class="text-muted italic">Carregando lista de certames...</p>

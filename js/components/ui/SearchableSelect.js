@@ -20,6 +20,8 @@ export class SearchableSelect {
         this.name = config.name || 'select';
         this.multiple = config.multiple !== false;
         this.placeholder = config.placeholder || 'Buscar...';
+        this.emptyMessage = config.emptyMessage || 'Nenhum item encontrado...';
+        this.chipsContainerId = config.chipsContainerId || null;
         this.onChange = config.onChange || null;
 
         // Assegura ordem alfabética
@@ -30,12 +32,15 @@ export class SearchableSelect {
     }
 
     render() {
+        const internalChipsHTML = this.chipsContainerId ? '' : `<div class="searchable-select-chips" id="ss-chips-${this.name}"></div>`;
+        const myChipsId = this.chipsContainerId || `ss-chips-${this.name}`;
+
         this.container.innerHTML = `
             <div class="searchable-select">
-                <div class="searchable-select-chips" id="ss-chips-${this.name}"></div>
+                ${internalChipsHTML}
                 <div class="searchable-select-input-container" style="position: relative;">
                     <input type="text" class="form-input" id="ss-input-${this.name}" placeholder="${this.selectedIds.length > 0 && !this.multiple ? '' : this.placeholder}" autocomplete="off">
-                    <div class="searchable-select-dropdown" id="ss-dropdown-${this.name}" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-height: 200px; overflow-y: auto; z-index: 1000; margin-top: 4px;">
+                    <div class="searchable-select-dropdown" id="ss-dropdown-${this.name}" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-height: 250px; overflow-y: auto; z-index: 9999; margin-top: 4px;">
                     </div>
                 </div>
                 <div id="ss-hiddens-${this.name}"></div>
@@ -62,7 +67,7 @@ export class SearchableSelect {
 
         this.input = document.getElementById(`ss-input-${this.name}`);
         this.dropdown = document.getElementById(`ss-dropdown-${this.name}`);
-        this.chipsContainer = document.getElementById(`ss-chips-${this.name}`);
+        this.chipsContainer = document.getElementById(myChipsId);
         this.hiddensContainer = document.getElementById(`ss-hiddens-${this.name}`);
 
         this.updateUI();
@@ -112,10 +117,7 @@ export class SearchableSelect {
             this.dropdown.innerHTML = `
                 <div class="p-3 text-sm text-muted text-center" style="line-height: 1.2;">
                     <i class="ph ph-magnifying-glass" style="font-size: 1.2rem; opacity: 0.5; display: block; margin-bottom: 0.5rem;"></i>
-                    <div>Nenhuma especialidade encontrada...</div>
-                    <div class="mt-1" style="font-size: 0.7rem; opacity: 0.8;">
-                        Verifique se o programa está cadastrado no banco de dados.
-                    </div>
+                    <div>${this.emptyMessage}</div>
                 </div>
             `;
             return;
@@ -180,12 +182,15 @@ export class SearchableSelect {
         `).join('');
 
         // Placeholder dinamico
-        if (!this.multiple && this.selectedIds.length > 0) {
+        if (this.selectedIds.length === 0) {
+            this.input.placeholder = this.placeholder;
+            this.chipsContainer.style.display = 'none'; // Sem chips, sem margem ou altura extras
+        } else if (!this.multiple) {
             this.input.placeholder = selectedOptions[0].label;
             this.chipsContainer.style.display = 'none'; // Se for unico, melhor mostrar no input
         } else {
             this.input.placeholder = this.placeholder;
-            this.chipsContainer.style.display = 'flex';
+            this.chipsContainer.style.display = '';
         }
     }
 }

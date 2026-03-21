@@ -1,4 +1,4 @@
-﻿/**
+/**
  * INDEX - CertamesPage.js (>1500 lines)
  * -----------------------------------------
  * 1. Imports & Core: 1-37
@@ -44,7 +44,7 @@ export class CertamesPage {
         this.certames = [];
         this.instituicoes = [];
         this.programas = [];
-        this.filtros = { instituicaoSearch: '', programaSearch: '', ano: '', semestre: '', seguidosStatus: 'todos' };
+        this.filtros = { instituicaoSearch: [], programaSearch: [], ano: '', semestre: '', seguidosStatus: 'todos' };
         this.seguidos = new Set();
         this.selectedCertameId = null;
         this.mostrarConcluidas = false; // Manter por compatibilidade se necessário, mas usar filtrosCronograma
@@ -75,6 +75,14 @@ export class CertamesPage {
 
         try {
             await this._carregarDados();
+
+            // Processa possiveis parametros de redirecionamento (cross-navigation)
+            if (params.instituicao) {
+                this.filtros.instituicaoSearch = [params.instituicao];
+            }
+            if (params.programa) {
+                this.filtros.programaSearch = [params.programa];
+            }
 
             // Se houver um ID nos parametros, abre direto o detalhe
             if (params.id) {
@@ -247,6 +255,7 @@ export class CertamesPage {
             ${CertameListView.renderContainer(this.filtros)}
         `;
 
+        PageUtils.bindFilterEvents(container);
         await this.renderList();
 
         // Inicializa SearchableSelect para Instituição
@@ -254,12 +263,32 @@ export class CertamesPage {
         if (searchContainer) {
             new SearchableSelect(searchContainer, {
                 name: 'filtro-instituicao-busca',
-                placeholder: 'Todas as bancas...',
+                placeholder: 'Buscar instituições...',
                 options: this.instituicoes.map(i => ({ id: i.id, label: i.sigla || i.nome })),
-                selectedIds: this.filtros.instituicaoSearch ? [this.filtros.instituicaoSearch] : [],
-                multiple: false,
+                selectedIds: this.filtros.instituicaoSearch || [],
+                multiple: true,
+                emptyMessage: "Nenhuma instituição encontrada na busca.",
+                chipsContainerId: 'chips-instituicao',
                 onChange: (vals) => {
-                    this.filtros.instituicaoSearch = vals[0] || '';
+                    this.filtros.instituicaoSearch = vals;
+                    this.renderList();
+                }
+            });
+        }
+
+        // Inicializa SearchableSelect para Programas/Especialidade
+        const progContainer = document.getElementById('filter-programa-container');
+        if (progContainer) {
+            new SearchableSelect(progContainer, {
+                name: 'filtro-programa-busca',
+                placeholder: 'Buscar programas...',
+                options: this.programas.map(p => ({ id: p.id, label: p.especialidade })),
+                selectedIds: this.filtros.programaSearch || [],
+                multiple: true,
+                emptyMessage: "Nenhum programa correspondente encontrado.",
+                chipsContainerId: 'chips-programa',
+                onChange: (vals) => {
+                    this.filtros.programaSearch = vals;
                     this.renderList();
                 }
             });
@@ -285,30 +314,14 @@ export class CertamesPage {
     }
 
     filtrarESortearCertames() {
-        const search = this.filtros.instituicaoSearch;
-        const instPorId = this.instituicoes.find(i => i.id === search);
-
-        let idsInstituicoesCompativeis = null;
-        if (instPorId) {
-            idsInstituicoesCompativeis = [instPorId.id];
-        } else if (search.length >= 2) {
-            idsInstituicoesCompativeis = this.instituicoes
-                .filter(i => {
-                    const termo = search.toLowerCase();
-                    return (i.nome && i.nome.toLowerCase().includes(termo)) || (i.sigla && i.sigla.toLowerCase().includes(termo));
-                })
-                .map(i => i.id);
-        }
-
         let filtrados = this.certames.filter(c => {
-            if (idsInstituicoesCompativeis !== null && !idsInstituicoesCompativeis.includes(c.instituicaoId)) return false;
+            if (this.filtros.instituicaoSearch.length > 0) {
+                if (!this.filtros.instituicaoSearch.includes(c.instituicaoId)) return false;
+            }
 
-            if (this.filtros.programaSearch.length >= 2) {
+            if (this.filtros.programaSearch.length > 0) {
                 const ofertas = this.ofertasPorCertame.get(c.id) || [];
-                const temPrograma = ofertas.some(o => {
-                    const prog = this.programasMap.get(o.programaId);
-                    return prog && prog.especialidade.toLowerCase().includes(this.filtros.programaSearch.toLowerCase());
-                });
+                const temPrograma = ofertas.some(o => this.filtros.programaSearch.includes(o.programaId));
                 if (!temPrograma) return false;
             }
 
@@ -395,19 +408,37 @@ export class CertamesPage {
         const updateFilters = () => {
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(async () => {
-                this.filtros.instituicaoSearch = document.getElementById('filtro-instituicao-busca')?.value || '';
-                this.filtros.programaSearch = document.getElementById('filtro-programa-busca')?.value || '';
                 this.filtros.ano = document.getElementById('filtro-ano')?.value || '';
                 this.filtros.semestre = document.getElementById('filtro-semestre')?.value || '';
-                this.filtros.seguidosStatus = document.getElementById('filtro-seguidos')?.value || 'todos';
+                // instituicoes e programas são atualizados via onChange dos seus SearchableSelects
                 await this.renderList();
             }, 150);
         };
 
-        ['filtro-instituicao-busca', 'filtro-programa-busca', 'filtro-ano', 'filtro-semestre', 'filtro-seguidos'].forEach(id => {
-            document.getElementById(id)?.addEventListener('input', updateFilters);
-            document.getElementById(id)?.addEventListener('change', updateFilters);
+        ['filtro-ano', 'filtro-semestre'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', updateFilters);
+                el.addEventListener('change', updateFilters);
+            }
         });
+
+        const starBtn = document.getElementById('filtro-status-star');
+        if (starBtn) {
+            starBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                starBtn.classList.toggle('active');
+                const icon = starBtn.querySelector('i');
+                if (starBtn.classList.contains('active')) {
+                    this.filtros.seguidosStatus = 'seguidos';
+                    icon.className = 'ph-fill ph-star';
+                } else {
+                    this.filtros.seguidosStatus = 'todos';
+                    icon.className = 'ph ph-star';
+                }
+                updateFilters();
+            });
+        }
 
         this.bindListEvents(); // Update to new list events
     }

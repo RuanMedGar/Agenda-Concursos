@@ -21,6 +21,7 @@ export class ProgramasPage {
     constructor() {
         this.programas = [];
         this.filtro = '';
+        this.filtroPreReq = [];
     }
 
     async mount(container) {
@@ -48,7 +49,7 @@ export class ProgramasPage {
         if (!this.container) return;
         try {
             this.programas = await ProgramasDAO.listarTodos();
-            if (this.container.querySelector('.filters')) {
+            if (this.container.querySelector('.filters-card')) {
                 this.renderList();
             } else {
                 this.render(this.container);
@@ -64,6 +65,22 @@ export class ProgramasPage {
         PageUtils.setupFAB(true, () => this.abrirModalCriacao(), 'ph ph-plus', 'Novo Programa');
 
         if (!container.querySelector('.page-header')) {
+            const filtrosHTML = `
+                <div class="filter-group">
+                    <label class="filter-label"><i class="ph ph-magnifying-glass"></i> Especialidade</label>
+                    <input type="text" class="form-input" id="filtro-nome" placeholder="Buscar texto..." value="${PageUtils.escapeHtml(this.filtro)}">
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label"><i class="ph ph-stethoscope"></i> Pré-requisitos</label>
+                    <div id="filter-prereq-container"></div>
+                </div>
+            `;
+            const extraTagsHTML = `
+                <div id="filtros-tags-container" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem;">
+                    <div id="chips-prereq" class="searchable-select-chips" style="margin: 0; display: contents;"></div>
+                </div>
+            `;
+
             container.innerHTML = `
                 <div class="page-header">
                     <h1 class="page-title">🩺 Programas de Residência</h1>
@@ -71,18 +88,34 @@ export class ProgramasPage {
                         <button class="btn btn-primary" id="btn-novo-programa">+ Novo Programa</button>
                     </div>
                 </div>
-                
-                <div class="filters">
-                    <div class="filter-group">
-                        <label class="filter-label">Filtrar por nome da especialidade</label>
-                        <input type="text" class="filter-input" id="filtro-nome" placeholder="Ex: Cardiologia..." value="${PageUtils.escapeHtml(this.filtro)}">
-                    </div>
-                </div>
+
+                ${PageUtils.renderFilterCard(filtrosHTML, 'Filtro de Programas', extraTagsHTML)}
                 
                 <div id="programas-lista-container">
                     <div class="text-center p-10">Carregando lista...</div>
                 </div>
             `;
+            PageUtils.bindFilterEvents(container);
+
+            const preReqContainer = document.getElementById('filter-prereq-container');
+            if (preReqContainer) {
+                const mapOptions = this.programas.map(p => ({ id: p.id, label: p.especialidade }));
+                mapOptions.unshift({ id: QUALQUER_ESPECIALIDADE_ID, label: QUALQUER_ESPECIALIDADE_LABEL });
+
+                new SearchableSelect(preReqContainer, {
+                    name: 'filtro-prereq-busca',
+                    placeholder: 'Filtrar por pré-requisitos...',
+                    options: mapOptions,
+                    selectedIds: this.filtroPreReq || [],
+                    multiple: true,
+                    emptyMessage: "Nenhum programa correspondente encontrado.",
+                    chipsContainerId: 'chips-prereq',
+                    onChange: (vals) => {
+                        this.filtroPreReq = vals;
+                        this.renderList();
+                    }
+                });
+            }
         }
 
         this.renderList();
@@ -106,8 +139,19 @@ export class ProgramasPage {
             .sort((a, b) => a.especialidade.localeCompare(b.especialidade, 'pt-BR'));
 
         const filtrar = (lista) => {
-            if (!this.filtro || this.filtro.length < 3) return lista;
-            return lista.filter(p => p.especialidade.toLowerCase().includes(this.filtro.toLowerCase()));
+            return lista.filter(p => {
+                if (this.filtro && this.filtro.length >= 3) {
+                    if (!p.especialidade.toLowerCase().includes(this.filtro.toLowerCase())) return false;
+                }
+
+                if (this.filtroPreReq && this.filtroPreReq.length > 0) {
+                    const pReqIds = p.preRequisitosIds || (p.preRequisitoId ? [p.preRequisitoId] : []);
+                    const matched = this.filtroPreReq.some(reqId => pReqIds.includes(reqId));
+                    if (!matched) return false;
+                }
+
+                return true;
+            });
         };
 
         const resolverPreReq = (p) => {
@@ -171,8 +215,8 @@ export class ProgramasPage {
                             <div class="kebab-menu">
                                 <button class="kebab-trigger">⋮</button>
                                 <div class="kebab-content horizontal">
-                                    <button class="kebab-item btn-editar" data-id="${p.id}" title="Editar">✏️</button>
-                                    <button class="kebab-item text-danger btn-excluir" data-id="${p.id}" title="Excluir">🗑️</button>
+                                    <button class="kebab-item btn-editar" data-id="${p.id}">✏️</button>
+                                    <button class="kebab-item text-danger btn-excluir" data-id="${p.id}">🗑️</button>
                                 </div>
                             </div>
                             <h3 class="mobile-card-title" style="margin-bottom: ${opcoes.preReq ? '0.5rem' : '0'}">${PageUtils.escapeHtml(p.especialidade)}</h3>
@@ -246,7 +290,16 @@ export class ProgramasPage {
             });
         });
 
-
+        // Clique na linha inteira para ver editais vinculados
+        const listaContainer = document.getElementById('programas-lista-container');
+        listaContainer?.querySelectorAll('tr[data-id], .mobile-card[data-id]').forEach(el => {
+            el.style.cursor = 'pointer';
+            el.addEventListener('click', (e) => {
+                if (e.target.closest('.kebab-menu') || e.target.closest('button') || e.target.closest('a')) return;
+                const id = el.dataset.id;
+                window.location.hash = `#/certames?programa=${id}`;
+            });
+        });
     }
 
     abrirModalCriacao() {

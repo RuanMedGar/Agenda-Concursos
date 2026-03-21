@@ -66,7 +66,7 @@ export class InstituicoesPage {
         if (!this.container) return;
         try {
             this.instituicoes = await InstituicoesDAO.listarTodas();
-            if (this.container.querySelector('.filters')) {
+            if (this.container.querySelector('.filters-card')) {
                 this.renderList();
             } else {
                 this.render(this.container);
@@ -87,6 +87,13 @@ export class InstituicoesPage {
 
         // Se a estrutura base não existe, cria
         if (!container.querySelector('.page-header')) {
+            const filtrosHTML = `
+                <div class="filter-group">
+                    <label class="filter-label"><i class="ph ph-magnifying-glass"></i> Nome ou sigla</label>
+                    <input type="text" class="form-input" id="filtro-inst" placeholder="Ex: USP, Unicamp..." value="${PageUtils.escapeHtml(this.filtro)}">
+                </div>
+            `;
+
             container.innerHTML = `
                 <div class="page-header">
                     <h1 class="page-title">🏢 Instituições</h1>
@@ -94,18 +101,14 @@ export class InstituicoesPage {
                         <button class="btn btn-primary" id="btn-nova-instituicao">+ Nova Instituição</button>
                     </div>
                 </div>
-                
-                <div class="filters">
-                    <div class="filter-group">
-                        <label class="filter-label">Filtrar por nome ou sigla</label>
-                        <input type="text" class="filter-input" id="filtro-inst" placeholder="Ex: USP, Unicamp..." value="${PageUtils.escapeHtml(this.filtro)}">
-                    </div>
-                </div>
+
+                ${PageUtils.renderFilterCard(filtrosHTML, 'Filtro de Instituições')}
                 
                 <div id="instituicoes-lista-container">
                     <div class="text-center p-10">Carregando lista...</div>
                 </div>
             `;
+            PageUtils.bindFilterEvents(container);
         }
 
         this.renderList();
@@ -173,8 +176,8 @@ export class InstituicoesPage {
                         <div class="kebab-menu">
                             <button class="kebab-trigger">⋮</button>
                             <div class="kebab-content horizontal">
-                                <button class="kebab-item btn-editar" data-id="${inst.id}" title="Editar">✏️</button>
-                                <button class="kebab-item text-danger btn-excluir" data-id="${inst.id}" title="Excluir">🗑️</button>
+                                <button class="kebab-item btn-editar" data-id="${inst.id}">✏️</button>
+                                <button class="kebab-item text-danger btn-excluir" data-id="${inst.id}">🗑️</button>
                             </div>
                         </div>
                         ${inst.sigla ? `<span class="mobile-card-tag text-primary">${PageUtils.escapeHtml(inst.sigla)}</span>` : ''}
@@ -242,6 +245,17 @@ export class InstituicoesPage {
             btn.addEventListener('click', (e) => {
                 const id = btn.dataset.id || e.target.closest('tr')?.dataset.id;
                 if (id) this.proporExclusao(id);
+            });
+        });
+
+        // Clique na linha inteira para ver editais vinculados
+        const listaContainer = document.getElementById('instituicoes-lista-container');
+        listaContainer?.querySelectorAll('tr[data-id], .mobile-card[data-id]').forEach(el => {
+            el.style.cursor = 'pointer';
+            el.addEventListener('click', (e) => {
+                if (e.target.closest('.kebab-menu') || e.target.closest('button') || e.target.closest('a')) return;
+                const id = el.dataset.id;
+                window.location.hash = `#/certames?instituicao=${id}`;
             });
         });
 

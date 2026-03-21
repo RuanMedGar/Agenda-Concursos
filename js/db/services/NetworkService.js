@@ -1142,8 +1142,8 @@ export const NetworkService = {
         if (idx >= 0) recent[idx] = peerData;
         else recent.unshift(peerData);
 
-        // Mantém top 50
-        localStorage.setItem('recent_peers', JSON.stringify(recent.slice(0, 50)));
+        // Mantém apenas o top 3 para evitar poluição visual e de armazenamento
+        localStorage.setItem('recent_peers', JSON.stringify(recent.slice(0, 3)));
     },
 
     /**

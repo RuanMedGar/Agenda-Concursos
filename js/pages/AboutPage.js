@@ -86,7 +86,7 @@ export class AboutPage {
 
                 <!-- 3. MedCollab e Versão -->
                 <section class="info-card">
-                    <h2 class="info-card-title">✨ MedCollab</h2>
+                    <h2 class="info-card-title">MedCollab</h2>
                     <p>
                        A <strong>Agenda residência</strong> faz parte de uma visão maior que eu chamo de <strong>MedCollab</strong>, uma tentativa de <strong>priorizar a colaboração</strong> e o <strong>conhecimento compartilhado</strong> entre médicos e estudantes de medicina, mesmo em um cenário tão competitivo. ✨
                     </p>
@@ -123,11 +123,21 @@ export class AboutPage {
                     </div>
                 </div>
 
-                <div class="text-center mt-8 pb-10 opacity-80">
-                    <span id="btn-show-changelog" class="badge badge-info px-4 py-2 font-mono shadow-sm cursor-pointer hover:opacity-100 transition-all border border-primary/20" style="background: var(--bg-card); color: var(--primary);" title="Ver Histórico de Versões">
-                        Versão ${APP_VERSION}
-                    </span>
-                    <p class="text-muted text-xs mt-3">✨ MedCollab • ${new Date().getFullYear()}</p>
+                <!-- Rodapé Híbrido -->
+                <div class="mt-12 pb-12 flex flex-col items-center gap-4 opacity-90">
+                    <div class="flex items-center gap-2 text-primary">
+                        <span class="font-bold text-lg tracking-wide">MedCollab</span>
+                        <span class="text-muted font-normal text-sm ml-1">• ${new Date().getFullYear()}</span>
+                    </div>
+
+                    <button id="btn-show-changelog" class="btn btn-outline btn-sm font-mono flex items-center gap-2" title="Ver Histórico de Versões">
+                        <i class="ph ph-git-commit"></i> Versão ${APP_VERSION}
+                    </button>
+                    
+                    <div class="mt-4 flex flex-col items-center justify-center gap-1 text-xs text-muted opacity-80">
+                        <p>Conteúdo textual licenciado sob <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br" target="_blank" class="hover:text-primary transition-colors underline decoration-dashed underline-offset-2">CC-BY-NC-SA 4.0</a></p>
+                        <p>Banco de dados licenciado sob <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" class="hover:text-primary transition-colors underline decoration-dashed underline-offset-2">ODbL 1.0</a></p>
+                    </div>
                 </div>
             </div>
         `;

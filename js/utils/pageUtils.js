@@ -203,6 +203,71 @@ export const PageUtils = {
         });
 
         return { ultimo, proximo };
+    },
+
+    /**
+     * Renderiza o container de filtros padronizado com suporte a colapso.
+     * @param {string} contentHTML O conteúdo da grid de filtros
+     * @param {string} title Título opcional
+     * @param {string} extraHTML Conteúdo opcional inserido abaixo da `filters-grid` (ex: area compartilhada de tags)
+     * @returns {string} String HTML
+     */
+    renderFilterCard(contentHTML, title = 'Busca & Filtros', extraHTML = '') {
+        return `
+            <div class="card filters-card" id="filters-container">
+                <div class="filters-header" id="filters-toggle">
+                    <h3><i class="ph ph-funnel"></i> ${title}</h3>
+                    <i class="ph ph-caret-down toggle-icon"></i>
+                </div>
+                <div class="filters-content">
+                    <div class="filters-grid">
+                        ${contentHTML}
+                    </div>
+                    ${extraHTML}
+                </div>
+            </div>
+        `;
+    },
+
+    /**
+     * Ativa a funcionalidade de recolher/expandir filtros.
+     * @param {HTMLElement} container 
+     */
+    bindFilterEvents(container = document) {
+        const toggle = container.querySelector('#filters-toggle');
+        const card = container.querySelector('.filters-card');
+        const content = container.querySelector('.filters-content');
+        if (toggle && card && content) {
+            // Estado inicial: se não estiver fechado, permitimos overflow p/ dropdowns
+            if (!card.classList.contains('collapsed') && localStorage.getItem('filters_collapsed') !== 'true') {
+                content.style.overflow = 'visible';
+            }
+
+            toggle.addEventListener('click', () => {
+                const isCollapsed = card.classList.contains('collapsed');
+                if (isCollapsed) {
+                    // Abrindo: remove classe, deixa overflow hidden até terminar animação para não vazar, depois libera
+                    card.classList.remove('collapsed');
+                    content.style.overflow = 'hidden';
+                    setTimeout(() => {
+                        if (!card.classList.contains('collapsed')) {
+                            content.style.overflow = 'visible';
+                        }
+                    }, 300);
+                } else {
+                    // Fechando: esconde overflow imediatamente e adiciona classe
+                    content.style.overflow = 'hidden';
+                    card.classList.add('collapsed');
+                }
+                localStorage.setItem('filters_collapsed', !isCollapsed);
+            });
+
+            // Recuperar estado
+            if (localStorage.getItem('filters_collapsed') === 'true') {
+                content.style.overflow = 'hidden';
+                card.classList.add('collapsed');
+            }
+        }
     }
 };
 
