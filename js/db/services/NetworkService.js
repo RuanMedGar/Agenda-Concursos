@@ -15,6 +15,7 @@
  */
 
 import { TrysteroAdapter } from './TrysteroAdapter.js';
+import { InstanceService } from './InstanceService.js';
 import { DeviceUtils } from '../../utils/deviceUtils.js';
 import {
     ROOM_NAME,
@@ -316,6 +317,12 @@ export const NetworkService = {
      * Carrega o Trystero e conecta na sala principal.
      */
     async init(skipSignaling = false) {
+        // [Unicidade] Abortar se esta aba não for a líder orquestrada pelo InstanceService
+        if (!InstanceService.getIsLeader()) {
+            console.warn('[NetworkService] 🛡️ Ignorando init() - Esta aba não é líder da rede.');
+            return;
+        }
+
         console.log(`[NetworkService] 🌐 Inicializando v2 (Bypass=${skipSignaling})...`);
         isCloudMode = false;
         lastInitTime = Date.now();

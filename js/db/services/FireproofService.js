@@ -132,9 +132,6 @@ export const FireproofService = {
             }
         }
 
-        // Configura a sincronizacao via Oedipa (P2P)
-        await this.setupTrysteroConnector();
-
         // O conector de Nuvem (S3) NÃO é ativado no init.
         // Ele aguarda o gatilho de isolamento/rede frágil do NetworkService.
 

@@ -14,6 +14,8 @@ import { PWAManager } from './utils/pwaManager.js';
 import { UIHelpers } from './utils/uiHelpers.js';
 import { IdentityUtils } from './utils/identityUtils.js';
 import { BadgeService } from './db/services/BadgeService.js';
+import { InstanceService } from './db/services/InstanceService.js';
+
 
 /**
  * @class App
@@ -56,14 +58,17 @@ class App {
                 }
             });
 
-            // Inicializa persistência via Fireproof
+            // Inicializa persistência via Fireproof (Local p/ todas as abas)
             await FireproofService.init();
 
             /**
-             * Carregamento sob demanda (Lazy Loading) do servico de votacao.
+             * [Onda 4.3] Orquestração de Instância (Unicidade P2P)
+             * Apenas a aba LÍDER inicializa o motor de rede e sincronia global.
              */
-            const { VotacaoService } = await import('./db/services/VotacaoService.js');
-            await VotacaoService.init();
+            InstanceService.runAsLeader(async () => {
+                const { VotacaoService } = await import('./db/services/VotacaoService.js');
+                await VotacaoService.init();
+            });
 
             // Inicializa o roteador para lidar com navegacao via #hash
             this.router = new Router();
