@@ -290,10 +290,10 @@ export const NetworkService = {
         const acks = quorumTracker.get(root);
         acks.add(peerId);
 
-        // console.log(`[P2P] ✅ QuorumACK recebido de ${peerId} para ${root}. Total: ${acks.size}/${QUORUM_SIZE}`);
+        // console.log(`[Oedipa] ✅ QuorumACK recebido de ${peerId} para ${root}. Total: ${acks.size}/${QUORUM_SIZE}`);
 
         if (acks.size === QUORUM_SIZE) {
-            // console.warn(`[P2P] 🏆 QUORUM ALCANÇADO: A raiz ${root} está protegida por ${QUORUM_SIZE} Supernodes.`);
+            // console.warn(`[Oedipa] 🏆 QUORUM ALCANÇADO: A raiz ${root} está protegida por ${QUORUM_SIZE} Supernodes.`);
             window.dispatchEvent(new CustomEvent('p2p-quorum-reached', { detail: { root } }));
         }
     },
@@ -697,7 +697,7 @@ export const NetworkService = {
             if (!finalTarget) return;
 
             const payload = { from: localRoot, to: remoteRoot };
-            console.log(`[P2P] 📡 Solicitando Delta Healing de ${finalTarget} para ${remoteRoot}`);
+            console.log(`[Oedipa] 📡 Solicitando Delta Healing de ${finalTarget} para ${remoteRoot}`);
             if (room && s.fpReqDelta.primary) s.fpReqDelta.primary(payload, finalTarget);
             if (roomTorrent && s.fpReqDelta.torrent) s.fpReqDelta.torrent(payload, finalTarget);
         };
@@ -770,7 +770,7 @@ export const NetworkService = {
         // Handlers de recebimento
         receiveAnnounce((data, peerId) => {
             if (!data.root) return;
-            // console.log(`[P2P] 📢 Root anunciado por ${peerId}: ${data.root}`);
+            // console.log(`[Oedipa] 📢 Root anunciado por ${peerId}: ${data.root}`);
 
             // 🌉 Bridge Forwarding
             if (type === 'bridge' && room) {
@@ -799,7 +799,7 @@ export const NetworkService = {
                 this.onDeltaReceived(data, metadata, peerId).then(() => {
                     // Após importar com sucesso, se formos Supernode, enviamos ACK
                     if (DeviceUtils.getDeviceTier() >= 2) {
-                        console.log(`[P2P] 🛡️ Enviando QuorumACK para ${peerId} (Raiz: ${metadata.root})`);
+                        console.log(`[Oedipa] 🛡️ Enviando QuorumACK para ${peerId} (Raiz: ${metadata.root})`);
                         this.sendAck(metadata.root, peerId);
                     }
                 });
@@ -823,10 +823,10 @@ export const NetworkService = {
             const acks = quorumTracker.get(root);
             acks.add(peerId);
 
-            console.log(`[P2P] ✅ QuorumACK recebido de ${peerId} para ${root}. Total: ${acks.size}/${QUORUM_SIZE}`);
+            console.log(`[Oedipa] ✅ QuorumACK recebido de ${peerId} para ${root}. Total: ${acks.size}/${QUORUM_SIZE}`);
 
             if (acks.size === QUORUM_SIZE) {
-                console.warn(`[P2P] 🏆 QUORUM ALCANÇADO: A raiz ${root} está protegida por ${QUORUM_SIZE} Supernodes.`);
+                console.warn(`[Oedipa] 🏆 QUORUM ALCANÇADO: A raiz ${root} está protegida por ${QUORUM_SIZE} Supernodes.`);
                 window.dispatchEvent(new CustomEvent('p2p-quorum-reached', { detail: { root } }));
             }
         });
@@ -951,9 +951,9 @@ export const NetworkService = {
                     roomType: type
                 };
 
-                console.log(`[P2P] 🆔 Identidade recebida de ${peerId}: nick=${nick}, Supernode=${peersMap[peerId].isSupernode}`);
+                console.log(`[Oedipa] 🆔 Identidade recebida de ${peerId}: nick=${nick}, Supernode=${peersMap[peerId].isSupernode}`);
                 /* if (hardware) {
-                    console.log(`[P2P] ⚡ Hardware Metrics: Tier ${hardware.tier}, CPU: ${hardware.cores}, RAM: ${hardware.memory}GB, Bat: ${hardware.battery ? Math.round(hardware.battery * 100) + '%' : 'N/A'}`);
+                    console.log(`[Oedipa] ⚡ Hardware Metrics: Tier ${hardware.tier}, CPU: ${hardware.cores}, RAM: ${hardware.memory}GB, Bat: ${hardware.battery ? Math.round(hardware.battery * 100) + '%' : 'N/A'}`);
                 } */
             }
             this.updatePeerCountUI(Object.keys(peersMap).length);
@@ -992,7 +992,7 @@ export const NetworkService = {
                 console.log(`[NetworkService] 🛑 Limite de conexões (${limit}) atingido para Tier ${tier}. Aguardando handshake para decidir evicção.`);
             }
 
-            console.log(`[P2P] 🟢 Peer conectado: ${peerId}`);
+            console.log(`[Oedipa] 🟢 Usuário conectado: ${peerId}`);
             peersMap[peerId] = peersMap[peerId] || { peerId, nick: '...', isSupernode: false };
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
@@ -1019,7 +1019,7 @@ export const NetworkService = {
         });
 
         r.onPeerLeave((peerId) => {
-            console.log(`[P2P] 🔴 Peer desconectou: ${peerId}`);
+            console.log(`[Oedipa] 🔴 Usuário desconectou: ${peerId}`);
             delete peersMap[peerId];
             Object.values(rootPeersMap).forEach(peerSet => peerSet.delete(peerId));
             this.updatePeerCountUI(Object.keys(peersMap).length);

@@ -48,7 +48,7 @@ export const FireproofService = {
         // 🛠️ Polyfill para o método connect (ausente em algumas versões mas usado no projeto)
         if (typeof this.db.connect !== 'function') {
             this.db.connect = async (root) => {
-                console.log(`[Fireproof] 🔗 Reconciliando com a raiz: ${root}`);
+                console.log(`[Ignifugus] 🔗 Reconciliando com a raiz: ${root}`);
                 const head = Array.isArray(root)
                     ? root.map(r => (typeof r === 'string' ? CID.parse(r) : r))
                     : [typeof root === 'string' ? CID.parse(root) : root];
@@ -107,7 +107,7 @@ export const FireproofService = {
                             // Se não for CBOR válido (ex: blob binário), não tem links
                         }
                     } catch (err) {
-                        console.warn(`[Fireproof] Falha ao processar bloco ${cidStr} no export:`, err);
+                        console.warn(`[Ignifugus] Falha ao processar bloco ${cidStr} no export:`, err);
                     }
                 }
             };
@@ -123,12 +123,12 @@ export const FireproofService = {
             if (crdt && crdt.clock.head.length > 0) {
                 await this.db.changes([], { limit: 1 });
             }
-            console.log('[Fireproof] 🩺 Banco de dados carregado.');
+            console.log('[Ignifugus] 🩺 Banco de dados carregado.');
         } catch (healthErr) {
             if (healthErr.message && healthErr.message.includes('missing block')) {
-                console.warn('[Fireproof] 🧩 Alguns blocos ainda estão em trânsito P2P. Sincronização em andamento...');
+                console.warn('[Ignifugus] 🧩 Alguns blocos ainda estão em trânsito P2P. Sincronização em andamento...');
             } else {
-                console.warn('[Fireproof] 🩺 Health check falhou (não-fatal):', healthErr.message);
+                console.warn('[Ignifugus] 🩺 Health check falhou (não-fatal):', healthErr.message);
             }
         }
 
@@ -162,7 +162,7 @@ export const FireproofService = {
                 await this.cleanupTombstones(TRES_ANOS_MS);
                 localStorage.setItem('fireproof_gc_last_run', now.toString());
             } catch (e) {
-                console.warn('[Fireproof] Falha no cleanup automático:', e.message);
+                console.warn('[Ignifugus] Falha no cleanup automático:', e.message);
             }
         }
     },
@@ -243,7 +243,7 @@ export const FireproofService = {
             if (root) {
                 const syncMode = net.getSyncMode();
 
-                // Lógica de "Peer Fantasma" (Onda 2.3):
+                // Lógica de "Usuário Fantasma" (Onda 2.3):
                 // A nuvem só é acionada se a rede P2P estiver literalmente morta (Modo Isolamento).
                 // Se houver malha P2P, a redundância entre os usuários é suficiente.
                 const shouldCheckpoint = (syncMode === 'cloud');
@@ -263,7 +263,7 @@ export const FireproofService = {
                     const isMobile = net.isMobile();
                     const cloudCooldown = isMobile ? CLOUD_WRITE_COOLDOWN_MOBILE_MS : CLOUD_WRITE_COOLDOWN_DESKTOP_MS;
 
-                    console.log(`[Ignifugus] ⚓ Rede isolada (Modo Nuvem). Sincronizando com "Peer Fantasma" de segurança.`);
+                    console.log(`[Ignifugus] ⚓ Rede isolada (Modo Nuvem). Sincronizando com "Usuário Fantasma" de segurança.`);
 
                     const { SupabaseService } = await import('./SupabaseService.js');
                     try {
@@ -285,7 +285,7 @@ export const FireproofService = {
         net.onDeltaRequested = async (fromCid, toCid, peerId) => {
             if (!peersMap[peerId]) return;
 
-            console.log(`[P2P] 📤 Peer ${peerId} solicitou delta: [${fromCid || 'vazio'}] -> ${toCid}`);
+            console.log(`[P2P] 📤 Usuário ${peerId} solicitou delta: [${fromCid || 'vazio'}] -> ${toCid}`);
             try {
                 const rootCid = CID.parse(toCid);
                 const { writer, out } = CarWriter.create([rootCid]);
@@ -385,7 +385,7 @@ export const FireproofService = {
             const current = await this.getRootCID();
             if (current === remoteRoot) return;
 
-            // console.log(`[Fireproof] 🔗 Iniciando negociação de delta com ${peerId || 'broadcast'} para ${remoteRoot}`);
+            // console.log(`[Ignifugus] 🔗 Iniciando negociação de delta com ${peerId || 'broadcast'} para ${remoteRoot}`);
 
             // Solicita o delta seletivo em vez do bloco completo
             if (peerId) {
@@ -395,7 +395,7 @@ export const FireproofService = {
                 NetworkService.requestDelta(remoteRoot, current, null);
             }
         } catch (e) {
-            console.error('[Fireproof] Erro ao conectar raiz remota:', e);
+            console.error('[Ignifugus] Erro ao conectar raiz remota:', e);
         }
     },
 
@@ -466,7 +466,7 @@ export const FireproofService = {
         } catch (e) {
             // Se o bloco do documento sumiu ou está inacessível (Not found/missing block)
             if (e.message && (e.message.includes('missing block') || e.message.includes('Not found:'))) {
-                console.warn(`[Fireproof] 🧩 Documento '${id}' está incompleto localmente. Aguardando sincronização...`);
+                console.warn(`[Ignifugus] 🧩 Documento '${id}' está incompleto localmente. Aguardando sincronização...`);
                 return null; // Retorna null para sinalizar que o dado não está disponível AGORA
             }
             // Se o Fireproof retornar 404 (documento deletado nativamente ou inexistente)
@@ -545,7 +545,7 @@ export const FireproofService = {
         } catch (e) {
             // Trata erros de blocos faltantes na Tree (Nível Prolly Tree/Index)
             if (e.message && (e.message.includes('missing block') || e.message.includes('Not found:'))) {
-                console.warn(`[Fireproof] 🧩 Blocos do índice '${field}' incompletos. Resultados parciais ou vazios aguardando sincronização...`);
+                console.warn(`[Ignifugus] 🧩 Blocos do índice '${field}' incompletos. Resultados parciais ou vazios aguardando sincronização...`);
                 // Retornamos um objeto de resultado vazio em vez de estourar a exception,
                 // permitindo que a UI carregue e os DAOs operem "best effort".
                 return { rows: [] };
@@ -579,7 +579,7 @@ export const FireproofService = {
                 _tombstone: Date.now()
             };
 
-            console.log(`[Fireproof] 🪦 Criando tombstone para: ${id}`);
+            console.log(`[Ignifugus] 🪦 Criando tombstone para: ${id}`);
             return await this.db.put(tombstone);
         } catch (e) {
             if (e.status === 404) return;
@@ -613,17 +613,17 @@ export const FireproofService = {
 
         if (toDelete.length === 0) return;
 
-        console.log(`[Fireproof] 🧹 Iniciando limpeza física de ${toDelete.length} tombstones antigos...`);
+        console.log(`[Ignifugus] 🧹 Iniciando limpeza física de ${toDelete.length} tombstones antigos...`);
 
         for (const row of toDelete) {
             try {
                 // Chama o db.del NATIVO do motor (Expurga blocos definitivamente)
                 await this.db.del(row.doc._id);
             } catch (e) {
-                console.warn(`[Fireproof] Falha ao expurgar tombstone ${row.doc._id}:`, e);
+                console.warn(`[Ignifugus] Falha ao expurgar tombstone ${row.doc._id}:`, e);
             }
         }
-        console.log(`[Fireproof] ✅ Garbage Collection concluído. ${toDelete.length} lápides removidas.`);
+        console.log(`[Ignifugus] ✅ Garbage Collection concluído. ${toDelete.length} lápides removidas.`);
     },
 
 
