@@ -6,7 +6,7 @@ export const UserOnboarding = {
     steps: [
         {
             title: '👋 Bem-vindo(a) à sua Nova Agenda!',
-            content: 'O Agenda Residência é um aplicativo colaborativo onde médicos se ajudam a manter os cronogramas atualizados. Aqui, **você é o dono dos seus dados**.',
+            content: 'O Agenda Residência é um aplicativo colaborativo onde médicos se ajudam a manter os cronogramas atualizados. Aqui, você é o dono dos seus dados.',
             buttonText: 'Entendi, vamos lá!'
         },
         {

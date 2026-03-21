@@ -39,7 +39,12 @@ export class AjudaPage {
                         
                         <div class="faq-item">
                             <strong>O app é gratuito?</strong>
-                            <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. Os dados são inseridos e atualizados pelos próprios usuários da comunidade médica.</p>
+                            <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. Faça sua doação no ícone de coração no menu lateral.</p>
+                        </div>
+
+                        <div class="faq-item">
+                            <strong>As informações são atualizadas por quem?</strong>
+                            <p>Todos os dados são inseridos e atualizados pelos próprios usuários da comunidade médica, portanto devem ser sempre conferidos no edital. O autor não se responsabiliza pelas informações inseridas no site.</p>
                         </div>
 
                         <div class="faq-item">
