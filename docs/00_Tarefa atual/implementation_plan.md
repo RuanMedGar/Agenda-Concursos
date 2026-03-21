@@ -118,6 +118,6 @@ _isMessageNew(data) {
 ---
 
 ## 📅 6. Histórico de Sessão e Status Global
-- **Fase Atual**: Concluído (P2P Sharding v3 100%).
+- **Milestone Atual**: Concluído (P2P Sharding v3 100%).
 - **Branch**: `feat/p2p-sharding-v3-clean`
-- **Próximo Milestone**: Testes de Carga e Validação Final.
+- **Próximo Milestone**: Integração com a Main.

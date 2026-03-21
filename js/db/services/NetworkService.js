@@ -159,21 +159,21 @@ export const NetworkService = {
             const shardId = (this._hash(selfId) % 2) + 1;
             activeShard = `shard-${shardId}`;
 
-            console.warn(`[Sharding] 💠 Lobby saturado! Migrando para ${activeShard}`);
+            // console.warn(`[Sharding] 💠 Lobby saturado! Migrando para ${activeShard}`);
             return this.reconnect();
         }
 
         // Caso 2: MERGE (Fusão ao Lobby Pai)
         // Retorna se a densidade cair ou se perder todos os supernodes no shard
         if (recommendation === 'merge' && activeShard) {
-            console.warn(`[Sharding] 🧲 Densidade baixa ou perda de âncora. Retornando ao Lobby.`);
+            // console.warn(`[Sharding] 🧲 Densidade baixa ou perda de âncora. Retornando ao Lobby.`);
             activeShard = null;
             return this.reconnect();
         }
 
         // Regra de Veto (Onda 3.1): Se estivermos num shard mas sem supernode, merge forçado.
         if (activeShard && supernodeCount === 0) {
-            console.warn(`[Sharding] ⚠️ Perda de Supernode detectada no shard. Retornando ao Lobby por segurança.`);
+            // console.warn(`[Sharding] ⚠️ Perda de Supernode detectada no shard. Retornando ao Lobby por segurança.`);
             activeShard = null;
             return this.reconnect();
         }
@@ -222,7 +222,7 @@ export const NetworkService = {
         }
 
         const info = { density, supernodeCount, recommendation };
-        console.log(`[Network Service] 📊 Densidade: ${density}, Supernodes: ${supernodeCount}, Recomendação: ${recommendation}`);
+        // console.log(`[Network Service] 📊 Densidade: ${density}, Supernodes: ${supernodeCount}, Recomendação: ${recommendation}`);
 
         if (recommendation !== 'stay') {
             this._handleShardingDecision(info);
@@ -290,10 +290,10 @@ export const NetworkService = {
         const acks = quorumTracker.get(root);
         acks.add(peerId);
 
-        console.log(`[P2P] ✅ QuorumACK recebido de ${peerId} para ${root}. Total: ${acks.size}/${QUORUM_SIZE}`);
+        // console.log(`[P2P] ✅ QuorumACK recebido de ${peerId} para ${root}. Total: ${acks.size}/${QUORUM_SIZE}`);
 
         if (acks.size === QUORUM_SIZE) {
-            console.warn(`[P2P] 🏆 QUORUM ALCANÇADO: A raiz ${root} está protegida por ${QUORUM_SIZE} Supernodes.`);
+            // console.warn(`[P2P] 🏆 QUORUM ALCANÇADO: A raiz ${root} está protegida por ${QUORUM_SIZE} Supernodes.`);
             window.dispatchEvent(new CustomEvent('p2p-quorum-reached', { detail: { root } }));
         }
     },
@@ -324,18 +324,18 @@ export const NetworkService = {
         // 1. Configura identidades baseadas no Trystero
         try {
             selfId = TrysteroAdapter.getSelfId();
-            console.log('[NetworkService] ✅ Trystero pronto. selfId:', selfId);
+            // console.log('[NetworkService] ✅ Trystero pronto. selfId:', selfId);
         } catch (e) {
             console.error('[NetworkService] ❌ Erro ao configurar Trystero (SSOT):', e);
             NetworkService.updateTimeline('nostr', 'error', 'Falha na Conexão', e.message);
             return;
         }
 
-        // 2. Entra na sala (Se já estiver em uma sala, ignoramos)
-        if (room || roomTorrent) return;
+        // 2. Entra na sala (Se já estiver em uma sala, ignoramos, a menos que seja troca via Bypass)
+        if (!skipSignaling && (room || roomTorrent)) return;
 
         const currentRoom = activeShard ? `${ROOM_NAME}-${activeShard}` : ROOM_NAME;
-        console.log(`[NetworkService] 🏠 Entrando na sala: ${currentRoom}`);
+        // console.log(`[NetworkService] 🏠 Entrando na sala: ${currentRoom}`);
 
         NetworkService.updateTimeline('nostr', 'searching', 'Buscando usuários (Nostr + Torrent)...');
 
@@ -351,7 +351,7 @@ export const NetworkService = {
                 }, currentRoom);
 
                 this._setupRoom(rNostr, 'primary');
-                console.log(`[NetworkService] 📡 Nostr Signaling disparado na sala "${ROOM_NAME}"`);
+                // console.log(`[NetworkService] 📡 Sinalização (${type.toUpperCase()}) disparada na sala "${currentRoom}"`);
                 resolve();
             } catch (e) {
                 console.error('[NetworkService] ❌ Falha no Nostr Signaling:', e);
@@ -364,7 +364,7 @@ export const NetworkService = {
             try {
                 const rTorrent = TrysteroAdapter.joinRoom('torrent', {}, currentRoom);
                 this._setupRoom(rTorrent, 'torrent');
-                console.log(`[NetworkService] 🧲 Torrent Signaling disparado na sala "${currentRoom}"`);
+                // console.log(`[NetworkService] 🧲 Torrent Signaling disparado na sala "${currentRoom}"`);
                 resolve();
             } catch (e) {
                 console.error('[NetworkService] ❌ Falha no Torrent Signaling:', e);
@@ -372,14 +372,24 @@ export const NetworkService = {
             }
         }));
 
-        // 2.3 Bridge Room (Onda 3.2): Supernodes mantêm conexão com o Lobby se estiverem em um Shard
+        // 2.3 Bridge Handover (Onda 3.2): Supernodes mantêm o Lobby como ponte ao entrar no Shard
         if (activeShard && DeviceUtils.getDeviceTier() >= 3) {
             promessasSinalizacao.push(new Promise((resolve) => {
                 try {
-                    console.log(`[NetworkService] 🌉 Atuando como BRIDGE: Conectando ao Lobby principal (ROOM_NAME)...`);
-                    const rBridge = TrysteroAdapter.joinRoom('nostr', { relayRedundancy: 2 }, ROOM_NAME);
-                    this._setupRoom(rBridge, 'bridge');
-                    resolve();
+                    // Se já temos a sala do Lobby aberta como 'room', promovemos ela a Bridge
+                    if (room && !roomBridge) {
+                        // console.log(`[NetworkService] 🌉 Atuando como BRIDGE: Promovendo conexão atual para Ponte.`);
+                        roomBridge = room;
+                        room = null; // Libera o slot primary para o Shard
+                        resolve();
+                    } else if (!roomBridge) {
+                        // console.log(`[NetworkService] 🌉 Atuando como BRIDGE: Conectando ao Lobby principal (ROOM_NAME)...`);
+                        const rBridge = TrysteroAdapter.joinRoom('nostr', { relayRedundancy: 2 }, ROOM_NAME);
+                        this._setupRoom(rBridge, 'bridge');
+                        resolve();
+                    } else {
+                        resolve();
+                    }
                 } catch (e) {
                     console.error('[NetworkService] ❌ Falha na Ponte (Bridge):', e);
                     resolve();
@@ -409,7 +419,7 @@ export const NetworkService = {
                 if (!isMobile) return;
 
                 if (document.visibilityState === 'visible') {
-                    console.log(`[NetworkService] 👁️ Foco detectado (Mobile). Verificando rede...`);
+                    // console.log(`[NetworkService] 👁️ Foco detectado (Mobile). Verificando rede...`);
                     if (peerCount === 0) {
                         // Se estava isolado, tenta reencontrar a malha P2P
                         this.reconnect();
@@ -550,7 +560,7 @@ export const NetworkService = {
         }
 
         // Fluxo de Bypass: Mantemos a conexão atual para sinalizar a nova
-        console.log('[Bypass Signaling] 🚀 Tentando troca de sala sem tocar no Nostr/Torrent...');
+        // console.log('[Bypass Signaling] 🚀 Tentando troca de sala sem tocar no Nostr/Torrent...');
         const skipSignaling = true;
         return NetworkService.init(skipSignaling);
     },
@@ -607,7 +617,7 @@ export const NetworkService = {
         const [sendDeltaChunk, receiveDeltaChunk] = r.makeAction('fp-chunk');
         const [sendAck, receiveAck] = r.makeAction('fp-ack');
 
-        const [sendShardControl, receiveShardControl] = r.makeAction('shard-control');
+        const [sendShardControl, receiveShardControl] = r.makeAction('shd-ctrl');
 
         // 🌉 Bypass Signaling: Relay de sinais WebRTC (Offers/Answers) via P2P
         const [sendP2PSignal, receiveP2PSignal] = r.makeAction('p2p-signal');
@@ -760,7 +770,7 @@ export const NetworkService = {
         // Handlers de recebimento
         receiveAnnounce((data, peerId) => {
             if (!data.root) return;
-            console.log(`[P2P] 📢 Root anunciado por ${peerId}: ${data.root}`);
+            // console.log(`[P2P] 📢 Root anunciado por ${peerId}: ${data.root}`);
 
             // 🌉 Bridge Forwarding
             if (type === 'bridge' && room) {
@@ -827,12 +837,12 @@ export const NetworkService = {
             
             // Se o sinal é para MIM, processar
             if (targetId === selfId) {
-                console.log(`[Bypass Signaling] 📨 Sinal recebido via P2P de ${peerId} para a sala ${roomId}`);
+                // console.log(`[Bypass Signaling] 📨 Sinal recebido via P2P de ${peerId} para a sala ${roomId}`);
                 if (this._onP2PSignal) this._onP2PSignal(signal, peerId, roomId);
             } 
             // Se eu sou uma PONTE e o sinal é para OUTRO, encaminhar (Relay)
             else if (room && roomBridge && DeviceUtils.getDeviceTier() >= 3) {
-                console.log(`[Bypass Signaling] 🌉 Atuando como Relay para sinal de ${peerId} -> ${targetId}`);
+                // console.log(`[Bypass Signaling] 🌉 Atuando como Relay para sinal de ${peerId} -> ${targetId}`);
                 if (type === 'bridge' && s.p2pSignal.primary) s.p2pSignal.primary(payload, targetId);
                 else if (type === 'primary' && s.p2pSignal.bridge) s.p2pSignal.bridge(payload, targetId);
             }
@@ -845,10 +855,10 @@ export const NetworkService = {
 
             // 🌉 Bridge Forwarding (Onda 3.2)
             if (type === 'bridge' && room) {
-                console.log(`[Bridge] 📤 Propagando Proposal do Lobby para o Shard`);
+                // console.log(`[Bridge] 📤 Propagando Proposal do Lobby para o Shard`);
                 if (s.proposal.primary) s.proposal.primary(data);
             } else if (type === 'primary' && roomBridge) {
-                console.log(`[Bridge] 📥 Propagando Proposal do Shard para o Lobby`);
+                // console.log(`[Bridge] 📥 Propagando Proposal do Shard para o Lobby`);
                 if (s.proposal.bridge) s.proposal.bridge(data);
             }
 
@@ -860,7 +870,7 @@ export const NetworkService = {
             // 🌉 Bypass Signaling: Discovery de peers em salas P2P
             if (data.type === 'shard_presence' && data.roomId) {
                 // Notifica o provedor de sinalização customizado que um novo peer apareceu no Shard
-                console.log(`[Bypass Signaling] 🔍 Peer ${data.peerId} descoberto no ${data.roomId} via Gossip.`);
+                // console.log(`[Bypass Signaling] 🔍 Peer ${data.peerId} descoberto no ${data.roomId} via Gossip.`);
                 if (this._onPeerJoin) this._onPeerJoin(data.peerId, data.roomId);
             }
         });
@@ -891,7 +901,7 @@ export const NetworkService = {
             if (data.action === 'merge_suggested' && activeShard) {
                 const peer = peersMap[peerId];
                 if (peer && peer.isSupernode) {
-                    console.warn(`[Bridge] 🌉 Sugestão de Merge recebida do Supernode ${peerId}. Lobby está calmo.`);
+                    // console.warn(`[Bridge] 🌉 Sugestão de Merge recebida do Supernode ${peerId}. Lobby está calmo.`);
                     this._handleShardingDecision({ recommendation: 'merge', supernodeCount: 0 }); 
                 }
             }
@@ -941,10 +951,10 @@ export const NetworkService = {
                     roomType: type
                 };
 
-                console.log(`[P2P] 🆔 Identidade recebida de ${peerId}: nick=${nick}, Supernode=${peersMap[peerId].isSupernode}`);
-                if (hardware) {
+                // console.log(`[P2P] 🆔 Identidade recebida de ${peerId}: nick=${nick}, Supernode=${peersMap[peerId].isSupernode}`);
+                /* if (hardware) {
                     console.log(`[P2P] ⚡ Hardware Metrics: Tier ${hardware.tier}, CPU: ${hardware.cores}, RAM: ${hardware.memory}GB, Bat: ${hardware.battery ? Math.round(hardware.battery * 100) + '%' : 'N/A'}`);
-                }
+                } */
             }
             this.updatePeerCountUI(Object.keys(peersMap).length);
             this._salvarPeersRecentes(nick, peerId, usuarioId);
@@ -981,7 +991,7 @@ export const NetworkService = {
                 console.log(`[NetworkService] 🛑 Limite de conexões (${limit}) atingido para Tier ${tier}. Aguardando handshake para decidir evicção.`);
             }
 
-            console.log(`[P2P] 🟢 Peer conectado: ${peerId}`);
+            // console.log(`[P2P] 🟢 Peer conectado: ${peerId}`);
             peersMap[peerId] = peersMap[peerId] || { peerId, nick: '...', isSupernode: false };
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
@@ -1008,7 +1018,7 @@ export const NetworkService = {
         });
 
         r.onPeerLeave((peerId) => {
-            console.log(`[P2P] 🔴 Peer desconectou: ${peerId}`);
+            // console.log(`[P2P] 🔴 Peer desconectou: ${peerId}`);
             delete peersMap[peerId];
             Object.values(rootPeersMap).forEach(peerSet => peerSet.delete(peerId));
             this.updatePeerCountUI(Object.keys(peersMap).length);
