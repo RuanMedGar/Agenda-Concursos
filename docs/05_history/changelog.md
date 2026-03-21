@@ -1,26 +1,25 @@
 # 🎉 Novidades da Agenda Residência
- 
- ---
+
+---
 ## v20260321 (Visual & UX Refinements)
-- **Universalização de Filtros**: Sistema de filtragem e busca padronizado para `Certames`, `Instituições` e `Programas`, garantindo navegação fluida entre páginas de busca.
-- **Filtros Minimizáveis**: Introduzida a capacidade de recolher o container de filtros para priorizar o conteúdo principal em telas menores ou após a seleção.
-- **Consistência Semântica**: Migração global do termo "Banca" para "Instituição", alinhando a interface com a terminologia oficial dos processos seletivos.
-- **Melhorias em Placeholders**: Buscas sem resultados no `SearchableSelect` agora exibem mensagens de erro e sugestões mais claras (ex: "Instituição não encontrada").
-- **Layout Desktop Otimizado**: Ajuste na página de `Importação em Lote` para remover scrolls horizontais indesejados no desktop.
-- **Filtragem de Favoritos (Status)**: Filtro de certames agora inclui ícone de estrela para isolar rapidamente certames seguidos/favoritados.
-- **Estabilidade P2P**: Refinamentos no `NetworkService` para melhor rastreabilidade de conexões e identificação de usuários ativos.
+- Universalização de Filtros: Sistema de filtragem e busca padronizado para Certames, Instituições e Programas.
+- Filtros Minimizáveis: Agora é possível recolher os filtros para ganhar espaço em tela.
+- Consistência Semântica: Substituição do termo "Banca" por "Instituição".
+- Melhorias em Placeholders: Avisos de "não encontrado" mais claros em buscas vazias.
+- Layout Desktop Otimizado: Correção de scroll horizontal na página de Importação em Lote.
+- Filtragem de Favoritos: Filtro de certames usando ícone de estrela para favoritos.
+- Estabilidade P2P: Refinamentos no NetworkService para melhores conexões.
 
 ---
 ## v20260315 (Arquitetura Modular & Cleanup)
-- **Reorganização Estrutural (JS)**: Componentes agora divididos logicamente em `/ui` (átomos genéricos como Modal, Toast, Bulhas) e `/features` (órgãos de negócio como EtapaTree, Forms, Views), facilitando a manutenção e escala.
-- **Arquitetura CSS de 5 Camadas**: Migramos do antigo `components.css` massivo para um sistema modular segmentado em `Base`, `Layout`, `Components`, `Features` e `Pages`.
-- **Identidade Visual Profissional**: Unificação sob a paleta Azure Professional e adoção da tipografia Atkinson Hyperlegible para máxima acessibilidade.
-- **Limpeza Global**: Remoção de arquivos de conflito (`.sync-conflict`) e migração da infraestrutura Supabase para uma branch dedicada (`edge-funcion`), mantendo o repositório principal limpo.
-- **Core Cleanup**: Refatoração profunda no `main.js` e controladores de página para uso padronizado de `PageUtils`.
+- Reorganização Estrutural: Componentes divididos em /ui e /features para melhor manutenção.
+- Arquitetura CSS: Sistema modular segmentado em 5 camadas (Base, Layout, etc).
+- Identidade Visual: Uso da paleta Azure Professional e tipografia Atkinson Hyperlegible.
+- Limpeza Global: Remoção de arquivos de conflito e migração da infraestrutura Supabase.
+- Core Cleanup: Refatoração no main.js e controladores usando PageUtils.
 
 ---
 ## v20260313 (Batch Import & PPI Consistency)
-- **IDs Determinísticos de Perfis:** Resolvemos o problema de duplicação de cotas (PPI, PCD, etc) em redes P2P. Agora, perfis são mapeados com IDs estáveis baseados no certame, garantindo que múltiplos peers não gerem registros conflitantes para a mesma cota.
-- **Correção no Fluxo de Importação:** Corrigido um erro de referência (`btnRebindInst`) que impedia a visualização da aba de rascunhos após o processamento da IA no Importador em Lote.
-- **Idempotência de Dados:** O motor de votação agora valida vínculos de instituição e programas de forma mais rigorosa antes de permitir o avanço para a etapa de validação.
-
+- IDs de Perfis: Resolvemos problemas de duplicação em redes P2P usando IDs estáveis.
+- Correção na Importação: Corrigido erro de referência em rascunhos no Importador em Lote.
+- Idempotência de Dados: Validação mais rigorosa de vínculos de instituição e programas.
