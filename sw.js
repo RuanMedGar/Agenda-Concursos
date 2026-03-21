@@ -7,6 +7,7 @@ const ASSETS_TO_CACHE = [
     './',
     './js/utils/version.js',
     './index.html',
+    './offline.html',
     './manifest.json',
     './assets/icons/logo.svg',
     './assets/icons/logo192.png',
@@ -190,8 +191,15 @@ self.addEventListener('fetch', event => {
             return fetchPromise;
         } catch (error) {
             console.error('[SW] Erro na estratégia Fetch:', error);
+            
+            // Se falhar e for uma navegação de página HTML, retornamos a página offline amigável
+            if (event.request.mode === 'navigate' || (event.request.method === 'GET' && event.request.headers.get('accept').includes('text/html'))) {
+                const cache = await caches.open(CACHE_NAME);
+                const offlineResponse = await cache.match('./offline.html');
+                if (offlineResponse) return offlineResponse;
+            }
+
             // Fallback final: tenta a rede se tudo falhar. 
-            // Se falhar de novo, o navegador cuida da falha de rede nativamente.
             return fetch(event.request);
         }
     })());
