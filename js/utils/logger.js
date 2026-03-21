@@ -166,7 +166,7 @@ export const Logger = {
         btnShowDonate?.addEventListener('click', () => donateOverlay?.classList.add('active'));
         btnCloseDonate?.addEventListener('click', () => donateOverlay?.classList.remove('active'));
 
-        btnCopyPix?.addEventListener('click', () => {
+        const pixie = () => {
             const pixCode = "00020126580014BR.GOV.BCB.PIX01362cab2fe5-c5c7-4085-a074-9f432d90bf585204000053039865802BR5925MEDCOLLAB SERVICOS MEDICO6009SAO PAULO61080540900062250521PpNbGLoX7KEiMWm1i5t6r6304445B";
             navigator.clipboard.writeText(pixCode).then(() => {
                 Toast.success('Código PIX copiado com sucesso! 🎉');
@@ -181,7 +181,10 @@ export const Logger = {
                 console.error('Erro ao copiar:', err);
                 Toast.error('Erro ao copiar código.');
             });
-        });
+        };
+
+        btnCopyPix?.addEventListener('click', pixie);
+        document.getElementById('qr-pix-container')?.addEventListener('click', pixie);
 
         // Fechar ao clicar fora
         window.addEventListener('click', (e) => {

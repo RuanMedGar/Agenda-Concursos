@@ -155,12 +155,15 @@
                         class="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-sm border border-gray-100 mb-4 transition-all hover:shadow-md">
                         <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-primary/60 mb-4">Escaneie para
                             ajudar</p>
-                        <div class="relative p-3 bg-white border-2 border-primary/10 rounded-2xl mb-4 group">
+                        <div id="qr-pix-container" class="relative p-3 bg-white border-2 border-primary/10 rounded-2xl mb-4 group cursor-pointer active:scale-95 transition-all">
                             <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=00020126580014BR.GOV.BCB.PIX01362cab2fe5-c5c7-4085-a074-9f432d90bf585204000053039865802BR5925MEDCOLLAB SERVICOS MEDICO6009SAO PAULO61080540900062250521PpNbGLoX7KEiMWm1i5t6r6304445B"
                                 alt="QR Code Pix" class="w-[180px] h-[180px] rounded-lg">
                             <div
                                 class="absolute inset-0 flex items-center justify-center bg-white/80 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl">
-                                <span class="text-xs font-bold text-primary">PIX QR Code</span>
+                                <span class="text-xs font-bold text-primary flex flex-col items-center gap-1">
+                                    <i class="ph-bold ph-copy"></i>
+                                    Clique p/ copiar
+                                </span>
                             </div>
                         </div>
 
