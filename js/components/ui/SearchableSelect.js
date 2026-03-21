@@ -98,7 +98,6 @@ export class SearchableSelect {
 
     showDropdown() {
         this.filterDropdown(this.input.value);
-        this.dropdown.style.display = 'block';
     }
 
     hideDropdown() {
@@ -107,16 +106,13 @@ export class SearchableSelect {
     }
 
     filterDropdown(query) {
-        // Exige ao menos 3 caracteres para filtrar (se o usuário começou a digitar)
-        if (query.length > 0 && query.length < 3) {
-            this.dropdown.innerHTML = `
-                <div class="p-3 text-sm text-muted text-center" style="line-height: 1.2;">
-                    <i class="ph ph-keyboard" style="font-size: 1.2rem; opacity: 0.5; display: block; margin-bottom: 0.5rem;"></i>
-                    <div>Digite pelo menos 3 caracteres para buscar...</div>
-                </div>
-            `;
+        // Não exibe nada até termos pelo menos 3 caracteres
+        if (query.length < 3) {
+            this.dropdown.style.display = 'none';
             return;
         }
+
+        this.dropdown.style.display = 'block';
 
         const normalize = (str) => (str || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         const normQuery = normalize(query);
