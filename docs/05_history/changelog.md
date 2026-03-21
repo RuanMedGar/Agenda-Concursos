@@ -4,7 +4,6 @@
 ## v20260321 (Visual & UX Refinements)
 - Universalização de Filtros: Sistema de filtragem e busca padronizado para Certames, Instituições e Programas.
 - Filtros Minimizáveis: Agora é possível recolher os filtros para ganhar espaço em tela.
-- Consistência Semântica: Substituição do termo "Banca" por "Instituição".
 - Melhorias em Placeholders: Avisos de "não encontrado" mais claros em buscas vazias.
 - Layout Desktop Otimizado: Correção de scroll horizontal na página de Importação em Lote.
 - Filtragem de Favoritos: Filtro de certames usando ícone de estrela para favoritos.
