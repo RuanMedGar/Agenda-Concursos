@@ -381,7 +381,13 @@ export const NetworkService = {
 
         console.log(`[NetworkService] 🌐 Inicializando v2 (Bypass=${skipSignaling})...`);
         isCloudMode = false;
+        peerCount = 0; // Reset radical de contagem de pares para disparar contagem regressiva
         lastInitTime = Date.now();
+        
+        // Inicializa o alvo de isolamento imediatamente para que o modal de conexão tenha um timer
+        // Esse valor será refinado futuramente pelos métodos de sanidade da rede.
+        isolationTargetTime = Date.now() + 60000; 
+
         NetworkService.updateTimeline('nostr', 'searching', 'Iniciando Conexão de Rede...');
 
         // 1. Configura identidades baseadas no Trystero

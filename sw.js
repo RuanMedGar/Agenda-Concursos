@@ -122,7 +122,8 @@ self.addEventListener('install', event => {
             // Mapeamos para garantir que recursos externos sejam requisitados via CORS (evita Opaque Padding de 7MB)
             const requestsToCache = ASSETS_TO_CACHE.map(url => {
                 if (url.startsWith('http')) {
-                    return new Request(url, { mode: 'cors', credentials: 'omit' });
+                    // Removido 'credentials: omit' para máxima compatibilidade com CDNs variadas
+                    return new Request(url, { mode: 'cors' });
                 }
                 return url;
             });
@@ -170,7 +171,9 @@ self.addEventListener('fetch', event => {
             const fetchPromise = fetch(event.request.clone()).then(async (networkResponse) => {
                 // Bloqueamos o cache de respostas opacas para evitar padding de 7MB se o CORS falhar
                 // e garantimos que apenas 200 (OK) seja persistido.
-                if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
+                // Restauramos a compatibilidade com respostas opacas para evitar quebras de rede P2P (Signaling/Relays).
+                // O preenchimento de 7MB é preferível a um sistema com rede quebrada.
+                if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
                     if (!networkResponse.bodyUsed) {
                         const responseToCache = networkResponse.clone();
                         cache.put(event.request, responseToCache).catch(err => {
