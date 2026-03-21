@@ -117,8 +117,19 @@ self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME).then(cache => {
             console.log('[Service Worker] Fazendo o cache offline dos arquivos da app-shell...');
-            // Utilizamos catch aqui para continuarmos a instalação caso algum recurso falhe
-            return cache.addAll(ASSETS_TO_CACHE).catch(err => console.warn('Erro em alguns recursos do cache:', err));
+            
+            // Mapeamos para garantir que recursos externos sejam requisitados via CORS (evita Opaque Padding de 7MB)
+            const requestsToCache = ASSETS_TO_CACHE.map(url => {
+                if (url.startsWith('http')) {
+                    return new Request(url, { mode: 'cors', credentials: 'omit' });
+                }
+                return url;
+            });
+
+            return cache.addAll(requestsToCache).catch(err => {
+                console.warn('Erro ao carregar recursos para o cache offline:', err);
+                // Mesmo com erro em algum, prosseguimos para não travar o SW.
+            });
         })
     );
     self.skipWaiting();
@@ -156,7 +167,9 @@ self.addEventListener('fetch', event => {
 
             // Disparamos o fetch
             const fetchPromise = fetch(event.request.clone()).then(async (networkResponse) => {
-                if (networkResponse && networkResponse.status === 200) {
+                // Bloqueamos o cache de respostas opacas para evitar padding de 7MB se o CORS falhar
+                // e garantimos que apenas 200 (OK) seja persistido.
+                if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
                     if (!networkResponse.bodyUsed) {
                         const responseToCache = networkResponse.clone();
                         cache.put(event.request, responseToCache).catch(err => {
