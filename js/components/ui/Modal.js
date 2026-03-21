@@ -65,7 +65,7 @@ export class Modal {
 
         this._clearEvents(); // Remove eventos de modais anteriores
 
-        this.titleEl.textContent = title;
+        this.titleEl.innerHTML = title;
 
         // Suporte para String ou Elementos DOM no Body
         this.bodyEl.innerHTML = '';
@@ -134,7 +134,7 @@ export class Modal {
      * @param {string} title 
      */
     setTitle(title) {
-        if (this.titleEl) this.titleEl.textContent = title;
+        if (this.titleEl) this.titleEl.innerHTML = title;
     }
 
     /**
