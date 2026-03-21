@@ -43,7 +43,7 @@ export const P2P_QUARANTINE_DURATION_MS = 300000;   // 5 minutos de quarentena s
 export const P2P_QUORUM_SIZE = 3;                  // Quantidade de Supernodes para considerar dado "Safe" (Imune)
 
 // 🗳️ Regras de Votação (VotacaoService)
-export const VOTACAO_MINIMO_VOTOS = 2;             // Votos mínimos para conclusão
+export const VOTACAO_MINIMO_VOTOS = 3;             // Votos mínimos para conclusão (antes 5, agora 3)
 export const VOTACAO_EXPIRACAO_SEGUNDOS = 24 * 60 * 60; // 24 horas
 export const VOTACAO_QUORUM_CRIAR = 0.5;           // 50% + 1
 export const VOTACAO_QUORUM_EDITAR = 1 / 3;        // 33% (Mais fácil editar)

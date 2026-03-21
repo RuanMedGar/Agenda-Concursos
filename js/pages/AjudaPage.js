@@ -43,13 +43,13 @@ export class AjudaPage {
                         </div>
 
                         <div class="faq-item">
-                            <strong>As informações são atualizadas por quem?</strong>
-                            <p>Todos os dados são inseridos e atualizados pelos próprios usuários da comunidade médica, portanto devem ser sempre conferidos no edital. O autor não se responsabiliza pelas informações inseridas no site.</p>
+                            <strong>Como as informações são atualizadas?</strong>
+                            <p>Todos os dados são inseridos e atualizados pelos próprios usuários da comunidade médica. Você mesmo pode fazê-lo, assim como qualquer usuário. Portanto, sempre confira as informações no edital. O autor não se responsabiliza pelas informações inseridas no site.</p>
                         </div>
 
                         <div class="faq-item">
                             <strong>Posso usar sem internet?</strong>
-                            <p>Sim! Você consegue ver toda a sua agenda e checklists offline. Você pode até sugerir mudanças sem internet, mas elas só serão validadas quando você estiver online. A conexão também é necessária para receber atualizações de novos editais ou sincronizar com outros aparelhos.</p>
+                            <p>Sim! Você consegue ver toda a sua agenda e checklists offline. Você pode até sugerir mudanças sem internet, mas elas só serão enviadas para votação quando você estiver online. A conexão também é necessária para receber atualizações de novos editais ou sincronizar com outros aparelhos.</p>
                         </div>
 
                         <div class="faq-item">
@@ -89,7 +89,7 @@ export class AjudaPage {
                         <ul class="info-list">
                             <li>
                                 <span class="bullet text-primary">●</span>
-                                <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>5 votos</strong>. 🗳️</span>
+                                <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>3 votos</strong>. 🗳️</span>
                             </li>
                             <li>
                                 <span class="bullet text-primary">●</span>
