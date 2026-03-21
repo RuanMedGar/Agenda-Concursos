@@ -20,5 +20,28 @@
             "type": "image/png",
             "purpose": "any maskable"
         }
+    ],
+    "shortcuts": [
+        {
+            "name": "Minha Agenda",
+            "short_name": "Agenda",
+            "description": "Veja seu cronograma de provas",
+            "url": "./#/agenda",
+            "icons": [{ "src": "./assets/icons/logo192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Certames",
+            "short_name": "Certames",
+            "description": "Explore novos editais",
+            "url": "./#/certames",
+            "icons": [{ "src": "./assets/icons/logo192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Votações",
+            "short_name": "Votações",
+            "description": "Participe das decisões da rede",
+            "url": "./#/votacoes",
+            "icons": [{ "src": "./assets/icons/logo192.png", "sizes": "192x192" }]
+        }
     ]
 }

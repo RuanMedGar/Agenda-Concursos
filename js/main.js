@@ -119,6 +119,9 @@ class App {
             this.checkPendingChangelog();
 
             console.log('✅ Aplicação pronta.');
+            
+            // Finaliza o carregamento da SplashScreen (Esconde a sobreposição inicial)
+            document.getElementById('app-splash')?.classList.add('hidden');
         } catch (error) {
             console.error('❌ Erro fatídico ao inicializar:', error);
             Toast.error('Erro crítico ao carregar a aplicação. Tente recarregar a página.');
