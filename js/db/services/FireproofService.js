@@ -333,7 +333,8 @@ export const FireproofService = {
             try {
                 // Sincroniza CAR localmente através da nossa engine consolidada
                 const carBlob = new Blob([data], { type: 'application/car' });
-                await this.importFromCAR(carBlob);
+                await this.importFromCAR(carBlob, peerId);
+
                 console.log(`[P2P] ✅ Sincronia de delta concluída para ${meta.root}`);
 
                 // A própria reatividade nativa do subscribe() pegará a nova raiz e anunciará (se for inédita).
@@ -698,8 +699,9 @@ export const FireproofService = {
      * Usa @ipld/car (CarReader) para deserializar e insere os blocos via transaction.
      * @async
      * @param {Blob} carBlob - O arquivo CAR.
+     * @param {string|null} peerId - ID do peer de origem (para alertas do Sistema Imune).
      */
-    async importFromCAR(carBlob) {
+    async importFromCAR(carBlob, peerId = null) {
         if (!this.db) await this.init();
         await this.db.ready();
 
@@ -725,14 +727,58 @@ export const FireproofService = {
 
         // 3. Commit da transaction para persistir os blocos
         const roots = await reader.getRoots();
+        const currentHead = crdt.clock.head || [];
         await crdt.blockstore.commitTransaction(transaction, { head: roots }, { add: false, noLoader: true });
 
-        // 4. Aplicar o head do CAR como novo head do banco
+        // 4. Aplicar o head do CAR e validar documentos (Onda 2 - Filtro Zero)
         if (roots.length > 0) {
-            await crdt.clock.applyHead(roots, crdt.clock.head || []);
+            // Aplicar provisoriamente
+            await crdt.clock.applyHead(roots, currentHead);
+
+            try {
+                // Checar mudanças introduzidas por este CAR
+                // Nota: rows contêm {key, value} onde value é o documento real
+                const changes = await this.db.changes(currentHead, { limit: 500 });
+
+                const { IntegridadeService } = await import('./IntegridadeService.js');
+
+                for (const change of (changes.rows || [])) {
+                    const doc = change.value;
+                    const val = await IntegridadeService.validarSyncDoc(doc);
+                    
+                    if (!val.valido) {
+                        console.error(`[Ignifugus] 🛡️ SYNC REJEITADO: Dados inválidos detectados. Realizando rollback...`, val.motivo);
+                        
+                        // Reverter o Head para o estado anterior (Isola os blocos infectados)
+                        await crdt.clock.applyHead(currentHead, roots);
+                        
+                        // 🔥 Onda 3: Propagação de Anticorpos (Alertas)
+                        if (peerId) {
+                            NetworkService.broadcastAnomaly(peerId, 'bad_schema', doc?._id || roots[0].toString());
+                        }
+
+                        // Emitir alerta visual/Toast (P2P Immune System)
+
+                        window.dispatchEvent(new CustomEvent('p2p-sync-rejected', { 
+                            detail: { motivo: val.motivo, docId: doc?._id } 
+                        }));
+
+                        throw new Error(`Sync Infectado: ${val.motivo}`);
+                    }
+                }
+            } catch (fail) {
+                // Se falhou por causa da integridade ou erro no loop, o rollback já ocorreu ou deve ocorrer
+                if (fail.message.includes('Sync Infectado')) {
+                    throw fail;
+                }
+                // Rollback de segurança para erro genérico
+                await crdt.clock.applyHead(currentHead, roots);
+                throw fail;
+            }
         }
 
-        console.log(`[Ignifugus] ✅ CAR importado: ${roots.length} roots, ${blockCount} blocos restaurados.`);
+        console.log(`[Ignifugus] ✅ CAR importado e validado: ${roots.length} roots, ${blockCount} blocos.`);
+
     },
 
     /**

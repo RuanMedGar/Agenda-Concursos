@@ -17,23 +17,32 @@ import { PerfisDAO } from '../daos/PerfisDAO.js';
 import { NetworkService, peerCount } from './NetworkService.js';
 import { IntegridadeService } from './IntegridadeService.js';
 import { Toast } from '../../components/ui/Toast.js';
+import {
+    VOTACAO_MINIMO_VOTOS,
+    VOTACAO_EXPIRACAO_SEGUNDOS,
+    VOTACAO_QUORUM_CRIAR,
+    VOTACAO_QUORUM_EDITAR,
+    VOTACAO_QUORUM_DELETAR,
+    VOTACAO_ANTI_SPAM_LIMIT,
+    VOTACAO_ANTI_SPAM_WINDOW_MS
+} from '../../utils/constants.js';
+
+
 
 /**
- * Configuracoes padrao para o sistema de votacao.
- * @constant {Object}
- * @property {number} minimoVotos - Numero minimo de votos necessarios para que uma proposta seja conclusiva.
- * @property {number} percentualAprovacao - Percentual (0 a 1) de votos 'sim' necessarios para aprovacao.
- * @property {number} segundosExpiracao - Tempo de vida de uma proposta antes de ser considerada expirada.
+ * Configuracoes padrão para o sistema de votacao vindas de js/utils/constants.js.
  */
 const CONFIG_VOTACAO = {
-    minimoVotos: 2,
+    minimoVotos: VOTACAO_MINIMO_VOTOS,
     percentuais: {
-        criar: 0.5,     // 1/2
-        editar: 1 / 3,  // 1/3 exato
-        deletar: 2 / 3  // 2/3 exato
+        criar: VOTACAO_QUORUM_CRIAR,
+        editar: VOTACAO_QUORUM_EDITAR,
+        deletar: VOTACAO_QUORUM_DELETAR,
+        batch_criar: VOTACAO_QUORUM_CRIAR
     },
-    segundosExpiracao: 24 * 60 * 60 // 24 horas
+    segundosExpiracao: VOTACAO_EXPIRACAO_SEGUNDOS
 };
+
 
 /**
  * @namespace VotacaoService
@@ -44,14 +53,12 @@ const _lastActivity = {
     votos: []
 };
 
-const RATE_LIMIT_COUNT = 5;
-const RATE_LIMIT_WINDOW_MS = 60000; // 1 minuto
-
 function _isRateLimited(type) {
     const now = Date.now();
-    _lastActivity[type] = _lastActivity[type].filter(t => now - t < RATE_LIMIT_WINDOW_MS);
-    return _lastActivity[type].length >= RATE_LIMIT_COUNT;
+    _lastActivity[type] = _lastActivity[type].filter(t => now - t < VOTACAO_ANTI_SPAM_WINDOW_MS);
+    return _lastActivity[type].length >= VOTACAO_ANTI_SPAM_LIMIT;
 }
+
 
 function _recordActivity(type) {
     _lastActivity[type].push(Date.now());

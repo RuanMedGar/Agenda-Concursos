@@ -23,13 +23,30 @@ import {
     P2P_PROPOSAL_LIMIT_BYTES,
     P2P_HEARTBEAT_INTERVAL_MS,
     P2P_WAKEUP_GAP_LIMIT_MS,
-    P2P_RECONNECT_LOCKOUT_MS
+    P2P_RECONNECT_LOCKOUT_MS,
+    P2P_MAX_MPS,
+    P2P_RATE_LIMIT_WINDOW_MS,
+    P2P_QUARANTINE_DURATION_MS,
+    P2P_QUORUM_SIZE,
+    P2P_MAX_CONNECTIONS_MOBILE,
+    P2P_MAX_CONNECTIONS_DESKTOP,
+    P2P_DENSITY_SPLIT,
+    P2P_DENSITY_MERGE,
+    P2P_SUPERNODE_MIN_SPLIT
 } from '../../utils/constants.js';
+
+
 
 // ── Estado global ──────────────────────────────────────────────────────────
 export let isolationTargetTime = 0;
 let lastHeartbeat = Date.now();
 let heartbeatInterval = null;
+
+/** @type {Map<string, {count: number, lastWindow: number, quarantineUntil: number}>} Mapa de controle de spam por peer */
+const peerMutationStats = new Map();
+
+/** @type {Map<string, number>} Mapa de desconfiança por peer (Reputação) */
+const peerDistrustScore = new Map();
 
 /** @type {Object|null} Sala ativa do Trystero */
 export let room = null;
@@ -77,17 +94,7 @@ let onVoteReceived = () => { };
 let onSyncRequest = () => { };
 let onSyncResponse = () => { };
 
-// Limites de Conexão (Mobile Shield - Onda 1)
-const MAX_CONNECTIONS_LIGHT = 6;  // Limite para Tier 1 (Mobile)
-const MAX_CONNECTIONS_REGULAR = 12; // Limite para Tier 2
-
-// 🚧 Constantes de Saturação (Onda 2.1)
-const DENSITY_THRESHOLD_SPLIT = 25; // Limite para fragmentar o lobby
-const DENSITY_THRESHOLD_MERGE = 3;  // Limite para retornar ao lobby pai (fusão)
-const SUPERNODE_MIN_FOR_SPLIT = 1;  // Mínimo de supernodes para viabilizar um shard
-
-// 🛡️ Constantes de Quorum (Onda 2.2)
-const QUORUM_SIZE = 3;             // Quantidade de Supernodes para considerar dado "Safe"
+// 🛡️ Monitoramento de Quorum (Onda 2.2)
 const quorumTracker = new Map();   // Rastreamento: rootCID -> Set(peerIds de Supernodes)
 
 // ── NetworkService ─────────────────────────────────────────────────────────
@@ -111,6 +118,98 @@ export const NetworkService = {
         }
 
         return true;
+    },
+
+    /**
+     * Verifica se um peer excedeu o limite de mensagens e deve entrar em quarentena.
+     * @private
+     * @param {string} peerId 
+     * @returns {boolean} True se o peer estiver bloqueado.
+     */
+    _checkRateLimit(peerId) {
+        const now = Date.now();
+        let stats = peerMutationStats.get(peerId);
+
+        if (!stats) {
+            stats = { count: 0, lastWindow: now, quarantineUntil: 0 };
+            peerMutationStats.set(peerId, stats);
+        }
+
+        // 1. Verifica se já está em quarentena
+        if (stats.quarantineUntil > now) {
+            return true;
+        }
+
+        // 2. Reseta a janela de tempo se necessário
+        if (now - stats.lastWindow > P2P_RATE_LIMIT_WINDOW_MS) {
+            stats.count = 0;
+            stats.lastWindow = now;
+        }
+
+        // 3. Incrementa e verifica estouro
+        stats.count++;
+        if (stats.count > P2P_MAX_MPS) {
+            stats.quarantineUntil = now + P2P_QUARANTINE_DURATION_MS;
+            console.warn(`[NetworkService] 🛡️ Peer ${peerId} entrou em QUARENTENA por excesso de mensagens (${stats.count} mutações na janela).`);
+            
+            // 🔥 Onda 3: Alertas de Anticorpos
+            this.broadcastAnomaly(peerId, 'spam', `mps-${stats.count}`);
+
+            // Notifica a UI se possível (Toast via evento)
+
+            window.dispatchEvent(new CustomEvent('p2p-quarantine', { 
+                detail: { peerId, duration: P2P_QUARANTINE_DURATION_MS } 
+            }));
+            
+            return true;
+        }
+
+        return false;
+    },
+
+    /**
+     * Reporta uma anomalia detectada para a rede (Onda 3).
+     * @param {string} targetPeerId - Peer problemático.
+     * @param {'spam'|'bad_schema'} type - Tipo de erro.
+     * @param {string} proof - CID ou evidência do erro.
+     */
+    broadcastAnomaly(targetPeerId, type, proof) {
+        if (!targetPeerId) return;
+        const payload = { targetPeerId, type, proof, reporter: selfId, id: `abc-${Date.now()}` };
+        
+        const s = this._senders;
+        if (room && s.alert.primary) s.alert.primary(payload);
+        if (roomTorrent && s.alert.torrent) s.alert.torrent(payload);
+        if (roomBridge && s.alert.bridge) s.alert.bridge(payload);
+        
+        // console.log(`[NetworkService] 📢 Reportando anomalia via P2P: ${targetPeerId} (${type})`);
+    },
+
+    /**
+     * Inicia uma consulta de consenso para validar um dado suspeito (Onda 4).
+     * @param {string} docId 
+     * @param {string} cid 
+     */
+    broadcastValidationQuery(docId, cid) {
+        const payload = { docId, cid, id: `qry-${Date.now()}` };
+        const s = this._senders;
+        if (room && s.verify.primary) s.verify.primary(payload);
+        if (roomTorrent && s.verify.torrent) s.verify.torrent(payload);
+    },
+
+    /**
+     * Responde a uma consulta de validação de outro peer.
+     * @param {string} targetPeerId 
+     * @param {Object} response 
+     */
+    sendValidationResult(targetPeerId, response) {
+        const s = this._senders;
+        if (!peersMap[targetPeerId]) return;
+        const peer = peersMap[targetPeerId];
+        const key = peer.roomType === 'primary' ? 'primary' : (peer.roomType === 'torrent' ? 'torrent' : 'bridge');
+        
+        if (key === 'primary' && s.verifyRes.primary) s.verifyRes.primary(response, targetPeerId);
+        if (key === 'torrent' && s.verifyRes.torrent) s.verifyRes.torrent(response, targetPeerId);
     },
 
     /**
@@ -156,9 +255,10 @@ export const NetworkService = {
 
         // Caso 1: SPLIT (Fragmentação de Lobby)
         // Regra de Veto: Só fragmenta se houver pelo menos 1 supernode (âncora)
-        if (recommendation === 'split' && !activeShard && supernodeCount >= SUPERNODE_MIN_FOR_SPLIT) {
+        if (recommendation === 'split' && !activeShard && supernodeCount >= P2P_SUPERNODE_MIN_SPLIT) {
             const shardId = (this._hash(selfId) % 2) + 1;
             activeShard = `shard-${shardId}`;
+
 
             // console.warn(`[Sharding] 💠 Lobby saturado! Migrando para ${activeShard}`);
             return this.reconnect();
@@ -216,11 +316,12 @@ export const NetworkService = {
 
         let recommendation = 'stay';
 
-        if (density >= DENSITY_THRESHOLD_SPLIT) {
+        if (density >= P2P_DENSITY_SPLIT) {
             recommendation = 'split';
-        } else if (density <= DENSITY_THRESHOLD_MERGE) {
+        } else if (density <= P2P_DENSITY_MERGE) {
             recommendation = 'merge';
         }
+
 
         const info = { density, supernodeCount, recommendation };
         // console.log(`[Network Service] 📊 Densidade: ${density}, Supernodes: ${supernodeCount}, Recomendação: ${recommendation}`);
@@ -291,10 +392,10 @@ export const NetworkService = {
         const acks = quorumTracker.get(root);
         acks.add(peerId);
 
-        // console.log(`[Oedipa] ✅ QuorumACK recebido de ${peerId} para ${root}. Total: ${acks.size}/${QUORUM_SIZE}`);
+        // console.log(`[Oedipa] ✅ QuorumACK recebido de ${peerId} para ${root}. Total: ${acks.size}/${P2P_QUORUM_SIZE}`);
 
-        if (acks.size === QUORUM_SIZE) {
-            // console.warn(`[Oedipa] 🏆 QUORUM ALCANÇADO: A raiz ${root} está protegida por ${QUORUM_SIZE} Supernodes.`);
+        if (acks.size === P2P_QUORUM_SIZE) {
+            // console.warn(`[Oedipa] 🏆 QUORUM ALCANÇADO: A raiz ${root} está protegida por ${P2P_QUORUM_SIZE} Supernodes.`);
             window.dispatchEvent(new CustomEvent('p2p-quorum-reached', { detail: { root } }));
         }
     },
@@ -308,7 +409,7 @@ export const NetworkService = {
         const acks = quorumTracker.get(root);
         const count = acks ? acks.size : 0;
         return {
-            reached: count >= QUORUM_SIZE,
+            reached: count >= P2P_QUORUM_SIZE,
             count
         };
     },
@@ -626,7 +727,15 @@ export const NetworkService = {
 
         const [sendShardControl, receiveShardControl] = r.makeAction('shd-ctrl');
 
+        // 🛡️ Alertas de Segurança (Anticorpos)
+        const [sendAlert, receiveAlert] = r.makeAction('alrt-anom');
+        const [sendVerify, receiveVerify] = r.makeAction('qry-val');
+        const [sendVerifyRes, receiveVerifyRes] = r.makeAction('res-val');
+
+
         // 🌉 Bypass Signaling: Relay de sinais WebRTC (Offers/Answers) via P2P
+
+
         const [sendP2PSignal, receiveP2PSignal] = r.makeAction('p2p-signal');
 
         // Registro de Senders dinâmicos para suportar Single-Channel Survivor
@@ -642,9 +751,13 @@ export const NetworkService = {
                 fpChunk: { primary: null, torrent: null, bridge: null },
                 fpAck: { primary: null, torrent: null, bridge: null },
                 shardControl: { primary: null, torrent: null, bridge: null },
+                alert: { primary: null, torrent: null, bridge: null },
+                verify: { primary: null, torrent: null, bridge: null },
+                verifyRes: { primary: null, torrent: null, bridge: null },
                 p2pSignal: { primary: null, torrent: null, bridge: null }
             };
         }
+
 
         const s = this._senders;
         let key = 'primary';
@@ -661,6 +774,9 @@ export const NetworkService = {
         s.fpChunk[key] = sendDeltaChunk;
         s.fpAck[key] = sendAck;
         s.shardControl[key] = sendShardControl;
+        s.alert[key] = sendAlert;
+        s.verify[key] = sendVerify;
+        s.verifyRes[key] = sendVerifyRes;
         s.p2pSignal[key] = sendP2PSignal;
 
         // --- Interface Pública Unificada (Dispatcher) ---
@@ -830,12 +946,13 @@ export const NetworkService = {
             const acks = quorumTracker.get(root);
             acks.add(peerId);
 
-            console.log(`[Oedipa] ✅ QuorumACK recebido de ${peerId} para ${root}. Total: ${acks.size}/${QUORUM_SIZE}`);
+            console.log(`[Oedipa] ✅ QuorumACK recebido de ${peerId} para ${root}. Total: ${acks.size}/${P2P_QUORUM_SIZE}`);
 
-            if (acks.size === QUORUM_SIZE) {
-                console.warn(`[Oedipa] 🏆 QUORUM ALCANÇADO: A raiz ${root} está protegida por ${QUORUM_SIZE} Supernodes.`);
+            if (acks.size === P2P_QUORUM_SIZE) {
+                console.warn(`[Oedipa] 🏆 QUORUM ALCANÇADO: A raiz ${root} está protegida por ${P2P_QUORUM_SIZE} Supernodes.`);
                 window.dispatchEvent(new CustomEvent('p2p-quorum-reached', { detail: { root } }));
             }
+
         });
 
         // 🌉 Bypass Signaling: Relay de sinais WebRTC (Offers/Answers) via P2P
@@ -857,6 +974,8 @@ export const NetworkService = {
 
         receiveProposal((data, peerId) => {
             if (!this._isMessageNew(data)) return;
+            if (this._checkRateLimit(peerId)) return; // 🛡️ Rate Limiting
+
             const payloadSize = JSON.stringify(data).length;
             if (payloadSize > P2P_PROPOSAL_LIMIT_BYTES) return;
 
@@ -884,6 +1003,7 @@ export const NetworkService = {
 
         receiveVote((data, peerId) => {
             if (!this._isMessageNew(data)) return;
+            if (this._checkRateLimit(peerId)) return; // 🛡️ Rate Limiting
 
             // 🌉 Bridge Forwarding (Onda 3.2)
             if (type === 'bridge' && room) {
@@ -897,13 +1017,79 @@ export const NetworkService = {
 
             onVoteReceived(data, peerId);
         });
-        receiveSyncReq((data, peerId) => onSyncRequest(data, peerId));
-        receiveSyncRes((data, peerId) => onSyncResponse(data, peerId));
+        receiveSyncReq((data, peerId) => {
+            if (this._checkRateLimit(peerId)) return; // 🛡️ Rate Limiting
+            onSyncRequest(data, peerId);
+        });
+        receiveSyncRes((data, peerId) => {
+            if (this._checkRateLimit(peerId)) return; // 🛡️ Rate Limiting
+            onSyncResponse(data, peerId);
+        });
         receiveProposalCancel((data, peerId) => {
             if (this.onProposalCancelReceived) this.onProposalCancelReceived(data, peerId);
         });
 
+        receiveAlert((data, peerId) => {
+            if (!this._isMessageNew(data)) return;
+            const { targetPeerId, type, proof } = data;
+            
+            // console.warn(`[NetworkService] 🛡️ Alerta de Anticorpo: Peer ${targetPeerId} reportado por ${peerId} (Motivo: ${type}).`);
+
+            let score = peerDistrustScore.get(targetPeerId) || 0;
+            score++;
+            peerDistrustScore.set(targetPeerId, score);
+
+            // Consenso de Banimento: Se 3 peers repudiam um peer, isolamos permanentemente na sessão
+            if (score >= 3) {
+                console.error(`[NetworkService] 🛡️ BANIMENTO POR CONSENSO: Peer ${targetPeerId} removido da malha de confiança.`);
+                
+                // Força quarentena longa (24h)
+                let stats = peerMutationStats.get(targetPeerId) || { count: 0, lastWindow: Date.now(), quarantineUntil: 0 };
+                stats.quarantineUntil = Date.now() + (24 * 60 * 60 * 1000);
+                peerMutationStats.set(targetPeerId, stats);
+
+                window.dispatchEvent(new CustomEvent('p2p-peer-banned', { 
+                    detail: { peerId: targetPeerId, reason: 'consenso_antimalicioso' } 
+                }));
+            }
+            
+            // Gossip do alerta
+            this._forwardGossip('alert', data);
+        });
+
+        receiveVerify(async (data, peerId) => {
+            const { docId, cid } = data;
+            // console.log(`[NetworkService] 🔍 Recebida solicitação de auditoria para ${docId} de ${peerId}`);
+            
+            try {
+                const { FireproofService } = await import('./FireproofService.js');
+                const { IntegridadeService } = await import('./IntegridadeService.js');
+                
+                // Busca o doc localmente para auditar
+                const doc = await FireproofService.db.get(docId);
+                const val = await IntegridadeService.validarSyncDoc(doc);
+                
+                this.sendValidationResult(peerId, { 
+                    docId, 
+                    isValid: val.valido, 
+                    reason: val.motivo,
+                    isSupernode: DeviceUtils.getDeviceTier() >= 2 
+                });
+            } catch (e) {
+                // Se não temos o doc, não respondemos
+            }
+        });
+
+        receiveVerifyRes((data, peerId) => {
+            // Repassa para o IntegridadeService que orquestra o quórum de cura
+            import('./IntegridadeService.js').then(m => {
+                m.IntegridadeService.processarResultadoAuditoria(data, peerId);
+            });
+        });
+
         // 🌉 Bypass Signaling: Controle de Shard via P2P (Onda 3.2)
+
+
         receiveShardControl((data, peerId) => {
             if (data.action === 'merge_suggested' && activeShard) {
                 const peer = peersMap[peerId];
@@ -920,8 +1106,9 @@ export const NetworkService = {
             const supernodeCount = Object.values(peersMap).filter(p => p.isSupernode).length;
 
             // Mobile Shield: Proteção contra sobrecarga de conexão em celulares
-            if (localTier === 1 && peerCount >= MAX_CONNECTIONS_LIGHT) {
+            if (localTier === 1 && peerCount >= P2P_MAX_CONNECTIONS_MOBILE) {
                 const isRemoteSupernode = payload?.isSupernode || (payload?.hardware?.tier >= 2);
+
 
                 // Caso 1: Novo peer é um Supernode -> Sacrificamos um nó fraco para abrir vaga
                 if (isRemoteSupernode) {
@@ -993,7 +1180,8 @@ export const NetworkService = {
         r.onPeerJoin((peerId) => {
             // Verificação de limite síncrona antes do handshake pesado
             const tier = DeviceUtils.getDeviceTier();
-            const limit = tier === 1 ? MAX_CONNECTIONS_LIGHT : (tier === 2 ? MAX_CONNECTIONS_REGULAR : 999);
+            const limit = tier === 1 ? P2P_MAX_CONNECTIONS_MOBILE : (tier === 2 ? P2P_MAX_CONNECTIONS_DESKTOP : 999);
+
 
             if (peerCount >= limit) {
                 console.log(`[NetworkService] 🛑 Limite de conexões (${limit}) atingido para Tier ${tier}. Aguardando handshake para decidir evicção.`);

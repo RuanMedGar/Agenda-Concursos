@@ -14,6 +14,10 @@ import { verificarCiclo } from '../../utils/validators.js';
 import { DOC_PAYLOAD_LIMIT_BYTES } from '../../utils/constants.js';
 import { SchemaValidation } from '../../utils/schemaValidation.js';
 
+/** @type {Map<string, {badVotes: number, supernodes: number, responders: Set}>} Controle de auditoria em curso */
+const auditTracker = new Map();
+
+
 export const IntegridadeService = {
     /**
      * Verifica se uma entidade pode ser deletada ou se a operacao deve ser bloqueada.
@@ -94,6 +98,71 @@ export const IntegridadeService = {
 
         return { valido: true };
     },
+
+    /**
+     * Valida um documento recebido via sincronização P2P (Filtro Zero).
+     * @param {Object} doc - O documento completo a ser validado.
+     * @returns {Promise<{valido: boolean, motivo?: string}>}
+     */
+    async validarSyncDoc(doc) {
+        if (!doc) return { valido: true };
+        
+        // Ignora documentos internos do Fireproof ou CouchDB (metadados)
+        if (doc._id && doc._id.startsWith('_')) return { valido: true };
+
+        // Se não tem tipo, é suspeito mas pode ser legado. 
+        if (!doc.type) return { valido: true };
+
+        // Reutiliza a lógica central de validação (Schema + Tamanho + Unicidade)
+        return await this.validarDados(doc.type, 'criar', doc, doc._id);
+    },
+
+    /**
+     * Processa um voto de auditoria vindo da rede (Onda 4).
+     * @param {Object} data 
+     * @param {string} peerId 
+     */
+    async processarResultadoAuditoria(data, peerId) {
+        const { docId, isValid, isSupernode } = data;
+        if (isValid) return; // Silencioso se o peer achar que está tudo bem
+
+        let report = auditTracker.get(docId) || { badVotes: 0, supernodes: 0, responders: new Set() };
+        if (report.responders.has(peerId)) return;
+
+        report.responders.add(peerId);
+        report.badVotes++;
+        if (isSupernode) report.supernodes++;
+
+        auditTracker.set(docId, report);
+
+        // Algoritmo de Consenso de Cura: 
+        // 3 votos ruins OU 1 Supernode + 2 normais.
+        if (report.badVotes >= 3 || (report.supernodes >= 1 && report.badVotes >= 2)) {
+            console.error(`[Sistema Imune] 🧬 CONSENSO DE INFECÇÃO: Executando extirpação para ${docId}`);
+            await this.executarCura(docId);
+            auditTracker.delete(docId); // Limpa após curar
+        }
+    },
+
+    /**
+     * Executa a remoção física do vírus/spam.
+     * @param {string} docId 
+     */
+    async executarCura(docId) {
+        try {
+            const { FireproofService } = await import('./FireproofService.js');
+            // Remove dos índices via Tombstone (Fireproof Nativo)
+            await FireproofService.del(docId);
+            
+            window.dispatchEvent(new CustomEvent('p2p-healed', { 
+                detail: { docId, timestamp: Date.now() } 
+            }));
+        } catch (e) {
+            console.error(`[Cura] Falha ao curar doc ${docId}:`, e);
+        }
+    },
+
+
 
     /**
      * BLOQUEIA se houver certames vinculados.

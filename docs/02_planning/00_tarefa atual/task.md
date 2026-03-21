@@ -30,10 +30,11 @@ Implementar uma camada de proteção distribuída para o Agenda Residência, cap
 - [x] Criação da branch `feat/immune-system-p2p`.
 - [x] Refinamento do plano de planejamento (`05_sistema_imune_p2p.md`).
 - [x] Recuperação e atualização da documentação de tarefa.
-- [ ] Implementação de Rate Limiting (Onda 1).
-- [ ] Validação Básica de Schema em propostas P2P.
-- [ ] Implementação de Quarentena para peers ruidosos.
-- [ ] Validação Completa de Blocos CAR (Onda 2).
+- [x] Implementação de Rate Limiting (Onda 1).
+- [x] Validação Básica de Schema em propostas P2P (Onda 2).
+- [x] Alertas de Anomalia e Reputação (Onda 3).
+- [x] Autocura por Consenso (Onda 4).
+
 
 ## 📌 Critério de Aceite
 - Surtos de inserção (>10 itens/30s) de um único peer são bloqueados.

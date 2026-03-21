@@ -73,11 +73,37 @@ class App {
             // Inicializa o roteador para lidar com navegacao via #hash
             this.router = new Router();
 
-            // Inicia o observador de notificações/badges pendentes
+            // Iniciar o observador de notificações/badges pendentes
             BadgeService.init();
+
+            // 🛡️ Sistema Imune: Notificações de Quarentena
+            window.addEventListener('p2p-quarantine', (e) => {
+                const { peerId, duration } = e.detail;
+                const minutes = Math.round(duration / 60000);
+                Toast.warning(`⚠️ Peer ${peerId.slice(0, 6)} em quarentena por ${minutes} min (excesso de dados).`, 5000);
+            });
+
+            window.addEventListener('p2p-sync-rejected', (e) => {
+                const { motivo, docId } = e.detail;
+                Toast.error(`🛡️ Rede Protegida: Sync bloqueado (${motivo})`, 6000);
+            });
+
+            window.addEventListener('p2p-peer-banned', (e) => {
+                const { peerId, reason } = e.detail;
+                Toast.error(`🚫 Peer ${peerId.slice(0, 6)} banido por consenso da rede.`, 8000);
+            });
+
+            window.addEventListener('p2p-healed', (e) => {
+                const { docId } = e.detail;
+                Toast.success(`🧬 Autocura: Dados maliciosos expurgados (${docId.slice(0, 8)}).`, 4000);
+            });
+
+
+
 
             // Gerencia os FABs (Floating Action Buttons) globais para Mobile
             UIHelpers.initFABs(this);
+
 
             // Sincronia via URL (?sync=ABCDEF) - Suporte a QR Code Nativo
             this.checkSyncToken();
