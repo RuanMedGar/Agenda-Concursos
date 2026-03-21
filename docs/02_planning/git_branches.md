@@ -1,12 +1,17 @@
 # 🌿 Mapa de Branches (Auditado)
-*Sincronizado: 2026-03-05 04:05:00Z*
+*Sincronizado: 2026-03-21 14:55:00Z*
 
 ## 🏆 Branch Principal
-- **`main`**: SSOT do código de produção (Trystero Modular v0.22.0 + Fireproof v0.24).
+- **`main`**: SSOT do código de produção (Refinamentos Visuais + Unicidade de Instância + P2P Sharding V3).
+- **`main-v2-legacy`**: Versão estável anterior à incorporação do Sharding e Refinamento de UI de Março/2026.
 
 ## 🚀 Desenvolvimento Ativo e Features
+- **`feat/p2p-sharding-v3-clean`**: Implementação da Onda 3 (Sharding Determinístico e Bypass Signaling).
+- **`feat/unicidade-instancia`**: (Mergeado em main) Proteção contra múltiplas abas via Web Locks.
+- **`feat/visual-refinements`**: (Mergeado em main) Unificação de filtros e padronização visual.
+- **`feature/IA-batch-v2`**: Evolução do parser de editais com maior granularidade.
 - **`feat/fireproof-supabase-resilience`**: Integração de persistência Cloud para nós isolados.
-- **`feature/batch-ia-parser`**: Cadastro massivo e IA parser (Issue 10).
+- **`feat/redesign-minha-agenda`**: Reestruturação da UI da página de Agenda pessoal.
 
 ## 🧪 Experimentos e POCs
 - **`poc/fireproof-trystero-adapter`**: Testes de integração de transporte.
@@ -19,12 +24,11 @@
 - **`archive/manual-backup-json`**: Backup legado do Perfil.
 - **`archive/testing-p2p`**: Conclusões de testes de autorização.
 - **`archive/procedimento-logo`**: Rotina de Canvas para Branding.
-- **`main-pre-consolidation`**: Estado pré-fusão de Março.
+- **`archive/implemented-issues`**: Lista de issues resolvidas em ciclos anteriores.
 
-## ⛈️ Conflitos e Recuperação (Auditados)
+## ⛈️ Conflitos e Recuperação
 - **`corrompida`**: Snapshot de estado inconsistente.
+- **`main-broken`**: Estado pós-conflito de Março.
 
 ---
-
---- 
 [« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](../technical/arquitetura.md) | [🔥 Fireproof](../technical/fireproof.md) | [🧲 Trystero](../technical/trystero.md) | [🤖 Guia da IA](../process/GUIA_IA.md)
