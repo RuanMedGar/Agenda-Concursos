@@ -11,11 +11,8 @@
 
 ---
 ## v20260315 (Arquitetura Modular & Cleanup)
-- Reorganização Estrutural: Componentes divididos em /ui e /features para melhor manutenção.
-- Arquitetura CSS: Sistema modular segmentado em 5 camadas (Base, Layout, etc).
 - Identidade Visual: Uso da paleta Azure Professional e tipografia Atkinson Hyperlegible.
 - Limpeza Global: Remoção de arquivos de conflito e migração da infraestrutura Supabase.
-- Core Cleanup: Refatoração no main.js e controladores usando PageUtils.
 
 ---
 ## v20260313 (Batch Import & PPI Consistency)
