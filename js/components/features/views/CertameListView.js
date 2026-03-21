@@ -135,6 +135,9 @@ export const CertameListView = {
                             ${isSeguindo ? '★' : '☆'}
                         </button>
                         <span>${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}</span>
+                        ${c.createdAt && (new Date() - new Date(c.createdAt)) < 7 * 24 * 60 * 60 * 1000 ? `
+                            <span class="badge criar" style="font-size: 0.6rem; padding: 2px 4px; margin-left: 4px;">NOVO</span>
+                        ` : ''}
                     </div>
                 </td>
                 <td>
@@ -186,7 +189,12 @@ export const CertameListView = {
                         <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}">
                             ${isSeguindo ? '★' : '☆'}
                         </button>
-                        <div class="mobile-card-title">${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}</div>
+                        <div class="mobile-card-title">
+                            ${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}
+                            ${c.createdAt && (new Date() - new Date(c.createdAt)) < 7 * 24 * 60 * 60 * 1000 ? `
+                                <span class="badge criar" style="font-size: 0.55rem; padding: 1px 3px; margin-left: 4px; vertical-align: middle;">NOVO</span>
+                            ` : ''}
+                        </div>
                     </div>
                     <div class="kebab-menu" onclick="event.stopPropagation()">
                         <button class="kebab-trigger">⋮</button>
