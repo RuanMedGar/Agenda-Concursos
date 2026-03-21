@@ -1,22 +1,41 @@
-# 12 - 🎨 UX/UI: Implementar Skeleton Loaders globais (Substitutos para Loading Spinners)
+# 12 - 🎨 UX/UI: Implementar Skeleton Loaders e Estados Vazios (Padrão Local-First)
 
-**Labels:** `ux`, `frontend`, `enhancement`
+**Labels:** `ux`, `frontend`, `local-first`, `p2p`
 
 ## Qual a motivação desta funcionalidade?
-No desenvolvimento do modal Multi-Dispositivo (P2P), introduzimos um **Skeleton Loader** para o contêiner da Câmera (QR Code Scanner).
-Essa abordagem provou ser excelente para prevenir quebras brutais na interface (**Cumulative Layout Shift - CLS**) — ou seja, os elementos pulando na tela enquanto um componente assíncrono carrega.
+Em uma arquitetura **Local-First** com IndexedDB (Fireproof) e P2P (Trystero), o carregamento de dados costuma ser quase instantâneo. No entanto, em dois cenários críticos, a interface ainda apresenta fricção:
+1.  **Sincronização Inicial (Novo Usuário)**: Quando o banco está sendo populado via rede P2P pela primeira vez, a tela pode parecer travada ou vazia.
+2.  **Sincronização Ativa (Novos Objetos)**: A interface "pisca" quando novos objetos chegam via rede (Trystero), indicando re-renders bruscos. Skeletons podem servir como placeholders para itens em processamento.
+3.  **Transição de Página (CLS)**: Mesmo com dados rápidos, o tempo de montagem do DOM pode causar "saltos" visuais indesejáveis.
 
-Atualmente, na nossa listagem de Instituições, Certames, Programas e Votações, ainda não temos uma tratativa moderna de *Skeleton Screen* durante os poucos milissegundos que o banco de dados IndexedDB/Fireproof leva para processar e renderizar as Listas. O aplicativo pode se comportar de maneira abrupta ao trocar de tela.
+O objetivo é substituir o "espaço vazio" por uma estrutura fantasma leve (*Skeleton*) que se transforma em um Estado Vazio rico (*Empty State*) se não houver registros.
 
-## Requisitos e Proposta de Implementação
-1. **Auditoria Visual**: Identificar todos os locais da aplicação principal (Tabelas, Cards em telas Mobile) e modais em que hoje a tela é montada com um "espaço vazio" ou dá "pulinhos" durante a transição de rota.
-2. **Definir um Padrão CSS**: 
-   - Criar uma classe utilitária global (ex: `.skeleton-pulse`) em `index.css` utilizando animações suaves de `opacity`.
-3. **Refatorar as Rotas da App**:
-   - Injetar no fluxo do `Router.js` ou nas *Pages* (`ProgramasPage`, `CertamesPage`) uma injeção de `HTML` estático (falso) que simule as linhas das tabelas em um tom cinza acinzentado, antes do Service principal (*FireproofDAO*) terminar o carregamento e retornar o `.render()`.
-4. **Resolução em Dispositivos Móveis**:
-   - Como nossa Issue `#29` vai refatorar as tabelas para Cards no Mobile, o Skeleton Loader deve primeiro simular o Card Mobile nesses cenários.
+## Plano de Implementação
+
+### 1. Sistema de Animação Soft
+- Criar a classe utilitária `.skeleton-pulse` em `css/base/animations.css`.
+- Utilizar os tokens de cor `--slate-100` e `--slate-200` para garantir harmonia com o restante do sistema médico.
+- A animação deve ser sutil (`opacity: 0.5` a `1`).
+
+### 2. Skeletons como "Layout Shell"
+Identificar e refatorar as visualizações principais para renderizar uma "shell" leve antes do carregamento final:
+- **Tabelas (Desktop)**: Renderizar 5 linhas de placeholders cinzas.
+- **Grids/Cards (Mobile)**: Simular a silhueta dos cards já refatorados.
+- **Detalhes/Modais**: Placeholder para títulos e parágrafos.
+
+### 3. Estados Vazios (Empty States)
+Se o carregamento completar e o resultado for zero registros, exibir um componente UI informativo:
+- **Ilustração Simples** (usando ícones Phospor grandes com opacidade reduzida).
+- **Chamada de Ação (CTA)**: "Nenhum certame encontrado. Clique no '+' para adicionar o primeiro." (Aumenta o engajamento de novos usuários).
+
+### 4. Lógica de "Grace Period" (Opcional)
+Para evitar o "flicker" de skeletons que aparecem e somem em menos de 100ms:
+- Só exibir o skeleton se a operação assíncrona do banco levar mais de **150ms** (utilizando `Promise.race`).
 
 ## Critérios de Aceite
-- [ ] Listagem de Instituições carrega com Skeleton de Tabela no desktop e Skeleton Card no Mobile.
-- [ ] Troca de páginas / Rotas não possui mais esticões repentinos na UI visual perceptível para os usuários (Zero CLS).
+- [ ] Listagem de Instituições e Certames possui transição suave via Skeleton.
+- [ ] Usuários novos sem nenhum dado veem um Estado Vazio informativo com CTA Claro.
+- [ ] Zero "pulos" visuais (CLS) durante o carregamento inicial da página.
+
+## Riscos
+- Introduzir complexidade desnecessária se o custo de renderizar o skeleton for maior que a renderização direta. A implementação deve ser extremamente leve e em puro HTML/CSS.

@@ -38,6 +38,7 @@ import { VagasForm } from '../components/features/forms/VagasForm.js';
 import { PerfilForm } from '../components/features/forms/PerfilForm.js';
 import { CertameDetailView } from '../components/features/views/CertameDetailView.js';
 import { CertameListView } from '../components/features/views/CertameListView.js';
+import { UIStates } from '../utils/uiStates.js';
 
 export class CertamesPage {
     constructor() {
@@ -55,6 +56,7 @@ export class CertamesPage {
         };
         this.etapasConcluidasGlobal = new Set();
         this.votacoesRenderer = new VotacoesPage();
+        this._isSyncing = false;
 
         // Maps para otimização de renderização (Bulk Fetch)
         this.instituicoesMap = new Map();
@@ -71,7 +73,9 @@ export class CertamesPage {
 
     async mount(container, params = {}) {
         this.container = container;
-        PageUtils.renderState(this.container, 'loading');
+        
+        // Renderiza estrutura Shell (Skeletons no renderContainer)
+        await this.render(this.container);
 
         try {
             await this._carregarDados();
@@ -89,13 +93,31 @@ export class CertamesPage {
                 this.selectedCertameId = params.id;
                 await this.renderCertameDetails(params.id);
             } else {
-                await this.render(this.container);
+                await this.renderList();
                 this.bindEvents();
             }
 
             this.unsubscribe = FireproofService.subscribe(() => this.refresh());
+
+            // Listeners de Sync P2P
+            this._onSyncStart = () => {
+                this._isSyncing = true;
+                this.renderList();
+            };
+            this._onSyncEnd = () => {
+                this._isSyncing = false;
+                this.refresh();
+            };
+            window.addEventListener('sync-started', this._onSyncStart);
+            window.addEventListener('sync-finished', this._onSyncEnd);
+
         } catch (error) {
-            this.container.innerHTML = `<div class="empty-state"><p class="text-danger">Erro: ${error.message}</p></div>`;
+            console.error(error);
+            this.container.innerHTML = UIStates.emptyState({
+                title: 'Erro ao carregar',
+                message: error.message,
+                icon: 'ph ph-warning-octagon'
+            });
         }
     }
 
@@ -214,17 +236,16 @@ export class CertamesPage {
 
 
     unmount() {
-        if (this.unsubscribe) {
-            this.unsubscribe();
-        }
+        if (this.unsubscribe) this.unsubscribe();
+        window.removeEventListener('sync-started', this._onSyncStart);
+        window.removeEventListener('sync-finished', this._onSyncEnd);
     }
 
     async refresh() {
         if (!this.container) return;
         try {
             await this._carregarDados();
-            await this.render(this.container);
-            this.bindEvents();
+            await this.renderList();
         } catch (e) {
             console.warn('Erro ao atualizar certames em background:', e);
         }
@@ -242,7 +263,9 @@ export class CertamesPage {
         container.innerHTML = `
             <div class="page-header">
                 <div>
-                    <h1 class="page-title">📅 Lista de Certames</h1>
+                    <h1 class="page-title font-heading flex items-center gap-3">
+                        <i class="ph-fill ph-calendar text-primary"></i> Lista de Certames
+                    </h1>
                     <p class="page-subtitle">Acompanhe editais, datas e especialidades disponíveis.</p>
                 </div>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -257,6 +280,9 @@ export class CertamesPage {
 
         PageUtils.bindFilterEvents(container);
         await this.renderList();
+
+        // Inicializa SearchableSelect para Instituição
+        // ... rest of render logic ...
 
         // Inicializa SearchableSelect para Instituição
         const searchContainer = document.getElementById('filter-instituicao-container');
@@ -307,7 +333,8 @@ export class CertamesPage {
         container.innerHTML = CertameListView.renderList(certamesFiltrados, {
             instituicoesMap: this.instituicoesMap,
             seguidos: this.seguidos,
-            datasMap: this.datasCertames
+            datasMap: this.datasCertames,
+            isSyncing: this._isSyncing
         });
 
         this.bindListEvents();

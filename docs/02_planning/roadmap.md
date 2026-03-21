@@ -23,8 +23,6 @@ Refatoração estrutural para escalabilidade.
 Melhorias na interação do usuário.
 - [ ] **13. Notificações Push PWA** 🔔 - [*Planejamento*](2.4_media/13_notificacoes_push_pwa.md)
 - [ ] **28. Notificações de Participação** 💬 - [*Planejamento*](2.4_media/28_participation_notifications.md)
-- [x] **02. Update QRCode ESM** 📱 - (Concluído em 2026-03-21)
-
 
 ### 🔵 1.4. PRIORIDADE 3 (Baixa & POCs)
 Explorações técnicas e evoluções secundárias.

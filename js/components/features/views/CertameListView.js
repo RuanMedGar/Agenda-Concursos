@@ -5,6 +5,7 @@
 
 import { PageUtils } from '../../../utils/pageUtils.js';
 import { formatarData } from '../../../utils/formatters.js';
+import { UIStates } from '../../../utils/uiStates.js';
 
 export const CertameListView = {
     /**
@@ -56,8 +57,11 @@ export const CertameListView = {
             ${PageUtils.renderFilterCard(filtrosHTML, 'Filtro de Certames', extraTagsHTML)}
             
             <div id="certames-list-container">
-                <div class="text-center p-10">
-                    <p class="text-muted italic">Carregando lista de certames...</p>
+                <div class="desktop-only border rounded-xl overflow-hidden bg-white">
+                    ${UIStates.tableSkeleton(5, 5)}
+                </div>
+                <div class="mobile-only mt-4">
+                    ${UIStates.cardSkeleton(3)}
                 </div>
             </div>
         `;
@@ -66,28 +70,35 @@ export const CertameListView = {
     /**
      * Renderiza a listagem de certames (vários formatos).
      * @param {Array} certames - Lista filtrada de certames.
-     * @param {Object} context - { instituicoesMap, seguidos, datasMap }
+     * @param {Object} context - { instituicoesMap, seguidos, datasMap, isSyncing }
      */
     renderList(certames, context) {
-        if (!certames || certames.length === 0) {
-            return `
-                <div class="text-center p-10">
-                    <div class="empty-state">
-                        <div class="empty-state-icon">📅</div>
-                        <div class="empty-state-title">Nenhum certame encontrado</div>
-                        <p class="text-muted">Tente ajustar seus filtros ou pesquisar por outro termo.</p>
-                    </div>
-                </div>
-            `;
+        if ((!certames || certames.length === 0) && !context.isSyncing) {
+            return UIStates.emptyState({
+                title: 'Nenhum certame encontrado',
+                message: 'Tente ajustar seus filtros ou pesquisar por outro termo.',
+                icon: 'ph ph-calendar-blank',
+                cta: `<button class="btn btn-primary btn-sm" onclick="app.router.currentPage.abrirModalCriacaoCertame()">+ Novo Certame</button>`
+            });
         }
 
+        const syncPlaceholderDesktop = context.isSyncing ? `
+            <tr class="sync-row">
+                <td colspan="5">${UIStates.tableSkeleton(1, 5)}</td>
+            </tr>
+        ` : '';
+
+        const syncPlaceholderMobile = context.isSyncing ? `
+            <div class="mt-4">${UIStates.cardSkeleton(1)}</div>
+        ` : '';
+
         return `
-            ${this._renderDesktopGrid(certames, context)}
-            ${this._renderMobileCards(certames, context)}
+            ${this._renderDesktopGrid(certames, context, syncPlaceholderDesktop)}
+            ${this._renderMobileCards(certames, context, syncPlaceholderMobile)}
         `;
     },
 
-    _renderDesktopGrid(certames, context) {
+    _renderDesktopGrid(certames, context, syncPlaceholder = '') {
         return `
             <div class="table-container desktop-only">
                 <div class="table-responsive">
@@ -103,6 +114,7 @@ export const CertameListView = {
                         </thead>
                         <tbody>
                             ${certames.map(c => this._renderDesktopRow(c, context)).join('')}
+                            ${syncPlaceholder}
                         </tbody>
                     </table>
                 </div>
@@ -111,7 +123,7 @@ export const CertameListView = {
     },
 
     _renderDesktopRow(c, context) {
-        const inst = context.instituicoesMap.get(c.instituicaoId);
+        const inst = context.instituicoesMap.get(c.id_link || c.instituicaoId);
         const isSeguindo = context.seguidos.has(c.id);
         const { ultimo, proximo } = context.datasMap.get(c.id) || { ultimo: null, proximo: null };
 
@@ -153,16 +165,17 @@ export const CertameListView = {
         `;
     },
 
-    _renderMobileCards(certames, context) {
+    _renderMobileCards(certames, context, syncPlaceholder = '') {
         return `
             <div class="mobile-cards-container mobile-only">
                 ${certames.map(c => this._renderMobileCard(c, context)).join('')}
+                ${syncPlaceholder}
             </div>
         `;
     },
 
     _renderMobileCard(c, context) {
-        const inst = context.instituicoesMap.get(c.instituicaoId);
+        const inst = context.instituicoesMap.get(c.id_link || c.instituicaoId);
         const isSeguindo = context.seguidos.has(c.id);
         const { ultimo, proximo } = context.datasMap.get(c.id) || { ultimo: null, proximo: null };
 

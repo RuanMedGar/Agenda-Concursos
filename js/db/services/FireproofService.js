@@ -326,6 +326,10 @@ export const FireproofService = {
         // Recebe os dados (Delta CAR) após a negociação
         net.onDeltaReceived = async (data, meta, peerId) => {
             console.log(`[P2P] 📥 Delta recebido de ${peerId} (Raiz alvo: ${meta.root}, Base: ${meta.from || 'vazia'})`);
+            
+            // Avisa a UI que um bloco de dados está chegando para evitar 'flicker' sem aviso
+            window.dispatchEvent(new CustomEvent('sync-started', { detail: { peerId, root: meta.root } }));
+
             try {
                 // Sincroniza CAR localmente através da nossa engine consolidada
                 const carBlob = new Blob([data], { type: 'application/car' });
@@ -336,8 +340,11 @@ export const FireproofService = {
                 const newRoot = await this.getRootCID();
                 // Apenas avisamos localmente que o sync delta ajudou:
                 console.log(`[P2P] ✅ Sincronia de CAR concluída. Novo estado alcançado: ${newRoot}`);
+                
+                window.dispatchEvent(new CustomEvent('sync-finished', { detail: { root: newRoot } }));
             } catch (e) {
                 console.error(`[P2P] ❌ Falha ao importar delta recebido:`, e);
+                window.dispatchEvent(new CustomEvent('sync-finished', { detail: { error: e.message } }));
             }
         };
 

@@ -971,7 +971,7 @@ export const NetworkService = {
             const isNostrWinning = (type === 'primary');
             this.updateTimeline(type === 'primary' ? 'nostr' : 'torrent', 'connected', `Identidade: ${peer.nick}`);
 
-            if (isSupernode) {
+            if (peer.isSupernode) {
                 if (this._teardownLock) return;
                 this._teardownLock = true;
                 console.warn(`[NetworkService] 🔋 Fase 3 (Ancoragem): Supernode encontrado no ${type}. Desligando redundância...`);

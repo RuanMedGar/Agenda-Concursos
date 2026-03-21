@@ -12,6 +12,7 @@ import { FireproofService } from '../db/services/FireproofService.js';
 import { PageUtils } from '../utils/pageUtils.js';
 import { modal } from '../components/ui/Modal.js';
 import { Toast } from '../components/ui/Toast.js';
+import { UIStates } from '../utils/uiStates.js';
 
 /**
  * @class InstituicoesPage
@@ -23,6 +24,8 @@ export class InstituicoesPage {
         this.instituicoes = [];
         /** @type {string} Termo de busca para filtragem dinamica. */
         this.filtro = '';
+        /** @type {boolean} Flag para sincronização ativa P2P. */
+        this._isSyncing = false;
     }
 
     /**
@@ -32,18 +35,32 @@ export class InstituicoesPage {
      */
     async mount(container) {
         this.container = container;
-        PageUtils.renderState(this.container, 'loading', 'Carregando instituições...');
+        
+        // Renderiza a estrutura básica IMEDIATAMENTE (Layout Shell)
+        this.render(this.container);
 
         try {
-            // Busca dados atualizados 
+            // Busca dados 
             this.instituicoes = await InstituicoesDAO.listarTodas();
-
-            // Renderiza o HTML base e vincula eventos de interacao
-            this.render(this.container);
+            this.renderList();
             this.bindEvents();
 
-            // Configura auto-refresh quando houver mudancas na rede ou localmente
+            // Configura auto-refresh quando houver mudancas
             this.unsubscribe = FireproofService.subscribe(() => this.refresh());
+
+            // Eventos de P2P Sync (Vindos do FireproofService)
+            this._onSyncStart = () => {
+                this._isSyncing = true;
+                this.renderList(); // Renderiza com skeleton placeholder
+            };
+            this._onSyncEnd = () => {
+                this._isSyncing = false;
+                this.renderList();
+            };
+
+            window.addEventListener('sync-started', this._onSyncStart);
+            window.addEventListener('sync-finished', this._onSyncEnd);
+
         } catch (error) {
             PageUtils.renderState(this.container, 'error', `Erro ao carregar: ${error.message}`);
         }
@@ -53,9 +70,9 @@ export class InstituicoesPage {
      * Ciclo de vida: Limpeza ao sair da pagina.
      */
     unmount() {
-        if (this.unsubscribe) {
-            this.unsubscribe();
-        }
+        if (this.unsubscribe) this.unsubscribe();
+        window.removeEventListener('sync-started', this._onSyncStart);
+        window.removeEventListener('sync-finished', this._onSyncEnd);
     }
 
     /**
@@ -66,12 +83,7 @@ export class InstituicoesPage {
         if (!this.container) return;
         try {
             this.instituicoes = await InstituicoesDAO.listarTodas();
-            if (this.container.querySelector('.filters-card')) {
-                this.renderList();
-            } else {
-                this.render(this.container);
-                this.bindEvents();
-            }
+            this.renderList();
         } catch (e) {
             console.warn('Erro ao atualizar lista de instituições em background:', e);
         }
@@ -86,30 +98,37 @@ export class InstituicoesPage {
         PageUtils.setupFAB(true, () => this.abrirModalCriacao(), 'ph ph-plus', 'Nova Instituição');
 
         // Se a estrutura base não existe, cria
-        if (!container.querySelector('.page-header')) {
-            const filtrosHTML = `
-                <div class="filter-group">
-                    <label class="filter-label"><i class="ph ph-magnifying-glass"></i> Nome ou sigla</label>
-                    <input type="text" class="form-input" id="filtro-inst" placeholder="Ex: USP, Unicamp..." value="${PageUtils.escapeHtml(this.filtro)}">
-                </div>
-            `;
+        const filtrosHTML = `
+            <div class="filter-group">
+                <label class="filter-label"><i class="ph ph-magnifying-glass"></i> Nome ou sigla</label>
+                <input type="text" class="form-input" id="filtro-inst" placeholder="Ex: USP, Unicamp..." value="${PageUtils.escapeHtml(this.filtro)}">
+            </div>
+        `;
 
-            container.innerHTML = `
-                <div class="page-header">
-                    <h1 class="page-title">🏢 Instituições</h1>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <button class="btn btn-primary" id="btn-nova-instituicao">+ Nova Instituição</button>
-                    </div>
+        container.innerHTML = `
+            <div class="page-header">
+                <h1 class="page-title font-heading flex items-center gap-3">
+                    <i class="ph-fill ph-buildings text-primary"></i> Instituições
+                </h1>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-primary" id="btn-nova-instituicao">+ Nova Instituição</button>
                 </div>
+            </div>
 
-                ${PageUtils.renderFilterCard(filtrosHTML, 'Filtro de Instituições')}
-                
-                <div id="instituicoes-lista-container">
-                    <div class="text-center p-10">Carregando lista...</div>
+            ${PageUtils.renderFilterCard(filtrosHTML, 'Filtro de Instituições')}
+            
+            <div id="instituicoes-lista-container">
+                <!-- Inicia com Skeleton de Tabela (Desktop) -->
+                <div class="desktop-only border rounded-xl overflow-hidden bg-white">
+                    ${UIStates.tableSkeleton(5, 4)}
                 </div>
-            `;
-            PageUtils.bindFilterEvents(container);
-        }
+                <!-- Skeleton de Cards (Mobile) -->
+                <div class="mobile-only mt-4">
+                    ${UIStates.cardSkeleton(3)}
+                </div>
+            </div>
+        `;
+        PageUtils.bindFilterEvents(container);
 
         this.renderList();
     }
@@ -125,12 +144,27 @@ export class InstituicoesPage {
             if (!this.filtro || this.filtro.length < 3) return true;
             const f = this.filtro.toLowerCase();
             return i.nome.toLowerCase().includes(f) || (i.sigla && i.sigla.toLowerCase().includes(f));
-        });
+        }).sort((a, b) => a.nome.localeCompare(b.nome));
 
-        if (filtradas.length === 0) {
-            listaContainer.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🏢</div><div class="empty-state-title">Nenhuma instituição encontrada</div></div>';
+        if (filtradas.length === 0 && !this._isSyncing) {
+            listaContainer.innerHTML = UIStates.emptyState({
+                title: 'Nenhuma instituição encontrada',
+                message: 'Ainda não há instituições registradas ou o filtro não retornou resultados.',
+                icon: 'ph ph-buildings',
+                cta: `<button class="btn btn-primary btn-sm" onclick="app.router.currentPage.abrirModalCriacao()">+ Nova Instituição</button>`
+            });
             return;
         }
+
+        const syncPlaceholderDesktop = this._isSyncing ? `
+            <tr class="sync-row">
+                <td colspan="5">${UIStates.tableSkeleton(1, 4)}</td>
+            </tr>
+        ` : '';
+
+        const syncPlaceholderMobile = this._isSyncing ? `
+            <div class="mt-4">${UIStates.cardSkeleton(1)}</div>
+        ` : '';
 
         const desktopHtml = `
             <div class="table-container desktop-only">
@@ -163,6 +197,7 @@ export class InstituicoesPage {
                                     </td>
                                 </tr>
                             `).join('')}
+                            ${syncPlaceholderDesktop}
                         </tbody>
                     </table>
                 </div>
@@ -197,6 +232,7 @@ export class InstituicoesPage {
                         </div>
                     </div>
                 `).join('')}
+                ${syncPlaceholderMobile}
             </div>
         `;
 

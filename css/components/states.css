@@ -176,6 +176,55 @@
     gap: 1rem !important;
 }
 
+/* Skeleton Loading Patterns */
+.skeleton {
+    background-color: var(--slate-100);
+    animation: skeleton-pulse 1.8s ease-in-out infinite;
+    border-radius: var(--radius-md);
+    pointer-events: none;
+    user-select: none;
+    display: block;
+}
+
+.skeleton-text {
+    height: 1rem;
+    width: 100%;
+    margin-bottom: 0.5rem;
+}
+
+.skeleton-text.short { width: 30%; }
+.skeleton-text.medium { width: 60%; }
+
+.skeleton-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+}
+
+.skeleton-card {
+    height: 120px;
+    width: 100%;
+    margin-bottom: 1rem;
+}
+
+.skeleton-table-row {
+    height: 2.5rem;
+    width: 100%;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    display: flex;
+    align-items: center;
+    padding: 0 1rem;
+    gap: 1rem;
+}
+
+.skeleton-table-cell {
+    height: 1rem;
+    background-color: var(--slate-100);
+    border-radius: var(--radius-sm);
+    flex: 1;
+}
+
 /* Empty State */
 .empty-state {
     display: flex;

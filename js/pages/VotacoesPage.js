@@ -17,6 +17,7 @@ import { PageUtils } from '../utils/pageUtils.js';
 import { Toast } from '../components/ui/Toast.js';
 import { formatarData, formatarDataHora, formatarCadeiaPreRequisito, formatarSemestre } from '../utils/formatters.js';
 import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL } from '../utils/constants.js';
+import { UIStates } from '../utils/uiStates.js';
 
 /**
  * @class VotacoesPage
@@ -40,6 +41,9 @@ export class VotacoesPage {
 
         /** @type {Object} Armazena temporariamente votos granulares locais antes de confirmar */
         this._votosGranularesLocais = {};
+        
+        /** @type {boolean} Flag para sincronização ativa P2P. */
+        this._isSyncing = false;
     }
 
     /**
@@ -49,7 +53,9 @@ export class VotacoesPage {
      */
     async mount(container, params = {}) {
         this.container = container;
-        PageUtils.renderState(this.container, 'loading', 'Sincronizando votações com a rede...');
+        
+        // Renderiza estrutura Shell
+        this.render(container);
 
         try {
             await this._carregarDados();
@@ -107,6 +113,19 @@ export class VotacoesPage {
 
             // Auto-refresh reativo nativo
             this.unsubscribe = FireproofService.subscribe(() => this.refresh());
+
+            // Eventos de P2P Sync
+            this._onSyncStart = () => {
+                this._isSyncing = true;
+                this.render(this.container); 
+            };
+            this._onSyncEnd = () => {
+                this._isSyncing = false;
+                this.refresh();
+            };
+            window.addEventListener('sync-started', this._onSyncStart);
+            window.addEventListener('sync-finished', this._onSyncEnd);
+
         } catch (error) {
             PageUtils.renderState(this.container, 'error', `Falha na sincronização: ${error.message}`);
         }
@@ -355,13 +374,18 @@ export class VotacoesPage {
             votacoesFiltradas.sort(sortVotacoes);
         }
 
-
-
         let contentHTML = '';
+        const syncPlaceholder = this._isSyncing ? `<div class="mt-4">${UIStates.cardSkeleton(1)}</div>` : '';
+
         if (this.abaAtiva === 'minhas') {
-            if (!temMinhas) {
-                contentHTML = '<div class="empty-state"><div class="empty-state-icon">👤</div><div class="empty-state-title">Nenhuma votação recente ou em andamento vinculada a você.</div></div>';
+            if (!temMinhas && !this._isSyncing) {
+                contentHTML = UIStates.emptyState({
+                    title: 'Nenhuma votação recente',
+                    message: 'Você ainda não criou ou participou de votações recentes.',
+                    icon: 'ph ph-user-circle'
+                });
             } else {
+                contentHTML = syncPlaceholder;
                 if (minhasCriadas.length > 0) {
                     contentHTML += minhasCriadas.map(v => this.renderVotacaoCard(v)).join('');
                 }
@@ -376,11 +400,19 @@ export class VotacoesPage {
                 }
             }
         } else {
-            if (votacoesFiltradas.length === 0) {
-                contentHTML = '<div class="empty-state"><div class="empty-state-icon">🗳️</div><div class="empty-state-title">Nenhuma votação nesta categoria</div></div>';
+            if (votacoesFiltradas.length === 0 && !this._isSyncing) {
+                contentHTML = UIStates.emptyState({
+                    title: 'Aba vazia',
+                    message: 'Não há propostas registradas nesta categoria no momento.',
+                    icon: 'ph ph-info'
+                });
             } else {
-                contentHTML = votacoesFiltradas.map(v => this.renderVotacaoCard(v)).join('');
+                contentHTML = syncPlaceholder + votacoesFiltradas.map(v => this.renderVotacaoCard(v)).join('');
             }
+        }
+
+        if (this.votacoes.length === 0 && this._isSyncing) {
+            contentHTML = UIStates.cardSkeleton(3);
         }
 
         container.innerHTML = `

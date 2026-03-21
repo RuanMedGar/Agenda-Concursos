@@ -12,6 +12,7 @@ import { modal } from '../components/ui/Modal.js';
 import { Toast } from '../components/ui/Toast.js';
 import { SearchableSelect } from '../components/ui/SearchableSelect.js';
 import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL } from '../utils/constants.js';
+import { UIStates } from '../utils/uiStates.js';
 
 /**
  * @class ProgramasPage
@@ -22,27 +23,43 @@ export class ProgramasPage {
         this.programas = [];
         this.filtro = '';
         this.filtroPreReq = [];
+        this._isSyncing = false;
     }
 
     async mount(container) {
         this.container = container;
-        PageUtils.renderState(this.container, 'loading', 'Carregando catálogo de especialidades...');
+        
+        // Layout Shell imediato
+        this.render(this.container);
 
         try {
             this.programas = await ProgramasDAO.listarTodos();
-            this.render(this.container);
+            this.renderList();
             this.bindEvents();
 
             this.unsubscribe = FireproofService.subscribe(() => this.refresh());
+
+            // Listeners de Sync P2P
+            this._onSyncStart = () => {
+                this._isSyncing = true;
+                this.renderList();
+            };
+            this._onSyncEnd = () => {
+                this._isSyncing = false;
+                this.refresh();
+            };
+            window.addEventListener('sync-started', this._onSyncStart);
+            window.addEventListener('sync-finished', this._onSyncEnd);
+
         } catch (error) {
             PageUtils.renderState(this.container, 'error', `Erro crítico: ${error.message}`);
         }
     }
 
     unmount() {
-        if (this.unsubscribe) {
-            this.unsubscribe();
-        }
+        if (this.unsubscribe) this.unsubscribe();
+        window.removeEventListener('sync-started', this._onSyncStart);
+        window.removeEventListener('sync-finished', this._onSyncEnd);
     }
 
     async refresh() {
@@ -64,58 +81,63 @@ export class ProgramasPage {
         // Configura FAB para Novo Programa
         PageUtils.setupFAB(true, () => this.abrirModalCriacao(), 'ph ph-plus', 'Novo Programa');
 
-        if (!container.querySelector('.page-header')) {
-            const filtrosHTML = `
-                <div class="filter-group">
-                    <label class="filter-label"><i class="ph ph-magnifying-glass"></i> Especialidade</label>
-                    <input type="text" class="form-input" id="filtro-nome" placeholder="Buscar texto..." value="${PageUtils.escapeHtml(this.filtro)}">
-                </div>
-                <div class="filter-group">
-                    <label class="filter-label"><i class="ph ph-stethoscope"></i> Pré-requisitos</label>
-                    <div id="filter-prereq-container"></div>
-                </div>
-            `;
-            const extraTagsHTML = `
-                <div id="filtros-tags-container" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem;">
-                    <div id="chips-prereq" class="searchable-select-chips" style="margin: 0; display: contents;"></div>
-                </div>
-            `;
+        const filtrosHTML = `
+            <div class="filter-group">
+                <label class="filter-label"><i class="ph ph-magnifying-glass"></i> Especialidade</label>
+                <input type="text" class="form-input" id="filtro-nome" placeholder="Buscar texto..." value="${PageUtils.escapeHtml(this.filtro)}">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label"><i class="ph ph-stethoscope"></i> Pré-requisitos</label>
+                <div id="filter-prereq-container"></div>
+            </div>
+        `;
+        const extraTagsHTML = `
+            <div id="filtros-tags-container" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem;">
+                <div id="chips-prereq" class="searchable-select-chips" style="margin: 0; display: contents;"></div>
+            </div>
+        `;
 
-            container.innerHTML = `
-                <div class="page-header">
-                    <h1 class="page-title">🩺 Programas de Residência</h1>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <button class="btn btn-primary" id="btn-novo-programa">+ Novo Programa</button>
-                    </div>
+        container.innerHTML = `
+            <div class="page-header">
+                <h1 class="page-title font-heading flex items-center gap-3">
+                    <i class="ph-fill ph-stethoscope text-primary"></i> Programas de Residência
+                </h1>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-primary" id="btn-novo-programa">+ Novo Programa</button>
                 </div>
+            </div>
 
-                ${PageUtils.renderFilterCard(filtrosHTML, 'Filtro de Programas', extraTagsHTML)}
-                
-                <div id="programas-lista-container">
-                    <div class="text-center p-10">Carregando lista...</div>
+            ${PageUtils.renderFilterCard(filtrosHTML, 'Filtro de Programas', extraTagsHTML)}
+            
+            <div id="programas-lista-container">
+                <div class="desktop-only border rounded-xl overflow-hidden bg-white">
+                    ${UIStates.tableSkeleton(5, 3)}
                 </div>
-            `;
-            PageUtils.bindFilterEvents(container);
+                <div class="mobile-only mt-4">
+                    ${UIStates.cardSkeleton(3)}
+                </div>
+            </div>
+        `;
+        PageUtils.bindFilterEvents(container);
 
-            const preReqContainer = document.getElementById('filter-prereq-container');
-            if (preReqContainer) {
-                const mapOptions = this.programas.map(p => ({ id: p.id, label: p.especialidade }));
-                mapOptions.unshift({ id: QUALQUER_ESPECIALIDADE_ID, label: QUALQUER_ESPECIALIDADE_LABEL });
+        const preReqContainer = document.getElementById('filter-prereq-container');
+        if (preReqContainer) {
+            const mapOptions = this.programas.map(p => ({ id: p.id, label: p.especialidade }));
+            mapOptions.unshift({ id: QUALQUER_ESPECIALIDADE_ID, label: QUALQUER_ESPECIALIDADE_LABEL });
 
-                new SearchableSelect(preReqContainer, {
-                    name: 'filtro-prereq-busca',
-                    placeholder: 'Filtrar por pré-requisitos...',
-                    options: mapOptions,
-                    selectedIds: this.filtroPreReq || [],
-                    multiple: true,
-                    emptyMessage: "Nenhum programa correspondente encontrado.",
-                    chipsContainerId: 'chips-prereq',
-                    onChange: (vals) => {
-                        this.filtroPreReq = vals;
-                        this.renderList();
-                    }
-                });
-            }
+            new SearchableSelect(preReqContainer, {
+                name: 'filtro-prereq-busca',
+                placeholder: 'Filtrar por pré-requisitos...',
+                options: mapOptions,
+                selectedIds: this.filtroPreReq || [],
+                multiple: true,
+                emptyMessage: "Nenhum programa correspondente encontrado.",
+                chipsContainerId: 'chips-prereq',
+                onChange: (vals) => {
+                    this.filtroPreReq = vals;
+                    this.renderList();
+                }
+            });
         }
 
         this.renderList();
@@ -124,19 +146,6 @@ export class ProgramasPage {
     renderList() {
         const listaContainer = document.getElementById('programas-lista-container');
         if (!listaContainer) return;
-
-        // Classifica os programas em 3 categorias
-        const acessoDireto = this.programas
-            .filter(p => p.acessoDireto && p.tipo !== 'area-atuacao')
-            .sort((a, b) => a.especialidade.localeCompare(b.especialidade, 'pt-BR'));
-
-        const comPreRequisito = this.programas
-            .filter(p => !p.acessoDireto && p.tipo !== 'area-atuacao' && (p.preRequisitoId || (p.preRequisitosIds && p.preRequisitosIds.length > 0)))
-            .sort((a, b) => a.especialidade.localeCompare(b.especialidade, 'pt-BR'));
-
-        const areasAtuacao = this.programas
-            .filter(p => p.tipo === 'area-atuacao')
-            .sort((a, b) => a.especialidade.localeCompare(b.especialidade, 'pt-BR'));
 
         const filtrar = (lista) => {
             return lista.filter(p => {
@@ -151,8 +160,22 @@ export class ProgramasPage {
                 }
 
                 return true;
-            });
+            }).sort((a, b) => a.especialidade.localeCompare(b.especialidade));
         };
+
+        const acessoDireto = filtrar(this.programas.filter(p => p.acessoDireto && p.tipo !== 'area-atuacao'));
+        const comPreRequisito = filtrar(this.programas.filter(p => !p.acessoDireto && p.tipo !== 'area-atuacao' && (p.preRequisitoId || (p.preRequisitosIds && p.preRequisitosIds.length > 0))));
+        const areasAtuacao = filtrar(this.programas.filter(p => p.tipo === 'area-atuacao'));
+
+        if (acessoDireto.length === 0 && comPreRequisito.length === 0 && areasAtuacao.length === 0 && !this._isSyncing) {
+            listaContainer.innerHTML = UIStates.emptyState({
+                title: 'Nenhum programa encontrado',
+                message: 'Tente ajustar seus filtros para encontrar a especialidade desejada.',
+                icon: 'ph ph-stethoscope',
+                cta: `<button class="btn btn-primary btn-sm" onclick="app.router.currentPage.abrirModalCriacao()">+ Novo Programa</button>`
+            });
+            return;
+        }
 
         const resolverPreReq = (p) => {
             if (p.preRequisitosIds && p.preRequisitosIds.length > 0) {
@@ -171,7 +194,17 @@ export class ProgramasPage {
         };
 
         const renderizarTabela = (lista, opcoes = {}) => {
-            if (lista.length === 0) return '<p class="text-sm text-muted italic ml-4">Nenhum programa nesta categoria.</p>';
+            if (lista.length === 0 && !this._isSyncing) return '<p class="text-sm text-muted italic ml-4">Nenhum programa nesta categoria.</p>';
+
+            const syncPlaceholderDesktop = (this._isSyncing && lista.length > 0) ? `
+                <tr class="sync-row">
+                    <td colspan="${opcoes.preReq ? '3' : '2'}">${UIStates.tableSkeleton(1, 2)}</td>
+                </tr>
+            ` : (this._isSyncing && lista.length === 0) ? UIStates.tableSkeleton(2, 2) : '';
+
+            const syncPlaceholderMobile = (this._isSyncing && lista.length > 0) ? `
+                <div class="mt-4">${UIStates.cardSkeleton(1)}</div>
+            ` : (this._isSyncing && lista.length === 0) ? UIStates.cardSkeleton(2) : '';
 
             // 🖥️ Layout Desktop (Tabela)
             const desktopHtml = `
@@ -201,6 +234,7 @@ export class ProgramasPage {
                                         </td>
                                     </tr>
                                 `).join('')}
+                                ${syncPlaceholderDesktop}
                             </tbody>
                         </table>
                     </div>
@@ -231,6 +265,7 @@ export class ProgramasPage {
                             ` : ''}
                         </div>
                     `).join('')}
+                    ${syncPlaceholderMobile}
                 </div>
             `;
 
@@ -239,18 +274,24 @@ export class ProgramasPage {
 
         listaContainer.innerHTML = `
             <section class="mb-10">
-                <h2 class="section-title" style="margin-bottom: 1.25rem;">🟢 Acesso Direto <span class="badge badge-success">${filtrar(acessoDireto).length}</span></h2>
-                ${renderizarTabela(filtrar(acessoDireto))}
+                <h2 class="section-title flex items-center gap-2" style="margin-bottom: 1.25rem;">
+                    <i class="ph ph-check-circle text-success"></i> Acesso Direto <span class="badge badge-success">${acessoDireto.length}</span>
+                </h2>
+                ${renderizarTabela(acessoDireto)}
             </section>
 
             <section class="mb-10">
-                <h2 class="section-title" style="margin-bottom: 1.25rem;">🔗 Com Pré-requisito <span class="badge badge-info">${filtrar(comPreRequisito).length}</span></h2>
-                ${renderizarTabela(filtrar(comPreRequisito), { preReq: true })}
+                <h2 class="section-title flex items-center gap-2" style="margin-bottom: 1.25rem;">
+                    <i class="ph ph-link text-info"></i> Com Pré-requisito <span class="badge badge-info">${comPreRequisito.length}</span>
+                </h2>
+                ${renderizarTabela(comPreRequisito, { preReq: true })}
             </section>
 
             <section class="mb-10">
-                <h2 class="section-title" style="margin-bottom: 1.25rem;">📋 Área de Atuação <span class="badge badge-warning">${filtrar(areasAtuacao).length}</span></h2>
-                ${renderizarTabela(filtrar(areasAtuacao), { preReq: true })}
+                <h2 class="section-title flex items-center gap-2" style="margin-bottom: 1.25rem;">
+                    <i class="ph ph-list-checks text-warning"></i> Área de Atuação <span class="badge badge-warning">${areasAtuacao.length}</span>
+                </h2>
+                ${renderizarTabela(areasAtuacao, { preReq: true })}
             </section>
         `;
 
