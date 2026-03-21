@@ -10,24 +10,26 @@ export const ImportInputTab = {
         return `
             <!-- Card de Explicação Breve -->
             <div class="card" style="margin-bottom: 2rem; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe;">
-                <div class="card-body" style="padding: 1.5rem; display: flex; gap: 1.25rem; align-items: flex-start;">
-                    <div style="background: var(--primary); color: white; padding: 0.75rem; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3); flex-shrink: 0;">
-                        <i class="ph-bold ph-lightning"></i>
-                    </div>
-                    <div>
-                        <h4 style="color: #1e40af; font-family: 'Outfit', sans-serif; font-weight: 700; margin-bottom: 0.25rem;">Transforme editais em dados de forma automática</h4>
-                        <p style="color: #1e40af; opacity: 0.8; font-size: 0.95rem; line-height: 1.4; margin-bottom: 0.75rem;">A Agenda utiliza Inteligência Artificial para processar editais de concursos e residências automaticamente.</p>
-                        
-                        <div style="background: rgba(255,255,255,0.5); padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid rgba(30, 64, 175, 0.1);">
-                            <p style="color: #1e40af; font-size: 0.85rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
-                                <i class="ph-bold ph-info"></i> Importante para o sucesso:
-                            </p>
-                            <p style="color: #1e40af; font-size: 0.85rem; margin: 0.25rem 0 0 0; opacity: 0.9;">
-                                • Envie o <strong>edital na íntegra</strong> e anexos (cronogramas e vagas).<br>
-                                • <i class="ph-bold ph-warning"></i> A IA não é perfeita: <strong>revise sempre</strong> os dados gerados antes de confirmar.<br>
-                                • Não é possível editar certames já aprovados por votação usando essa ferramenta. Revise cuidadosamente antes de confirmar pois depois, cada mínima mudança deverá ser votada.
-                            </p>
+                <div class="card-body" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem;">
+                    <div style="display: flex; gap: 1.25rem; align-items: flex-start;">
+                        <div style="background: var(--primary); color: white; padding: 0.75rem; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3); flex-shrink: 0;">
+                            <i class="ph-bold ph-lightning"></i>
                         </div>
+                        <div>
+                            <h4 style="color: #1e40af; font-family: 'Outfit', sans-serif; font-weight: 700; margin-bottom: 0.25rem;">Transforme editais em dados de forma automática</h4>
+                            <p style="color: #1e40af; opacity: 0.8; font-size: 0.95rem; line-height: 1.4; margin: 0;">A Agenda utiliza Inteligência Artificial para processar editais de concursos e residências automaticamente.</p>
+                        </div>
+                    </div>
+                    
+                    <div style="background: rgba(255,255,255,0.5); padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid rgba(30, 64, 175, 0.1); width: 100%;">
+                        <p style="color: #1e40af; font-size: 0.85rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="ph-bold ph-info"></i> Importante para o sucesso:
+                        </p>
+                        <p style="color: #1e40af; font-size: 0.85rem; margin: 0.25rem 0 0 0; opacity: 0.9;">
+                            • Envie o <strong>edital na íntegra</strong> e anexos (cronogramas e vagas).<br>
+                            • <i class="ph-bold ph-warning"></i> A IA não é perfeita: <strong>revise sempre</strong> os dados gerados antes de confirmar.<br>
+                            • Não é possível editar certames já aprovados por votação usando essa ferramenta. Revise cuidadosamente antes de confirmar pois depois, cada mínima mudança deverá ser votada.
+                        </p>
                     </div>
                 </div>
             </div>
