@@ -58,7 +58,7 @@ export const IdentityUtils = {
             if (n && s) {
                 this.salvarUsuario(`${n} ${s}`);
             } else {
-                import('../components/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome.'));
+                import('../components/ui/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome.'));
             }
         };
 
@@ -82,7 +82,7 @@ export const IdentityUtils = {
         const partes = displayName ? displayName.split(' ').filter(p => p.length > 0) : [];
 
         if (partes.length < 2) {
-            import('../components/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome para continuar.'));
+            import('../components/ui/Toast.js').then(m => m.Toast.error('Por favor, informe Nome e Sobrenome para continuar.'));
             return;
         }
 
@@ -110,7 +110,7 @@ export const IdentityUtils = {
         document.body.classList.remove('welcome-mode');
         modal.close();
 
-        import('../components/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${displayName}!`));
+        import('../components/ui/Toast.js').then(m => m.Toast.success(`Bem-vindo, ${displayName}!`));
 
         // Resolve a promessa de inicialização de identidade
         if (this._welcomeResolve) {
@@ -119,7 +119,7 @@ export const IdentityUtils = {
         }
 
         // Inicializa o Onboarding Interativo apenas após o usuário se identificar
-        import('../components/UserOnboarding.js').then(({ UserOnboarding }) => {
+        import('../components/ui/UserOnboarding.js').then(({ UserOnboarding }) => {
             UserOnboarding.init();
         });
     }

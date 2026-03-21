@@ -165,7 +165,7 @@ export const UIHelpers = {
                     await navigator.share(shareData);
                 } else {
                     await navigator.clipboard.writeText(shareData.url);
-                    const { Toast } = await import('../components/Toast.js');
+                    const { Toast } = await import('../components/ui/Toast.js');
                     Toast.success('Link copiado para a área de transferência!');
                 }
             } catch (err) {

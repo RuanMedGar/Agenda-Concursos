@@ -204,7 +204,7 @@ export class AjudaPage {
 
     setupListeners() {
         document.getElementById('btn-restart-tour')?.addEventListener('click', async () => {
-            const { UserOnboarding } = await import('../components/UserOnboarding.js');
+            const { UserOnboarding } = await import('../components/ui/UserOnboarding.js');
             localStorage.removeItem('agenda_onboarding_done');
             UserOnboarding.start();
         });

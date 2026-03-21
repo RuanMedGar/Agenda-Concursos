@@ -957,11 +957,12 @@ export const NetworkService = {
                 } */
             }
             this.updatePeerCountUI(Object.keys(peersMap).length);
-            this._salvarPeersRecentes(nick, peerId, usuarioId);
+            const peer = peersMap[peerId];
+            this._salvarPeersRecentes(peer.nick, peerId, peer.usuarioId);
             this._evaluateNetworkDensity(); // Onda 2.1: Monitoramento reativo
 
             const isNostrWinning = (type === 'primary');
-            this.updateTimeline(type === 'primary' ? 'nostr' : 'torrent', 'connected', `Identidade: ${nick}`);
+            this.updateTimeline(type === 'primary' ? 'nostr' : 'torrent', 'connected', `Identidade: ${peer.nick}`);
 
             if (isSupernode) {
                 if (this._teardownLock) return;
