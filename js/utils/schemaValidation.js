@@ -24,6 +24,8 @@ export const SchemaValidation = {
      */
     isValidInstituicao(obj) {
         const required = ['nome', 'sigla', 'uf'];
+        // hasRequired já garante que os campos existem e não são vazios —
+        // só então acessamos .length para evitar TypeError que engole a rejeição no catch do IntegridadeService.
         if (!this.hasRequired(obj, required)) return false;
         if (obj.sigla.length < 2) return false;
         if (obj.uf.length !== 2) return false;

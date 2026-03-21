@@ -747,14 +747,16 @@ export const FireproofService = {
             await crdt.clock.applyHead(roots, currentHead);
 
             try {
-                // Checar mudanças introduzidas por este CAR
-                // Nota: rows contêm {key, value} onde value é o documento real
+                // Checar mudanças introduzidas por este CAR.
+                // IMPORTANTE: em Fireproof, db.changes() retorna {key, value, doc}.
+                // `doc` é o documento completo; `value` é apenas o valor indexado (ex: o _id).
+                // Usar change.value faz doc.type === undefined → validarSyncDoc retorna valido:true para tudo.
                 const changes = await this.db.changes(currentHead, { limit: 500 });
 
                 const { IntegridadeService } = await import('./IntegridadeService.js');
 
                 for (const change of (changes.rows || [])) {
-                    const doc = change.value;
+                    const doc = change.doc ?? change.value;
                     const val = await IntegridadeService.validarSyncDoc(doc);
                     
                     if (!val.valido) {
