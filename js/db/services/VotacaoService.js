@@ -938,11 +938,19 @@ export const VotacaoService = {
      * @param {Object} votacao - O objeto de votacao recebido.
      */
     async receberPropostaDaRede(votacao) {
-        // Verifica se ja conhecemos esta votacao (uid unico)
+        // 1. Guarda estrutural: valida o schema do envelope da proposta ANTES de qualquer acesso ao banco.
+        // Mensagens brutas enviadas via _senders sem uid/status/votos causam crash IPLD no VotacoesDAO.criar().
+        const { SchemaValidation } = await import('../../utils/schemaValidation.js');
+        if (!SchemaValidation.isValidProposal(votacao)) {
+            console.warn(`[VotacaoService] 🛡️ Proposta da rede descartada: envelope inválido (uid=${votacao?.uid}, entidade=${votacao?.entidade})`);
+            return;
+        }
+
+        // 2. Verifica se já conhecemos esta votação (uid único)
         const existe = await VotacoesDAO.buscarPorUid(votacao.uid);
         if (existe) return;
 
-        // Validação de segurança para propostas vindas da rede (P2P Integrity)
+        // 3. Validação semântica dos dados da proposta (schema do conteúdo)
         const v = await IntegridadeService.validarDados(votacao.entidade, votacao.operacao, votacao.dadosNovos, votacao.entidadeId);
         if (!v.valido) {
             console.warn(`[VotacaoService] 🛡️ Proposta da rede rejeitada por integridade: ${v.motivo}`, votacao);

@@ -748,15 +748,23 @@ export const FireproofService = {
 
             try {
                 // Checar mudanças introduzidas por este CAR.
-                // IMPORTANTE: em Fireproof, db.changes() retorna {key, value, doc}.
-                // `doc` é o documento completo; `value` é apenas o valor indexado (ex: o _id).
-                // Usar change.value faz doc.type === undefined → validarSyncDoc retorna valido:true para tudo.
+                // IMPORTANTE: Fireproof v0.24 não popula `change.doc` nas rows de changes().
+                // `change.key` é o _id do documento e `change.value` é o valor indexado.
+                // A única forma garantida de obter o doc completo (com `type`) é via db.get(change.key).
                 const changes = await this.db.changes(currentHead, { limit: 500 });
 
                 const { IntegridadeService } = await import('./IntegridadeService.js');
 
                 for (const change of (changes.rows || [])) {
-                    const doc = change.doc ?? change.value;
+                    // Busca o documento completo garantidamente
+                    let doc = change.doc;
+                    if (!doc || !doc.type) {
+                        try {
+                            doc = await this.db.get(change.key);
+                        } catch (_) {
+                            doc = change.value;
+                        }
+                    }
                     const val = await IntegridadeService.validarSyncDoc(doc);
                     
                     if (!val.valido) {
