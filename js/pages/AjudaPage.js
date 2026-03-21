@@ -142,11 +142,8 @@ export class AjudaPage {
                         <div class="p-3 bg-blue-50 border border-blue-100 rounded-lg text-blue-800 mb-4 text-sm">
                             <strong>🌐 Natureza Replicativa:</strong> As informações (como novos editais ou votos) se <strong>espalham</strong> quando os usuários se conectam entre si. Se você está <strong>offline</strong> ou sozinho na rede, poderá ver apenas os dados que já foram <strong>sincronizados anteriormente</strong> no seu dispositivo.
                         </div>
-                        <div class="info-grid-item !bg-white/5 !border-white/10 !mb-0">
-                            <h4 class="font-bold mb-2">⚠️ Limitação de Cross-Device</h4>
-                            <p class="text-sm">
-                                Como não existe uma conta centralizada monitorando você, seus dados pessoais não aparecem automaticamente em novos aparelhos. Para sincronizá-los, acesse <a href="#/perfil" class="text-primary hover:underline font-bold">Minhas Informações</a> em ambos os dispositivos simultaneamente. Clique em <strong>Criar Pareamento</strong> em um deles e aponte a câmera ou digite o código no outro. Seus dados serão mesclados de forma segura, direta e privada. 🗝️
-                            </p>
+                        <div class="p-3 bg-slate-50 border border-slate-100 rounded-lg mb-4 text-sm text-slate-700">
+                            <strong>⚠️ Limitação de Cross-Device:</strong> Seus dados pessoais não aparecem automaticamente em novos aparelhos. Para sincronizá-los, acesse <a href="#/perfil" class="text-primary hover:underline font-bold">Minhas Informações</a> em ambos os dispositivos simultaneamente. Clique em <strong>Criar Pareamento</strong> em um deles e aponte a câmera ou digite o código no outro. Seus dados serão mesclados de forma segura, direta e privada.
                         </div>
                     </section>
 
