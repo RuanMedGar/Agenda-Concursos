@@ -10,7 +10,7 @@ export const ImportInputTab = {
         return `
             <!-- Card de Explicação Breve -->
             <div class="card" style="margin-bottom: 2rem; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe;">
-                <div class="card-body" style="padding: 1.5rem; display: flex; gap: 1.25rem; align-items: flex-start; flex-wrap: wrap;">
+                <div class="card-body" style="padding: 1.5rem; display: flex; gap: 1.25rem; align-items: flex-start;">
                     <div style="background: var(--primary); color: white; padding: 0.75rem; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.3); flex-shrink: 0;">
                         <i class="ph-bold ph-lightning"></i>
                     </div>
@@ -24,7 +24,8 @@ export const ImportInputTab = {
                             </p>
                             <p style="color: #1e40af; font-size: 0.85rem; margin: 0.25rem 0 0 0; opacity: 0.9;">
                                 • Envie o <strong>edital na íntegra</strong> e anexos (cronogramas e vagas).<br>
-                                • <i class="ph-bold ph-warning"></i> A IA não é perfeita: <strong>revise sempre</strong> os dados gerados antes de confirmar.
+                                • <i class="ph-bold ph-warning"></i> A IA não é perfeita: <strong>revise sempre</strong> os dados gerados antes de confirmar.<br>
+                                • Não é possível editar certames já aprovados por votação usando essa ferramenta. Revise cuidadosamente antes de confirmar pois depois, cada mínima mudança deverá ser votada.
                             </p>
                         </div>
                     </div>
