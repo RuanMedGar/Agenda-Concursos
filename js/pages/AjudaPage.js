@@ -165,17 +165,7 @@ export class AjudaPage {
                                     </p>
                                 </div>
                             </div>
-                            <div class="flex gap-3">
-                                <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                                    <span class="text-blue-700 font-bold text-xs text-center">☁️</span>
-                                </div>
-                                <div>
-                                    <h4 class="font-bold text-primary">Modo Nuvem</h4>
-                                    <p class="!text-left text-sm opacity-80">
-                                        Se você estiver sozinho na rede, o sistema busca na nuvem as atualizações enviadas por outros usuários anteriormente, garantindo que nada escape.
-                                    </p>
-                                </div>
-                            </div>
+
                             <div class="flex gap-3">
                                 <div class="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center flex-shrink-0">
                                     <span class="text-yellow-700 font-bold text-xs">🔍</span>
@@ -195,6 +185,17 @@ export class AjudaPage {
                                     <h4 class="font-bold text-primary">Supernodes (Desktops)</h4>
                                     <p class="!text-left text-sm opacity-80">
                                         Computadores atuam como pilares da rede, mantendo sinalizações constantes para ajudar novos usuários a se encontrarem, permitindo que os celulares descansem.
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="flex gap-3">
+                                <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                                    <span class="text-blue-700 font-bold text-xs text-center">☁️</span>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-primary">Modo Nuvem</h4>
+                                    <p class="!text-left text-sm opacity-80">
+                                        Se você estiver sozinho na rede, o sistema busca na nuvem as atualizações enviadas por outros usuários anteriormente, garantindo que nada escape.
                                     </p>
                                 </div>
                             </div>
