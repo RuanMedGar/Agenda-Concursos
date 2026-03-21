@@ -11,7 +11,8 @@ import { modal } from '../components/ui/Modal.js';
 import { PageUtils } from '../utils/pageUtils.js';
 
 import { ANIMAL_EMOJIS } from '../utils/emojis.js';
-import { QRCode } from '../deps.js';
+import { QRUtils } from '../utils/qrUtils.js';
+
 export class PerfilPage {
     constructor() {
         this.nomeAtual = localStorage.getItem('userDisplayName') || localStorage.getItem('usuarioId') || '';
@@ -374,14 +375,7 @@ export class PerfilPage {
             qrContainer.appendChild(canvas);
 
             try {
-                await QRCode.toCanvas(canvas, syncUrl, {
-                    width: 160,
-                    margin: 2,
-                    color: {
-                        dark: "#4f46e5",
-                        light: "#ffffff"
-                    }
-                });
+                await QRUtils.toCanvas(canvas, syncUrl, { width: 160 });
             } catch (err) {
                 console.error('[QRCode] Erro ao gerar:', err);
                 qrContainer.textContent = 'Erro ao gerar QR Code';

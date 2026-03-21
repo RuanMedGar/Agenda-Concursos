@@ -1,57 +1,52 @@
-# 🗺️ Roadmap e Visão de Evolução (Alpha & Além)
+# 🗺️ Roadmap de Lançamento (Sincronizado)
 
-Este documento centraliza o planejamento estratégico, as tarefas pendentes para a versão **Alpha** e a visão de longo prazo para o ecossistema do **Agenda Residência**.
-
----
-
-## 🚀 1. Backlog Alpha (Prioridades Imediatas)
-
-Estas são as issues críticas para estabilizar a base do sistema antes do lançamento público.
-
-### 🔴 1.1. CRÍTICO (Segurança e Core)
-- [ ] **04. Identidade por Chaves Criptográficas** 🔐 - [*Issue 04*](issues/01_rapido_e_critico/04_chaves_cripto_identidade.md)
-- [x] **01. Refatoração Fireproof v0.24 (Sincronismo S3)** 🏗️ - (Concluído em 2026-03-04)
-- [ ] **05. Sistema Imune P2P (Validação e Consenso)** 🛡️ - [*Issue 05*](issues/01_rapido_e_critico/05_sistema_imune_p2p.md)
-- [ ] **06. Mitigação de Comportamentos Maliciosos** 🛡️ - [*Issue 06*](issues/01_rapido_e_critico/06_mitigacao_maliciosos.md)
-
-### 🟠 1.2. ALTA (Performance e Arquitetura)
-- [x] **07. Refatoração Utils e Limpeza do Main** 🧹 - (Concluído em 2026-03-15)
-- [x] **08. Desacoplamento de Services Core** 🏗️ - (Iniciado em 2026-03-21)
-- [ ] **09. Unicidade de Instância (Web Locks)** 🆔 - (Feito em 2026-03-21)
-- [ ] **10. Cadastro em Lote (Batch/IA)** 🦾 - [*Issue 10*](issues/02_alta/10_cadastro_lote_ia.md)
-
-### 🟡 1.3. MÉDIA (UX e Engajamento)
-- [ ] **13. Notificações Push para Certames** 🔔 - [*Issue 13*](issues/03_media/13_notificacoes_push_pwa.md)
-- [ ] **14. Onboarding Interativo (Welcome Guide)** ✨ - [*Issue 14*](issues/03_media/14_onboarding_interativo.md)
+Este documento centraliza as tarefas pendentes, o progresso arquitetural e a visão de longo prazo para o projeto **Agenda Residência**.
 
 ---
 
-## 💡 2. Milestones e Evoluções Planejadas (Visão)
+## 🚀 1. Backlog de Execução (Alpha)
 
-Melhorias estratégicas que visam aprimorar a experiência, a segurança e a transparência do projeto a longo prazo.
+### 🔴 1.1. PRIORIDADE 0 (Crítico & Segurança)
+Lógica de sobrevivência da rede e proteção de dados.
+- [ ] **05. Sistema Imune P2P (Validação e Consenso)** 🛡️ - [*Planejamento*](2.1_rapido_e_critico/05_sistema_imune_p2p.md)
+- [ ] **06. Mitigação de Comportamentos Maliciosos** 🛡️ - [*Planejamento*](2.1_rapido_e_critico/06_mitigacao_maliciosos.md)
+- [ ] **21. Resumos Técnicos de Infra** 📄 - [*Planejamento*](2.5_baixa_e_backlog/21_resumos_tecnicos_infra.md)
 
-### 2.1. Governança e Transparência
-- **Refinamento do Algoritmo de Consenso**: Implementar um sistema de reputação baseado no histórico de contribuições, onde usuários veteranos tenham maior peso na validação.
-- **Painel de Auditoria Visual**: Interface dedicada para auditar o histórico de votações (quem propôs, justificativas e votos por peer).
-- **Micro-interações de Feedback**: Animações e feedback tátil (mobile) para confirmar ações da rede em tempo real.
+### 🟠 1.2. PRIORIDADE 1 (Alta - Arquitetura & Core)
+Refatoração estrutural para escalabilidade.
+- [ ] **08. Desacoplamento de Services Core (Identity/Network)** 🏗️ - **EM CURSO** (~40%) - [*Planejamento*](2.2_alta/08_refatoracao_services_core.md)
+- [ ] **11. Categorização Inteligente de Vagas** 🏷️ - [*Planejamento*](2.2_alta/11_categorizacao_vagas.md)
+- [ ] **12. Skeleton Loaders (UX de Carregamento)** 🦴 - [*Planejamento*](2.2_alta/12_skeleton_loaders.md)
+- [ ] **07. Certames Populares e Seguidores** 🌟 - [*Feature*](2.3_feature/07_feature_certames_populares_seguidores.md)
 
-### 2.2. Expansão de Dados e Conectividade
-- **Suporte a Mídia**: Explorar anexo de imagens (editais) via armazenamento descentralizado ou fragmentação Trystero.
-- **Notificações Push Progressivas**: Alertas via Service Worker para prazos e alterações em certames favoritados.
-- **Modo Offline Resiliente**: Propagação automática de propostas enfileiradas assim que a rede for detectada.
+### 🟡 1.3. PRIORIDADE 2 (Média - UX & Engajamento)
+Melhorias na interação do usuário.
+- [ ] **13. Notificações Push PWA** 🔔 - [*Planejamento*](2.4_media/13_notificacoes_push_pwa.md)
+- [ ] **28. Notificações de Participação** 💬 - [*Planejamento*](2.4_media/28_participation_notifications.md)
+- [x] **02. Update QRCode ESM** 📱 - (Concluído em 2026-03-21)
 
-### 2.3. Robustez de Segurança
-- **Criptografia de Propostas**: Garantir que o conteúdo das propostas em trânsito seja acessível apenas por peers autenticados.
-- **Detecção de Shards**: Melhorar a visibilidade de onde os dados estão residindo na malha P2P global.
+
+### 🔵 1.4. PRIORIDADE 3 (Baixa & POCs)
+Explorações técnicas e evoluções secundárias.
+- [ ] **20. POC: Atualização Offline P2P** 🔄 - [*Planejamento*](2.5_baixa_e_backlog/20_poc_atualizacao_offline_p2p.md)
+- [ ] **18. Backup Independente Offline (CAR Files)** 💾 - [*Planejamento*](2.5_baixa_e_backlog/18_backup_independente_offline.md)
+- [ ] **19. POC: MLD Datalog (Queries Avançadas)** 📊 - [*Planejamento*](2.5_baixa_e_backlog/19_poc_mld_datalog.md)
 
 ---
 
-## ✅ 3. Concluído Recentemente (Março 2026)
-- [x] **Unicidade de Instância (Web Locks)**: Impede múltiplas conexões P2P do mesmo navegador.
-- [x] **Refinamentos Visuais e UX**: Unificiação de filtros e melhorias de layout desktop.
-- [x] **Migração Core v0.24.12**: Novo motor de sincronismo S3.
-- [x] **SSOT Documentation**: Centralização de conhecimento técnico.
-- [x] **Mitigação de Payload (500KB)**: Proteção P2P contra flood.
+## 💡 2. Visão de Evolução (Long Prazo)
+
+Metas estratégicas para tornar o ecossistema robusto.
+- **Governança P2P**: Implementar sistema de reputação e quórum variável.
+- **Auditoria Visual**: Dashboards para inspeção de histórico de propostas.
+- **Sincronia Permanente (UCAN)**: Exploração de permissões determinísticas fora da nuvem central.
+- **Gamification (Rewards)**: Incentivos para contribuidores de bases de dados.
 
 ---
+
+## 💤 3. Someday / Maybe (Pausados)
+- [ ] **02. PDF de Cronograma via Blob** (Adiado em favor da UI Web).
+- [ ] **04. Identidade por Chaves Criptográficas** (Pausado até estabilização do IdentityService).
+- [ ] **27. Reinício de Proposta na Edição**.
+
 [« Voltar ao Índice Master](../README.md) | [🏗️ Arquitetura](../technical/arquitetura.md) | [🔥 Fireproof](../technical/fireproof.md) | [🧲 Trystero](../technical/trystero.md) | [🤖 Guia da IA](../process/GUIA_IA.md)

@@ -1,19 +1,21 @@
 # Re-refatoração: Substituição de QRCodeJS por Biblioteca Moderna
 
-**Status:** 📅 Planejado  
+**Status:** ✅ CONCLUÍDO (2026-03-21)
 **Prioridade:** 🟢 BAIXA  
-**Arquivo Relacionado:** `js/pages/PerfilPage.js`
+**Arquivo Relacionado:** `js/pages/PerfilPage.js`, `js/utils/qrUtils.js`
 
 ---
 
 ## 1. Descrição do Problema
-O sistema utiliza a biblioteca `qrcodejs` (v1.0.0) carregada via CDN `cdnjs`. Esta biblioteca é antiga, não recebe atualizações há anos e possui uma API baseada em manipulação direta de DOM que dificulta a integração com fluxos assíncronos modernos.
+O sistema utilizava anteriormente a biblioteca `qrcodejs` (v1.0.0) carregada via CDN. Esta biblioteca era antiga e baseada em manipulação direta de DOM.
 
-## 2. Objetivos
-- [ ] Substituir o carregamento dinâmico de `https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js` por uma solução ESM moderna (ex: `https://esm.sh/qrcode`).
-- [ ] Refatorar a geração do QR Code no `PerfilPage.js` para usar Promises ou retornar um `DataURL/Canvas` diretamente.
-- [ ] Centralizar a lógica de geração de QR Code em um utilitário reutilizável em vez de injetar scripts no DOM.
+## 2. Objetivos Alcançados
+- [x] Substituir o carregamento dinâmico por uma solução ESM moderna via Import Map (`https://esm.sh/qrcode@1.5.4`).
+- [x] Criar utilitário centralizado `js/utils/qrUtils.js` para padronizar a geração de QR Codes.
+- [x] Refatorar `PerfilPage.js` para usar o novo utilitário com suporte a Promises.
+- [x] Limpeza de importações não utilizadas em `IdentityService.js`.
 
-## 3. Impactos Conhecidos
-- Melhoria na performance de carregamento da página de Perfil.
-- Código mais limpo e padronizado com o restante dos módulos ESM da aplicação.
+## 3. Impactos
+- Redução de scripts legados no DOM.
+- Padronização visual dos QR Codes com as cores da marca (`#2258a9`).
+- Código 100% modular e assíncrono.
