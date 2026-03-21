@@ -46,8 +46,8 @@ export const BadgeService = {
             const badgeVotacoes = document.getElementById('badge-votacoes');
             if (badgeVotacoes) {
                 const usuarioId = localStorage.getItem('usuarioId');
-                const realmentePendentes = pendentes.filter(v =>
-                    !v.votos.some(voto => voto.usuarioId === usuarioId)
+                const realmentePendentes = pendentes.filter(v => 
+                    !(v.votos || []).some(voto => voto.usuarioId === usuarioId)
                 );
 
                 if (realmentePendentes.length > 0) {

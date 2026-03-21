@@ -114,69 +114,159 @@ export const QuarantineService = {
     /**
      * Processa um alerta de anomalia recebido da rede.
      *
-     * Fluxo de arbitragem:
-     *   - CASO 1 (alerta aponta para nós com 'bad_schema'):
-     *       Verificamos o doc localmente. Se válido (acusação falsa), reportamos
-     *       à rede com 'false_report' para que terceiros arbitrem.
+     * Regra fundamental: NENHUM dos dois peers envolvidos decide a contenda.
+     * Apenas terceiros arbitram verificando o doc localmente e votando.
      *
-     *   - CASO 2 (alerta aponta para nós com 'false_report'):
-     *       A rede já está arbitrando. Apenas aceitamos — sem contra-reportar.
+     * Fluxo:
+     *   - Alerta 'false_report' aponta para NÓS:
+     *       Verificamos o doc. Se ele for REALMENTE válido, aceitamos a quarentena (Auto-correção).
      *
-     *   - CASO 3 ('false_report' sobre terceiro — somos árbitros):
-     *       Verificamos o doc localmente e votamos no distrust de quem mentiu.
+     *   - Alerta 'bad_schema' aponta para NÓS:
+     *       Ignoramos a arbitragem direta (Regra de Neutralidade).
      *
-     *   - CASO 4 ('bad_schema' sobre terceiro — voto direto de distrust):
-     *       Incrementamos o score sem verificar (peer foi reportado por mau comportamento).
+     *   - Alerta sobre TERCEIROS:
+     *       Verificamos o doc localmente. Se detectarmos mentira, respondemos com 'false_report'.
      *
      * @param {Object} data           - Payload do alerta.
-     * @param {string} peerId         - Peer que enviou o alerta.
+     * @param {string} peerId         - Peer que enviou o alerta (reporter).
      * @param {string} selfId         - ID local.
-     * @param {Function} broadcastAnomaly - Callback para propagar na rede.
+     * @param {Function} broadcastAnomaly - Callback para contra-denúncias.
      */
     async processAlert(data, peerId, selfId, broadcastAnomaly) {
         const { targetPeerId, type, proof } = data;
 
-        // ─── CASO 1 e 2: Alerta aponta para NÓS ────────────────────────────
+        // 1. Auto-correção e Auto-Cura: Se um árbitro reporta que NÓS mentimos ou temos dados ruins,
+        // verificamos localmente. Se o alerta for confirmado, aceitamos a decisão e limpamos o estado.
         if (targetPeerId === selfId) {
-            if (type === 'bad_schema' && proof) {
-                // Verificamos localmente. Se inocentes, pedimos à rede que arbitre.
-                // Não respondemos diretamente ao acusador — terceiros decidem.
-                try {
-                    const { FireproofService } = await import('./FireproofService.js');
-                    const { IntegridadeService } = await import('./IntegridadeService.js');
-                    const doc = await FireproofService.db.get(proof);
-                    if (!doc) return; // Sem o doc = não podemos contestar
-                    const val = await IntegridadeService.validarSyncDoc(doc);
-                    if (val.valido) {
-                        console.warn(`[QuarantineService] ⚠️ Acusação FALSA de ${peerId.slice(0, 8)}: "${proof}" é válido. Reportando à rede.`);
-                        broadcastAnomaly(peerId, 'false_report', proof);
-                    }
-                } catch (_) { /* doc não encontrado = acusação possivelmente legítima */ }
-            }
-            // 'false_report' apontando para nós: rede arbitrando. Apenas aceitamos.
-            return;
-        }
-
-        // ─── CASO 3: 'false_report' sobre terceiro — somos árbitros ─────────
-        if (type === 'false_report' && proof) {
             try {
                 const { FireproofService } = await import('./FireproofService.js');
                 const { IntegridadeService } = await import('./IntegridadeService.js');
-                const doc = await FireproofService.db.get(proof);
-                if (!doc) return; // Sem o doc = sem voto
-                const val = await IntegridadeService.validarSyncDoc(doc);
-                if (val.valido) {
-                    // Doc válido → targetPeerId acusou falsamente → voto de distrust
-                    const score = this.addDistrust(targetPeerId);
-                    console.warn(`[QuarantineService] ⚖️ Árbitro: "${proof}" é válido. Voto de distrust em ${targetPeerId.slice(0, 8)} (score=${score}).`);
+                const doc = await FireproofService.db.get(proof).catch(() => null);
+                const val = doc ? await IntegridadeService.validarSyncDoc(doc) : { valido: false };
+
+                if (type === 'false_report' && val.valido) {
+                    // Reconhecemos que mentimos (intencionalmente ou por erro de validação) sobre um dado válido.
+                    this.quarantine(selfId, 30 * 60 * 1000, 'false_report');
+                    console.warn(`[QuarantineService] 🛡️ Auto-correção: Aceitando quarentena por reporte falso sobre "${proof}".`);
+                } else if (type === 'bad_schema' && !val.valido) {
+                    // Reconhecemos que possuímos um dado corrompido ou fora do padrão.
+                    this.quarantine(selfId, 60 * 60 * 1000, 'bad_schema'); // Quarentena para isolar o 'vírus'
+                    console.warn(`[QuarantineService] 🧬 Auto-Cura Detonada: "${proof}" é inválido localmente. Iniciando extirpação e recuperação...`);
+                    
+                    // Remove o dado inválido (Tombstone)
+                    await IntegridadeService.executarCura(proof);
+
+                    // Solicita sincronização imediata para tentar recuperar o dado correto de Supernodes
+                    const { NetworkService } = await import('./NetworkService.js');
+                    if (NetworkService && typeof NetworkService.requestSync === 'function') {
+                        console.log(`[QuarantineService] 📡 Solicitando dado saudável para a malha P2P após cura.`);
+                        NetworkService.requestSync(); 
+                    }
                 }
-            } catch (_) { /* sem o doc = sem voto */ }
+            } catch (e) { 
+                console.error(`[QuarantineService] 🚨 Erro durante auto-cura:`, e);
+            }
             return;
         }
 
-        // ─── CASO 4: 'bad_schema' sobre terceiro — voto direto ───────────────
-        const score = this.addDistrust(targetPeerId);
-        console.warn(`[QuarantineService] 🗳️ Voto bad_schema em ${targetPeerId.slice(0, 8)} (score=${score}).`);
+        // 2. Trava de Segurança: Alvos e Repórteres não arbitram a contenda direta sozinhos (Evita Loops).
+        if (targetPeerId === selfId || peerId === selfId) return;
+
+        // 3. Arbitragem Neutra (Terceiro Peer):
+        if (!['bad_schema', 'false_report'].includes(type) || !proof) return;
+
+        try {
+            const { FireproofService } = await import('./FireproofService.js');
+            const { IntegridadeService } = await import('./IntegridadeService.js');
+            const doc = await FireproofService.db.get(proof).catch(() => null);
+            
+            if (!doc) {
+                // Não temos o doc para julgar, ignoramos silenciosamente
+                return;
+            }
+
+            const val = await IntegridadeService.validarSyncDoc(doc);
+            
+            if (type === 'bad_schema') {
+                if (!val.valido) {
+                    // Caso A: O reporte estava correto. O alvo merece distrust.
+                    const score = this.addDistrust(targetPeerId);
+                    this.quarantine(targetPeerId, 30 * 60 * 1000, 'bad_schema');
+                    console.warn(`[QuarantineService] ⚖️ Doc inválido confirmado. Voto de distrust em ${targetPeerId.slice(0, 8)}.`);
+                } else {
+                    // Caso B: O reporte era MENTIROSO. Denunciamos o reportador.
+                    const score = this.addDistrust(peerId);
+                    this.quarantine(peerId, 30 * 60 * 1000, 'false_report');
+                    console.warn(`[QuarantineService] ⚖️ Acusação FALSA de ${peerId.slice(0, 8)} sobre "${proof}". Contra-atacando...`);
+                    
+                    // Propaga a mentira para a rede para que outros arbitrem e o mentiroso se corrija
+                    if (broadcastAnomaly) {
+                        broadcastAnomaly(peerId, 'false_report', proof);
+                    }
+                }
+            } else if (type === 'false_report') {
+                // Estamos arbitrando se alguém mentiu ao fazer um reporte.
+                if (val.valido) {
+                    // Confirmado: quem fez o 'bad_schema' original (agora targetPeerId) mentiu.
+                    const score = this.addDistrust(targetPeerId);
+                    this.quarantine(targetPeerId, 30 * 60 * 1000, 'false_report');
+                    console.warn(`[QuarantineService] ⚖️ Mentira de ${targetPeerId.slice(0, 8)} confirmada via árbitro neutro.`);
+                }
+            }
+        } catch (e) {
+            console.error(`[QuarantineService] 🚨 Erro na arbitragem neutra:`, e);
+        }
+    },
+
+    // ── Dados Pendentes (Arbitragem Tardia) ────────────────────────────────
+
+    // ── Dados Pendentes (Arbitragem Tardia) ────────────────────────────────
+
+    /** @type {Map<string, {data: any, peerId: string, timestamp: number}>} */
+    _pendingSyncs: new Map(),
+
+    /**
+     * Decide se um sync deve ser importado agora ou retido.
+     * @param {string} peerId
+     * @param {string} rootCID
+     * @param {any} data - CAR ArrayBuffer ou Lote de Votações (Object)
+     * @param {number} networkSize - Tamanho total da rede (self + outros)
+     * @param {boolean} hasInconsistency - Se os dados já foram pré-validados como suspeitos.
+     * @returns {boolean} True se deve importar agora, False se foi retido.
+     */
+    shouldImportSync(peerId, rootCID, data, networkSize, hasInconsistency = false) {
+        // Onda 4: Só disparar proteção se houver suspeita real de inconsistência.
+        if (!hasInconsistency) return true;
+
+        const distrust = peerDistrustScore.get(peerId) || 0;
+
+        // Se houver inconsistência detectada E não houver pelo menos 3 peers (nós + ele + 1 terceiro),
+        // não podemos decidir sozinhos. Retemos os dados até arbitragem.
+        if (networkSize < 3) {
+            console.warn(`[QuarantineService] ⏳ DADOS RETIDOS: Inconsistência de ${peerId.slice(0, 8)} (${rootCID}) aguardando terceiros.`);
+            this._pendingSyncs.set(rootCID, { data, peerId, timestamp: Date.now() });
+            return false;
+        }
+
+        return true;
+    },
+
+    /**
+     * Re-avalia o bufê de pendentes quando a rede muda ou desconfiança é lavada.
+     * @param {number} networkSize
+     * @param {Function} importCallback - (data, peerId) => void
+     */
+    async retryPendingSyncs(networkSize, importCallback) {
+        if (this._pendingSyncs.size === 0 || networkSize < 3) return;
+
+        for (const [cid, sync] of this._pendingSyncs.entries()) {
+            // Agora temos quórum de terceiros para arbitrar qualquer anomalia.
+            // Aqui poderíamos forçar um QuorumACK antes de processar.
+            // Por enquanto, apenas liberamos o gargalo se a rede estiver "populada".
+            console.log(`[QuarantineService] 🔓 Liberando sync retido: ${cid}`);
+            importCallback(sync.data, sync.peerId);
+            this._pendingSyncs.delete(cid);
+        }
     },
 
     // ── Inspeção ───────────────────────────────────────────────────────────
@@ -192,6 +282,9 @@ export const QuarantineService = {
                 distrustScore: peerDistrustScore.get(k) || 0,
             };
         });
-        return stats;
+        return {
+            peers: stats,
+            pendingSyncs: this._pendingSyncs.size
+        };
     }
 };

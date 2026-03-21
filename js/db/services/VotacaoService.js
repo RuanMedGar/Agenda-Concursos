@@ -15,6 +15,7 @@ import { ProgramasDAO } from '../daos/ProgramasDAO.js';
 import { CertameProgramasDAO } from '../daos/CertameProgramasDAO.js';
 import { PerfisDAO } from '../daos/PerfisDAO.js';
 import { NetworkService, peerCount } from './NetworkService.js';
+import { FireproofService } from './FireproofService.js';
 import { IntegridadeService } from './IntegridadeService.js';
 import { Toast } from '../../components/ui/Toast.js';
 import {
@@ -80,8 +81,25 @@ export const VotacaoService = {
             onProposal: (data) => this.receberPropostaDaRede(data),
             onVote: (data, peerId) => this.receberVotoDaRede(data, peerId),
             onSyncReq: (data, peerId) => this.enviarEstadoParaPeer(peerId, data),
-            onSyncRes: (data) => this.processarSincronizacao(data),
+            onSyncRes: (data, peerId) => this.processarSincronizacao(data, peerId),
             onProposalCancel: (data) => this.receberCancelamentoDaRede(data)
+        });
+
+        // REATIVIDADE CAR: Escuta mudanças vindas da sincronização binária
+        // Se uma votação chegar via CAR e já estiver aprovada, precisamos agir.
+        FireproofService.subscribe(async (updates) => {
+            if (!Array.isArray(updates)) return;
+            for (const doc of updates) {
+                if (doc.type === 'votacoes' && (doc.status === 'aprovada' || doc.status === 'rejeitada')) {
+                   try {
+                       if (doc.status === 'aprovada') {
+                           await this._aplicarOperacao(doc);
+                       }
+                   } catch (e) {
+                       console.warn('[VotacaoService] Falha ao aplicar operação via CAR:', e.message);
+                   }
+                }
+            }
         });
 
         // Tenta estabelecer conexão com a rede P2P
@@ -1058,62 +1076,37 @@ export const VotacaoService = {
             await FireproofService.connectRemote(remoteRoot);
         }
 
-        const todas = await VotacoesDAO.listarTodas();
         const root = await FireproofService.getRootCID();
-
-        // Segunda checagem após as promessas (o peer pode ter saído durante o processamento das DAO/CID)
-        if (!peersMap[peerId]) return;
-
-        console.log(`📤 Enviando estado (${todas.length} votações) e Root (${root}) para peer ${peerId}`);
-        NetworkService.sendSyncData({ votacoes: todas, root }, peerId);
+        // PURA CAR: Não enviamos o array JSON de votações. 
+        // Apenas a Raiz (Root CID) é enviada e o receptor puxa os deltas via CAR.
+        console.log(`📤 Sincronização Oedipa (Raiz: ${root}) enviada para peer ${peerId}`);
+        NetworkService.sendSyncData({ root }, peerId);
     },
 
-    /**
-     * Processa um lote de votacoes recebido durante uma carga inicial ou reconciliacao.
-     * @async
-     * @param {Object|Array} payload - Dados de sincronização vindo de outro peer.
-     */
-    async processarSincronizacao(payload) {
-        // Suporta tanto o formato antigo (array) quanto o novo (objeto com root)
-        const votacoes = Array.isArray(payload) ? payload : (payload.votacoes || []);
+    async processarSincronizacao(payload, peerId) {
+        // PURA CAR: Ignoramos 'payload.votacoes' se existir (Legado).
+        // Focamos apenas na Raiz (Root CID).
         const remoteRoot = payload.root;
+        if (!remoteRoot) return;
 
-        console.log(`📥 Processando sincronização: ${votacoes.length} votações`);
+        const { QuarantineService } = await import('./QuarantineService.js');
+        const activePeers = Object.keys(NetworkService.peersMap).length + 1;
+        
+        // No modelo Puro CAR, a validação de inconsistência (hasInconsistency) agora 
+        // é delegada ao FireproofService.importFromCAR. 
+        // O processarSincronizacao apenas inicia a negociação da raiz.
+        if (!QuarantineService.shouldImportSync(peerId, remoteRoot, payload, activePeers, false)) {
+            const { nick } = NetworkService.resolverUsuario(peerId);
+            window.Toast?.info(`Nova raiz de ${nick} retida (Aguardando terceiros).`);
+            return;
+        }
+
+        console.log(`📥 Negociando sincronização binária com ${peerId.slice(0, 8)}: ${remoteRoot}`);
 
         // 1. Reconciliação de Raiz do Fireproof (CRDT Nível de Bloco)
         if (remoteRoot) {
             const FireproofService = await import('./FireproofService.js').then(m => m.FireproofService);
-            await FireproofService.connectRemote(remoteRoot);
-        }
-
-        let novas = 0;
-        for (const v of votacoes) {
-            // Ignora o que ja temos
-            const existe = await VotacoesDAO.buscarPorUid(v.uid);
-            if (!existe) {
-                // Adiciona nova votacao descoberta
-                await VotacoesDAO.criar(v);
-
-                // CRITICAL: Alinhamento de estado de dados operacionais.
-                // Se a votação que chegou ja foi aprovada, precisamos garantir que o banco local
-                // tambem reflita o resultado daquela proposta (independente de termos participado dela).
-                if (v.status === 'aprovada' || v.status === 'rejeitada' || v.status === 'expirada') {
-                    try {
-                        // Priorizamos o estado terminal vindo da rede sobre o nosso estado local (Semantic Merge)
-                        if (v.status === 'aprovada') {
-                            await this._aplicarOperacao(v);
-                        }
-                    } catch (err) {
-                        console.warn(`Erro ao aplicar sincronização para ${v.uid}:`, err);
-                    }
-                }
-                novas++;
-            }
-        }
-
-        // Se houve progresso, notifica o usuario
-        if (novas > 0) {
-            Toast.success(`${novas} novas votações sincronizadas!`);
+            await FireproofService.connectRemote(remoteRoot, peerId);
         }
     },
 

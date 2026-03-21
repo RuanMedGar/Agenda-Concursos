@@ -65,7 +65,7 @@ export class VotacoesPage {
                 const v = this.votacoes.find(item => item.id === params.id || item._id === params.id);
                 if (v) {
                     const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-                    const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+                    const jaVotou = (v.votos || []).some(voto => voto.usuarioId === usuarioId);
                     const isAutor = v.criadoPor === usuarioId;
                     const dataFim = new Date(v.updatedAt || v.expiresAt).getTime();
                     const recente = (new Date().getTime() - dataFim) <= 6 * 60 * 60 * 1000;
@@ -274,7 +274,7 @@ export class VotacoesPage {
         // Pré-processamento: Varrer para separar "Minhas" primeiro e saber se devemos renderizar a aba
         this.votacoes.forEach(v => {
             const isAutor = v.criadoPor === usuarioId;
-            const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+            const jaVotou = (v.votos || []).some(voto => voto.usuarioId === usuarioId);
             const dataFim = new Date(v.updatedAt || v.expiresAt).getTime();
             const recente = (horaAtual - dataFim) <= SEIS_HORAS_MS;
 
@@ -317,7 +317,7 @@ export class VotacoesPage {
         if (this.abaAtiva !== 'minhas') {
             this.votacoes.forEach(v => {
                 const isAutor = v.criadoPor === usuarioId;
-                const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+                const jaVotou = (v.votos || []).some(voto => voto.usuarioId === usuarioId);
                 const dataFim = new Date(v.updatedAt || v.expiresAt).getTime();
                 const recente = (horaAtual - dataFim) <= SEIS_HORAS_MS;
                 const taEmMinhas = (isAutor || jaVotou) && (v.status === 'pendente' || recente);
@@ -469,7 +469,7 @@ export class VotacoesPage {
         const count = this.votacoes.filter(v => {
             if (v.status !== 'pendente') return false;
             const isAutor = v.criadoPor === usuarioId;
-            const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+            const jaVotou = (v.votos || []).some(voto => voto.usuarioId === usuarioId);
             if (isAutor || jaVotou) return false;
 
             const idCertame = this._getCertameIdRelacionado(v);
@@ -487,7 +487,7 @@ export class VotacoesPage {
         const count = this.votacoes.filter(v => {
             if (v.status !== 'pendente') return false;
             const isAutor = v.criadoPor === usuarioId;
-            const jaVotou = v.votos.some(voto => voto.usuarioId === usuarioId);
+            const jaVotou = (v.votos || []).some(voto => voto.usuarioId === usuarioId);
             if (isAutor || jaVotou) return false;
 
             const idCertame = this._getCertameIdRelacionado(v);
@@ -504,7 +504,7 @@ export class VotacoesPage {
     renderVotacaoCard(votacao) {
         const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
         const isOwner = votacao.criadoPor === usuarioId;
-        const votoUsuario = votacao.votos.find(v => v.usuarioId === usuarioId);
+        const votoUsuario = (votacao.votos || []).find(v => v.usuarioId === usuarioId);
         const podeVotar = votacao.status === 'pendente' && !votoUsuario;
 
         const diffHTML = this.renderDiff(votacao);
@@ -521,7 +521,7 @@ export class VotacoesPage {
         if (votacao.operacao === 'editar') meta = 0.3333; // 1/3
         if (votacao.operacao === 'deletar') meta = 0.6666; // 2/3
 
-        const totalVotos = votacao.votos.length;
+        const totalVotos = (votacao.votos || []).length;
         const totalSim = votacao.totalSim || 0;
         const totalNao = votacao.totalNao || 0;
         const percentSim = totalVotos > 0 ? (totalSim / totalVotos) * 100 : 0;
@@ -672,7 +672,7 @@ export class VotacoesPage {
         }
 
         if (votacao.operacao === 'batch_criar') {
-            return this.renderDiffBatch(votacao, votacao.status === 'pendente' && !votacao.votos.some(v => v.usuarioId === (localStorage.getItem('usuarioId') || 'Visitante')));
+            return this.renderDiffBatch(votacao, votacao.status === 'pendente' && !(votacao.votos || []).some(v => v.usuarioId === (localStorage.getItem('usuarioId') || 'Visitante')));
         }
 
         return '';

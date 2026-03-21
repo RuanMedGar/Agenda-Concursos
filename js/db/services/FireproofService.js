@@ -493,7 +493,7 @@ export const FireproofService = {
             // Se um documento qualquer na base (ex: Votacao) NÃO possui a propriedade (ex: 'sigla'),
             // ele passa 'undefined' para o serializador DAG-CBOR, o que explode a aplicação instantaneamente.
             // A solução definitiva é fazer bypass na query desses campos e filtrar via memória (_id scan).
-            const bypassIndexerFields = ['_id', 'uid', 'status', 'sigla', 'nome', 'certameId', 'programaId', 'instituicaoId', 'especialidade'];
+            const bypassIndexerFields = ['_id', 'type', 'uid', 'status', 'sigla', 'nome', 'certameId', 'programaId', 'instituicaoId', 'especialidade'];
 
             if (typeof field === 'string' && bypassIndexerFields.includes(field)) {
                 // Leitura plana segura garantindo que não retornamos undefined pro DAG-CBOR
@@ -768,17 +768,25 @@ export const FireproofService = {
                     const val = await IntegridadeService.validarSyncDoc(doc);
                     
                     if (!val.valido) {
-                        console.error(`[Ignifugus] 🛡️ SYNC REJEITADO: Dados inválidos detectados. Realizando rollback...`, val.motivo);
+                        const activePeers = peerCount + 1; // self + outros
+                        const { nick } = NetworkService.resolverUsuario(peerId);
+
+                        console.error(`[Ignifugus] 🛡️ SYNC REJEITADO: Dados inválidos de ${nick}. Realizando rollback...`, val.motivo);
                         
                         // Reverter o Head para o estado anterior (Isola os blocos infectados)
                         await crdt.clock.applyHead(currentHead, roots);
                         
-                        // 🔥 Onda 3: Propagação de Anticorpos (Alertas)
-                        if (peerId) {
-                            NetworkService.broadcastAnomaly(peerId, 'bad_schema', doc?._id || roots[0].toString());
+                        // 🔥 Onda 4: Se não houver terceiros, "guardamos" os dados no QuarantineService
+                        if (activePeers < 3) {
+                            const { QuarantineService } = await import('./QuarantineService.js');
+                            QuarantineService.shouldImportSync(peerId, roots[0].toString(), carBytes, activePeers, true);
+                            window.Toast?.info(`Dados suspeitos de ${nick} retidos (Aguardando terceiros).`);
+                        } else {
+                        // Se houver quórum, reportamos a anomalia ativamente
+                            if (peerId) {
+                                NetworkService.broadcastAnomaly(peerId, 'bad_schema', doc?._id || roots[0].toString());
+                            }
                         }
-
-                        // Emitir alerta visual/Toast (P2P Immune System)
 
                         window.dispatchEvent(new CustomEvent('p2p-sync-rejected', { 
                             detail: { motivo: val.motivo, docId: doc?._id } 

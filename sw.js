@@ -154,28 +154,31 @@ self.addEventListener('fetch', event => {
             const cache = await caches.open(CACHE_NAME);
             const cachedResponse = await cache.match(event.request);
 
-            // Disparamos o fetch em paralelo
+            // Disparamos o fetch
             const fetchPromise = fetch(event.request.clone()).then(async (networkResponse) => {
                 if (networkResponse && networkResponse.status === 200) {
-                    // Verificação de segurança: só clonamos se o corpo ainda não foi consumido
                     if (!networkResponse.bodyUsed) {
                         const responseToCache = networkResponse.clone();
-                        // Put no cache é assíncrono, não precisamos dar await aqui para não bloquear o retorno
                         cache.put(event.request, responseToCache).catch(err => {
                             console.warn('[SW] Falha ao atualizar cache:', err);
                         });
                     }
                 }
                 return networkResponse;
-            }).catch(err => {
-                console.warn('[SW] Rede indisponível para atualização em background:', event.request.url);
             });
 
             // Se temos no cache, retornamos imediatamente. Caso contrário, esperamos a rede.
-            return cachedResponse || fetchPromise;
+            if (cachedResponse) {
+                // Em background, ignoramos erros de rede para não quebrar o retorno do cache
+                fetchPromise.catch(() => {});
+                return cachedResponse;
+            }
+
+            return fetchPromise;
         } catch (error) {
             console.error('[SW] Erro na estratégia Fetch:', error);
-            // Fallback final: tenta a rede se tudo falhar
+            // Fallback final: tenta a rede se tudo falhar. 
+            // Se falhar de novo, o navegador cuida da falha de rede nativamente.
             return fetch(event.request);
         }
     })());

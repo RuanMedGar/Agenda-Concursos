@@ -107,6 +107,9 @@ export const IntegridadeService = {
     async validarSyncDoc(doc) {
         if (!doc) return { valido: true };
         
+        // Normalização: Garante que o ID correto da aplicação esteja presente
+        if (!doc.id && doc._id) doc.id = doc._id;
+
         // Ignora documentos internos do Fireproof ou CouchDB (metadados)
         if (doc._id && doc._id.startsWith('_')) return { valido: true };
 
@@ -114,7 +117,7 @@ export const IntegridadeService = {
         if (!doc.type) return { valido: true };
 
         // Reutiliza a lógica central de validação (Schema + Tamanho + Unicidade)
-        return await this.validarDados(doc.type, 'criar', doc, doc._id);
+        return await this.validarDados(doc.type, 'criar', doc, doc.id);
     },
 
     /**
@@ -249,9 +252,11 @@ export const IntegridadeService = {
     async _validarInstituicaoUnica(dados, entidadeId) {
         if (!dados.sigla) return { valido: true };
         const existe = await InstituicoesDAO.buscarPorSigla(dados.sigla);
-        // Se existe outro registro (ID diferente) com a mesma sigla, é uma colisão
-        if (existe && existe.id !== entidadeId && existe.id !== dados.id) {
-            return { valido: false, motivo: `Colisão de dados: Já existe uma instituição com a sigla ${dados.sigla}.` };
+        if (existe) {
+            const existeId = existe.id;
+            if (existeId !== entidadeId && existeId !== dados.id) {
+                return { valido: false, motivo: `Colisão de dados: Já existe uma instituição com a sigla ${dados.sigla}.` };
+            }
         }
         return { valido: true };
     },
@@ -261,8 +266,10 @@ export const IntegridadeService = {
 
         // 1. Unicidade de Nome
         const existe = await ProgramasDAO.buscarPorEspecialidade(dados.especialidade);
-        if (existe && existe.id !== entidadeId && existe.id !== dados.id) {
-            return { valido: false, motivo: `Colisão de dados: Já existe um programa com a especialidade ${dados.especialidade}.` };
+        if (existe) {
+            if (existe.id !== entidadeId && existe.id !== dados.id) {
+                return { valido: false, motivo: `Colisão de dados: Já existe um programa com a especialidade ${dados.especialidade}.` };
+            }
         }
 
         // 2. Detecção de Ciclo (Pré-requisitos)

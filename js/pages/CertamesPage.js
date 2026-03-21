@@ -264,7 +264,7 @@ export class CertamesPage {
             <div class="page-header">
                 <div>
                     <h1 class="page-title font-heading flex items-center gap-3">
-                        <i class="ph-fill ph-calendar text-primary"></i> Lista de Certames
+                        🏠 Lista de Certames
                     </h1>
                     <p class="page-subtitle">Acompanhe editais, datas e especialidades disponíveis.</p>
                 </div>

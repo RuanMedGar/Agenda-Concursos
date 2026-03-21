@@ -27,6 +27,7 @@ export const VotacoesDAO = {
         const doc = {
             ...votacao,
             type: 'votacoes',
+            votos: votacao.votos || [],
             createdAt: (votacao.createdAt instanceof Date ? votacao.createdAt.toISOString() : votacao.createdAt) || new Date().toISOString(),
             updatedAt: (votacao.updatedAt instanceof Date ? votacao.updatedAt.toISOString() : votacao.updatedAt) || new Date().toISOString()
         };

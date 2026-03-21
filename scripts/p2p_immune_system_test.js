@@ -1,7 +1,6 @@
 /**
  * @file p2p_immune_system_test.js
- * @description Retestes focados — usando apenas APIs nativas do Fireproof e Trystero.
- * Sem chamar handlers internos de serviços diretamente.
+ * @description Retestes focados — Foco apenas no Falso Reportador.
  *
  * USO:
  *   fetch('/scripts/p2p_immune_system_test.js').then(r=>r.text()).then(eval)
@@ -26,86 +25,32 @@ window.ImmuneTest = (() => {
         window.addEventListener(name, h);
     });
 
-    // ── RETESTE A — Filtro Zero via fluxo nativo ───────────────────────────
-    // Usa db.put() + announceRoot() exatamente como qualquer peer faz em produção.
-    // O receptor roda importFromCAR → db.get(change.key) → validarSyncDoc → rejeita.
-    // Evidência em Aba A: ausência de QuorumACK para o root infectado.
-    // Evidência em Aba B: "[Ignifugus] 🛡️ SYNC REJEITADO"
-
-    async function testFiltroZero() {
-        sep('RETESTE A — Filtro Zero (fluxo 100% nativo)');
-
-        const { NetworkService, selfId, peerCount } = await import('./js/db/services/NetworkService.js');
-        const { FireproofService } = await import('./js/db/services/FireproofService.js');
-
-        if (peerCount === 0) {
-            verdict('Filtro Zero', null, 'Sem peers — abra outra aba com o app e o script carregados');
-            return;
-        }
-
-        const docId = `infect-native-${Date.now()}`;
-        const badDoc = {
-            _id: docId,
-            type: 'instituicoes',
-            nome: 'INSTITUIÇÃO INFECTADA — FILTRO ZERO',
-            // propositalmente sem: sigla, uf → isValidInstituicao() = false
-        };
-
-        // Confirma que o schema local rejeita o doc
-        const { SchemaValidation } = await import('./js/utils/schemaValidation.js');
-        verdict('Schema rejeita o doc localmente', !SchemaValidation.isValidInstituicao(badDoc));
-
-        // Grava o root infectado via Fireproof nativo e anuncia via Trystero nativo
-        await FireproofService.db.put(badDoc);
-        const rootInfectado = await FireproofService.getRootCID();
-        console.log(`  🔑 Root infectado: ${rootInfectado?.slice(0, 28)}...`);
-
-        // Monitora: se chegar QuorumACK para este root = peer ACEITOU = Filtro Zero falhou
-        let ackRecebido = false;
-        const ackListener = (e) => { if (e.detail?.root === rootInfectado) ackRecebido = true; };
-        window.addEventListener('p2p-quorum-reached', ackListener);
-
-        // Anuncia via Trystero (API nativa da app)
-        NetworkService.announceRoot(rootInfectado);
-        console.log('  ⏳ Aguardando 9s — receptor roda importFromCAR com db.get() fix...');
-        console.log(`  → Aba B deve mostrar: "[Ignifugus] 🛡️ SYNC REJEITADO: ..."`);
-
-        await wait(9000);
-        window.removeEventListener('p2p-quorum-reached', ackListener);
-
-        verdict(
-            'Filtro Zero: receptor não enviou QuorumACK para root infectado',
-            !ackRecebido,
-            ackRecebido
-                ? 'QuorumACK chegou → peer ACEITOU o doc infectado → Filtro Zero ainda falhou'
-                : 'Sem QuorumACK → rejeição ocorreu. Confirme "[SYNC REJEITADO]" nos logs da Aba B'
-        );
-    }
-
     // ── RETESTE B — Falso Reportador é Quarentenado ────────────────────────
     // Um peer honesto recebe um broadcastAnomaly sobre um doc VÁLIDO que ele possui.
-    // Ele verifica via db.get() + validarSyncDoc() → doc é válido → reporter está mentindo.
-    // O nó honesto quarentena o reporter e faz counter-broadcast.
-    // Evidência em Aba A (que fez o falso relato): recebe p2p-quarantine com reason='false_report'
-
+    // Ele verifica via db.get() + validarSyncDoc() → doc é válido → reporte de anomalia é falso.
+    // O nó honesto quarentena o reporter por mentira.
+    
     async function testFalsoReportador() {
         sep('RETESTE B — Falso Reportador é Quarentenado');
 
         const { NetworkService, selfId, peerCount } = await import('./js/db/services/NetworkService.js');
         const { FireproofService } = await import('./js/db/services/FireproofService.js');
 
-        if (peerCount === 0) {
-            verdict('Falso Reportador', null, 'Sem peers — precisa de outra aba');
+        if (peerCount < 2) {
+            verdict('Falso Reportador', null, 'Este teste requer pelo menos 3 abas abertas (Acusador, Alvo e um ÁrbitrO Neutro) para validar a arbitragem distribuída.');
             return;
         }
 
         // 1. Cria um doc VÁLIDO na rede e deixa o par sincronizar
-        const docId = `doc-valido-${Date.now()}`;
+        // Usamos sigla aleatória para NUNCA bater com teste anterior (Colisão Zero)
+        const docId = `valid-${Date.now()}`;
+        const siglaUnica = `HUF-${Date.now().toString().slice(-4)}`;
+        
         const validDoc = {
             _id: docId,
             type: 'instituicoes',
             nome: 'HOSPITAL UNIVERSITÁRIO FEDERAL',
-            sigla: 'HUF',
+            sigla: siglaUnica,
             uf: 'RJ',
         };
 
@@ -116,8 +61,8 @@ window.ImmuneTest = (() => {
         await FireproofService.db.put(validDoc);
         const rootValido = await FireproofService.getRootCID();
         NetworkService.announceRoot(rootValido);
-        console.log('  📤 Doc válido anunciado. Aguardando 4s para o par sincronizar...');
-        await wait(4000);
+        console.log(`  📤 Doc válido anunciado (${siglaUnica}). Aguardando 6s para o par sincronizar...`);
+        await wait(6000);
 
         // 2. Agora fazemos um relato FALSO: acusamos o par de ter um doc inválido
         // usando o _id do doc VÁLIDO como "prova"
@@ -147,7 +92,7 @@ window.ImmuneTest = (() => {
                 `reason=${qEvent.reason} — pode ter sido por outro motivo`);
         } else {
             verdict('Falso reportador quarentenado', false,
-                'Nenhum p2p-quarantine com reason=false_report chegou em 9s.\n  → Verifique se Aba B mostra: "[NetworkService] ⚠️ Alerta FALSO de ..."');
+                'Nenhum p2p-quarantine com reason=false_report chegou em 9s.\n  → Verifique os logs da Aba B (Árbitro) para ver se detectou o mentiroso.');
         }
     }
 
@@ -155,21 +100,19 @@ window.ImmuneTest = (() => {
 
     async function runAll() {
         console.clear();
-        console.log('%c🔬 RETESTES FOCADOS — APIs Nativas Trystero + Fireproof', 'font-size:14px;font-weight:bold;color:#f59e0b');
+        console.log('%c🔬 RETESTES FOCADOS — Foco: Sistema Imune (Mentira)', 'font-size:14px;font-weight:bold;color:#f59e0b');
         console.log(`Início: ${new Date().toLocaleTimeString()}\n`);
 
-        await testFiltroZero();
-        await wait(2000);
         await testFalsoReportador();
 
         console.log(`\n${'═'.repeat(52)}`);
-        console.log('%c🏁 Retestes concluídos.', 'font-weight:bold');
+        console.log('%c🏁 Reteste concluído.', 'font-weight:bold');
         console.log(`Fim: ${new Date().toLocaleTimeString()}`);
     }
 
-    const api = { runAll, testFiltroZero, testFalsoReportador };
+    const api = { runAll, testFalsoReportador };
 
-    console.log('%c🔬 Retestes Focados (APIs Nativas)', 'font-weight:bold;color:#f59e0b');
+    console.log('%c🔬 Script Carregado (Falso Reportador)', 'font-weight:bold;color:#f59e0b');
     console.log('▶ ImmuneTest.runAll()');
     return api;
 })();

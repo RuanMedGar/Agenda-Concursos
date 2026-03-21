@@ -869,18 +869,17 @@ export const NetworkService = {
             if (this.onDeltaRequested) this.onDeltaRequested(data.from, data.to, peerId);
         });
 
-        receiveDeltaChunk((data, peerId, metadata) => {
+        receiveDeltaChunk(async (data, peerId, metadata) => {
             // 🌉 Bridge Forwarding (Chunks são pesados, só encaminha se o destino for conhecido em outra sala)
             // No caso de broadcast/gossip de chunks (futuro), faríamos aqui.
 
             if (this.onDeltaReceived) {
-                this.onDeltaReceived(data, metadata, peerId).then(() => {
-                    // Após importar com sucesso, se formos Supernode, enviamos ACK
-                    if (DeviceUtils.getDeviceTier() >= 2) {
-                        console.log(`[Oedipa] 🛡️ Enviando QuorumACK para ${peerId} (Raiz: ${metadata.root})`);
-                        this.sendAck(metadata.root, peerId);
-                    }
-                });
+                await this.onDeltaReceived(data, metadata, peerId);
+                // Após importar com sucesso, se formos Supernode, enviamos ACK
+                if (DeviceUtils.getDeviceTier() >= 2) {
+                    console.log(`[Oedipa] 🛡️ Enviando QuorumACK para ${peerId} (Raiz: ${metadata.root})`);
+                    this.sendAck(metadata.root, peerId);
+                }
             }
         });
 
@@ -1089,6 +1088,26 @@ export const NetworkService = {
             const peer = peersMap[peerId];
             this._salvarPeersRecentes(peer.nick, peerId, peer.usuarioId);
             this._evaluateNetworkDensity(); // Onda 2.1: Monitoramento reativo
+
+            // 🛡️ Onda 4: Se a rede cresceu (novo peer pronto), tentamos processar o que estava retido
+            const activePeers = Object.keys(peersMap).length + 1;
+            if (activePeers >= 3) {
+                QuarantineService.retryPendingSyncs(activePeers, async (data, pid) => {
+                    // 🗃️ Caso 1: Lote de Votações (Objeto simples)
+                    if (typeof data === 'object' && !(data instanceof Uint8Array) && !(data instanceof ArrayBuffer)) {
+                        const { VotacaoService } = await import('./VotacaoService.js');
+                        VotacaoService.processarSincronizacao(data, pid);
+                    } 
+                    // 📦 Caso 2: Delta CAR ou Bloco (TypedArray binária)
+                    else if (data instanceof Uint8Array || data instanceof ArrayBuffer) {
+                        const { FireproofService } = await import('./FireproofService.js');
+                        // No retry, os bytes são re-importados e as anomalias agora serão reportadas (pois activePeers >= 3)
+                        FireproofService.importFromCAR(data, pid).catch(e => {
+                            console.warn(`[NetworkService] Falha ao processar delta retido de ${pid.slice(0, 8)}:`, e.message);
+                        });
+                    }
+                });
+            }
 
             const isNostrWinning = (type === 'primary');
             this.updateTimeline(type === 'primary' ? 'nostr' : 'torrent', 'connected', `Identidade: ${peer.nick}`);

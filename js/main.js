@@ -78,9 +78,16 @@ class App {
 
             // 🛡️ Sistema Imune: Notificações de Quarentena
             window.addEventListener('p2p-quarantine', (e) => {
-                const { peerId, duration } = e.detail;
+                const { peerId, duration, reason } = e.detail;
                 const minutes = Math.round(duration / 60000);
-                Toast.warning(`⚠️ Peer ${peerId.slice(0, 6)} em quarentena por ${minutes} min (excesso de dados).`, 5000);
+                let message = `⚠️ Peer ${peerId.slice(0, 6)} em quarentena por ${minutes} min.`;
+                
+                if (reason === 'spam') message += ' (Excesso de mensagens)';
+                else if (reason === 'bad_schema') message += ' (Dados inválidos)';
+                else if (reason === 'false_report') message += ' (Relato falso de erro)';
+                else message += ' (Comportamento anômalo)';
+
+                Toast.warning(message, 5000);
             });
 
             window.addEventListener('p2p-sync-rejected', (e) => {

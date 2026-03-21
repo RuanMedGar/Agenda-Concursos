@@ -1,1 +1,1 @@
-export const APP_VERSION = 'v20260321-visual-ux';
+export const APP_VERSION = 'v20260321-immune-fix';
