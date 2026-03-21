@@ -199,7 +199,7 @@ export const FireproofService = {
 
             // 3. Receber atualizações de raízes (Roots) de outros peers nesta sala
             receiveUpdate(async (msg, peerId) => {
-                // console.log(`[Ignifugus] 📡 Update de Raiz recebido de ${peerId}:`, msg.root);
+                console.log(`[Ignifugus] 📡 Update de Raiz recebido de ${peerId}:`, msg.root);
                 if (msg.root) {
                     await this.connectRemote(msg.root, peerId);
                 }
@@ -338,7 +338,7 @@ export const FireproofService = {
                 // A própria reatividade nativa do subscribe() pegará a nova raiz e anunciará (se for inédita).
                 const newRoot = await this.getRootCID();
                 // Apenas avisamos localmente que o sync delta ajudou:
-                // console.log(`[P2P] ✅ Sincronia de CAR concluída. Novo estado alcançado: ${newRoot}`);
+                console.log(`[P2P] ✅ Sincronia de CAR concluída. Novo estado alcançado: ${newRoot}`);
             } catch (e) {
                 console.error(`[P2P] ❌ Falha ao importar delta recebido:`, e);
             }

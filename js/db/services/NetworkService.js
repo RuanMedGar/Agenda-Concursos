@@ -951,7 +951,7 @@ export const NetworkService = {
                     roomType: type
                 };
 
-                // console.log(`[P2P] 🆔 Identidade recebida de ${peerId}: nick=${nick}, Supernode=${peersMap[peerId].isSupernode}`);
+                console.log(`[P2P] 🆔 Identidade recebida de ${peerId}: nick=${nick}, Supernode=${peersMap[peerId].isSupernode}`);
                 /* if (hardware) {
                     console.log(`[P2P] ⚡ Hardware Metrics: Tier ${hardware.tier}, CPU: ${hardware.cores}, RAM: ${hardware.memory}GB, Bat: ${hardware.battery ? Math.round(hardware.battery * 100) + '%' : 'N/A'}`);
                 } */
@@ -992,7 +992,7 @@ export const NetworkService = {
                 console.log(`[NetworkService] 🛑 Limite de conexões (${limit}) atingido para Tier ${tier}. Aguardando handshake para decidir evicção.`);
             }
 
-            // console.log(`[P2P] 🟢 Peer conectado: ${peerId}`);
+            console.log(`[P2P] 🟢 Peer conectado: ${peerId}`);
             peersMap[peerId] = peersMap[peerId] || { peerId, nick: '...', isSupernode: false };
             this.updatePeerCountUI(Object.keys(peersMap).length);
 
@@ -1019,7 +1019,7 @@ export const NetworkService = {
         });
 
         r.onPeerLeave((peerId) => {
-            // console.log(`[P2P] 🔴 Peer desconectou: ${peerId}`);
+            console.log(`[P2P] 🔴 Peer desconectou: ${peerId}`);
             delete peersMap[peerId];
             Object.values(rootPeersMap).forEach(peerSet => peerSet.delete(peerId));
             this.updatePeerCountUI(Object.keys(peersMap).length);
