@@ -1,1 +1,1 @@
-export const APP_VERSION = 'v20260315-arch-reorg';
+export const APP_VERSION = 'v20260321-visual-ux';

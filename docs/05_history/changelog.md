@@ -1,6 +1,16 @@
 # 🎉 Novidades da Agenda Residência
  
  ---
+## v20260321 (Visual & UX Refinements)
+- **Universalização de Filtros**: Sistema de filtragem e busca padronizado para `Certames`, `Instituições` e `Programas`, garantindo navegação fluida entre páginas de busca.
+- **Filtros Minimizáveis**: Introduzida a capacidade de recolher o container de filtros para priorizar o conteúdo principal em telas menores ou após a seleção.
+- **Consistência Semântica**: Migração global do termo "Banca" para "Instituição", alinhando a interface com a terminologia oficial dos processos seletivos.
+- **Melhorias em Placeholders**: Buscas sem resultados no `SearchableSelect` agora exibem mensagens de erro e sugestões mais claras (ex: "Instituição não encontrada").
+- **Layout Desktop Otimizado**: Ajuste na página de `Importação em Lote` para remover scrolls horizontais indesejados no desktop.
+- **Filtragem de Favoritos (Status)**: Filtro de certames agora inclui ícone de estrela para isolar rapidamente certames seguidos/favoritados.
+- **Estabilidade P2P**: Refinamentos no `NetworkService` para melhor rastreabilidade de conexões e identificação de usuários ativos.
+
+---
 ## v20260315 (Arquitetura Modular & Cleanup)
 - **Reorganização Estrutural (JS)**: Componentes agora divididos logicamente em `/ui` (átomos genéricos como Modal, Toast, Bulhas) e `/features` (órgãos de negócio como EtapaTree, Forms, Views), facilitando a manutenção e escala.
 - **Arquitetura CSS de 5 Camadas**: Migramos do antigo `components.css` massivo para um sistema modular segmentado em `Base`, `Layout`, `Components`, `Features` e `Pages`.
