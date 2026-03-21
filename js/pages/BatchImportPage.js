@@ -649,7 +649,7 @@ export class BatchImportPage {
                 </div >
                 <div class="form-group">
                     <label class="form-label text-xs">Cole sua API Key aqui:</label>
-                    <input type="password" id="current-api-key" class="form-control" placeholder="Chave de acesso..." value="${tempKeys[p.id] || ''}" style="border-radius: 10px; border: 1px solid #ddd; font-family: monospace;">
+                    <input type="password" id="current-api-key" class="form-input" placeholder="Chave de acesso..." value="${tempKeys[p.id] || ''}">
                 </div>
                 <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.75rem; line-height: 1.3;">
                     ${tempKeys[p.id] ? 'Sinalizado com ✅ no menu para indicar que já existe uma chave salva.' : 'Este provedor ainda não possui uma chave configurada.'}
