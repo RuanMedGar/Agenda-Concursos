@@ -160,14 +160,17 @@
 /* Connection Modal Styles */
 .status-hero {
     border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column;
-    gap: 0.5rem; position: relative; overflow: hidden; transition: all 0.3s ease;
+    gap: 0.5rem; position: relative; transition: all 0.3s ease;
+    flex-shrink: 0; box-sizing: border-box; width: 100%; height: auto !important;
+    min-height: fit-content;
 }
-.status-hero::before {
+.status-hero::before { 
     content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
     background: var(--bg-grad, linear-gradient(135deg, rgba(28,198,125,0.1), rgba(28,198,125,0.02)));
-    z-index: 0;
+    z-index: 1; border-radius: inherit; pointer-events: none;
 }
-.status-hero > * { position: relative; z-index: 1; }
+.status-hero > * { position: relative; z-index: 2; }
+
 
 .status-hero.mode-p2p { --bg-grad: linear-gradient(135deg, rgba(28,198,125,0.15), rgba(28,198,125,0.02)); border: 1px solid rgba(28,198,125,0.2); }
 .status-hero.mode-cloud { --bg-grad: linear-gradient(135deg, rgba(14,165,233,0.15), rgba(14,165,233,0.02)); border: 1px solid rgba(14,165,233,0.2); }
@@ -203,3 +206,17 @@
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .dot-green { background-color: #1cc67d; box-shadow: 0 0 0 2px rgba(28,198,125,0.2); }
 .dot-gray { background-color: #cbd5e1; }
+
+@media (max-width: 768px) {
+    .status-hero {
+        padding: 1rem;
+        gap: 0.35rem;
+        box-sizing: border-box;
+    }
+    .status-hero-title {
+        font-size: 1rem;
+    }
+    .status-hero-desc {
+        font-size: 0.75rem;
+    }
+}

@@ -56,9 +56,10 @@ class App {
 
             // Configura comportamento da barra lateral e menu responsivo
             UIHelpers.initSidebar({
-                onPeerStatusClick: async () => {
-                    const { peersMap } = await import('./db/services/NetworkService.js');
-                    UIHelpers.showPeersModal(peersMap);
+                onPeerStatusClick: () => {
+                    if (window.connectionModal) {
+                        window.connectionModal.show();
+                    }
                 }
             });
 

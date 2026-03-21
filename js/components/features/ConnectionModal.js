@@ -27,24 +27,26 @@ export class ConnectionModal {
         overlay.className = 'modal-overlay hidden';
 
         overlay.innerHTML = `
-            <div class="modal" id="status-modal" style="max-width: 450px;">
-                <div class="modal-header" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9;">
+            <div class="modal" id="status-modal" style="max-width: 450px; max-height: 85vh; display: flex; flex-direction: column;">
+                <div class="modal-header" style="flex-shrink: 0; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9;">
                     <h3 class="modal-title" style="font-weight: 700; color: #1e293b; margin: 0; font-size: 1.125rem; display: flex; align-items: center; gap: 0.5rem;">
                         <i class="ph-bold ph-plugs-connected"></i> 
                         Estado da Conexão
                     </h3>
                     <button class="modal-close" id="status-modal-close" style="background: none; border: none; cursor: pointer; color: #94a3b8; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; transition: 0.2s;"><i class="ph-bold ph-x"></i></button>
                 </div>
-                <div class="modal-body" id="connection-modal-content" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem;">
+                <div class="modal-body" id="connection-modal-content" style="flex: 1; overflow-y: auto; padding: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; scrollbar-width: none;">
                     <!-- Rendered content goes here -->
                 </div>
-                <div class="flex flex-col gap-2 mt-4 pt-4 border-t border-gray-100" style="padding: 0 1.25rem 1.25rem;">
-                    <button id="btn-reconnect-p2p" class="btn btn-primary w-full justify-center hidden">
-                        🔄 Reiniciar Conexão de Rede
-                    </button>
-                    <button id="btn-open-logs" class="btn btn-secondary w-full justify-center">
-                        📝 Ver Logs do Sistema
-                    </button>
+                <div class="modal-footer" style="flex-shrink: 0; padding: 1rem 1.25rem; border-top: 1px solid #f1f5f9; background: white; border-radius: 0 0 20px 20px;">
+                    <div class="flex flex-col gap-2 w-full">
+                        <button id="btn-reconnect-p2p" class="btn btn-primary w-full justify-center hidden">
+                            🔄 Reiniciar Conexão de Rede
+                        </button>
+                        <button id="btn-open-logs" class="btn btn-secondary w-full justify-center" style="font-size: 0.875rem; padding: 0.625rem;">
+                            📝 Ver Logs do Sistema
+                        </button>
+                    </div>
                 </div>
             </div>
         `;
@@ -374,6 +376,17 @@ export class ConnectionModal {
         const spinnerStyle = `
             <style>
                 @keyframes spin { 100% { transform: rotate(360deg); } }
+                #connection-modal-content::-webkit-scrollbar { display: none; }
+                @media (max-width: 768px) {
+                    #status-modal {
+                        max-height: 90vh !important;
+                        width: 92% !important;
+                        margin: 0 auto;
+                    }
+                    .modal-overlay {
+                        left: 0 !important;
+                    }
+                }
             </style>
         `;
 

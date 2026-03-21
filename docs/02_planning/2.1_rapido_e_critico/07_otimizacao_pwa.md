@@ -19,6 +19,6 @@ Atualmente, o PWA da Agenda Residência possui algumas ineficiências técnicas 
 - [x] Criar branch isolada `fix/pwa-opaque-responses`.
 - [x] Implementar `crossorigin` no `index.html` para CDNs.
 - [x] Ajustar `sw.js` para forçar CORS e rejeitar respostas opacas no cache.
-- [ ] Adicionar atalhos (Agenda, Votações, Certames) no `manifest.json`.
-- [ ] Adicionar meta tags iOS e Pre-connect para Google Fonts em `index.html`.
-- [ ] Testar instalação e comportamento offline via DevTools Lighthouse.
+- [x] Adicionar atalhos (Agenda, Votações, Certames) no `manifest.json`.
+- [x] Adicionar meta tags iOS e Pre-connect para Google Fonts em `index.html`.
+- [x] Testar instalação e comportamento offline via DevTools Lighthouse.
