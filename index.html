@@ -150,27 +150,32 @@
                 </div>
                 <button class="modal-close" id="donate-modal-close">&times;</button>
             </div>
-            
-            <div class="modal-body">
-                <div class="text-center mb-6 space-y-2">
-                    <h4 class="font-bold text-slate-800 text-lg">🚀 Mantenha a Malha Viva</h4>
+
+            <div class="modal-body !p-8 space-y-10">
+                <div class="text-center space-y-2">
                     <p class="text-sm text-slate-500 leading-relaxed px-4">
-                        A <strong>Agenda Residência</strong> é uma rede P2P colaborativa e sem donos. 
-                        Sua contribuição sustenta a infraestrutura necessária para que o sistema continue gratuito 
-                        e livre para toda a comunidade médica.
+                        A <strong>Agenda Residência</strong> é uma rede colaborativa, mas tem custos.
+                        Sua contribuição sustenta a infraestrutura necessária para que o sistema continue gratuito
+                        e sem anúncios!
                     </p>
                 </div>
 
-                <div class="bg-slate-50 rounded-2xl border border-slate-100 p-6 flex flex-col items-center">
-                    <label class="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-4">Escaneie o QR Code PIX</label>
-                    
+                <div class="bg-slate-50 rounded-2xl border border-slate-100 p-6 flex flex-col items-center shadow-sm">
+                    <label class="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-4">
+                        Escaneie o QR Code PIX
+                    </label>
+
                     <!-- QR Code Interativo (Mantendo IDs) -->
-                    <div id="qr-pix-container" class="relative p-2 bg-white border border-slate-200 rounded-xl mb-6 cursor-pointer active:scale-95 transition-transform group shadow-sm">
+                    <div id="qr-pix-container"
+                        class="relative p-2 bg-white border border-slate-200 rounded-lg mb-6 cursor-pointer active:scale-95 transition-all group shadow-sm overflow-hidden">
                         <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=00020126580014BR.GOV.BCB.PIX01362cab2fe5-c5c7-4085-a074-9f432d90bf585204000053039865802BR5925MEDCOLLAB SERVICOS MEDICO6009SAO PAULO61080540900062250521PpNbGLoX7KEiMWm1i5t6r6304445B"
-                            alt="QR Code Pix" class="w-[160px] h-[160px] rounded-lg">
-                        <div class="absolute inset-0 flex items-center justify-center bg-primary/90 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl">
-                            <span class="text-white text-[10px] font-bold flex flex-col items-center gap-1">
-                                <i class="ph-bold ph-copy text-xl"></i>
+                            alt="QR Code Pix"
+                            class="w-[160px] h-[160px] rounded-lg transition-all duration-300 group-hover:blur-[2px]">
+                        <div
+                            class="absolute inset-0 flex items-center justify-center bg-white/90 opacity-0 group-hover:opacity-100 transition-all backdrop-blur-sm rounded-lg">
+                            <span
+                                class="text-primary text-[10px] font-bold flex flex-col items-center gap-1 tracking-tight">
+                                <i class="ph-bold ph-copy text-2xl"></i>
                                 CLIQUE P/ COPIAR
                             </span>
                         </div>
@@ -178,27 +183,38 @@
 
                     <div class="w-full space-y-3">
                         <p class="text-[10px] font-bold uppercase text-slate-400 text-center">Ou use o Copia e Cola</p>
-                        <div class="flex items-center gap-2 p-2 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                            <span class="text-[10px] font-mono text-slate-400 truncate flex-1 px-2 select-all">00020126580014BR.GOV.BCB.PIX...</span>
-                            <button id="btn-copy-pix" class="btn btn-sm btn-primary shrink-0 flex items-center gap-2 shadow-sm font-bold">
+                        <div
+                            class="flex items-center gap-2 p-2 bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+                            <span
+                                class="text-[10px] font-mono text-slate-400 truncate flex-1 px-2 select-all">00020126580014BR.GOV.BCB.PIX...</span>
+                            <button id="btn-copy-pix"
+                                class="btn btn-sm btn-primary shrink-0 flex items-center gap-2 shadow-sm font-bold">
                                 <i class="ph ph-copy"></i> Copiar
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <div class="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 text-[10px] font-bold text-slate-500 uppercase tracking-tight">
-                    <div class="flex flex-col items-center gap-2 text-center p-3 rounded-xl hover:bg-slate-50 transition-colors">
-                        <span class="text-primary text-xl"><i class="ph-bold ph-cloud"></i></span>
-                        <span>Rede & Servidores</span>
-                    </div>
-                    <div class="flex flex-col items-center gap-2 text-center p-3 rounded-xl hover:bg-slate-50 transition-colors">
-                        <span class="text-success text-xl"><i class="ph-bold ph-bug"></i></span>
-                        <span>Combate a Bugs</span>
-                    </div>
-                    <div class="flex flex-col items-center gap-2 text-center p-3 rounded-xl hover:bg-slate-50 transition-colors">
-                        <span class="text-purple-600 text-xl"><i class="ph-bold ph-code"></i></span>
-                        <span>Novas Features</span>
+                <div class="space-y-5">
+                    <p class="text-[10px] uppercase font-bold text-slate-400 text-center tracking-widest">Sua doação
+                        contribui com:</p>
+                    <div
+                        class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[10px] font-bold text-slate-500 uppercase tracking-tight">
+                        <div
+                            class="flex flex-col items-center gap-2 text-center p-3 rounded-xl hover:bg-slate-50 transition-colors">
+                            <span class="text-primary text-xl"><i class="ph-bold ph-cloud"></i></span>
+                            <span>Rede & Servidores</span>
+                        </div>
+                        <div
+                            class="flex flex-col items-center gap-2 text-center p-3 rounded-xl hover:bg-slate-50 transition-colors">
+                            <span class="text-success text-xl"><i class="ph-bold ph-bug"></i></span>
+                            <span>Combate a Bugs</span>
+                        </div>
+                        <div
+                            class="flex flex-col items-center gap-2 text-center p-3 rounded-xl hover:bg-slate-50 transition-colors">
+                            <span class="text-purple-600 text-xl"><i class="ph-bold ph-code"></i></span>
+                            <span>Novas Features</span>
+                        </div>
                     </div>
                 </div>
             </div>
