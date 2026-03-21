@@ -727,7 +727,18 @@ export const FireproofService = {
 
         // 3. Commit da transaction para persistir os blocos
         const roots = await reader.getRoots();
+        // ⚠️ Captura o head ANTES do commit para possível rollback e para o applyHead abaixo
         const currentHead = crdt.clock.head || [];
+
+        // Guarda: CAR sem blocos (só header/root) não deve avançar o clock.
+        // Isso ocorre quando o peer ainda não tem o delta e manda um ACK vazio,
+        // ou quando há dessincronização na negociação. Avançar o clock sem ter os
+        // blocos correspondentes quebra os índices locais (missing block).
+        if (blockCount === 0) {
+            console.warn(`[Ignifugus] ⚠️ CAR recebido com 0 blocos (${carBytes.length} bytes). Clock preservado. Aguardando delta completo...`);
+            return;
+        }
+
         await crdt.blockstore.commitTransaction(transaction, { head: roots }, { add: false, noLoader: true });
 
         // 4. Aplicar o head do CAR e validar documentos (Onda 2 - Filtro Zero)
@@ -777,7 +788,7 @@ export const FireproofService = {
             }
         }
 
-        console.log(`[Ignifugus] ✅ CAR importado e validado: ${roots.length} roots, ${blockCount} blocos.`);
+        console.log(`[Ignifugus] ✅ CAR importado: ${roots.length} roots, ${blockCount} blocos restaurados.`);
 
     },
 
