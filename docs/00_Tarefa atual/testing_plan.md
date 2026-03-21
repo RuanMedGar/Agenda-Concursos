@@ -1,29 +1,31 @@
-# Plano de Testes — P2P Sharding V3
+# Plano de Testes — Refinamentos Visuais e Interface (UX)
 
-Este documento detalha os testes necessários para validar as melhorias de rede e a escalabilidade da V3.
+Este documento detalha os testes necessários para validar os ajustes de UI e as melhorias de usabilidade.
 
-## 🧪 Bloco 1: Validação de Tiering (Hardware)
-1.  **Teste 1.1 (Desktop)**: Abrir em Computador e verificar log: `[P2P] Hardware Metrics: Tier 2` (ou 3 se potente).
-2.  **Teste 1.2 (Mobile)**: Abrir em emulador/celular e verificar log: `[P2P] Hardware Metrics: Tier 1`.
-3.  **Teste 1.3 (Bateria)**: Validar se as métricas de bateria aparecem no log de console após o join.
+---
 
-## 🧪 Bloco 2: Mobile Shield & Conexões
-1.  **Teste 2.1 (Overflow)**: No celular, tentar conectar a mais de 6 peers. Validar se o log mostra `[Mobile Shield] 🛑 Ignorando peer...`.
-2.  **Teste 2.2 (Evicção)**: Com 6 peers comuns, simular a entrada de um Supernode. Verificar se o celular desconecta de um nó Tier 1 para aceitar a âncora.
-3.  **Teste 2.3 (Battery Saving)**: Minimizar o app no celular e validar se a rede entra em modo `stop()` para poupar rádio.
+## 🧪 Bloco 1: Modal de Conexão (Estado da Rede)
+1.  **Teste 1.1 (Limite de Peers)**: Simular a entrada de 5 usuários diferentes na rede. Verificar se a lista de "Últimos Usuários Vistos" no modal exibe **apenas os 3 mais recentes**.
+2.  **Teste 1.2 (Persistência)**: Recarregar a página e confirmar se o limite de 3 usuários se mantém após a nova carga de dados.
 
-## 🧪 Bloco 3: Gossip e Deduplicação
-1.  **Teste 3.1 (Anti-Loop)**: Monitorar o `seenMessages.size`. Enviar uma proposta e garantir que ela não é processada duas vezes no mesmo nó.
-2.  **Teste 3.2 (Relay)**: Criar cenário linear `A <-> B <-> C`. Enviar proposta de A e verificar se chega em C sem conexão direta A-C.
+## 🧪 Bloco 2: Sistema de Filtros e Busca
+1.  **Teste 2.1 (Minimização)**: Clicar no botão de expansão/recolhimento dos filtros em `Certames`. Validar se o container esconde os campos suavemente.
+2.  **Teste 2.2 (Replicação)**: Navegar para as páginas de `Instituições` e `Programas`. Confirmar se o design do filtro é **idêntico** ao da `CertamesPage`.
+3.  **Teste 2.3 (Mensagens e Placeholders)**: 
+    - Pesquisar uma instituição inexistente: Validar se aparece "Nenhuma instituição encontrada" (e não "especialidade").
+    - Verificar se o termo "Instituição" é usado em todos os labels (substituindo "Banca").
+4.  **Teste 2.4 (Filtro de Ano)**: Digitar um ano manualmente (ex: 2024) no campo e validar a filtragem. Confirmar que não é mais um dropdown fixo.
+5.  **Teste 2.5 (Filtro de Status/Estrela)**: Clicar na estrela de filtro e garantir que a lista exibe apenas os certames "Seguidos" (Bookmarked).
 
-## 🧪 Bloco 4: Sharding Dinâmico (Próxima Fase)
-1.  **Teste 4.1 (Splitting)**: Simular entrada de 20 peers no lobby. Verificar se o sistema dispara `_evaluateNetworkDensity` e inicia migração para `shard-1`.
-2.  **Teste 4.2 (Merging)**: Reduzir peers em um shard para < 3. Validar se os nós retornam automaticamente para a sala principal.
-3.  **Teste 4.3 (Bridge)**: Verificar se um Supernode (Tier 3) mantém conexão com o Lobby e o Shard simultaneamente.
+## 🧪 Bloco 3: Responsividade e Hierarquia
+1.  **Teste 3.1 (Desktop Batch Import)**: Abrir a página de importação em lote em uma tela de 1920px (Desktop). Certificar-se de que **não há scroll horizontal** na base da página e o conteúdo se ajusta à largura.
+2.  **Teste 3.2 (Escala de Toggles)**: Abrir uma votação em lote com sub-itens (ex: Vários programas de uma instituição).
+    - Validar visualmente se o toggle do programa (sub-item) é **menor** que o toggle da instituição (item principal).
+    - Verificar se a indentação dos sub-itens ajuda na leitura da hierarquia.
 
 ---
 
 ## 🛠️ Ferramentas
-- **Console do Navegador**: Monitoramento de logs `[P2P]`, `[Mobile Shield]`.
-- **Nostr Relay Monitor**: Verificação de tráfego de signaling.
-- **Python Playwright**: (Opcional) Para simular múltiplos usuários em larga escala.
+- **Console do Navegador**: Verificação de renderização e erros de JS.
+- **Chrome DevTools (Device Mode)**: Simulação de Desktop vs Mobile para testes de scroll.
+- **Sessão Local**: Validação de persistência de filtros e estados de colapso.

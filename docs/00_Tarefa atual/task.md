@@ -1,40 +1,42 @@
-# Tarefa Atual: P2P Sharding V3 - Injeção de Inteligência
+# Tarefa Atual: Refinamentos Visuais e Interface (UX)
 
-**ID da Tarefa**: `task-p2p-sharding-v3`  
-* **Status**: ✅ CONCLUÍDO  
-**Prioridade**: 🔴 ALTA (Core Infrastructure)
+**ID da Tarefa**: `task-visual-refinements`  
+* **Status**: 🚧 EM CURSO (Planejamento)  
+**Prioridade**: 🔵 MÉDIA (User Experience)
 
 ## 📝 Descrição
-Refinar a lógica de rede P2P portando as melhorias de resiliência e escalabilidade da V2 para uma branch limpa (V3). O foco é garantir que o app suporte centenas de usuários através de sharding dinâmico e proteção de dispositivos móveis.
+Aperfeiçoar a interface do usuário (UI) e a experiência de navegação (UX) através da padronização de componentes de busca, limpeza de modais técnicos e correção de layouts no desktop.
 
 ## 🛠️ Requisitos
-1.  **Proteção Mobile**: Celulares não podem ser sobrecarregados por conexões WebRTC.
-2.  **Escalabilidade**: A rede deve permitir fragmentação (Sharding) para reduzir tráfego.
-3.  **Resiliência**: Manter a sincronização via Cloud (Supabase) como fallback transparente quando o P2P isolar.
-4.  **Deduplicação**: Protocolo Gossip para propagar dados sem loops.
+1.  **Modal de Conexão**: Limitar a lista de "Últimos Usuários Vistos" a apenas os 3 registros mais recentes para evitar poluição visual.
+2.  **Sistema de Filtros Universal**:
+    *   Replicar o div de filtros da `CertamesPage` para as páginas de `Instituições` e `Programas`.
+    *   Tornar o container de filtros **minimizável/recolhível**.
+    *   Substituir o termo "Banca" por "Instituição" globalmente nos filtros.
+    *   Mudar filtro de Ano: Texto vazio/Calendário em vez de dropdown; Semestre segue como dropdown.
+    *   Filtro de Status: Usar o ícone de **estrela** (seguidos) para filtrar o status do certame, inspirado na página de etapas.
+    *   Corrigir placeholders: "Instituição não encontrada" ao buscar instituições.
+3.  **Página de Importação em Lote**: Adaptar layout para Desktop para eliminar o scroll horizontal indesejado.
+4.  **Votação Granular (Batch)**: Ajustar escala dos toggles (os sub-itens devem ser menores que o item principal da votação).
 
 ## 📂 Arquivos Envolvidos
-- `js/utils/deviceUtils.js`: Lógica de classificação de hardware.
-- `js/db/services/NetworkService.js`: Motor de rede principal.
-- `js/db/services/TrysteroAdapter.js`: Camada de abstração do Trystero.
-- `js/db/services/FireproofService.js`: Sincronia de banco e deltas.
+- `js/components/features/ConnectionModal.js`: Limite de usuários recentes.
+- `js/pages/CertamesPage.js`, `js/pages/InstituicoesPage.js`, `js/pages/ProgramasPage.js`: Unificação de filtros.
+- `js/pages/BatchImportPage.js`: Ajuste de scroll horizontal no desktop.
+- `js/components/features/BatchVotingUI.js` (ou similar): Tamanho dos toggles.
 
 ## ✅ Checkpoint de Progresso
-- [x] Limpeza do ambiente e sincronia com `origin/main`.
-- [x] Criação da branch `feat/p2p-sharding-v3-clean`.
-- [x] Implementação do Sistema de Tiers (Hardware Scoring).
-- [x] Implementação do Mobile Shield (Connection Limit).
-- [x] Implementação de Deduplicação de Mensagens (Gossip).
-- [x] Implementação de Orquestração por Densidade (Fase 2.1: Monitoramento).
-- [x] Implementação de Persistência por Quorum (Fase 2.2: QuorumACK).
-- [x] Implementação de Checkpoint de Segurança (Fase 2.3).
-- [x] Implementação de Orquestrador de Splitting (Fase 3.1: Decisão Local).
-- [x] Implementação de Gerenciamento de Pontes (Fase 3.2: Bridge Election).
-- [x] Autossuficiência Fractal (Onda 4: Resiliência Extrema).
-- [x] Testes de carga simulados.
+- [x] Criação da branch `feat/visual-refinements`.
+- [ ] Atualização da documentação e validação com o usuário.
+- [ ] Refinamento do ConnectionModal (Limit=3).
+- [ ] Implementação de Filtros Minimizáveis e Terminologia (Instituição).
+- [ ] Atualização dos filtros de Ano (Calendar) e Status (Estrela).
+- [ ] Fix de responsividade no desktop (BatchImport).
+- [ ] Ajuste de escala dos toggles granulares.
 
 ## 📌 Critério de Aceite
-- O app deve classificar o dispositivo corretamente no log.
-- Celulares não devem exceder 6 conexões WebRTC.
-- Dados devem se propagar entre pares via saltos (Gossip).
-- Ao atingir o limite de densidade, o usuário deve migrar para um shard dinâmico.
+- O modal de conexão exibe no máximo 3 usuários recentes.
+- Filtros em todas as páginas seguem o mesmo design e podem ser escondidos.
+- Terminologia "Instituição" é usada consistentemente.
+- Não há scroll horizontal na página de importação em telas grandes.
+- Toggles de votação granular têm tamanhos hierárquicos consistentes.
