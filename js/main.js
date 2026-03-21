@@ -37,7 +37,11 @@ class App {
     async init() {
         // console.log('🏗️ Iniciando aplicação...');
         try {
-            // [PRIORIDADE ABSOLUTA] Configura informacoes do usuario local (apelido e boas-vindas)
+            // [UX] Esconde a splash screen física assim que entramos na lógica JS principal.
+            // Se houver modal de boas-vindas (IdentityUtils.setup), ele deve ser visível.
+            document.getElementById('app-splash')?.classList.add('hidden');
+
+            // [PRIORIDADE ABSOLUTA] Configura informações do usuário local (apelido e boas-vindas)
             // Nada deve ser renderizado ou conectado antes do usuário ter uma identidade
             await IdentityUtils.setup();
 
@@ -119,9 +123,6 @@ class App {
             this.checkPendingChangelog();
 
             console.log('✅ Aplicação pronta.');
-            
-            // Finaliza o carregamento da SplashScreen (Esconde a sobreposição inicial)
-            document.getElementById('app-splash')?.classList.add('hidden');
         } catch (error) {
             console.error('❌ Erro fatídico ao inicializar:', error);
             Toast.error('Erro crítico ao carregar a aplicação. Tente recarregar a página.');
