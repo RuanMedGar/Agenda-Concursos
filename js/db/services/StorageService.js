@@ -61,7 +61,7 @@ export const StorageService = {
 
             request.onsuccess = () => {
                 this.db = request.result;
-                // console.log('[StorageService] ✅ Banco local privado inicializado.');
+                console.log('[StorageService] ✅ Banco local privado inicializado.');
                 resolve(this.db);
             };
 

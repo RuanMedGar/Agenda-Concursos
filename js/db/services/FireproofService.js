@@ -39,7 +39,7 @@ export const FireproofService = {
      */
     async init() {
         if (this.initialized) return;
-        // console.log('🔥 Inicializando Ignifugus...');
+        console.log('🔥 Inicializando Ignifugus...');
         if (this.db) return;
 
         // Inicializa o banco de dados via import local (deps.js)
@@ -123,7 +123,7 @@ export const FireproofService = {
             if (crdt && crdt.clock.head.length > 0) {
                 await this.db.changes([], { limit: 1 });
             }
-            // console.log('[Fireproof] 🩺 Banco de dados carregado.');
+            console.log('[Fireproof] 🩺 Banco de dados carregado.');
         } catch (healthErr) {
             if (healthErr.message && healthErr.message.includes('missing block')) {
                 console.warn('[Fireproof] 🧩 Alguns blocos ainda estão em trânsito P2P. Sincronização em andamento...');

@@ -316,7 +316,7 @@ export const NetworkService = {
      * Carrega o Trystero e conecta na sala principal.
      */
     async init(skipSignaling = false) {
-        // console.log(`[NetworkService] 🌐 Inicializando v2 (Bypass=${skipSignaling})...`);
+        console.log(`[NetworkService] 🌐 Inicializando v2 (Bypass=${skipSignaling})...`);
         isCloudMode = false;
         lastInitTime = Date.now();
         NetworkService.updateTimeline('nostr', 'searching', 'Iniciando Conexão de Rede...');
