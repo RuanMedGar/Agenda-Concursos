@@ -1033,6 +1033,41 @@ export const NetworkService = {
             if (!this._isMessageNew(data)) return;
             const { targetPeerId, type, proof } = data;
             
+            // 🔄 Auto-defesa: Se o alerta aponta para NÓS, verificamos se é legítimo.
+            // Se o doc acusado (proof) for válido localmente, o reporter está mentindo.
+            if (targetPeerId === selfId && proof) {
+                Promise.all([
+                    import('./FireproofService.js'),
+                    import('./IntegridadeService.js')
+                ]).then(async ([{ FireproofService }, { IntegridadeService }]) => {
+                    try {
+                        const doc = await FireproofService.db.get(proof);
+                        if (!doc) return; // Doc não existe aqui — alerta pode ser legítimo
+
+                        const val = await IntegridadeService.validarSyncDoc(doc);
+                        if (val.valido) {
+                            // O alerta é FALSO: doc é válido mas o peer nos acusou
+                            console.warn(`[NetworkService] ⚠️ Alerta FALSO de ${peerId}: doc "${proof}" é válido. Quarentenando falso reportador.`);
+
+                            // 1. Quarentena local imediata do falso reportador
+                            let stats = peerMutationStats.get(peerId) || { count: 0, lastWindow: Date.now(), quarantineUntil: 0 };
+                            stats.quarantineUntil = Date.now() + P2P_QUARANTINE_DURATION_MS;
+                            peerMutationStats.set(peerId, stats);
+
+                            window.dispatchEvent(new CustomEvent('p2p-quarantine', {
+                                detail: { peerId, duration: P2P_QUARANTINE_DURATION_MS, reason: 'false_report' }
+                            }));
+
+                            // 2. Counter-broadcast: alerta a rede sobre o falso reportador
+                            this.broadcastAnomaly(peerId, 'false_report', proof);
+                        }
+                    } catch (_) {
+                        // Doc não encontrado = rollback já ocorreu = alerta pode ser legítimo
+                    }
+                });
+                return; // Não incrementa score contra nós mesmos
+            }
+
             // console.warn(`[NetworkService] 🛡️ Alerta de Anticorpo: Peer ${targetPeerId} reportado por ${peerId} (Motivo: ${type}).`);
 
             let score = peerDistrustScore.get(targetPeerId) || 0;
