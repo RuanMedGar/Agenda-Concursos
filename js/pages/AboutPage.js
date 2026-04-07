@@ -54,15 +54,15 @@ export class AboutPage {
                         </li>
                     </ul>
                     <p>
-                        E bem, se tem uma coisa que nossa área precisa é de <strong>bons sistemas de informação</strong>. Quant as vezes você já quis matar um sistema de prontuário? 😅 <br>
+                        E bem, se tem uma coisa que nossa área precisa é de <strong>bons sistemas de informação</strong>. Quantas vezes você já quis matar um sistema de prontuário? 😅 <br>
                         Foi nesse sentido que eu me <strong>reconciliei com minhas duas habilidades</strong>.
                     </p>
                     <p>
-                        Este ano fez várias provas de residência. Estudei como nunca antes.
+                        No último ano fiz várias provas de residência. Estudei como nunca antes.
                         No entanto, percebi que, além da dificuldade inerente da prova, da competição cada vez mais acirrada e, de muitas vezes lutar comigo mesmo para continuar acreditando, eu tinha outro problema: <strong>lidar com editais</strong>. <br>
                     </p>
                     <p>    
-                        MEU DEUS, <strong>cronogramas são um inferno! 🔥</strong> Cheios de detalhes, nem todas etapas interessam pra todo mundo, cada edital tem o seu... Isso quando não muda de uma hora pra outra.<br>
+                        MEU DEUS, <strong>cronogramas são um inferno! 🔥</strong> Cheios de detalhes, nem todas etapas interessam a todo mundo, cada edital tem o seu... Isso quando não muda de uma hora pra outra.<br>
                         Se você faz ao menos 3 provas, já tem um mar de datas pra dar conta. E vai gastar muito tempo lendo do edital, transferindo informação pra agenda... Atualizando página de certame. 
                         E foi aí que percebi: <strong>Todo R0 faz isso.</strong> Over and over again. 😫<br>
                         <strong>Não precisamos fazer isso sozinhos</strong>. Essa é a motivação raiz deste projeto! Podemos compartilhar essa carga entre nós e focar no que realmente importa: Bunda na cadeira... Bem, ao menos é isso que eu espero com a <strong>Agenda Residência</strong>. ✅
@@ -80,7 +80,7 @@ export class AboutPage {
                         A <strong>Agenda Residência</strong> é uma ferramenta <strong>descentralizada e colaborativa</strong> projetada para reunir informações sobre os processos seletivos de residência médica no Brasil em um único lugar e <strong>encerrar o edital-hell</strong>. 🛡️
                     </p>
                     <p>
-                        Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong> e a sincronização ocorre conforme são editados, enquanto tem gente online ao mesmo tempo. 🌐
+                        Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong> e a sincronização ocorre conforme são editados, se outras pessoas estiverem online ao mesmo tempo que você. 🌐
                     </p>
                 </section>
 
