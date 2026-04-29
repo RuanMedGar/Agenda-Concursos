@@ -213,6 +213,9 @@ export class AgendaPage {
                     const info = this._getEtapaDateInfo(e);
                     const diasFaltando = info.dataRelativa ? Math.ceil((info.dataRelativa - hoje) / (1000 * 60 * 60 * 24)) : 0;
 
+                    // Restrição: Apenas os próximos 60 dias para a aba "Próximas"
+                    if (this.abaAtiva === 'proximas' && diasFaltando > 60) return;
+
                     etapasDoGrupo.push({
                         ...e,
                         ...info,
@@ -221,6 +224,7 @@ export class AgendaPage {
                     });
                 }
             });
+
 
 
             if (etapasDoGrupo.length > 0) {
