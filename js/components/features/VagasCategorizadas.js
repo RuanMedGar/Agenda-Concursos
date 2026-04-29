@@ -93,7 +93,8 @@ export class VagasCategorizadas {
             `;
         }
 
-        return `<span class="vaga-pill destaque">Geral: ${oferta.vagasGerais || oferta.vagas || 0}</span>`;
+        return `<span class="vaga-pill destaque">Total: ${oferta.vagasGerais || oferta.vagas || 0}</span>`;
+
     }
 
     _escapeHtml(text) {
