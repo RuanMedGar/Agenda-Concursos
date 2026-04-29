@@ -57,7 +57,8 @@ export const CertameListView = {
             ${PageUtils.renderFilterCard(filtrosHTML, 'Filtro de Certames', extraTagsHTML)}
             
             <div id="certames-list-container">
-                <div class="desktop-only border rounded-xl overflow-hidden bg-white">
+                <div class="desktop-only border rounded-xl bg-white">
+
                     ${UIStates.tableSkeleton(5, 5)}
                 </div>
                 <div class="mobile-only mt-4">
