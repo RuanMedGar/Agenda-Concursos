@@ -380,17 +380,20 @@ export class AgendaPage {
                 ? `<button class="btn btn-revert btn-uncheck-etapa" title="Reverter conclusão" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">
                                      <i class="ph-bold ph-arrow-counter-clockwise"></i> Reverter
                                    </button>`
-                : (() => {
-                    const jaIniciou = this._etapaJaIniciou(etapa);
-                    return `<button class="btn btn-success btn-check-etapa ${!jaIniciou ? 'opacity-50 cursor-not-allowed' : ''}" 
-                                         ${!jaIniciou ? 'disabled' : ''} 
-                                         title="${jaIniciou ? 'Marcar como realizada' : 'Esta etapa ainda não iniciou'}"
-                                         style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">
-                                         <i class="ph-bold ph-check"></i> Concluir
-                                       </button>`;
-                })()
+                : this.abaAtiva === 'proximas'
+                    ? ''
+                    : (() => {
+                        const jaIniciou = this._etapaJaIniciou(etapa);
+                        return `<button class="btn btn-success btn-check-etapa ${!jaIniciou ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                             ${!jaIniciou ? 'disabled' : ''} 
+                                             title="${jaIniciou ? 'Marcar como realizada' : 'Esta etapa ainda não iniciou'}"
+                                             style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">
+                                             <i class="ph-bold ph-check"></i> Concluir
+                                           </button>`;
+                    })()
             }
                         </div>
+
                     </div>
                 </div>
             </div>
