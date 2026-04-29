@@ -108,20 +108,21 @@ export class AgendaPage {
                 <h1 class="page-title">📅 Minha Agenda</h1>
             </div>
 
-            <div class="agenda-tabs mb-6" style="display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.5rem;">
-                <div class="agenda-tab ${this.abaAtiva === 'proximas' ? 'active' : ''}" data-aba="proximas">
+            <div class="tabs mb-6" style="overflow-x: auto; white-space: nowrap; padding-bottom: 5px;">
+                <button class="tab ${this.abaAtiva === 'proximas' ? 'active' : ''}" data-aba="proximas">
                     <i class="ph-bold ph-calendar mr-2"></i> Próximas
-                </div>
-                <div class="agenda-tab ${this.abaAtiva === 'pendente' ? 'active' : ''}" data-aba="pendente">
+                </button>
+                <button class="tab ${this.abaAtiva === 'pendente' ? 'active' : ''}" data-aba="pendente">
                     <i class="ph-bold ph-hourglass-high mr-2"></i> Pendentes
-                </div>
-                <div class="agenda-tab ${this.abaAtiva === 'concluida' ? 'active' : ''}" data-aba="concluida">
+                </button>
+                <button class="tab ${this.abaAtiva === 'concluida' ? 'active' : ''}" data-aba="concluida">
                     <i class="ph-bold ph-check-circle mr-2"></i> Concluídas
-                </div>
-                <div class="agenda-tab ${this.abaAtiva === 'expirada' ? 'active' : ''}" data-aba="expirada">
+                </button>
+                <button class="tab ${this.abaAtiva === 'expirada' ? 'active' : ''}" data-aba="expirada">
                     <i class="ph-bold ph-clock-counter-clockwise mr-2"></i> Expiradas
-                </div>
+                </button>
             </div>
+
 
             <div class="agenda-container space-y-8">
                 ${grupos.length === 0
@@ -415,7 +416,7 @@ export class AgendaPage {
 
     bindEvents() {
         // Alternância de abas
-        this.container.querySelectorAll('.agenda-tab').forEach(tab => {
+        this.container.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 this.abaAtiva = tab.dataset.aba;
                 this.render(this.container);
