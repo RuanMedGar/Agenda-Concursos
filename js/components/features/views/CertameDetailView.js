@@ -52,149 +52,146 @@ export const CertameDetailView = {
                 </div>
             </div>
 
-            <div class="certame-detail-grid">
-                <!-- Coluna de Informações e Cronograma -->
-                <div class="space-y-6">
-                    ${votacoesHtml || ''}
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                ${votacoesHtml || ''}
 
-                    <div class="card">
-                        <div class="card-header flex justify-between items-center flex-wrap gap-2">
-                            <h3 class="card-title m-0 flex items-center flex-wrap gap-2">
-                                📌 ${inst ? PageUtils.escapeHtml(inst.nome) : 'Informações do Processo'}
-                                <span class="text-muted text-sm font-normal">${formatarSemestre(certame.ano, certame.semestre)}</span>
-                            </h3>
-                            <div class="card-actions">
-                                <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${certame.id}" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
-                                    ${isSeguindo ? '★' : '☆'}
-                                </button>
-                                <button class="btn-share-certame" title="Copiar link do certame" data-id="${certame.id}">
-                                    <i class="ph ph-share-network"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="p-4 space-y-3">
-                            ${certame.editalUrl ? `<p><strong>Link do Edital:</strong> <a href="${PageUtils.escapeHtml(certame.editalUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar</a></p>` : ''}
-                            ${certame.certameUrl ? `<p><strong>Link do Certame:</strong> <a href="${PageUtils.escapeHtml(certame.certameUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar Banca</a></p>` : ''}
-                            ${certame.taxaInscricao != null ? `<p><strong>Taxa de Inscrição:</strong> ${this._formatarMoeda(certame.taxaInscricao)}</p>` : ''}
+                <!-- Informações do Processo -->
+                <div class="card">
+                    <div class="card-header flex justify-between items-center flex-wrap gap-2">
+                        <h3 class="card-title m-0 flex items-center flex-wrap gap-2">
+                            📌 ${inst ? PageUtils.escapeHtml(inst.nome) : 'Informações do Processo'}
+                            <span class="text-muted text-sm font-normal">${formatarSemestre(certame.ano, certame.semestre)}</span>
+                        </h3>
+                        <div class="card-actions">
+                            <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${certame.id}" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
+                                ${isSeguindo ? '★' : '☆'}
+                            </button>
+                            <button class="btn-share-certame" title="Copiar link do certame" data-id="${certame.id}">
+                                <i class="ph ph-share-network"></i>
+                            </button>
                         </div>
                     </div>
-
-                    <div class="card">
-                        <div class="card-header flex justify-between items-center flex-wrap gap-4">
-                            <h3 class="card-title m-0">📅 Cronograma de Etapas</h3>
-                            <div class="flex gap-1 flex-wrap items-center">
-                                <button class="btn btn-sm ${filtrosCronograma.ocultarExpiradas ? 'btn-active' : 'btn-outline'}" id="btn-filter-expiradas" title="Alternar entre ver tudo ou apenas futuras">
-                                    ${filtrosCronograma.ocultarExpiradas ? '🚀 Atuais' : '⌛ Histórico'}
-                                </button>
-                                <button class="btn btn-sm ${filtrosCronograma.ocultarConcluidas ? 'btn-active' : 'btn-outline'}" id="btn-filter-concluidas" title="Alternar entre ver tudo ou apenas pendentes">
-                                    ${filtrosCronograma.ocultarConcluidas ? '📝 Pendentes' : '✅ Concluídas'}
-                                </button>
-                                <button class="btn btn-sm ${filtrosCronograma.ocultarNaoUteis ? 'btn-active' : 'btn-outline'}" id="btn-filter-perfil" title="Alternar entre ver tudo ou apenas seu perfil">
-                                    ${filtrosCronograma.ocultarNaoUteis ? '🎯 Perfil' : '🌍 Tudo'}
-                                </button>
-                                <button class="btn btn-sm btn-primary ml-2" id="btn-detail-nova-etapa">+ Nova</button>
-                            </div>
-                        </div>
-                        <div class="p-4 etapa-tree-container" data-certame-id="${certame.id}">
-                            ${new EtapaTree(
-            callbacks.onEditEtapa,
-            callbacks.onDeleteEtapa,
-            callbacks.onAddSubetapa,
-            etapasConcluidasGlobal
-        ).render(etapasFiltradas)}
-                        </div>
+                    <div class="p-4 space-y-3">
+                        ${certame.editalUrl ? `<p><strong>Link do Edital:</strong> <a href="${PageUtils.escapeHtml(certame.editalUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar</a></p>` : ''}
+                        ${certame.certameUrl ? `<p><strong>Link do Certame:</strong> <a href="${PageUtils.escapeHtml(certame.certameUrl)}" target="_blank" class="text-primary font-medium hover:underline">Acessar Banca</a></p>` : ''}
+                        ${certame.taxaInscricao != null ? `<p><strong>Taxa de Inscrição:</strong> ${this._formatarMoeda(certame.taxaInscricao)}</p>` : ''}
                     </div>
                 </div>
 
-                <!-- Coluna Lateral de Perfil e Vagas -->
-                <div class="space-y-6">
-                    <!-- Perfis Públicos do Certame -->
-                    <div class="card">
-                        <div class="card-header flex justify-between items-center">
-                            <h3 class="card-title m-0">👥 Perfis de Candidato</h3>
-                            <button class="btn btn-sm btn-primary" id="btn-detail-novo-perfil">+ Novo</button>
+                <!-- Cronograma de Etapas -->
+                <div class="card">
+                    <div class="card-header flex justify-between items-center flex-wrap gap-4">
+                        <h3 class="card-title m-0">📅 Cronograma de Etapas</h3>
+                        <div class="flex gap-1 flex-wrap items-center">
+                            <button class="btn btn-sm ${filtrosCronograma.ocultarExpiradas ? 'btn-active' : 'btn-outline'}" id="btn-filter-expiradas" title="Alternar entre ver tudo ou apenas futuras">
+                                ${filtrosCronograma.ocultarExpiradas ? '🚀 Atuais' : '⌛ Histórico'}
+                            </button>
+                            <button class="btn btn-sm ${filtrosCronograma.ocultarConcluidas ? 'btn-active' : 'btn-outline'}" id="btn-filter-concluidas" title="Alternar entre ver tudo ou apenas pendentes">
+                                ${filtrosCronograma.ocultarConcluidas ? '📝 Pendentes' : '✅ Concluídas'}
+                            </button>
+                            <button class="btn btn-sm ${filtrosCronograma.ocultarNaoUteis ? 'btn-active' : 'btn-outline'}" id="btn-filter-perfil" title="Alternar entre ver tudo ou apenas seu perfil">
+                                ${filtrosCronograma.ocultarNaoUteis ? '🎯 Perfil' : '🌍 Tudo'}
+                            </button>
+                            <button class="btn btn-sm btn-primary ml-2" id="btn-detail-nova-etapa">+ Nova</button>
                         </div>
-                        <div class="p-4">
-                            ${perfis.length === 0
-                ? '<p class="text-muted text-center py-2 text-xs">Nenhum perfil específico.</p>'
-                : `
-                                <ul class="simple-list m-0 p-0 list-none">
-                                    ${perfis.map(p => `
-                                        <li class="flex items-center justify-between py-1 border-b border-gray-100 last:border-0">
-                                            <span class="text-sm font-medium" title="${p.descricao || ''}">${PageUtils.escapeHtml(p.nome)}</span>
+                    </div>
+                    <div class="p-4 etapa-tree-container" data-certame-id="${certame.id}">
+                        ${new EtapaTree(
+                            callbacks.onEditEtapa,
+                            callbacks.onDeleteEtapa,
+                            callbacks.onAddSubetapa,
+                            etapasConcluidasGlobal
+                        ).render(etapasFiltradas)}
+                    </div>
+                </div>
+
+                <!-- Perfis Públicos do Certame -->
+                <div class="card">
+                    <div class="card-header flex justify-between items-center">
+                        <h3 class="card-title m-0">👥 Perfis de Candidato</h3>
+                        <button class="btn btn-sm btn-primary" id="btn-detail-novo-perfil">+ Novo</button>
+                    </div>
+                    <div class="p-4">
+                        ${perfis.length === 0
+                            ? '<p class="text-muted text-center py-2 text-xs">Nenhum perfil específico.</p>'
+                            : `
+                            <ul class="simple-list m-0 p-0 list-none">
+                                ${perfis.map(p => `
+                                    <li class="flex items-center justify-between py-1 border-b border-gray-100 last:border-0">
+                                        <span class="text-sm font-medium" title="${p.descricao || ''}">${PageUtils.escapeHtml(p.nome)}</span>
+                                        <div class="kebab-menu">
+                                            <button class="kebab-trigger">⋮</button>
+                                            <div class="kebab-content">
+                                                ${p.id === 'ampla' ? `
+                                                    <div class="p-2 text-xs text-muted italic">Perfil padrão (insuficiente para exclusão)</div>
+                                                ` : `
+                                                    <button class="kebab-item btn-editar-perfil" data-id="${p.id}" title="Editar">✏️</button>
+                                                    <button class="kebab-item text-danger btn-remover-perfil" data-id="${p.id}" title="Excluir">🗑️</button>
+                                                `}
+                                            </div>
+                                        </div>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                            `
+                        }
+                    </div>
+                    ${this._renderConfiguracaoPerfilLocal(perfis, perfisUsuario)}
+                </div>
+
+                <!-- Vagas Ofertadas (Breakdown) -->
+                <div class="card">
+                    <div class="card-header flex justify-between items-center">
+                        <h3 class="card-title m-0">🩺 Vagas Ofertadas</h3>
+                        <button class="btn btn-sm btn-primary" id="btn-detail-ofertar">+ Ofertar</button>
+                    </div>
+                    <div class="p-4">
+                        ${ofertas.length === 0
+                            ? '<p class="text-muted text-center py-4">Nenhum programa cadastrado.</p>'
+                            : (() => {
+                                const enriched = ofertas.map(o => ({ o, p: programas.find(prog => prog.id === o.programaId) }))
+                                    .sort((a, b) => (a.p?.especialidade || '').localeCompare(b.p?.especialidade || '', 'pt-BR'));
+                                const hasAcesso = enriched.some(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
+                                const hasPreReq = enriched.some(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
+                                const hasArea = enriched.some(x => x.p?.tipo === 'area-atuacao');
+                                const tiposCount = [hasAcesso, hasPreReq, hasArea].filter(Boolean).length;
+
+                                const renderItem = (item) => `
+                                    <li class="program-list-item flex flex-col items-stretch gap-2 mb-2">
+                                        <div class="flex justify-between items-center">
+                                            <div class="program-name font-bold">${item.p ? PageUtils.escapeHtml(item.p.especialidade) : 'Removido'}</div>
                                             <div class="kebab-menu">
                                                 <button class="kebab-trigger">⋮</button>
                                                 <div class="kebab-content">
-                                                    ${p.id === 'ampla' ? `
-                                                        <div class="p-2 text-xs text-muted italic">Perfil padrão (insuficiente para exclusão)</div>
-                                                    ` : `
-                                                        <button class="kebab-item btn-editar-perfil" data-id="${p.id}" title="Editar">✏️</button>
-                                                        <button class="kebab-item text-danger btn-remover-perfil" data-id="${p.id}" title="Excluir">🗑️</button>
-                                                    `}
+                                                    <button class="kebab-item btn-editar-oferta" data-oferta-id="${item.o.id}" title="Editar">✏️</button>
+                                                    <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${item.o.id}" title="Remover">🗑️</button>
                                                 </div>
                                             </div>
-                                        </li>
-                                    `).join('')}
-                                </ul>
-                                `
-            }
+                                        </div>
+                                        <div class="vagas-breakdown">
+                                            ${this._renderVagasBreakdown(item.o, perfis)}
+                                        </div>
+                                    </li>
+                                `;
+
+                                if (tiposCount <= 1) {
+                                    return '<ul class="program-list m-0 p-0 list-none">' + enriched.map(renderItem).join('') + '</ul>';
+                                }
+
+                                return (hasAcesso ? '<div class="mb-2 mt-2 text-xs font-bold uppercase text-success">🟢 Acesso Direto</div><ul class="program-list m-0 p-0 list-none">' + enriched.filter(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') + '</ul>' : '') +
+                                    (hasPreReq ? '<div class="mb-2 mt-4 text-xs font-bold uppercase text-primary">🔵 Pré-requisito</div><ul class="program-list m-0 p-0 list-none">' + enriched.filter(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') + '</ul>' : '') +
+                                    (hasArea ? '<div class="mb-2 mt-4 text-xs font-bold uppercase text-warning">🟣 Área de Atuação</div><ul class="program-list m-0 p-0 list-none">' + enriched.filter(x => x.p?.tipo === 'area-atuacao').map(renderItem).join('') + '</ul>' : '');
+                            })()
+                        }
+                        <div class="mt-4 pt-4 border-t border-dashed border-gray-200 text-right">
+                            <span class="text-muted text-sm">Total Geral:</span>
+                            <span class="bg-primary text-white px-2 py-1 rounded-full text-xs font-bold ml-2">${totalVagas}</span>
                         </div>
-                        ${this._renderConfiguracaoPerfilLocal(perfis, perfisUsuario)}
                     </div>
-
-                    <!-- Vagas Ofertadas (Breakdown) -->
-                    <div class="card">
-                        <div class="card-header flex justify-between items-center">
-                            <h3 class="card-title m-0">🩺 Vagas Ofertadas</h3>
-                            <button class="btn btn-sm btn-primary" id="btn-detail-ofertar">+ Ofertar</button>
-                        </div>
-                        <div class="p-4">
-                            ${ofertas.length === 0
-                ? '<p class="text-muted text-center py-4">Nenhum programa cadastrado.</p>'
-                : (() => {
-                    const enriched = ofertas.map(o => ({ o, p: programas.find(prog => prog.id === o.programaId) }))
-                        .sort((a, b) => (a.p?.especialidade || '').localeCompare(b.p?.especialidade || '', 'pt-BR'));
-                    const hasAcesso = enriched.some(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
-                    const hasPreReq = enriched.some(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
-                    const hasArea = enriched.some(x => x.p?.tipo === 'area-atuacao');
-                    const tiposCount = [hasAcesso, hasPreReq, hasArea].filter(Boolean).length;
-
-                    const renderItem = (item) => `
-                                        <li class="program-list-item flex flex-col items-stretch gap-2 mb-2">
-                                            <div class="flex justify-between items-center">
-                                                <div class="program-name font-bold">${item.p ? PageUtils.escapeHtml(item.p.especialidade) : 'Removido'}</div>
-                                                <div class="kebab-menu">
-                                                    <button class="kebab-trigger">⋮</button>
-                                                    <div class="kebab-content">
-                                                        <button class="kebab-item btn-editar-oferta" data-oferta-id="${item.o.id}" title="Editar">✏️</button>
-                                                        <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${item.o.id}" title="Remover">🗑️</button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="vagas-breakdown">
-                                                ${this._renderVagasBreakdown(item.o, perfis)}
-                                            </div>
-                                        </li>
-                                    `;
-
-                    if (tiposCount <= 1) {
-                        return '<ul class="program-list m-0 p-0 list-none">' + enriched.map(renderItem).join('') + '</ul>';
-                    }
-
-                    return (hasAcesso ? '<div class="mb-2 mt-2 text-xs font-bold uppercase text-success">🟢 Acesso Direto</div><ul class="program-list m-0 p-0 list-none">' + enriched.filter(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') + '</ul>' : '') +
-                        (hasPreReq ? '<div class="mb-2 mt-4 text-xs font-bold uppercase text-primary">🔵 Pré-requisito</div><ul class="program-list m-0 p-0 list-none">' + enriched.filter(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') + '</ul>' : '') +
-                        (hasArea ? '<div class="mb-2 mt-4 text-xs font-bold uppercase text-warning">🟣 Área de Atuação</div><ul class="program-list m-0 p-0 list-none">' + enriched.filter(x => x.p?.tipo === 'area-atuacao').map(renderItem).join('') + '</ul>' : '');
-                })()
-            }
-                            <div class="mt-4 pt-4 border-t border-dashed border-gray-200 text-right">
-                                <span class="text-muted text-sm">Total Geral:</span>
-                                <span class="bg-primary text-white px-2 py-1 rounded-full text-xs font-bold ml-2">${totalVagas}</span>
-                            </div>
-                        </div>
-                        ${this._renderConfiguracaoVagaLocal(ofertas, vagaAtiva, perfis, programas)}
-                    </div>
+                    ${this._renderConfiguracaoVagaLocal(ofertas, vagaAtiva, perfis, programas)}
                 </div>
             </div>
+
         `;
     },
 
