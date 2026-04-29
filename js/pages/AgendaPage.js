@@ -150,9 +150,11 @@ export class AgendaPage {
 
             const etapas = this.todasEtapas.filter(e => {
                 if (e.certameId !== certameId) return false;
-                if (e.perfil && !perfisDoUsuario.has(e.perfil)) return false;
+                // Visível se não tem perfil, se o perfil for 'Geral', ou se o usuário selecionou o perfil
+                if (e.perfil && e.perfil !== 'Geral' && !perfisDoUsuario.has(e.perfil)) return false;
                 return true;
             });
+
 
             const etapasDoGrupo = [];
 
@@ -205,6 +207,8 @@ export class AgendaPage {
                     }
                 }
 
+                console.log('[AgendaPage] Etapa:', e.nome, 'jaIniciou:', jaIniciou, 'jaPassou:', jaPassou, 'concluida:', concluida, '-> abaItem:', abaItem);
+
                 if (abaItem === this.abaAtiva) {
                     const info = this._getEtapaDateInfo(e);
                     const diasFaltando = info.dataRelativa ? Math.ceil((info.dataRelativa - hoje) / (1000 * 60 * 60 * 24)) : 0;
@@ -217,6 +221,7 @@ export class AgendaPage {
                     });
                 }
             });
+
 
             if (etapasDoGrupo.length > 0) {
                 etapasDoGrupo.sort((a, b) => {
