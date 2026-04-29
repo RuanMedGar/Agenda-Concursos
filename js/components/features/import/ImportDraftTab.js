@@ -139,8 +139,11 @@ export const ImportDraftTab = {
     },
 
     renderDraftProgramas(programas, allProgramas) {
-        if (!programas || !programas.length) return '<p class="text-muted">Nenhum programa extraído.</p>';
+        if (!programas) programas = [];
         return `
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 0.5rem;">
+                <button id="btn-add-prog" class="btn btn-sm btn-primary"><i class="ph ph-plus"></i> Adicionar Programa</button>
+            </div>
             <div class="table-responsive">
                 <table class="table" style="font-size: 0.85rem;">
                     <thead>
@@ -201,8 +204,11 @@ export const ImportDraftTab = {
     },
 
     renderDraftVagas(vagas) {
-        if (!vagas || !vagas.length) return '<p class="text-muted">Nenhuma vaga extraída.</p>';
+        if (!vagas) vagas = [];
         return `
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 0.5rem;">
+                <button id="btn-add-vaga" class="btn btn-sm btn-primary"><i class="ph ph-plus"></i> Adicionar Vaga</button>
+            </div>
             <div class="table-responsive">
                 <table class="table" style="font-size: 0.85rem;">
                     <thead>
@@ -216,10 +222,10 @@ export const ImportDraftTab = {
                     <tbody>
                         ${vagas.map((v, i) => `
                             <tr>
-                                <td><input type="text" class="form-control form-control-sm" value="${this._escapeHtml(v.programa || '')}"></td>
-                                <td><input type="text" class="form-control form-control-sm" value="${this._escapeHtml(v.perfil || 'Ampla Concorrência')}"></td>
-                                <td><input type="number" class="form-control form-control-sm" value="${v.quantidade || 0}"></td>
-                                <td><button class="btn btn-ghost btn-sm text-danger"><i class="ph ph-trash"></i></button></td>
+                                <td><input type="text" class="form-control form-control-sm edit-vaga-programa" value="${this._escapeHtml(v.programa || '')}" data-idx="${i}"></td>
+                                <td><input type="text" class="form-control form-control-sm edit-vaga-perfil" value="${this._escapeHtml(v.perfil || 'Ampla Concorrência')}" data-idx="${i}"></td>
+                                <td><input type="number" class="form-control form-control-sm edit-vaga-qtd" value="${v.quantidade || 0}" data-idx="${i}"></td>
+                                <td><button class="btn btn-ghost btn-sm text-danger btn-remove-vaga" data-idx="${i}"><i class="ph ph-trash"></i></button></td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -229,13 +235,17 @@ export const ImportDraftTab = {
     },
 
     renderDraftCronograma(crono) {
-        if (!crono || !crono.length) return '<p class="text-muted">Nenhum cronograma extraído.</p>';
+        if (!crono) crono = [];
         return `
+            <div style="display: flex; justify-content: flex-end; margin-bottom: 0.5rem;">
+                <button id="btn-add-etapa" class="btn btn-sm btn-primary"><i class="ph ph-plus"></i> Adicionar Etapa</button>
+            </div>
             <div class="table-responsive">
                 <table class="table" style="font-size: 0.85rem;">
                     <thead>
                         <tr>
-                            <th>Etapa / Subetapa</th>
+                            <th>Etapa</th>
+                            <th>Subetapa</th>
                             <th width="150">Perfil / Público</th>
                             <th width="120">Início</th>
                             <th width="120">Fim</th>
@@ -245,14 +255,12 @@ export const ImportDraftTab = {
                     <tbody>
                         ${crono.map((c, i) => `
                             <tr data-index="${i}">
-                                <td>
-                                    <div style="font-weight: 600;">${this._escapeHtml(c.etapa || '')}</div>
-                                    <div class="text-xs text-muted">${this._escapeHtml(c.subetapa || '')}</div>
-                                </td>
-                                <td><input type="text" class="form-control form-control-sm edit-perfil" value="${this._escapeHtml(c.perfil || '')}" placeholder="Geral"></td>
-                                <td><input type="date" class="form-control form-control-sm edit-inicio" value="${c.dataInicio || ''}"></td>
-                                <td><input type="date" class="form-control form-control-sm edit-fim" value="${c.dataFim || ''}"></td>
-                                <td><button class="btn btn-ghost btn-sm text-danger btn-remove-etapa"><i class="ph ph-trash"></i></button></td>
+                                <td><input type="text" class="form-control form-control-sm edit-etapa" value="${this._escapeHtml(c.etapa || '')}" data-idx="${i}"></td>
+                                <td><input type="text" class="form-control form-control-sm edit-subetapa" value="${this._escapeHtml(c.subetapa || '')}" data-idx="${i}"></td>
+                                <td><input type="text" class="form-control form-control-sm edit-perfil" value="${this._escapeHtml(c.perfil || '')}" placeholder="Geral" data-idx="${i}"></td>
+                                <td><input type="date" class="form-control form-control-sm edit-inicio" value="${c.dataInicio || ''}" data-idx="${i}"></td>
+                                <td><input type="date" class="form-control form-control-sm edit-fim" value="${c.dataFim || ''}" data-idx="${i}"></td>
+                                <td><button class="btn btn-ghost btn-sm text-danger btn-remove-etapa" data-idx="${i}"><i class="ph ph-trash"></i></button></td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -260,6 +268,7 @@ export const ImportDraftTab = {
             </div>
         `;
     },
+
 
     _escapeHtml(text) {
         if (!text) return '';

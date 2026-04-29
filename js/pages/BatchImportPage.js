@@ -473,6 +473,20 @@ export class BatchImportPage {
                 });
             });
 
+            // Adicionar Programa
+            const btnAddProg = container.querySelector('#btn-add-prog');
+            if (btnAddProg) {
+                btnAddProg.addEventListener('click', () => {
+                    if (!this.parsedData.programas) this.parsedData.programas = [];
+                    this.parsedData.programas.push({
+                        id: crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                        nome: '',
+                        tipo: 'Acesso Direto'
+                    });
+                    this.mount(this.container);
+                });
+            }
+
             container.querySelectorAll('.btn-remove-prog').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const idx = parseInt(btn.dataset.idx);
@@ -481,33 +495,79 @@ export class BatchImportPage {
                 });
             });
 
+            // Adicionar Vaga
+            const btnAddVaga = container.querySelector('#btn-add-vaga');
+            if (btnAddVaga) {
+                btnAddVaga.addEventListener('click', () => {
+                    if (!this.parsedData.vagas) this.parsedData.vagas = [];
+                    this.parsedData.vagas.push({
+                        id: crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                        programa: '',
+                        perfil: 'Ampla Concorrência',
+                        quantidade: 0
+                    });
+                    this.mount(this.container);
+                });
+            }
+
+            container.querySelectorAll('.btn-remove-vaga').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(btn.dataset.idx);
+                    this.parsedData.vagas.splice(idx, 1);
+                    this.mount(this.container);
+                });
+            });
+
+            // Adicionar Etapa
+            const btnAddEtapa = container.querySelector('#btn-add-etapa');
+            if (btnAddEtapa) {
+                btnAddEtapa.addEventListener('click', () => {
+                    if (!this.parsedData.cronograma) this.parsedData.cronograma = [];
+                    this.parsedData.cronograma.push({
+                        id: crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                        etapa: '',
+                        subetapa: '',
+                        perfil: 'Geral',
+                        dataInicio: '',
+                        dataFim: ''
+                    });
+                    this.mount(this.container);
+                });
+            }
+
+            container.querySelectorAll('.btn-remove-etapa').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const idx = parseInt(btn.dataset.idx);
+                    this.parsedData.cronograma.splice(idx, 1);
+                    this.mount(this.container);
+                });
+            });
+
             // Sincronizar dados do rascunho com o estado parsedData
             container.querySelectorAll('.draft-container input, .draft-container select').forEach(el => {
-                el.addEventListener('change', (e) => {
-                    const tr = e.target.closest('tr');
+                el.addEventListener('input', (e) => {
+                    const idx = parseInt(e.target.dataset.idx);
                     const card = e.target.closest('.card');
 
-                    if (tr) {
-                        const rowIndex = Array.from(tr.parentNode.children).indexOf(tr);
-                        const tableType = tr.closest('table').parentNode.previousElementSibling.textContent;
-
-                        if (tableType.includes('Programas')) {
-                            const field = e.target.tagName === 'SELECT' ? 'tipo' : 'nome';
-                            this.parsedData.programas[rowIndex][field] = e.target.value;
-                        } else if (tableType.includes('Vagas')) {
-                            const field = e.target.type === 'number' ? 'quantidade' : (e.target.value.match(/^[0-9]+$/) ? 'quantidade' : 'perfil');
-                            // Simples heurística de campo para o rascunho
-                            if (e.target.value.match(/^[0-9]+$/)) this.parsedData.vagas[rowIndex].quantidade = parseInt(e.target.value);
-                            else if (e.target.parentNode.cellIndex === 0) this.parsedData.vagas[rowIndex].programa = e.target.value;
-                            else this.parsedData.vagas[rowIndex].perfil = e.target.value;
-                        } else if (tableType.includes('Cronograma')) {
-                            const val = e.target.value;
-                            if (e.target.classList.contains('edit-perfil')) this.parsedData.cronograma[rowIndex].perfil = val;
-                            else if (e.target.classList.contains('edit-inicio')) this.parsedData.cronograma[rowIndex].dataInicio = val;
-                            else if (e.target.classList.contains('edit-fim')) this.parsedData.cronograma[rowIndex].dataFim = val;
+                    if (!isNaN(idx)) {
+                        if (e.target.classList.contains('edit-vaga-programa')) {
+                            this.parsedData.vagas[idx].programa = e.target.value;
+                        } else if (e.target.classList.contains('edit-vaga-perfil')) {
+                            this.parsedData.vagas[idx].perfil = e.target.value;
+                        } else if (e.target.classList.contains('edit-vaga-qtd')) {
+                            this.parsedData.vagas[idx].quantidade = parseInt(e.target.value) || 0;
+                        } else if (e.target.classList.contains('edit-etapa')) {
+                            this.parsedData.cronograma[idx].etapa = e.target.value;
+                        } else if (e.target.classList.contains('edit-subetapa')) {
+                            this.parsedData.cronograma[idx].subetapa = e.target.value;
+                        } else if (e.target.classList.contains('edit-perfil')) {
+                            this.parsedData.cronograma[idx].perfil = e.target.value;
+                        } else if (e.target.classList.contains('edit-inicio')) {
+                            this.parsedData.cronograma[idx].dataInicio = e.target.value;
+                        } else if (e.target.classList.contains('edit-fim')) {
+                            this.parsedData.cronograma[idx].dataFim = e.target.value;
                         }
                     } else if (card && card.querySelector('h3').textContent.includes('Instituição')) {
-                        // Instituição não tem TR, está em inputs diretos
                         const label = e.target.previousElementSibling.textContent;
                         if (label.includes('Nome')) this.parsedData.instituicao.nome = e.target.value;
                         else if (label.includes('Sigla')) this.parsedData.instituicao.sigla = e.target.value;
@@ -516,6 +576,7 @@ export class BatchImportPage {
                     console.log('parsedData atualizado:', this.parsedData);
                 });
             });
+
 
         } else if (this.activeTab === 'validation') {
             const btnBackDraft = container.querySelector('#btn-back-draft');
