@@ -94,126 +94,138 @@ export class AgendaPage {
             return;
         }
 
-        const data = this.abaAtiva === 'pendente' ? this._processarAgenda() : this._processarConcluidas();
+        const grupos = this._processarDadosPorCertame();
 
         container.innerHTML = `
+            <style>
+                .status-expirado .card-status-bar { background-color: var(--gray-500) !important; }
+                .status-expirado .time-badge { background-color: var(--gray-200) !important; color: var(--gray-700) !important; }
+                .status-expirado { opacity: 0.8; }
+                .certame-agenda-group { margin-bottom: 2rem; }
+            </style>
+
             <div class="page-header">
                 <h1 class="page-title">📅 Minha Agenda</h1>
             </div>
 
-            <div class="agenda-tabs mb-6">
+            <div class="agenda-tabs mb-6" style="display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.5rem;">
+                <div class="agenda-tab ${this.abaAtiva === 'proximas' ? 'active' : ''}" data-aba="proximas">
+                    <i class="ph-bold ph-calendar mr-2"></i> Próximas
+                </div>
                 <div class="agenda-tab ${this.abaAtiva === 'pendente' ? 'active' : ''}" data-aba="pendente">
                     <i class="ph-bold ph-hourglass-high mr-2"></i> Pendentes
                 </div>
-                <div class="agenda-tab ${this.abaAtiva === 'concluido' ? 'active' : ''}" data-aba="concluido">
+                <div class="agenda-tab ${this.abaAtiva === 'concluida' ? 'active' : ''}" data-aba="concluida">
                     <i class="ph-bold ph-check-circle mr-2"></i> Concluídas
+                </div>
+                <div class="agenda-tab ${this.abaAtiva === 'expirada' ? 'active' : ''}" data-aba="expirada">
+                    <i class="ph-bold ph-clock-counter-clockwise mr-2"></i> Expiradas
                 </div>
             </div>
 
-            <div class="agenda-container space-y-6">
-                ${data.length === 0
-                ? `<div class="empty-state text-center text-muted p-8">Nenhuma etapa ${this.abaAtiva === 'pendente' ? 'pendente' : 'concluída'} encontrada.</div>`
-                : data.map(item => this.renderAgendaItem(item)).join('')}
+            <div class="agenda-container space-y-8">
+                ${grupos.length === 0
+                ? `<div class="empty-state text-center text-muted p-8">Nenhuma etapa encontrada nesta aba.</div>`
+                : grupos.map(grupo => this.renderCertameGrupo(grupo)).join('')}
             </div>
         `;
+
 
         this.bindEvents();
     }
 
-    /**
-     * Identifica a próxima etapa de cada certame seguido.
-     * @private
-     */
-    _processarAgenda() {
+    _processarDadosPorCertame() {
         const hoje = new Date();
         hoje.setHours(0, 0, 0, 0);
+        const agora = new Date();
 
-        const itens = [];
+        const grupos = [];
 
         this.seguidos.forEach(certameId => {
             const certame = this.certames.find(c => c.id === certameId);
             if (!certame) return;
 
             const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
-
-            // Filtra etapas deste certame que não foram concluídas E que correspondem ao perfil do usuário
             const perfisDoUsuario = this.perfisUsuarioPorCertame.get(certameId) || new Set();
 
             const etapas = this.todasEtapas.filter(e => {
-                const id = e.id || e._id;
                 if (e.certameId !== certameId) return false;
-                if (this.etapasConcluidas.has(id)) return false;
-
-                // Se a etapa tem um perfil definido, o usuário deve ter esse perfil selecionado
-                // Se a etapa NÃO tem perfil, ela é visível para todos.
                 if (e.perfil && !perfisDoUsuario.has(e.perfil)) return false;
-
                 return true;
             });
 
-            if (etapas.length === 0) return;
+            const etapasDoGrupo = [];
 
-            // Encontra a etapa mais próxima
-            // Ordena etapas por data (menor data >= hoje)
-            const proximas = etapas.map(e => {
-                const info = this._getEtapaDateInfo(e);
-                return { ...e, ...info };
-            })
-                .filter(e => e.dataRelativa && e.dataRelativa >= hoje)
-                .sort((a, b) => a.dataRelativa - b.dataRelativa);
+            etapas.forEach(e => {
+                const id = e.id || e._id;
+                const concluida = this.etapasConcluidas.has(id);
+                const jaIniciou = this._etapaJaIniciou(e);
+                const jaPassou = this._etapaJaPassou(e);
 
-            if (proximas.length > 0) {
-                const proxima = proximas[0];
-                const diasFaltando = Math.ceil((proxima.dataRelativa - hoje) / (1000 * 60 * 60 * 24));
+                let abaItem = null;
 
-                itens.push({
+                if (jaPassou) {
+                    abaItem = 'expirada';
+                } else if (!jaIniciou) {
+                    if (!concluida) abaItem = 'proximas';
+                } else { // vigente
+                    if (concluida) {
+                        abaItem = 'concluida';
+                    } else {
+                        abaItem = 'pendente';
+                    }
+                }
+
+                if (abaItem === this.abaAtiva) {
+                    const info = this._getEtapaDateInfo(e);
+                    const diasFaltando = info.dataRelativa ? Math.ceil((info.dataRelativa - hoje) / (1000 * 60 * 60 * 24)) : 0;
+
+                    etapasDoGrupo.push({
+                        ...e,
+                        ...info,
+                        diasFaltando,
+                        concluida
+                    });
+                }
+            });
+
+            if (etapasDoGrupo.length > 0) {
+                etapasDoGrupo.sort((a, b) => {
+                    if (this.abaAtiva === 'expirada') {
+                        return (b.dataRelativa || 0) - (a.dataRelativa || 0);
+                    }
+                    return a.diasFaltando - b.diasFaltando;
+                });
+
+                grupos.push({
                     certame,
                     instituicao: inst,
-                    etapa: proxima,
-                    diasFaltando,
-                    tipoData: proxima.tipoData
+                    etapas: etapasDoGrupo
                 });
             }
         });
 
-        // Ordena a agenda global pelo que está mais perto de acontecer
-        return itens.sort((a, b) => a.diasFaltando - b.diasFaltando);
-    }
-
-    /**
-     * Identifica as etapas concluídas de cada certame seguido.
-     * @private
-     */
-    _processarConcluidas() {
-        const itens = [];
-
-        this.seguidos.forEach(certameId => {
-            const certame = this.certames.find(c => c.id === certameId);
-            if (!certame) return;
-
-            const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
-
-            const etapas = this.todasEtapas.filter(e => {
-                const id = e.id || e._id;
-                return e.certameId === certameId && this.etapasConcluidas.has(id);
-            });
-
-            etapas.forEach(e => {
-                const info = this._getEtapaDateInfo(e);
-                itens.push({
-                    certame,
-                    instituicao: inst,
-                    etapa: e,
-                    dataRelativa: info.dataRelativa,
-                    tipoData: info.tipoData,
-                    concluida: true
-                });
-            });
+        return grupos.sort((a, b) => {
+            if (a.certame.ano !== b.certame.ano) return b.certame.ano - a.certame.ano;
+            return b.certame.semestre - a.certame.semestre;
         });
-
-        // Ordena por data (mais recentes primeiro)
-        return itens.sort((a, b) => (b.dataRelativa || 0) - (a.dataRelativa || 0));
     }
+
+    _etapaJaPassou(etapa) {
+        const agora = new Date();
+        const horaUnica = etapa.dataHoraUnica || etapa.data_hora_unica || etapa.datahoraunica || etapa.hora_unica;
+        if (horaUnica) {
+            return new Date(horaUnica) < agora;
+        }
+        const dtFim = etapa.dataFim || etapa.data_fim;
+        if (dtFim) {
+            const fim = new Date(dtFim);
+            fim.setHours(23, 59, 59, 999);
+            return fim < agora;
+        }
+        return false;
+    }
+
 
     /**
      * Pega a data mais relevante de uma etapa e o tipo desta data.
@@ -260,16 +272,37 @@ export class AgendaPage {
         return true;
     }
 
-    /**
-     * Renderiza o HTML para um item da agenda (um certame + sua próxima etapa).
-     */
-    renderAgendaItem(item) {
-        const { certame, instituicao, etapa, diasFaltando, tipoData, concluida } = item;
+    renderCertameGrupo(grupo) {
+        const { certame, instituicao, etapas } = grupo;
+        const instNome = instituicao?.sigla || (instituicao ? PageUtils.escapeHtml(instituicao.nome) : 'Instituição');
+
+        return `
+            <div class="certame-agenda-group" style="background: var(--bg-card); border-radius: 12px; padding: 1.5rem; border: 1px solid var(--border-color);">
+                <div class="group-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; border-bottom: 2px solid var(--border-color); padding-bottom: 0.5rem;">
+                    <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-color); margin: 0;">
+                        <i class="ph-bold ph-buildings" style="color: var(--primary);"></i> ${instNome} ${certame.ano}.${certame.semestre}
+                    </h2>
+                    <a href="#/certames?id=${certame.id}" class="btn btn-outline btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">
+                        <i class="ph-bold ph-eye"></i> Ver Certame
+                    </a>
+                </div>
+                <div class="group-cards" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+                    ${etapas.map(etapa => this.renderAgendaItemCompact(certame, instituicao, etapa)).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    renderAgendaItemCompact(certame, instituicao, etapa) {
+        const { diasFaltando, tipoData, concluida } = etapa;
 
         let statusClass = '';
         let labelDias = '';
 
-        if (concluida) {
+        if (this.abaAtiva === 'expirada') {
+            statusClass = 'status-expirado';
+            labelDias = '<i class="ph-fill ph-clock-counter-clockwise"></i> Expirada';
+        } else if (concluida) {
             statusClass = 'status-concluido';
             labelDias = '<i class="ph-fill ph-check-circle"></i> Concluída';
         } else {
@@ -288,48 +321,43 @@ export class AgendaPage {
         }
 
         return `
-            <div class="agenda-card ${statusClass} ${concluida ? 'concluida' : ''}" data-etapa-id="${etapa.id || etapa._id}">
+            <div class="agenda-card ${statusClass} ${concluida ? 'concluida' : ''}" data-etapa-id="${etapa.id || etapa._id}" style="margin-bottom: 0;">
                 <div class="card-status-bar"></div>
-                <div class="card-header">
-                    <div class="inst-badge ${concluida ? '!bg-slate-200 !text-slate-600' : ''}">
-                        <i class="ph-bold ph-buildings"></i> ${instituicao?.sigla || (instituicao ? PageUtils.escapeHtml(instituicao.nome) : 'Instituição')} ${certame.ano}.${certame.semestre}
-                    </div>
-                    <div class="time-badge">
-                        ${labelDias}
-                    </div>
-                </div>
-                
-                <div class="card-body">
-                    <h3 class="etapa-title">
+                <div class="card-body" style="padding: 1rem;">
+                    <h3 class="etapa-title" style="font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem;">
                         ${PageUtils.escapeHtml(etapa.nome)}
                         ${etapa.perfil ? (Array.isArray(etapa.perfil) ? etapa.perfil.map(p => `<span class="perfil-badge">${PageUtils.escapeHtml(p)}</span>`).join(' ') : `<span class="perfil-badge">${PageUtils.escapeHtml(etapa.perfil)}</span>`) : ''}
                     </h3>
-                    <div class="etapa-date">
+                    <div class="etapa-date" style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1rem;">
                         <i class="ph-bold ph-calendar-blank"></i> ${this._formatarDataEtapa(etapa)}
                     </div>
                     
-                    <div class="card-actions">
-                        ${concluida
-                ? `<button class="btn btn-revert btn-uncheck-etapa" title="Reverter conclusão">
-                                 <i class="ph-bold ph-arrow-counter-clockwise"></i> Reverter
-                               </button>`
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem;">
+                        <div class="time-badge" style="padding: 0.25rem 0.5rem; border-radius: 4px; font-weight: 500;">
+                            ${labelDias}
+                        </div>
+                        <div class="card-actions" style="margin-top: 0;">
+                            ${concluida
+                ? `<button class="btn btn-revert btn-uncheck-etapa" title="Reverter conclusão" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">
+                                     <i class="ph-bold ph-arrow-counter-clockwise"></i> Reverter
+                                   </button>`
                 : (() => {
                     const jaIniciou = this._etapaJaIniciou(etapa);
                     return `<button class="btn btn-success btn-check-etapa ${!jaIniciou ? 'opacity-50 cursor-not-allowed' : ''}" 
-                                     ${!jaIniciou ? 'disabled' : ''} 
-                                     title="${jaIniciou ? 'Marcar como realizada' : 'Esta etapa ainda não iniciou'}">
-                                     <i class="ph-bold ph-check"></i> Concluir
-                                   </button>`;
+                                         ${!jaIniciou ? 'disabled' : ''} 
+                                         title="${jaIniciou ? 'Marcar como realizada' : 'Esta etapa ainda não iniciou'}"
+                                         style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">
+                                         <i class="ph-bold ph-check"></i> Concluir
+                                       </button>`;
                 })()
             }
-                        <a href="#/certames?id=${certame.id}" class="btn btn-outline btn-ver-detalhes">
-                            <i class="ph-bold ph-eye"></i> Detalhes
-                        </a>
+                        </div>
                     </div>
                 </div>
             </div>
         `;
     }
+
 
     _formatarDataEtapa(etapa) {
         const horaUnica = etapa.dataHoraUnica || etapa.data_hora_unica || etapa.datahoraunica || etapa.hora_unica;
