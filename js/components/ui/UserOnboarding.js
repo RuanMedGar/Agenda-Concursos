@@ -25,8 +25,14 @@ export const UserOnboarding = {
             title: '🗳️ Você Decide',
             content: 'Viu uma data errada? Você pode propor uma correção. Se a comunidade concordar, a alteração se torna oficial para todos!',
             element: '[data-page="votacoes"]',
+            buttonText: 'Próximo'
+        },
+        {
+            title: '📢 Comunidade MedCollab',
+            content: 'Fique por dentro das novidades e discuta os cronogramas com outros médicos. <a href="https://t.me/medcollab" target="_blank" style="color: var(--primary); font-weight: bold; text-decoration: underline;">Clique aqui para entrar no Telegram do MedCollab</a>.',
             buttonText: 'Começar a usar'
         }
+
     ],
 
     currentStep: 0,
