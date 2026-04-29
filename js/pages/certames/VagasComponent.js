@@ -88,7 +88,8 @@ export class VagasComponent {
                 </div>
             `;
         }
-        return `<span class="vaga-pill destaque">Total: ${oferta.vagasGerais || oferta.vagas || 0}</span>`;
+        return `<span class="vaga-pill destaque">Total de Vagas: ${oferta.vagasGerais || oferta.vagas || 0}</span>`;
+
 
     }
 
