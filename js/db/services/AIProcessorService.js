@@ -52,7 +52,8 @@ ESTRUTURA JSON:
     "instituicao": { "nome": "Nome Completo", "sigla": "SIGLA" },
     "programas": [ { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito", "preRequisito": "Opcional: Nome da especialidade base ou 'Qualquer Especialidade Médica'" } ],
     "vagas": [ { "programa": "Nome Exato", "quantidade": 0, "perfil": "Ampla Concorrência | PPI | PCD | etc" } ],
-    "cronograma": [ { "etapa": "Tipo", "perfil": "Geral | Bonificação | PPI | etc", "subetapa": "Descrição", "dataInicio": "YYYY-MM-DD", "dataFim": "YYYY-MM-DD" } ]
+    "cronograma": [ { "etapa": "Tipo", "perfil": "Comum a todos | Bonificação | PPI | etc", "subetapa": "Descrição", "dataInicio": "YYYY-MM-DD", "dataFim": "YYYY-MM-DD" } ]
+
 }
 
 TEXTO PARA EXTRAÇÃO:

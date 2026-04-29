@@ -541,7 +541,8 @@ export class BatchImportPage {
                         id: crypto.randomUUID?.() || Math.random().toString(36).substr(2),
                         etapa: '',
                         subetapa: '',
-                        perfil: 'Geral',
+                        perfil: 'Comum a todos',
+
                         dataInicio: '',
                         dataFim: ''
                     });

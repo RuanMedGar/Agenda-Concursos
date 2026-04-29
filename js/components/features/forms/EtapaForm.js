@@ -87,7 +87,7 @@ export const EtapaForm = {
                     <div class="space-y-1 mt-2">
                         <label class="flex items-center gap-2 mb-2 pb-2 border-b border-white/10 p-1 hover:bg-white/5 rounded cursor-pointer">
                             <input type="checkbox" name="perfil" value="GERAL" id="cb-perfil-geral">
-                            <span class="text-sm font-bold">Geral (Todos os Perfis)</span>
+                            <span class="text-sm font-bold">Comum a todos</span>
                         </label>
                         <div id="grupo-perfis-especificos" class="space-y-1">
                             ${this._renderPerfisCheckboxes(perfis, null)}
@@ -193,7 +193,7 @@ export const EtapaForm = {
                     <div class="space-y-1 mt-2">
                         <label class="flex items-center gap-2 mb-2 pb-2 border-b border-white/10 p-1 hover:bg-white/5 rounded cursor-pointer">
                             <input type="checkbox" name="perfil" value="GERAL" id="cb-perfil-geral" ${!etapa.perfil || (Array.isArray(etapa.perfil) && etapa.perfil.length === 0) ? 'checked' : ''}>
-                            <span class="text-sm font-bold">Geral (Todos os Perfis)</span>
+                            <span class="text-sm font-bold">Comum a todos</span>
                         </label>
                         <div id="grupo-perfis-especificos" class="space-y-1">
                             ${this._renderPerfisCheckboxes(perfis, etapa.perfil)}
@@ -263,7 +263,8 @@ export const EtapaForm = {
 
         const perfisSelecionados = formData.getAll('perfil');
         if (perfisSelecionados.length === 0) {
-            Toast.error('Selecione pelo menos um Perfil Aplicável (Geral ou específicos).');
+            Toast.error('Selecione pelo menos um Perfil Aplicável (Comum a todos ou específicos).');
+
             return;
         }
 

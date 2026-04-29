@@ -151,8 +151,9 @@ export class AgendaPage {
 
             const etapas = this.todasEtapas.filter(e => {
                 if (e.certameId !== certameId) return false;
-                // Visível se não tem perfil, se o perfil for 'Geral', ou se o usuário selecionou o perfil
-                if (e.perfil && e.perfil !== 'Geral' && !perfisDoUsuario.has(e.perfil)) return false;
+                // Visível se não tem perfil, se o perfil for 'Geral' ou 'Comum a todos', ou se o usuário selecionou o perfil
+                if (e.perfil && e.perfil !== 'Geral' && e.perfil !== 'Comum a todos' && !perfisDoUsuario.has(e.perfil)) return false;
+
                 return true;
             });
 

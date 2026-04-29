@@ -814,7 +814,8 @@ export class VotacoesPage {
                                                 <div>
                                                     <div class="batch-cron-name">${PageUtils.escapeHtml(c.subetapa)}</div>
                                                     <div class="batch-cron-meta">
-                                                        ${c.perfil && c.perfil !== 'Geral' ? `<span class="batch-cron-perfil">${PageUtils.escapeHtml(c.perfil)}</span>` : ''}
+                                                        ${c.perfil && c.perfil !== 'Geral' && c.perfil !== 'Comum a todos' ? `<span class="batch-cron-perfil">${PageUtils.escapeHtml(c.perfil)}</span>` : ''}
+
                                                     </div>
                                                 </div>
                                                 <div class="batch-cron-dates">
