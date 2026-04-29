@@ -159,8 +159,37 @@ export class AgendaPage {
             etapas.forEach(e => {
                 const id = e.id || e._id;
                 const concluida = this.etapasConcluidas.has(id);
-                const jaIniciou = this._etapaJaIniciou(e);
-                const jaPassou = this._etapaJaPassou(e);
+                
+                const horaUnica = e.dataHoraUnica || e.data_hora_unica || e.datahoraunica || e.hora_unica;
+                const dtInicio = e.dataInicio || e.data_inicio;
+                const dtFim = e.dataFim || e.data_fim;
+
+                // 1. Ignorar eventos sem NENHUMA data definida
+                if (!horaUnica && !dtInicio && !dtFim) return;
+
+                let jaIniciou = false;
+                let jaPassou = false;
+
+                if (horaUnica) {
+                    const dUnica = new Date(horaUnica);
+                    jaIniciou = dUnica <= agora;
+                    jaPassou = dUnica < agora;
+                } else {
+                    if (dtInicio) {
+                        const dInicio = new Date(dtInicio);
+                        jaIniciou = dInicio <= agora;
+                    } else {
+                        jaIniciou = true; // Se tem fim mas não tem início, assume-se iniciado
+                    }
+
+                    if (dtFim) {
+                        const dFim = new Date(dtFim);
+                        dFim.setHours(23, 59, 59, 999);
+                        jaPassou = dFim < agora;
+                    } else {
+                        jaPassou = false;
+                    }
+                }
 
                 let abaItem = null;
 
@@ -210,6 +239,7 @@ export class AgendaPage {
             return b.certame.semestre - a.certame.semestre;
         });
     }
+
 
     _etapaJaPassou(etapa) {
         const agora = new Date();
