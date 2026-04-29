@@ -23,11 +23,11 @@ export const CertameForm = {
                 </div>
                 <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label">Ano <br/> (considere o início das aulas de residência) * </label>
+                        <label class="form-label"> Ano do início da residência * </label>
                         <input type="number" class="form-input" name="ano" required min="${new Date().getFullYear() - 5}" max="${new Date().getFullYear() + 5}" value="${new Date().getFullYear()}">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Semestre (considere o início das aulas de residência) *</label>
+                        <label class="form-label">Semestre do início da residência) *</label>
                         <select class="form-select" name="semestre" required>
                             <option value="1">1º Semestre</option>
                             <option value="2">2º Semestre</option>
