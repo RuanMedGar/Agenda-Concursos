@@ -93,6 +93,13 @@ export class AboutPage {
                     <p>
                        Para centralizar os contatos de todos os projetos que venho desenvolvendo (e os que pretendo criar no futuro), criei este e-mail: <a href="mailto:medcollab@proton.me" class="text-primary hover:underline font-semibold">medcollab@proton.me</a>. Será um prazer trocar uma ideia! 🚀
                     </p>
+                    <p>
+                       Além disso, temos uma comunidade ativa para troca de informações. <br>
+                       <a href="https://t.me/medcollab" target="_blank" class="text-primary hover:underline font-semibold flex items-center gap-1 mt-2" style="display: inline-flex;">
+                           <i class="ph ph-telegram-logo text-xl"></i> Entrar no Telegram do MedCollab
+                       </a>
+                    </p>
+
                 </section>
 
                 <!-- 4. Central de Ajuda (Dúvidas) - FINAL -->
