@@ -461,14 +461,25 @@ export class BatchImportPage {
                             const selectedId = selectedIds[0];
                             const selectedOption = this.allProgramas.find(pr => pr.id == selectedId);
                             if (selectedOption) {
+                                const oldName = this.parsedData.programas[idx].nome;
+                                
                                 this.parsedData.programas[idx].matchedId = selectedId;
                                 this.parsedData.programas[idx].nome = selectedOption.especialidade;
                                 this.parsedData.programas[idx].tipo = selectedOption.tipo || (selectedOption.acessoDireto ? 'acesso-direto' : 'pre-requisito');
                                 this.parsedData.programas[idx].suggestions = null;
+                                
+                                // Cascata do nome do programa nas vagas vinculadas
+                                if (oldName && this.parsedData.vagas) {
+                                    this.parsedData.vagas.forEach(v => {
+                                        if (v.programa === oldName) v.programa = selectedOption.especialidade;
+                                    });
+                                }
+                                
                                 Toast.success(`Programa vinculado a: ${selectedOption.especialidade}`);
                                 this.mount(this.container);
                             }
                         }
+
                     }
                 });
             });
@@ -490,25 +501,33 @@ export class BatchImportPage {
             container.querySelectorAll('.btn-remove-prog').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const idx = parseInt(btn.dataset.idx);
+                    const prog = this.parsedData.programas[idx];
+                    
+                    if (prog && prog.nome && this.parsedData.vagas) {
+                        this.parsedData.vagas = this.parsedData.vagas.filter(v => v.programa !== prog.nome);
+                    }
+                    
                     this.parsedData.programas.splice(idx, 1);
                     this.mount(this.container);
                 });
             });
 
-            // Adicionar Vaga
-            const btnAddVaga = container.querySelector('#btn-add-vaga');
-            if (btnAddVaga) {
-                btnAddVaga.addEventListener('click', () => {
+
+            // Adicionar Vaga por Programa
+            container.querySelectorAll('.btn-add-vaga-prog').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const progNome = btn.dataset.progNome;
                     if (!this.parsedData.vagas) this.parsedData.vagas = [];
                     this.parsedData.vagas.push({
                         id: crypto.randomUUID?.() || Math.random().toString(36).substr(2),
-                        programa: '',
+                        programa: progNome,
                         perfil: 'Ampla Concorrência',
                         quantidade: 0
                     });
                     this.mount(this.container);
                 });
-            }
+            });
+
 
             container.querySelectorAll('.btn-remove-vaga').forEach(btn => {
                 btn.addEventListener('click', (e) => {

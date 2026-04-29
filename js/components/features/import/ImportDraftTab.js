@@ -31,17 +31,14 @@ export const ImportDraftTab = {
 
                 <div class="card">
                     <div class="card-body">
-                        <h3 style="margin-bottom: 1rem;">2. Programas (${data.programas?.length || 0})</h3>
-                        ${this.renderDraftProgramas(data.programas, allProgramas)}
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                            <h3 style="margin-bottom: 0;">2. Programas e Vagas (${data.programas?.length || 0})</h3>
+                            <button id="btn-add-prog" class="btn btn-sm btn-primary"><i class="ph ph-plus"></i> Adicionar Programa</button>
+                        </div>
+                        ${this.renderDraftProgramasEVagas(data.programas, data.vagas, allProgramas)}
                     </div>
                 </div>
 
-                <div class="card">
-                    <div class="card-body">
-                        <h3 style="margin-bottom: 1rem;">3. Vagas (${data.vagas?.length || 0})</h3>
-                        ${this.renderDraftVagas(data.vagas)}
-                    </div>
-                </div>
 
                 <div class="card">
                     <div class="card-body">
@@ -138,101 +135,92 @@ export const ImportDraftTab = {
         `;
     },
 
-    renderDraftProgramas(programas, allProgramas) {
+    renderDraftProgramasEVagas(programas, vagas, allProgramas) {
         if (!programas) programas = [];
-        return `
-            <div style="display: flex; justify-content: flex-end; margin-bottom: 0.5rem;">
-                <button id="btn-add-prog" class="btn btn-sm btn-primary"><i class="ph ph-plus"></i> Adicionar Programa</button>
-            </div>
-            <div class="table-responsive">
-                <table class="table" style="font-size: 0.85rem;">
-                    <thead>
-                        <tr>
-                            <th>Nome da Especialidade</th>
-                            <th>Tipo Acesso</th>
-                            <th width="50"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${programas.map((p, i) => {
-            const progOk = p.matchedId || p.id;
-            let contentHTML = '';
-
-            if (progOk) {
-                contentHTML = `
-                    <input type="text" class="form-control form-control-sm prog-name" value="${this._escapeHtml(p.nome || '')}" readonly>
-                    <div style="margin-top: 4px; display: flex; align-items: center; gap: 0.5rem; height: 20px;">
-                        <span class="badge bg-success" style="padding: 2px 6px; font-size: 0.65rem;"><i class="ph-bold ph-link"></i> Vinculado</span>
-                    </div>
-                `;
-            } else {
-                let suggestionsHTML = '';
-                if (p.suggestions && p.suggestions.length > 0) {
-                    suggestionsHTML = `<div class="mb-1" style="font-size: 0.70rem; color: var(--text-muted); line-height: 1.2;">Sugestões IA: ${p.suggestions.map(s => `<strong style="color:var(--primary)">${this._escapeHtml(s.especialidade)}</strong>`).join(', ')}</div>`;
-                }
-
-                contentHTML = `
-                    <div style="font-weight: 600; color: var(--text-main); margin-bottom: 0.25rem;">Extraído: <span class="bg-warning-light p-1 rounded text-xs">${this._escapeHtml(p.nome || 'N/A')}</span></div>
-                    ${suggestionsHTML}
-                    <div id="searchable-prog-${i}" class="searchable-prog-container" data-idx="${i}" style="margin-top: 4px;"></div>
-                    <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 0.25rem;">
-                        <div style="display: flex; align-items: center; gap: 0.5rem; height: 20px;">
-                            <span class="badge bg-warning" style="padding: 2px 6px; font-size: 0.65rem;"><i class="ph-bold ph-warning"></i> Revisor Especializado Solicitado</span>
-                        </div>
-                        <div class="text-muted" style="font-size: 0.7rem; padding-left: 2px;">
-                            <i class="ph ph-info"></i> Se não encontrar no catálogo, você precisará cadastrar este programa primeiro no menu <strong>Programas</strong>.
-                        </div>
-                    </div>
-                `;
-            }
-
-            return `
-                            <tr style="border-left: 3px solid ${progOk ? 'var(--success)' : 'var(--warning)'}; background: ${progOk ? 'transparent' : 'rgba(245, 158, 11, 0.02)'}">
-                                <td>
-                                    ${contentHTML}
-                                </td>
-                                <td style="vertical-align: top; padding-top: 10px;">
-                                    ${progOk ? `<span class="badge ${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'bg-success' : 'bg-info'}" style="font-size: 0.75rem;">${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'Acesso Direto' : 'Pré-requisito'}</span>` : '<span class="badge bg-light text-muted" style="border: 1px dashed var(--border);">Aguardando vínculo</span>'}
-                                </td>
-                                <td style="vertical-align: top;"><button class="btn btn-ghost btn-sm text-danger btn-remove-prog" data-idx="${i}"><i class="ph ph-trash"></i></button></td>
-                            </tr>
-                        `}).join('')}
-                    </tbody>
-                </table>
-            </div>
-        `;
-    },
-
-    renderDraftVagas(vagas) {
         if (!vagas) vagas = [];
+
         return `
-            <div style="display: flex; justify-content: flex-end; margin-bottom: 0.5rem;">
-                <button id="btn-add-vaga" class="btn btn-sm btn-primary"><i class="ph ph-plus"></i> Adicionar Vaga</button>
-            </div>
-            <div class="table-responsive">
-                <table class="table" style="font-size: 0.85rem;">
-                    <thead>
-                        <tr>
-                            <th>Programa</th>
-                            <th>Perfil / Cota</th>
-                            <th width="80">Qtd</th>
-                            <th width="50"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${vagas.map((v, i) => `
-                            <tr>
-                                <td><input type="text" class="form-control form-control-sm edit-vaga-programa" value="${this._escapeHtml(v.programa || '')}" data-idx="${i}"></td>
-                                <td><input type="text" class="form-control form-control-sm edit-vaga-perfil" value="${this._escapeHtml(v.perfil || 'Ampla Concorrência')}" data-idx="${i}"></td>
-                                <td><input type="number" class="form-control form-control-sm edit-vaga-qtd" value="${v.quantidade || 0}" data-idx="${i}"></td>
-                                <td><button class="btn btn-ghost btn-sm text-danger btn-remove-vaga" data-idx="${i}"><i class="ph ph-trash"></i></button></td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
+            <div class="space-y-6">
+                ${programas.map((p, i) => {
+                    const progOk = p.matchedId || p.id;
+                    // Filtra as vagas desse programa (pelo nome ou ID)
+                    const vagasDoProg = vagas.map((v, vIdx) => ({ ...v, originalIndex: vIdx })).filter(v => v.programa === p.nome || (p.nome && v.programa === p.nome));
+                    
+                    let contentHTML = '';
+
+                    if (progOk) {
+                        contentHTML = `
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem;">
+                                <div>
+                                    <h4 style="margin: 0; font-size: 1.1rem; color: var(--primary-800);">${this._escapeHtml(p.nome || '')}</h4>
+                                    <span class="badge ${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'badge-primary' : 'badge-neutral'}" style="margin-top: 0.25rem;">
+                                        ${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'Acesso Direto' : 'Pré-requisito'}
+                                    </span>
+                                </div>
+                                <button class="btn btn-ghost btn-sm text-danger btn-remove-prog" data-idx="${i}"><i class="ph ph-trash"></i></button>
+                            </div>
+                        `;
+                    } else {
+                        let suggestionsHTML = '';
+                        if (p.suggestions && p.suggestions.length > 0) {
+                            suggestionsHTML = `<div class="mb-1" style="font-size: 0.70rem; color: var(--text-muted); line-height: 1.2;">Sugestões IA: ${p.suggestions.map(s => `<strong style="color:var(--primary)">${this._escapeHtml(s.especialidade)}</strong>`).join(', ')}</div>`;
+                        }
+
+                        contentHTML = `
+                            <div style="margin-bottom: 1rem; border-left: 4px solid var(--warning); padding-left: 1rem;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem;">
+                                    <div style="font-weight: 600; color: var(--text-main);">Extraído: <span class="bg-warning-light p-1 rounded text-xs">${this._escapeHtml(p.nome || 'N/A')}</span></div>
+                                    <button class="btn btn-ghost btn-sm text-danger btn-remove-prog" data-idx="${i}"><i class="ph ph-trash"></i></button>
+                                </div>
+                                ${suggestionsHTML}
+                                <div id="searchable-prog-${i}" class="searchable-prog-container" data-idx="${i}" style="margin-top: 4px;"></div>
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <div class="program-vagas-card" style="background: var(--slate-50); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem;">
+                            ${contentHTML}
+                            
+                            <div class="vagas-section" style="background: white; border-radius: 8px; border: 1px solid var(--border-color); padding: 1rem; margin-top: 0.75rem;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                    <strong style="font-size: 0.85rem; text-transform: uppercase; color: var(--slate-600);">Vagas por Perfil</strong>
+                                    ${p.nome ? `<button class="btn btn-xs btn-outline btn-add-vaga-prog" data-prog-nome="${p.nome}" data-prog-idx="${i}"><i class="ph ph-plus"></i> Adicionar Vaga</button>` : ''}
+                                </div>
+                                
+                                ${vagasDoProg.length === 0 
+                                    ? `<div class="text-center text-muted text-xs p-4">Nenhuma vaga cadastrada para este programa.</div>`
+                                    : `
+                                    <div class="table-responsive">
+                                        <table class="table" style="font-size: 0.8rem;">
+                                            <thead>
+                                                <tr>
+                                                    <th>Perfil / Cota</th>
+                                                    <th width="100">Quantidade</th>
+                                                    <th width="40"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${vagasDoProg.map(v => `
+                                                    <tr>
+                                                        <td><input type="text" class="form-control form-control-sm edit-vaga-perfil" value="${this._escapeHtml(v.perfil || 'Ampla Concorrência')}" data-idx="${v.originalIndex}"></td>
+                                                        <td><input type="number" class="form-control form-control-sm edit-vaga-qtd" value="${v.quantidade || 0}" data-idx="${v.originalIndex}"></td>
+                                                        <td><button class="btn btn-ghost btn-sm text-danger btn-remove-vaga" data-idx="${v.originalIndex}"><i class="ph ph-trash"></i></button></td>
+                                                    </tr>
+                                                `).join('')}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    `
+                                }
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
             </div>
         `;
     },
+
 
     renderDraftCronograma(crono) {
         if (!crono) crono = [];
