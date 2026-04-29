@@ -484,19 +484,14 @@ export class BatchImportPage {
                 });
             });
 
-            // Adicionar Programa
+            // Adicionar Programa via Modal
             const btnAddProg = container.querySelector('#btn-add-prog');
             if (btnAddProg) {
                 btnAddProg.addEventListener('click', () => {
-                    if (!this.parsedData.programas) this.parsedData.programas = [];
-                    this.parsedData.programas.push({
-                        id: crypto.randomUUID?.() || Math.random().toString(36).substr(2),
-                        nome: '',
-                        tipo: 'Acesso Direto'
-                    });
-                    this.mount(this.container);
+                    this.abrirModalAdicionarPrograma();
                 });
             }
+
 
             container.querySelectorAll('.btn-remove-prog').forEach(btn => {
                 btn.addEventListener('click', (e) => {
@@ -651,6 +646,120 @@ export class BatchImportPage {
                         this.mount(this.container);
                     }
                 });
+            });
+        }
+    }
+
+    abrirModalAdicionarPrograma() {
+        const title = 'Ofertar Programa (Vagas)';
+        
+        // Coleta perfis únicos do rascunho
+        const uniquePerfis = [...new Set([
+            ...(this.parsedData.vagas || []).map(v => v.perfil),
+            ...(this.parsedData.cronograma || []).map(c => c.perfil)
+        ].filter(Boolean))];
+        
+        if (uniquePerfis.length === 0) uniquePerfis.push('Ampla Concorrência');
+
+        const htmlPerfis = uniquePerfis.map(p => `
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label class="form-label" style="font-weight: 600; font-size: 0.85rem; color: var(--text-main); margin-bottom: 0.25rem; display: block;">${p}</label>
+                <input type="number" class="form-control form-control-sm vacancy-input" name="perfil_${p}" min="0" value="0" style="width: 100%;">
+            </div>
+        `).join('');
+
+        const body = `
+            <form id="form-vagas" class="space-y-4" style="padding: 0.5rem;">
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label class="form-label" style="font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem; display: block;">Especialidade / Programa <span class="text-danger">*</span></label>
+                    <div id="vagas-searchable-container" style="color: var(--text-main);"></div>
+                </div>
+                
+                <div class="space-y-4 mt-6 p-4 bg-slate-50 border border-border-color rounded-xl" style="background: var(--slate-50); padding: 1rem; border: 1px solid var(--border-color); border-radius: 12px;">
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3" style="font-size: 0.75rem; color: var(--slate-500); font-weight: bold; text-transform: uppercase; margin-bottom: 0.75rem;">Distribuição por Perfil</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem;">
+                        ${htmlPerfis}
+                    </div>
+                </div>
+            </form>
+        `;
+
+        const footer = `
+            <div style="display: flex; gap: 1rem; width: 100%; justify-content: flex-end;">
+                <button class="btn btn-secondary" id="modal-cancelar" style="padding: 0.5rem 1.5rem;">Cancelar</button>
+                <button class="btn btn-primary" id="modal-salvar" style="padding: 0.5rem 2rem;">Adicionar</button>
+            </div>
+        `;
+
+        let selectedProgId = null;
+
+        modal.open(title, body, footer, {
+            '#modal-cancelar': () => modal.close(),
+            '#modal-salvar': () => {
+                const dados = modal.getFormData('#form-vagas');
+                if (!selectedProgId) {
+                    Toast.error('Selecione uma especialidade.');
+                    return;
+                }
+
+                const progOficial = this.allProgramas.find(pr => pr.id == selectedProgId);
+                if (!progOficial) {
+                    Toast.error('Programa inválido.');
+                    return;
+                }
+
+                if (!this.parsedData.programas) this.parsedData.programas = [];
+                if (!this.parsedData.vagas) this.parsedData.vagas = [];
+
+                // Verifica se o programa já existe no rascunho
+                const jaExiste = this.parsedData.programas.some(p => p.nome === progOficial.especialidade);
+                if (jaExiste) {
+                    Toast.error('Este programa já foi adicionado ao rascunho.');
+                    return;
+                }
+
+                // Adiciona o programa
+                this.parsedData.programas.push({
+                    id: crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                    nome: progOficial.especialidade,
+                    tipo: progOficial.tipo || (progOficial.acessoDireto ? 'acesso-direto' : 'pre-requisito'),
+                    matchedId: progOficial.id
+                });
+
+                // Adiciona as vagas
+                let totalVagasAdicionadas = 0;
+                uniquePerfis.forEach(p => {
+                    const qty = parseInt(dados[`perfil_${p}`]) || 0;
+                    if (qty > 0) {
+                        this.parsedData.vagas.push({
+                            id: crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                            programa: progOficial.especialidade,
+                            perfil: p,
+                            quantidade: qty
+                        });
+                        totalVagasAdicionadas++;
+                    }
+                });
+
+                Toast.success(`Programa ${progOficial.especialidade} adicionado com ${totalVagasAdicionadas} vaga(s).`);
+                modal.close();
+                this.mount(this.container);
+            }
+        });
+
+        // Inicializa o SearchableSelect dentro do modal
+        const searchableContainer = document.getElementById('vagas-searchable-container');
+        if (searchableContainer) {
+            new SearchableSelect(searchableContainer, {
+                options: this.allProgramas.map(p => ({ id: p.id, label: p.especialidade })),
+                name: 'programaId',
+                multiple: false,
+                placeholder: 'Buscar especialidade...',
+                onChange: (ids) => {
+                    if (ids && ids.length > 0) {
+                        selectedProgId = ids[0];
+                    }
+                }
             });
         }
     }
