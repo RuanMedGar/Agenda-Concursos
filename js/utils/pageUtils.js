@@ -153,13 +153,48 @@ export const PageUtils = {
             }
         });
 
+        const getEffectiveDate = (no) => {
+            const horaUnica = no.dataHoraUnica || no.data_hora_unica || no.datahoraunica || no.hora_unica;
+            const dtInicio = no.dataInicio || no.data_inicio;
+            const dtFim = no.dataFim || no.data_fim;
+
+            if (horaUnica) return new Date(horaUnica);
+            if (dtInicio) return new Date(dtInicio);
+            if (dtFim) return new Date(dtFim);
+
+            if (no.filhos && no.filhos.length > 0) {
+                let minDate = null;
+                no.filhos.forEach(filho => {
+                    const d = getEffectiveDate(filho);
+                    if (d && (!minDate || d < minDate)) {
+                        minDate = d;
+                    }
+                });
+                return minDate;
+            }
+
+            return null;
+        };
+
+        const ordenarCronologico = (a, b) => {
+            const dA = getEffectiveDate(a);
+            const dB = getEffectiveDate(b);
+
+            if (dA && dB) return dA - dB;
+            if (dA) return -1;
+            if (dB) return 1;
+
+            return (a.ordem || 0) - (b.ordem || 0);
+        };
+
         const ordenar = (no) => {
-            no.filhos.sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+            no.filhos.sort(ordenarCronologico);
             no.filhos.forEach(ordenar);
         };
 
-        raizes.sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
+        raizes.sort(ordenarCronologico);
         raizes.forEach(ordenar);
+
         return raizes;
     },
 
