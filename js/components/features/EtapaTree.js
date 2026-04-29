@@ -6,6 +6,8 @@
  */
 
 import { formatarData, formatarDataHora } from '../../utils/formatters.js';
+import { PageUtils } from '../../utils/pageUtils.js';
+
 
 /**
  * @class EtapaTree
