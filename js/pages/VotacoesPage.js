@@ -593,6 +593,14 @@ export class VotacoesPage {
         if (votacao.status === 'cancelada') narrative = `Esta proposta foi ⛔ <strong>CANCELADA</strong> pelo autor.`;
         else if (votacao.status !== 'pendente') narrative = `Votação concluída com sucesso! Status final: ${votacao.status.toUpperCase()}`;
 
+        // Motivo conciso para o feedback de quem já votou
+        let motivoAguardando = '';
+        if (totalVotos < quorumMinimo) {
+            motivoAguardando = `Faltam ${quorumMinimo - totalVotos} votos para o quórum mínimo.`;
+        } else {
+            motivoAguardando = `Aguardando consolidação da maioria (alvo ${Math.round(meta * 100)}%).`;
+        }
+
         const proposerInfo = `${votacao.autorEmoji ? votacao.autorEmoji + ' ' : ''}${PageUtils.escapeHtml(votacao.autorNome || this.getNickname(votacao.criadoPor))}`;
 
         return `
