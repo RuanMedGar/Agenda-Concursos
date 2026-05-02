@@ -45,8 +45,12 @@ export class InstituicoesPage {
             this.renderList();
             this.bindEvents();
 
-            // Configura auto-refresh quando houver mudancas
-            this.unsubscribe = FireproofService.subscribe(() => this.refresh());
+            // Configura auto-refresh apenas para mudanças em instituições
+            this.unsubscribe = FireproofService.subscribe((updates) => {
+                if (!updates || updates.some(d => d.type === 'instituicoes')) {
+                    this.refresh();
+                }
+            });
 
             // Eventos de P2P Sync (Vindos do FireproofService)
             this._onSyncStart = () => {
@@ -58,7 +62,7 @@ export class InstituicoesPage {
             };
             this._onSyncEnd = () => {
                 this._isSyncing = false;
-                this.renderList();
+                this.container?.querySelector('.sync-spinner')?.remove();
             };
 
             window.addEventListener('sync-started', this._onSyncStart);

@@ -112,7 +112,12 @@ export class VotacoesPage {
             }
 
             // Auto-refresh reativo nativo
-            this.unsubscribe = FireproofService.subscribe(() => this.refresh());
+            // Auto-refresh reativo: só atualiza se houver mudanças em votações ou perfis (usados nos nomes)
+            this.unsubscribe = FireproofService.subscribe((updates) => {
+                const relevantTypes = ['votacoes', 'perfis', 'instituicoes', 'certames', 'programas'];
+                const hasChanges = !updates || updates.some(doc => relevantTypes.includes(doc.type));
+                if (hasChanges) this.refresh();
+            });
 
             // Eventos de P2P Sync
             this._onSyncStart = () => {
@@ -125,7 +130,8 @@ export class VotacoesPage {
             };
             this._onSyncEnd = () => {
                 this._isSyncing = false;
-                this.refresh();
+                // Remove o spinner manualmente para evitar re-render total se nada mudou
+                this.container?.querySelector('.sync-spinner')?.remove();
             };
             window.addEventListener('sync-started', this._onSyncStart);
             window.addEventListener('sync-finished', this._onSyncEnd);

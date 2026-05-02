@@ -42,7 +42,11 @@ export class ProgramasPage {
             this.renderList();
             this.bindEvents();
 
-            this.unsubscribe = FireproofService.subscribe(() => this.refresh());
+            this.unsubscribe = FireproofService.subscribe((updates) => {
+                if (!updates || updates.some(d => d.type === 'programas')) {
+                    this.refresh();
+                }
+            });
 
             // Listeners de Sync P2P
             this._onSyncStart = () => {
@@ -54,7 +58,7 @@ export class ProgramasPage {
             };
             this._onSyncEnd = () => {
                 this._isSyncing = false;
-                this.refresh();
+                this.container?.querySelector('.sync-spinner')?.remove();
             };
             window.addEventListener('sync-started', this._onSyncStart);
             window.addEventListener('sync-finished', this._onSyncEnd);

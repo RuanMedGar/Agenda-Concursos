@@ -99,7 +99,12 @@ export class CertamesPage {
                 this.bindEvents();
             }
 
-            this.unsubscribe = FireproofService.subscribe(() => this.refresh());
+            this.unsubscribe = FireproofService.subscribe((updates) => {
+                const types = ['certames', 'etapas', 'rel_certame_programa', 'perfis', 'instituicoes', 'programas', 'votacoes'];
+                if (!updates || updates.some(d => types.includes(d.type))) {
+                    this.refresh();
+                }
+            });
 
             // Listeners de Sync P2P
             this._onSyncStart = () => {
@@ -111,7 +116,7 @@ export class CertamesPage {
             };
             this._onSyncEnd = () => {
                 this._isSyncing = false;
-                this.refresh();
+                this.container?.querySelector('.sync-spinner')?.remove();
             };
             window.addEventListener('sync-started', this._onSyncStart);
             window.addEventListener('sync-finished', this._onSyncEnd);
