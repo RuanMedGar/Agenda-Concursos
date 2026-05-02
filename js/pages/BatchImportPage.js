@@ -542,7 +542,6 @@ export class BatchImportPage {
                         etapa: '',
                         subetapa: '',
                         perfil: 'Comum a todos',
-
                         dataInicio: '',
                         dataFim: ''
                     });

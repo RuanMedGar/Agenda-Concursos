@@ -89,7 +89,7 @@ export class AjudaPage {
                         <ul class="info-list">
                             <li>
                                 <span class="bullet text-primary">●</span>
-                                <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>3 votos</strong>. 🗳️</span>
+                                <span><strong>Quórum Mínimo:</strong> Uma votação só é válida após atingir pelo menos <strong>5 votos</strong>. 🗳️</span>
                             </li>
                             <li>
                                 <span class="bullet text-primary">●</span>

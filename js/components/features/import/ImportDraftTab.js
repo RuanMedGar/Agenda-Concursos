@@ -246,7 +246,6 @@ export const ImportDraftTab = {
                                 <td><input type="text" class="form-control form-control-sm edit-etapa" value="${this._escapeHtml(c.etapa || '')}" data-idx="${i}"></td>
                                 <td><input type="text" class="form-control form-control-sm edit-subetapa" value="${this._escapeHtml(c.subetapa || '')}" data-idx="${i}"></td>
                                 <td><input type="text" class="form-control form-control-sm edit-perfil" value="${this._escapeHtml(c.perfil || '')}" placeholder="Comum a todos" data-idx="${i}"></td>
-
                                 <td><input type="date" class="form-control form-control-sm edit-inicio" value="${c.dataInicio || ''}" data-idx="${i}"></td>
                                 <td><input type="date" class="form-control form-control-sm edit-fim" value="${c.dataFim || ''}" data-idx="${i}"></td>
                                 <td><button class="btn btn-ghost btn-sm text-danger btn-remove-etapa" data-idx="${i}"><i class="ph ph-trash"></i></button></td>

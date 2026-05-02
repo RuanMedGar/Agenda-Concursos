@@ -152,7 +152,7 @@ export const QuarantineService = {
                     // Reconhecemos que possuímos um dado corrompido ou fora do padrão.
                     this.quarantine(selfId, 60 * 60 * 1000, 'bad_schema'); // Quarentena para isolar o 'vírus'
                     console.warn(`[QuarantineService] 🧬 Auto-Cura Detonada: "${proof}" é inválido localmente. Iniciando extirpação e recuperação...`);
-                    
+
                     // Remove o dado inválido (Tombstone)
                     await IntegridadeService.executarCura(proof);
 
@@ -160,10 +160,10 @@ export const QuarantineService = {
                     const { NetworkService } = await import('./NetworkService.js');
                     if (NetworkService && typeof NetworkService.requestSync === 'function') {
                         console.log(`[QuarantineService] 📡 Solicitando dado saudável para a malha P2P após cura.`);
-                        NetworkService.requestSync(); 
+                        NetworkService.requestSync();
                     }
                 }
-            } catch (e) { 
+            } catch (e) {
                 console.error(`[QuarantineService] 🚨 Erro durante auto-cura:`, e);
             }
             return;
@@ -179,14 +179,14 @@ export const QuarantineService = {
             const { FireproofService } = await import('./FireproofService.js');
             const { IntegridadeService } = await import('./IntegridadeService.js');
             const doc = await FireproofService.db.get(proof).catch(() => null);
-            
+
             if (!doc) {
                 // Não temos o doc para julgar, ignoramos silenciosamente
                 return;
             }
 
             const val = await IntegridadeService.validarSyncDoc(doc);
-            
+
             if (type === 'bad_schema') {
                 if (!val.valido) {
                     // Caso A: O reporte estava correto. O alvo merece distrust.
@@ -198,7 +198,7 @@ export const QuarantineService = {
                     const score = this.addDistrust(peerId);
                     this.quarantine(peerId, 30 * 60 * 1000, 'false_report');
                     console.warn(`[QuarantineService] ⚖️ Acusação FALSA de ${peerId.slice(0, 8)} sobre "${proof}". Contra-atacando...`);
-                    
+
                     // Propaga a mentira para a rede para que outros arbitrem e o mentiroso se corrija
                     if (broadcastAnomaly) {
                         broadcastAnomaly(peerId, 'false_report', proof);

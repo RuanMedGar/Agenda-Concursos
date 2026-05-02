@@ -106,7 +106,7 @@ export const IntegridadeService = {
      */
     async validarSyncDoc(doc) {
         if (!doc) return { valido: true };
-        
+
         // Normalização: Garante que o ID correto da aplicação esteja presente
         if (!doc.id && doc._id) doc.id = doc._id;
 
@@ -156,9 +156,9 @@ export const IntegridadeService = {
             const { FireproofService } = await import('./FireproofService.js');
             // Remove dos índices via Tombstone (Fireproof Nativo)
             await FireproofService.del(docId);
-            
-            window.dispatchEvent(new CustomEvent('p2p-healed', { 
-                detail: { docId, timestamp: Date.now() } 
+
+            window.dispatchEvent(new CustomEvent('p2p-healed', {
+                detail: { docId, timestamp: Date.now() }
             }));
         } catch (e) {
             console.error(`[Cura] Falha ao curar doc ${docId}:`, e);

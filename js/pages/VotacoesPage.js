@@ -527,7 +527,7 @@ export class VotacoesPage {
         const percentSim = totalVotos > 0 ? (totalSim / totalVotos) * 100 : 0;
         const percentNao = totalVotos > 0 ? (totalNao / totalVotos) * 100 : 0;
 
-        const quorumMinimo = 3; // Pode ser mapeado no futuro de acordo com a regra de consenso da rede P2P
+        const quorumMinimo = VOTACAO_MINIMO_VOTOS; // Sincronizado com constants.js
 
         const shareBtn = `<button class="btn-share-votation" style="background:transparent; border:none; cursor:pointer; color:var(--text-muted); padding:0 0 0 8px;" title="Copiar link da votação" data-id="${votacao.id || votacao._id}"><i class="ph ph-share-network" style="font-size: 1.25rem;"></i></button>`;
         const cancelBtn = (isOwner && votacao.status === 'pendente' && totalVotos === 0) ? `
