@@ -16,7 +16,7 @@ import { FireproofService } from '../db/services/FireproofService.js';
 import { PageUtils } from '../utils/pageUtils.js';
 import { Toast } from '../components/ui/Toast.js';
 import { formatarData, formatarDataHora, formatarCadeiaPreRequisito, formatarSemestre } from '../utils/formatters.js';
-import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL } from '../utils/constants.js';
+import { QUALQUER_ESPECIALIDADE_ID, QUALQUER_ESPECIALIDADE_LABEL, VOTACAO_MINIMO_VOTOS } from '../utils/constants.js';
 import { UIStates } from '../utils/uiStates.js';
 
 /**
