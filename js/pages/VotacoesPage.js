@@ -534,10 +534,12 @@ export class VotacoesPage {
         const totalVotos = (votacao.votos || []).length;
         const totalSim = (votacao.votos || []).filter(v => v.voto === 'sim').length;
         const totalNao = (votacao.votos || []).filter(v => v.voto === 'nao').length;
-        const percentSim = totalVotos > 0 ? (totalSim / totalVotos) * 100 : 0;
-        const percentNao = totalVotos > 0 ? (totalNao / totalVotos) * 100 : 0;
-
-        const quorumMinimo = VOTACAO_MINIMO_VOTOS; // Sincronizado com constants.js
+        
+        const quorumMinimo = VOTACAO_MINIMO_VOTOS; // Garantindo acesso ao valor para o cálculo da barra
+        const escalaBarra = Math.max(quorumMinimo, totalVotos);
+        
+        const percentSim = escalaBarra > 0 ? (totalSim / escalaBarra) * 100 : 0;
+        const percentNao = escalaBarra > 0 ? (totalNao / escalaBarra) * 100 : 0;
 
         const shareBtn = `<button class="btn-share-votation" style="background:transparent; border:none; cursor:pointer; color:var(--text-muted); padding:0 0 0 8px;" title="Copiar link da votação" data-id="${votacao.id || votacao._id}"><i class="ph ph-share-network" style="font-size: 1.25rem;"></i></button>`;
         const cancelBtn = (isOwner && votacao.status === 'pendente' && totalVotos === 0) ? `
