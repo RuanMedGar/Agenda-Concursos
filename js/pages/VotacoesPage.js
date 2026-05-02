@@ -1144,17 +1144,23 @@ export class VotacoesPage {
                     await VotacaoService.votar(votacaoId, usuarioId, voto, subVotos);
                     Toast.success(`Voto por "${voto.toUpperCase()}" computado com sucesso!`);
 
-                    // Remove visualmente o card se o usuario ja votou, mantendo a lista limpa
+                    // Se estiver na aba pendente, remove o card com animação
                     if (this.abaAtiva === 'pendente') {
                         card.style.opacity = '0';
                         card.style.transform = 'scale(0.95)';
                         setTimeout(() => card.remove(), 300);
+                    } else {
+                        // Se estiver em outra aba, apenas atualiza a tela para mostrar o novo estado do voto
+                        this.refresh();
                     }
                 } catch (error) {
                     Toast.error(error.message);
-                    // Restaura estado em caso de erro
-                    allBtns.forEach(b => b.classList.remove('btn-loading'));
-                    targetBtn.innerHTML = targetBtn.dataset.originalText || (voto === 'sim' ? '👍 Aprovar (Sim)' : '👎 Rejeitar (Não)');
+                } finally {
+                    // Restaura estado dos botões se o card ainda estiver no DOM
+                    if (card && card.isConnected) {
+                        allBtns.forEach(b => b.classList.remove('btn-loading'));
+                        targetBtn.innerHTML = targetBtn.dataset.originalText || (voto === 'sim' ? '👍 Aprovar (Sim)' : '👎 Rejeitar (Não)');
+                    }
                 }
             });
         });
