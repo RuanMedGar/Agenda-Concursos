@@ -532,8 +532,8 @@ export class VotacoesPage {
         if (votacao.operacao === 'deletar') meta = 0.6666; // 2/3
 
         const totalVotos = (votacao.votos || []).length;
-        const totalSim = votacao.totalSim || 0;
-        const totalNao = votacao.totalNao || 0;
+        const totalSim = (votacao.votos || []).filter(v => v.voto === 'sim').length;
+        const totalNao = (votacao.votos || []).filter(v => v.voto === 'nao').length;
         const percentSim = totalVotos > 0 ? (totalSim / totalVotos) * 100 : 0;
         const percentNao = totalVotos > 0 ? (totalNao / totalVotos) * 100 : 0;
 
@@ -564,30 +564,36 @@ export class VotacoesPage {
         `;
 
         // Narrativa de votos
-        const quorumParaVencerSim = Math.max(Math.ceil(quorumMinimo * meta), Math.ceil((totalVotos + 1) * meta));
-        const quorumParaVencerNao = Math.max(Math.ceil(quorumMinimo * (1 - meta)), Math.ceil((totalVotos + 1) * (1 - meta)));
+        // Quorum absoluto para atingir a meta (deve ser estritamente maior que meta)
+        const calcularFaltantes = (total, alvo) => {
+            // Formula para "X tal que X/total > alvo" => X = floor(total * alvo) + 1
+            const necessario = Math.floor(total * alvo) + 1;
+            return necessario;
+        };
+
+        const quorumParaVencerSim = calcularFaltantes(Math.max(quorumMinimo, totalVotos), meta);
+        const quorumParaVencerNao = calcularFaltantes(Math.max(quorumMinimo, totalVotos), 1 - meta);
+        
         const faltamSim = Math.max(0, quorumParaVencerSim - totalSim);
         const faltamNao = Math.max(0, quorumParaVencerNao - totalNao);
 
         let narrative = `Aguardando votos... (Mínimo de ${quorumMinimo} na rede)`;
-        if (faltamSim < faltamNao) narrative = `Vencendo para APROVAR! Faltam <strong>${faltamSim} voto${faltamSim > 1 ? 's' : ''}</strong> para confirmar a aprovação.`;
-        else if (faltamNao < faltamSim) narrative = `Rejeição liderando! Falta <strong>${faltamNao} voto${faltamNao > 1 ? 's' : ''}</strong> para bloquear a proposta.`;
-        else if (faltamSim > 0 && faltamSim === faltamNao) narrative = `Equilibrado. Faltam <strong>${faltamSim} voto${faltamSim > 1 ? 's' : ''}</strong> para desempatar rumo ao alvo de ${Math.round(meta * 100)}%.`;
+        
+        if (totalVotos < quorumMinimo) {
+            const f = quorumMinimo - totalVotos;
+            narrative = `Aguardando quórum mínimo. Faltam <strong>${f} voto${f > 1 ? 's' : ''}</strong> para a rede processar esta proposta.`;
+        } else if (faltamSim < faltamNao) {
+            narrative = `Vencendo para APROVAR! Falta${faltamSim > 1 ? 'm' : ''} <strong>${faltamSim} voto${faltamSim > 1 ? 's' : ''}</strong> de "Sim" para consolidar.`;
+        } else if (faltamNao < faltamSim) {
+            narrative = `Rejeição liderando! Falta${faltamNao > 1 ? 'm' : ''} <strong>${faltamNao} voto${faltamNao > 1 ? 's' : ''}</strong> de "Não" para bloquear.`;
+        } else {
+            narrative = `Equilibrado. Faltam <strong>${faltamSim} voto${faltamSim > 1 ? 's' : ''}</strong> para desempatar rumo ao alvo de ${Math.round(meta * 100)}%.`;
+        }
 
         if (votacao.status === 'cancelada') narrative = `Esta proposta foi ⛔ <strong>CANCELADA</strong> pelo autor.`;
         else if (votacao.status !== 'pendente') narrative = `Votação concluída com sucesso! Status final: ${votacao.status.toUpperCase()}`;
 
         const proposerInfo = `${votacao.autorEmoji ? votacao.autorEmoji + ' ' : ''}${PageUtils.escapeHtml(votacao.autorNome || this.getNickname(votacao.criadoPor))}`;
-
-        let motivoAguardando = '';
-        if (totalVotos < quorumMinimo) {
-            const f = quorumMinimo - totalVotos;
-            motivoAguardando = `Falta${f > 1 ? 'm' : ''} ${f} voto${f > 1 ? 's' : ''} para atingir o quórum mínimo da rede.`;
-        } else if (faltamSim > 0 && faltamNao > 0) {
-            motivoAguardando = `Quórum atingido. Aguardando desempate ou consolidação da maioria.`;
-        } else {
-            motivoAguardando = `Aguardando janela temporal de encerramento da rede.`;
-        }
 
         return `
             <div class="votacao-card ${votacao.status}" data-id="${votacao.id || votacao._id}">
