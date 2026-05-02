@@ -41,7 +41,7 @@ export class VotacoesPage {
 
         /** @type {Object} Armazena temporariamente votos granulares locais antes de confirmar */
         this._votosGranularesLocais = {};
-        
+
         /** @type {boolean} Flag para sincronização ativa P2P. */
         this._isSyncing = false;
     }
@@ -53,7 +53,7 @@ export class VotacoesPage {
      */
     async mount(container, params = {}) {
         this.container = container;
-        
+
         // Renderiza estrutura Shell
         this.render(container);
 
@@ -114,7 +114,7 @@ export class VotacoesPage {
             // Auto-refresh reativo nativo
             // Auto-refresh reativo: só atualiza se houver mudanças em votações ou perfis (usados nos nomes)
             this.unsubscribe = FireproofService.subscribe((updates) => {
-                const relevantTypes = ['votacoes', 'perfis'];
+                const relevantTypes = ['votacoes', 'perfis', 'instituicoes', 'certames', 'programas'];
                 const hasChanges = !updates || updates.some(doc => relevantTypes.includes(doc.type));
                 if (hasChanges) this.refresh();
             });
