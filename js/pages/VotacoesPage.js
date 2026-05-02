@@ -1175,9 +1175,9 @@ export class VotacoesPage {
                 const votacaoId = card.dataset.id;
 
                 targetBtn.classList.add('btn-loading');
-                const textEl = targetBtn.querySelector('.feedback-text');
-                const originalText = textEl.innerHTML;
-                textEl.innerHTML = `⏳ Desfazendo...`;
+                const textEl = targetBtn.querySelector('.undo-text');
+                const originalText = textEl ? textEl.innerHTML : 'Retirar Voto';
+                if (textEl) textEl.innerHTML = `⏳ Desfazendo...`;
 
                 try {
                     const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
@@ -1190,13 +1190,12 @@ export class VotacoesPage {
                         setTimeout(() => card.remove(), 300);
                     } else {
                         // Força re-render para mostrar botões de voto novamente
-                        this.render(this.container);
-                        this.bindEvents();
+                        this.refresh();
                     }
                 } catch (error) {
                     Toast.error(error.message);
                     targetBtn.classList.remove('btn-loading');
-                    textEl.innerHTML = originalText;
+                    if (textEl) textEl.innerHTML = originalText;
                 }
             });
         });
