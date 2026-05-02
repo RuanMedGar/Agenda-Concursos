@@ -47,7 +47,10 @@ export class ProgramasPage {
             // Listeners de Sync P2P
             this._onSyncStart = () => {
                 this._isSyncing = true;
-                this.renderList();
+                const title = this.container?.querySelector('.page-title');
+                if (title && !title.querySelector('.sync-spinner')) {
+                    title.insertAdjacentHTML('beforeend', ' <i class="ph ph-circle-notch animate-spin sync-spinner" style="font-size: 0.8em; opacity: 0.5; margin-left: 8px;"></i>');
+                }
             };
             this._onSyncEnd = () => {
                 this._isSyncing = false;

@@ -117,7 +117,11 @@ export class VotacoesPage {
             // Eventos de P2P Sync
             this._onSyncStart = () => {
                 this._isSyncing = true;
-                this.render(this.container); 
+                // Adiciona indicador discreto no título em vez de dar refresh na página toda
+                const title = this.container?.querySelector('.page-title');
+                if (title && !title.querySelector('.sync-spinner')) {
+                    title.insertAdjacentHTML('beforeend', ' <i class="ph ph-circle-notch animate-spin sync-spinner" style="font-size: 0.8em; opacity: 0.5; margin-left: 8px;"></i>');
+                }
             };
             this._onSyncEnd = () => {
                 this._isSyncing = false;
