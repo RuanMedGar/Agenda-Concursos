@@ -114,7 +114,7 @@ export class VotacoesPage {
             // Auto-refresh reativo nativo
             // Auto-refresh reativo: só atualiza se houver mudanças em votações ou perfis (usados nos nomes)
             this.unsubscribe = FireproofService.subscribe((updates) => {
-                const relevantTypes = ['votacoes', 'perfis', 'instituicoes', 'certames', 'programas'];
+                const relevantTypes = ['votacoes', 'perfis'];
                 const hasChanges = !updates || updates.some(doc => relevantTypes.includes(doc.type));
                 if (hasChanges) this.refresh();
             });
