@@ -208,9 +208,6 @@ export class AgendaPage {
                         abaItem = 'pendente';
                     }
                 }
-
-                console.log('[AgendaPage] Etapa:', e.nome, 'jaIniciou:', jaIniciou, 'jaPassou:', jaPassou, 'concluida:', concluida, '-> abaItem:', abaItem);
-
                 if (abaItem === this.abaAtiva) {
                     const info = this._getEtapaDateInfo(e);
                     const diasFaltando = info.dataRelativa ? Math.ceil((info.dataRelativa - hoje) / (1000 * 60 * 60 * 24)) : 0;
