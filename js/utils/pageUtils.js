@@ -311,7 +311,12 @@ export const PageUtils = {
      * @param {Function} onChangeTab - Callback chamado com o data-aba da nova aba ativada
      */
     bindSwipeTabs(container, onChangeTab) {
-        if (!container || container.dataset.swipeBound) return;
+        if (!container) return;
+        
+        // Atualiza a referência do callback para evitar problemas no SPA
+        container._swipeCallback = onChangeTab;
+
+        if (container.dataset.swipeBound) return;
         container.dataset.swipeBound = 'true';
 
         let touchStartX = 0;
@@ -353,12 +358,12 @@ export const PageUtils = {
                     }
                 }
 
-                if (nextIndex !== -1 && onChangeTab) {
+                if (nextIndex !== -1 && container._swipeCallback) {
                     const aba = tabs[nextIndex].dataset.aba;
                     if (aba) {
                         // Reseta para não triggar múltiplas vezes
                         touchStartX = 0;
-                        onChangeTab(aba);
+                        container._swipeCallback(aba);
                     }
                 }
             }

@@ -484,6 +484,12 @@ export class AgendaPage {
                 }
             });
         });
+
+        // Habilita navegação por swipe horizontal (mobile)
+        PageUtils.bindSwipeTabs(this.container, (novaAba) => {
+            this.abaAtiva = novaAba;
+            this.render(this.container);
+        });
     }
 
 

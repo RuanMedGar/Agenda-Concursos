@@ -537,6 +537,13 @@ export class VotacoesPage {
         });
 
         this.bindVotacaoCardEvents(this.container);
+
+        // Habilita navegação por swipe horizontal (mobile)
+        PageUtils.bindSwipeTabs(this.container, (novaAba) => {
+            this.abaAtiva = novaAba;
+            this.render(this.container);
+            this.bindEvents();
+        });
     }
 
     /**
