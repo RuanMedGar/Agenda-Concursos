@@ -45,6 +45,9 @@ export class VotacoesPage {
 
         /** @type {boolean} Flag para sincronização ativa P2P. */
         this._isSyncing = false;
+        
+        /** @type {boolean} Flag que indica se a primeira carga de dados foi concluída */
+        this._dadosCarregados = false;
     }
 
     /**
@@ -169,6 +172,8 @@ export class VotacoesPage {
             if (!d.id) d.id = d._id;
             return d;
         });
+        
+        this._dadosCarregados = true;
     }
 
     /**
@@ -309,7 +314,8 @@ export class VotacoesPage {
         abas.push('aprovada', 'rejeitada');
 
         // Define a aba ativa padrão caso não haja nenhuma compatível ou estejamos chegando do zero
-        if (!abas.includes(this.abaAtiva)) {
+        // Só fazemos isso se os dados já tiverem sido carregados para evitar mutação precoce
+        if (this._dadosCarregados && !abas.includes(this.abaAtiva)) {
             this.abaAtiva = abas[0];
         }
 
