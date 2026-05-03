@@ -1,44 +1,45 @@
-# Tarefa Atual: 🛡️ Sistema Imune P2P (Validação e Resiliência)
+# Tarefa Atual: 🏛️ Suporte a Exames Unificados (Arquitetura e Dados)
 
-**ID da Tarefa**: `task-p2p-immune-system`  
-* **Status**: 🚧 EM CURSO (Desenvolvimento)  
-**Prioridade**: 🔴 ALTA (Segurança e Integridade)
+**ID da Tarefa**: `task-unified-exams-refactor`  
+* **Status**: 📝 PLANEJAMENTO (Aguardando Início)  
+**Prioridade**: 🔵 ALTA (Arquitetura e UX)
 
 ## 📝 Descrição
-Implementar uma camada de proteção distribuída para o Agenda Residência, capaz de filtrar injeções de massa (spam), validar a integridade estrutural (Schema) de dados vindos da rede P2P e permitir a cura de bancos de dados infectados através de consenso entre pares confiáveis.
+Refatorar o modelo de dados de Certames e Vagas para suportar processos seletivos unificados (ENARE, PSU-MG, etc.). A mudança move a obrigatoriedade da Instituição para o nível da Oferta (Vaga) e permite que um Certame tenha múltiplas instituições participantes através de um array.
 
 ## 🛠️ Requisitos
-1.  **Rate Limiting (Filtro de Frequência)**:
-    *   Implementar monitoramento de mensagens por segundo (MPS) no `NetworkService`.
-    *   Bloquear temporariamente (quarentena) pares que excederem o limite de mutações/propostas.
-2.  **Validação de Sync (Filtro Zero)**:
-    *   Interceptar a importação de blocos CAR no `FireproofService`.
-    *   Validar coleções críticas (`certames`, `instituicoes`, `programas`) antes de persistir no IndexedDB local.
-3.  **Sistema de Anticorpos (Alertas)**:
-    *   Identificar inconsistências e emitir alerta `alert_schema_error` para a rede.
-    *   Processar alertas vindo de outros pares e atualizar reputação local.
-4.  **Cura por Consenso**:
-    *   Permitir o expurgo automático de objetos marcados como maliciosos/spam por 3 ou mais pares (incluindo 1 Supernode Tier 2+).
+1.  **Refatoração do Modelo Certame**:
+    - Adicionar `nome` e `isUnificado`.
+    - Migrar `instituicaoId` (string) para `instituicoesIds` (array).
+2.  **Refatoração do Modelo Vagas (Ofertas)**:
+    - Adicionar `instituicaoId` (string, obrigatório) para vincular a vaga a um hospital específico.
+3.  **Atualização de DAOs**:
+    - `CertamesDAO` e `CertameProgramasDAO` atualizados para as novas consultas.
+4.  **Interface de Usuário (UI)**:
+    - Agrupamento de vagas por instituição nos detalhes do certame.
+    - Suporte a nomes de exames na listagem geral.
+    - Atualização dos formulários de criação e edição.
 
 ## 📂 Arquivos Envolvidos
-- `js/db/services/NetworkService.js`: Lógica de Rate Limiting e Reputação.
-- `js/db/services/FireproofService.js`: Gancho de validação pré-importação.
-- `js/db/services/IntegridadeService.js`: Definições de Schema e lógica de consenso.
-- `js/utils/schemaValidation.js`: Motor de validação de objetos.
+- `js/db/daos/CertamesDAO.js`
+- `js/db/daos/CertameProgramasDAO.js`
+- `js/pages/CertamesPage.js`
+- `js/components/features/views/CertameDetailView.js`
+- `js/components/features/views/CertameListView.js`
+- `js/components/features/forms/CertameForm.js`
+- `js/components/features/forms/VagasForm.js`
 
 ## ✅ Checkpoint de Progresso
-- [x] Criação da branch `feat/immune-system-p2p`.
-- [x] Refinamento do plano de planejamento (`05_sistema_imune_p2p.md`).
-- [x] Recuperação e atualização da documentação de tarefa.
-- [x] Implementação de Rate Limiting (Onda 1).
-- [x] Validação Básica de Schema em propostas P2P (Onda 2).
-- [x] Alertas de Anomalia e Reputação (Onda 3).
-- [x] Autocura por Consenso (Onda 4).
-
+- [/] Definição da Arquitetura e Plano de Implementação.
+- [ ] Criação da Branch de Feature.
+- [ ] Refatoração das Camadas de Dados (DAOs/Schemas).
+- [ ] Implementação do Script de Migração Automática.
+- [ ] Atualização dos Formulários (Certame e Vagas).
+- [ ] Refatoração da UI de Listagem e Detalhes.
+- [ ] Validação e Testes.
 
 ## 📌 Critério de Aceite
-- Surtos de inserção (>10 itens/30s) de um único peer são bloqueados.
-- Dados malformados (faltando campos obrigatórios) não são gravados no banco local.
-- O sistema exibe um alerta gráfico (Toast) quando detecta e bloqueia uma tentativa de "sujeira" no banco.
-- Bancos infectados podem ser limpos remotamente via consenso de Supernodes.
-
+- É possível criar um certame unificado (ex: ENARE) com múltiplas instituições.
+- Ao ofertar vagas, é obrigatório selecionar qual instituição participante está ofertando o programa.
+- Na tela de detalhes, as vagas aparecem agrupadas por hospital.
+- O cronograma suporta etapas vinculadas a apenas uma parte das instituições do certame.

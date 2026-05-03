@@ -1,64 +1,99 @@
-# Plano de Implementação: 🛡️ Sistema Imune P2P (Resiliência e Autocura)
+# Plano de Implementação: Suporte a Exames Unificados (ENARE, PSU-MG, etc.)
 
-Este documento centraliza a estratégia de defesa, filtragem e recuperação do Agenda Residência em sua rede P2P descentralizada.
+Este documento descreve a refatoração necessária para permitir que um único Certame (Processo Seletivo) seja compartilhado por múltiplas Instituições, e que uma Instituição participe de múltiplos Certames.
 
----
+## Contexto e Motivação
+Atualmente, o sistema assume uma relação de 1:1 entre Certame e Instituição. Na realidade, muitos processos são unificados. 
 
-## 🚦 Onda 1: Filtro de Frequência & Anti-Spam (Rate Limiting)
-**Objetivo**: Impedir injeções de massa (spam) que sujam o banco local de todos os pares.
+### A Mudança de Lógica
+O sistema atual define uma "Oferta de Vagas" apenas pela combinação de **Certame + Programa**. No entanto, em exames unificados (como o ENARE), um mesmo Programa (ex: Cardiologia) é oferecido por **múltiplas instituições** dentro do mesmo Certame.
 
-### Implementação:
-- **`NetworkService.js`**:
-    - Implementar `peerMessageStats` (Map) para rastrear mutações por segundo.
-    - Se um peer enviar mais de **MAX_DELTA_PER_MINUTE** propostas, ele entra em **Quarentena Local**.
-    - O nó receptor silencia o peer temporariamente e ignora seus pacotes de `sync` e `proposal` para poupar rádio e CPU.
-    - **Pausa de Sync**: Ignorar mutações vindo de nós em quarentena.
+Para suportar isso, a "unidade básica" de uma vaga no sistema passará a ser o trio:
+> **(Certame + Programa + Instituição)**
 
----
+Isso permite que o sistema diferencie, por exemplo, as 5 vagas de Cardiologia do Hospital A das 3 vagas de Cardiologia do Hospital B, mesmo que ambas pertençam ao mesmo edital unificado.
 
-## 🛡️ Onda 2: Validação de Sync (Filtro Zero)
-**Objetivo**: Garantir que nenhum dado malformado ou incompleto seja persistido.
+## Mudanças Propostas
 
-### Implementação:
-- **`FireproofService.js`**:
-    - Hook no `importFromCAR()`: Antes de realizar o `applyHead`, disparar uma validação amostral ou total do Merkle DAG.
-- **`IntegridadeService.js`**:
-    - Motor de validação de Schema (Vanilla JS) para todas as coleções core (Certames, Instituições, Programas).
-    - Se um objeto não for normalizado (falta de IDs, tipos errados), a transação é abortada e uma **Exeção de Integridade** é lançada.
+### 1. Entidade `Certame` (Processo Seletivo)
+- **Campos Novos**:
+    - `isUnificado`: Boolean.
+    - `nome`: String (ex: "ENARE 2026").
+- **Campos Alterados**:
+    - `instituicoesIds`: Array de Strings (**Obrigatório, mínimo 1**). Lista de todas as instituições que participam deste processo.
 
----
+### 2. Entidade `CertameProgramas` (Vagas/Ofertas)
+- **Campos Novos**:
+    - `instituicaoId`: **Obrigatório**. Vincula a vaga específica a um hospital/instituição participante.
 
-## 📢 Onda 3: Alertas e Reputação (Anticorpos)
-**Objetivo**: Notificar a rede sobre comportamentos anômalos.
-
-### Implementação:
-- Adicionar no protocolo Trystero a ação `alert-anomaly`.
-- Parâmetros: `{ peerId, type: 'spam' | 'bad_schema', proof: 'cid_do_erro' }`.
-- Peers que receberem o alerta aumentam o "score de desconfiança" do alvo.
-- **Supernode Guardião**: Dispositivos Tier 2/3 validam alertas e propagam a perda de confiança na malha.
+### 3. Entidade `Etapas` (Cronograma)
+- **Campos Novos**:
+    - `instituicoesParticipantes`: Array de IDs (opcional).
+- **Lógica de Exibição**:
+    - **Comum a todos (Vazio)**: Etapas que valem para todo o certame (ex: Prova Objetiva, Inscrições).
+    - **Específica por Instituição (Com IDs)**: Etapas que pertencem a apenas um ou mais hospitais (ex: Prova Prática específica, Matrícula).
+- **Exemplo**: No ENARE, a "Prova Objetiva" tem o array vazio (Comum a todos), enquanto a "Matrícula no Hospital X" teria o ID do Hospital X no array (Específica).
 
 ---
 
-## 🧬 Onda 4: Regeneração e Autocura por Consenso
-**Objetivo**: Expurgar infecções já persistidas em nós bem-intencionados.
+## Impacto em DAOs e Serviços
 
-### Comportamento de Autocura:
-1.  **Estado de Dúvida**: Se um nó percebe (via alerta ou auditoria local) que possui um objeto inválido/spam, ele não deleta imediatamente (para evitar ataques de deleção maliciosa).
-2.  **Consulta à Rede**: O nó questiona a malha: *"Este objeto X (CID) é inválido/não-normalizado?"*.
-3.  **Obtenção de Consenso**: Se 3 ou mais pares diferentes (incluindo pelo menos 1 Supernode confiável) confirmarem a anomalia, o nó executa a **Cura Automática**.
-4.  **Extirpação**: O sistema realiza um `hard-delete` físico do objeto e de seus blocos no IndexedDB, limpando a infecção no ponto de origem.
+### `CertamesDAO`
+- Criar índice para busca por `nome`.
+- Atualizar `listarPorInstituicao` para buscar certames onde a instituição esteja presente no array `instituicoesIds` OU possua ofertas vinculadas.
 
----
+### `CertameProgramasDAO`
+- Adicionar suporte a filtro por `instituicaoId`.
 
-## 🛠️ Arquivos Modificados
-- `js/db/services/NetworkService.js`: Gerenciamento de alertas e stats de peers.
-- `js/db/services/FireproofService.js`: Interceptação de importação e hooks de validação.
-- `js/db/services/IntegridadeService.js`: Validador de Schema e orquestrador de consenso.
-- `js/utils/constants.js`: Definição de limites de rádio (MPS) e TTL de quarentena.
+### `IntegridadeService`
+- Atualizar validações de schema para refletir a nova obrigatoriedade de `instituicaoId` nas ofertas.
 
 ---
 
-## 📅 Histórico e Contexto
-*Plano consolidado e refinado após incidente de "Dirty Database" ocorrido em 21/03/2026, restaurando os mecanismos de autocura e regeneração baseada em consenso.*
+## Impacto na Interface (UI)
 
+### 1. Lista de Certames (`CertameListView`)
+- Exibir `nome` do certame em destaque.
+- Adicionar badge "Unificado" quando `isUnificado === true`.
 
+### 2. Detalhes do Certame (`CertameDetailView`)
+- **Visão Geral**: Exibir cronograma **Comum a todos** em destaque no topo.
+- **Seção "Instituições Participantes"**:
+    - Uma lista ou tabela de instituições vinculadas ao certame.
+    - Cada instituição atua como um "contêiner" que agrupa:
+        - Suas **Vagas/Programas**.
+        - Suas **Etapas Específicas** (ex: datas de matrícula daquela unidade).
+
+### 3. Formulários
+- **`CertameForm`**: Incluir campos para `nome` e toggle `isUnificado`.
+- **`VagasForm`**: Adicionar seletor de Instituição ao propor novas vagas.
+
+---
+
+## Plano de Migração
+- Script para preencher o campo `instituicaoId` em todas as `CertameProgramas` existentes usando o `instituicaoId` do certame pai.
+
+## Próximas Tarefas
+
+### Fase 1: Camada de Dados (DAOs e Schemas)
+- [ ] **Schemas**: Atualizar `schemaValidation.js` com os novos campos (`isUnificado`, `nome`, `instituicoesIds`, `instituicoesParticipantes`).
+- [ ] **DAOs**: 
+    - Atualizar `CertamesDAO` (suporte a array de IDs).
+    - Atualizar `CertameProgramasDAO` (obrigatoriedade de `instituicaoId`).
+    - Atualizar `EtapasDAO` (campo `instituicoesParticipantes`).
+- [ ] **Integridade**: Ajustar `IntegridadeService` para as novas validações.
+
+### Fase 2: Migração de Dados
+- [ ] Criar script de migração para popular `instituicaoId` em ofertas existentes.
+- [ ] Converter o campo `instituicaoId` de certames antigos para o array `instituicoesIds`.
+- [ ] Validar integridade do banco após migração.
+
+### Fase 3: Formulários e Cadastro
+- [ ] **CertameForm**: Adicionar campos de Nome, Unificado e seleção de múltiplos hospitais.
+- [ ] **VagasForm**: Implementar seletor de instituição obrigatório.
+- [ ] **EtapaForm**: Adicionar seletor para marcar etapas como "Específicas por Instituição".
+
+### Fase 4: Interface e Visualização (UX)
+- [ ] **CertameListView**: Atualizar renderização de títulos e inclusão de badges.
+- [ ] **CertameDetailView**: Implementar a estrutura de Blocos Institucionais.
+- [ ] **Filtros**: Ajustar a `CertamesPage` para que a busca por instituição funcione no novo modelo.
