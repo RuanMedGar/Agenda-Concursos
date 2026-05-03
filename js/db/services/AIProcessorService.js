@@ -46,6 +46,7 @@ REGRAS:
 1. Retorne APENAS o JSON válido.
 2. Certifique-se de que a chave "instituicao" nas "vagas" corresponda a uma das siglas em "instituicoes".
 3. Se "isUnificado" for false, o campo "nome" pode ser null.
+4. Datas no padrão ISO YYYY-MM-DD.
 
 ESTRUTURA JSON:
 {

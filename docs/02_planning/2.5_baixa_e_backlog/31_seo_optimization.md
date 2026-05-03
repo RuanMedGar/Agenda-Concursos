@@ -12,7 +12,7 @@ Garantir que páginas cruciais da aplicação, especialmente os **Detalhes de Ce
 
 ### 1. Tags Meta Globais no `index.html`
 - A estratégia principal será enriquecer o `<head>` estático do `index.html` com as principais meta tags (`<title>`, `<meta name="description">`, OpenGraph, Twitter Cards).
-- Foco em um "SEO Institucional" bem feito: garantir que quando buscarem por "Agenda Residência" ou o propósito do app, a página raiz seja indexada perfeitamente com todas as palavras-chave relevantes (ex: "Cronograma de Residência Médica", "Processos Seletivos Unificados", "ENAMED").
+- Foco em um "SEO Institucional" bem feito: garantir que quando buscarem por "Agenda Residência" ou o propósito do app, a página raiz seja indexada perfeitamente com todas as palavras-chave relevantes (ex: "Cronograma de Residência Médica", "Edital de residência médica", "ENAMED").
 
 ### 2. Sitemap.xml e Robots.txt Simples
 - Ter arquivos estáticos na raiz (`sitemap.xml` e `robots.txt`) apontando para a raiz do domínio, facilitando o trabalho do Googlebot para entender o propósito e a autoridade da página principal.
