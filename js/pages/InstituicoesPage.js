@@ -32,10 +32,21 @@ export class InstituicoesPage {
      * Ciclo de vida: Montagem da pagina no container especificado.
      * @async
      * @param {HTMLElement} container 
+     * @param {Object} params - Parâmetros da URL
      */
-    async mount(container) {
+    async mount(container, params = {}) {
         this.container = container;
         
+        // Se a URL contiver um ID, delega a renderização para a visão de detalhes
+        if (params.id) {
+            import('../components/features/views/InstituicaoDetailView.js').then(async (module) => {
+                const { InstituicaoDetailView } = module;
+                this.detailView = new InstituicaoDetailView();
+                await this.detailView.mount(this.container, params);
+            });
+            return; // Interrompe a execução da lista
+        }
+
         // Renderiza a estrutura básica IMEDIATAMENTE (Layout Shell)
         this.render(this.container);
 
@@ -77,6 +88,9 @@ export class InstituicoesPage {
      * Ciclo de vida: Limpeza ao sair da pagina.
      */
     unmount() {
+        if (this.detailView && this.detailView.unmount) {
+            this.detailView.unmount();
+        }
         if (this.unsubscribe) this.unsubscribe();
         window.removeEventListener('sync-started', this._onSyncStart);
         window.removeEventListener('sync-finished', this._onSyncEnd);
@@ -291,14 +305,15 @@ export class InstituicoesPage {
             });
         });
 
-        // Clique na linha inteira para ver editais vinculados
+        // Clique na linha inteira para abrir a visualização bidirecional de detalhes
         const listaContainer = document.getElementById('instituicoes-lista-container');
         listaContainer?.querySelectorAll('tr[data-id], .mobile-card[data-id]').forEach(el => {
             el.style.cursor = 'pointer';
             el.addEventListener('click', (e) => {
+                // Não redireciona se clicou nos botões de ação ou links
                 if (e.target.closest('.kebab-menu') || e.target.closest('button') || e.target.closest('a')) return;
                 const id = el.dataset.id;
-                window.location.hash = `#/certames?instituicao=${id}`;
+                window.location.hash = `#/instituicoes?id=${id}`;
             });
         });
 

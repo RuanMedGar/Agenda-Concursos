@@ -265,21 +265,30 @@ export class BatchImportPage {
                             }
                             const raw = JSON.parse(cleanInput);
 
-                            // Normalização básica do JSON para o padrão interno
+                            // Normalização básica do JSON para o padrão interno (Suporte a Unificados 1:N)
                             this.parsedData = {
-                                instituicao: typeof raw.instituicao === 'string' ? { nome: raw.instituicao, sigla: '' } : (raw.instituicao || {}),
+                                isUnificado: raw.isUnificado || false,
+                                nome: raw.nome || null,
+                                instituicoes: (raw.instituicoes || (raw.instituicao ? [raw.instituicao] : [])).map(inst => ({
+                                    nome: typeof inst === 'string' ? inst : (inst.nome || ''),
+                                    sigla: inst.sigla || '',
+                                    id: inst.id || null,
+                                    isNovo: false
+                                })),
                                 programas: (raw.programas || raw.especialidades || []).map(p => ({
                                     nome: p.nome || p.especialidade || p,
                                     tipo: p.tipo || 'Acesso Direto',
                                     preRequisito: p.preRequisito || null
                                 })),
                                 vagas: (raw.vagas || raw.quadro_vagas || []).map(v => ({
+                                    instituicao: v.instituicao || '', // Sigla vinda da IA
                                     programa: v.programa || v.especialidade || '',
                                     quantidade: parseInt(v.quantidade || v.vagas || 0),
                                     perfil: v.perfil || v.cota || 'Ampla Concorrência'
                                 })),
                                 cronograma: (raw.cronograma || raw.agenda || []).map(c => ({
                                     etapa: c.etapa || c.evento || '',
+                                    instituicoes: c.instituicoes || [], // Array de siglas
                                     subetapa: c.subetapa || c.descricao || '',
                                     perfil: c.perfil || c.cota || '',
                                     dataInicio: c.dataInicio || c.data || '',

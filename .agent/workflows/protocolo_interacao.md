@@ -22,5 +22,11 @@ Este arquivo define as regras de conduta obrigatórias para o Agente na integra�
 - Executar sem autorização resultará em interrupção imediata.
 - O tempo de execução não autorizado será considerado desperdício de recurso e não será validado.
 
+## 4. Backup Prévio em Refatorações
+- Ao iniciar uma refatoração de grande escala ou que envolva múltiplos arquivos, o Agente **DEVE** identificar os potenciais arquivos afetados.
+- Antes de qualquer modificação, o Agente deve duplicar esses arquivos com a extensão `.old` (ex: `ServicoOriginal.js.old`).
+- Esses arquivos servem para consulta rápida do estado original durante a sessão e garantia de rollback imediato se necessário.
+- Os arquivos `.old` devem ser removidos apenas após a validação final da tarefa e aprovação do usuário.
+
 ---
 // turbo-all

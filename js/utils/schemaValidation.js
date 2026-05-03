@@ -45,10 +45,35 @@ export const SchemaValidation = {
      * Valida um Certame (Edital).
      */
     isValidCertame(obj) {
-        const required = ['instituicaoId', 'ano', 'semestre'];
+        // Migração Automática: se for dado legado, converte para o novo formato de array
+        if (obj.instituicaoId && (!obj.instituicoesIds || !Array.isArray(obj.instituicoesIds))) {
+            obj.instituicoesIds = [obj.instituicaoId];
+            if (obj.isUnificado === undefined) obj.isUnificado = false;
+        }
+
+        const required = ['ano', 'semestre', 'instituicoesIds'];
         if (!this.hasRequired(obj, required)) return false;
+
         const ano = parseInt(obj.ano);
         if (isNaN(ano) || ano < 2020 || ano > 2100) return false;
+        return true;
+    },
+
+    /**
+     * Valida uma Vaga (Oferta de Programa em um Certame).
+     */
+    isValidVaga(obj) {
+        const required = ['certameId', 'programaId', 'instituicaoId'];
+        if (!this.hasRequired(obj, required)) return false;
+        return true;
+    },
+
+    /**
+     * Valida uma Etapa de Cronograma.
+     */
+    isValidEtapa(obj) {
+        const required = ['certameId', 'titulo', 'dataInicio'];
+        if (!this.hasRequired(obj, required)) return false;
         return true;
     },
 

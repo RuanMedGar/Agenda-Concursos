@@ -41,11 +41,16 @@ export const CertameDetailView = {
                                 <i class="ph ph-arrow-left"></i>
                             </a>
                             <div>
-                                <h1 class="page-title m-0 text-xl font-bold leading-tight">
-                                    ${PageUtils.escapeHtml(inst?.sigla || 'CONCURSO')} ${certame.ano}.${certame.semestre}
+                                <h1 class="page-title m-0 text-xl font-bold leading-tight flex items-center gap-2">
+                                    ${PageUtils.escapeHtml(certame.nome || `${inst?.sigla || 'CONCURSO'} ${certame.ano}.${certame.semestre}`)}
+                                    ${certame.isUnificado ? `<span class="badge" style="background-color: var(--primary-light); color: var(--primary); font-size: 0.6rem; padding: 2px 6px;">UNIFICADO</span>` : ''}
                                 </h1>
-                                <div class="text-muted text-xs font-medium" style="margin-top: 2px;">
-                                    ${inst ? PageUtils.escapeHtml(inst.nome) : 'Informações do Processo'}
+                                <div class="text-muted text-xs font-medium flex flex-wrap gap-x-2 items-center" style="margin-top: 4px;">
+                                    <i class="ph ph-buildings"></i>
+                                    ${certame.isUnificado && certame.instituicoesIds ? `
+                                        ${certame.instituicoesIds.length} Instituições: 
+                                        <span class="font-bold">${certame.instituicoesIds.map(id => data.instituicoesMap.get(id)?.sigla || '???').join(', ')}</span>
+                                    ` : (inst ? PageUtils.escapeHtml(inst.nome) : 'Informações do Processo')}
                                 </div>
                             </div>
                         </div>
@@ -103,13 +108,43 @@ export const CertameDetailView = {
                         </div>
                     </div>
                     ${uiDetails.cronogramaCollapsed ? '' : `
-                        <div class="p-4 etapa-tree-container" data-certame-id="${certame.id}">
-                            ${new EtapaTree(
-                                callbacks.onEditEtapa,
-                                callbacks.onDeleteEtapa,
-                                callbacks.onAddSubetapa,
-                                etapasConcluidasGlobal
-                            ).render(etapasFiltradas)}
+                        <div class="p-4 space-y-6 etapa-tree-container" data-certame-id="${certame.id}">
+                            ${(() => {
+                                const treeRenderer = new EtapaTree(
+                                    callbacks.onEditEtapa,
+                                    callbacks.onDeleteEtapa,
+                                    callbacks.onAddSubetapa,
+                                    etapasConcluidasGlobal
+                                );
+
+                                const etapasGerais = etapasFiltradas.filter(e => !e.instituicoesParticipantes || e.instituicoesParticipantes.length === 0);
+                                const htmlGerais = etapasGerais.length > 0 ? `
+                                    <div class="cronograma-grupo">
+                                        ${certame.isUnificado ? `<div class="text-xs font-bold uppercase text-muted mb-3 flex items-center gap-2"><i class="ph ph-globe"></i> Etapas Comuns a todos os Hospitais</div>` : ''}
+                                        ${treeRenderer.render(etapasGerais)}
+                                    </div>
+                                ` : '';
+
+                                let htmlEspecificas = '';
+                                if (certame.isUnificado && certame.instituicoesIds) {
+                                    certame.instituicoesIds.forEach(instId => {
+                                        const espec = etapasFiltradas.filter(e => e.instituicoesParticipantes?.includes(instId));
+                                        if (espec.length > 0) {
+                                            const instInfo = data.instituicoesMap.get(instId);
+                                            htmlEspecificas += `
+                                                <div class="cronograma-grupo mt-6 pt-4 border-t border-dashed border-gray-100">
+                                                    <div class="text-xs font-bold uppercase text-primary mb-3 flex items-center gap-2">
+                                                        <i class="ph ph-hospital"></i> Etapas Específicas: ${instInfo?.sigla || instInfo?.nome || 'Hospital'}
+                                                    </div>
+                                                    ${treeRenderer.render(espec)}
+                                                </div>
+                                            `;
+                                        }
+                                    });
+                                }
+
+                                return (htmlGerais + htmlEspecificas) || '<p class="text-muted text-center py-4">Nenhuma etapa disponível para os filtros selecionados.</p>';
+                            })()}
                         </div>
                     `}
                 </div>
@@ -171,38 +206,78 @@ export const CertameDetailView = {
                             ${ofertas.length === 0
                                 ? '<p class="text-muted text-center py-4">Nenhum programa cadastrado.</p>'
                                 : (() => {
-                                    const enriched = ofertas.map(o => ({ o, p: programas.find(prog => prog.id === o.programaId) }))
-                                        .sort((a, b) => (a.p?.especialidade || '').localeCompare(b.p?.especialidade || '', 'pt-BR'));
-                                    const hasAcesso = enriched.some(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
-                                    const hasPreReq = enriched.some(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
-                                    const hasArea = enriched.some(x => x.p?.tipo === 'area-atuacao');
-                                    const tiposCount = [hasAcesso, hasPreReq, hasArea].filter(Boolean).length;
+                                    const ofertasPorInst = new Map();
+                                    ofertas.forEach(o => {
+                                        const instId = o.instituicaoId || certame.instituicaoId;
+                                        if (!ofertasPorInst.has(instId)) ofertasPorInst.set(instId, []);
+                                        ofertasPorInst.get(instId).push(o);
+                                    });
 
-                                    const renderItem = (item) => `
-                                        <li class="program-list-item flex flex-col items-stretch gap-2 mb-2">
-                                            <div class="flex justify-between items-center">
-                                                <div class="program-name font-bold">${item.p ? PageUtils.escapeHtml(item.p.especialidade) : 'Removido'}</div>
-                                                <div class="kebab-menu">
-                                                    <button class="kebab-trigger">⋮</button>
-                                                    <div class="kebab-content">
-                                                        <button class="kebab-item btn-editar-oferta" data-oferta-id="${item.o.id}" title="Editar">✏️</button>
-                                                        <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${item.o.id}" title="Remover">🗑️</button>
+                                    let htmlTotal = '';
+                                    
+                                    // Ordena as instituições: se for unificado, as do array principal primeiro
+                                    const instsOrdenadas = Array.from(ofertasPorInst.keys()).sort((a, b) => {
+                                        if (certame.instituicoesIds) {
+                                            const idxA = certame.instituicoesIds.indexOf(a);
+                                            const idxB = certame.instituicoesIds.indexOf(b);
+                                            if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                                            if (idxA !== -1) return -1;
+                                            if (idxB !== -1) return 1;
+                                        }
+                                        return 0;
+                                    });
+
+                                    instsOrdenadas.forEach(instId => {
+                                        const instInfo = data.instituicoesMap.get(instId);
+                                        const instOfertas = ofertasPorInst.get(instId);
+                                        
+                                        const enriched = instOfertas.map(o => ({ o, p: programas.find(prog => prog.id === o.programaId) }))
+                                            .sort((a, b) => (a.p?.especialidade || '').localeCompare(b.p?.especialidade || '', 'pt-BR'));
+                                        
+                                        const hasAcesso = enriched.some(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
+                                        const hasPreReq = enriched.some(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
+                                        const hasArea = enriched.some(x => x.p?.tipo === 'area-atuacao');
+                                        const tiposCount = [hasAcesso, hasPreReq, hasArea].filter(Boolean).length;
+
+                                        const renderItem = (item) => `
+                                            <li class="program-list-item flex flex-col items-stretch gap-2 mb-2">
+                                                <div class="flex justify-between items-center">
+                                                    <div class="program-name font-bold">${item.p ? PageUtils.escapeHtml(item.p.especialidade) : 'Removido'}</div>
+                                                    <div class="kebab-menu">
+                                                        <button class="kebab-trigger">⋮</button>
+                                                        <div class="kebab-content">
+                                                            <button class="kebab-item btn-editar-oferta" data-oferta-id="${item.o.id}" title="Editar">✏️</button>
+                                                            <button class="kebab-item text-danger btn-remover-oferta" data-oferta-id="${item.o.id}" title="Remover">🗑️</button>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                            <div class="vagas-breakdown">
-                                                ${this._renderVagasBreakdown(item.o, perfis)}
-                                            </div>
-                                        </li>
-                                    `;
+                                                <div class="vagas-breakdown">
+                                                    ${this._renderVagasBreakdown(item.o, perfis)}
+                                                </div>
+                                            </li>
+                                        `;
 
-                                    if (tiposCount <= 1) {
-                                        return '<ul class="program-list m-0 p-0 list-none">' + enriched.map(renderItem).join('') + '</ul>';
-                                    }
+                                        htmlTotal += `
+                                            <div class="inst-vagas-block mb-6 last:mb-0">
+                                                ${certame.isUnificado ? `
+                                                    <div class="text-xs font-black uppercase text-muted mb-2 pb-1 border-b border-gray-100 flex items-center justify-between">
+                                                        <span><i class="ph ph-hospital"></i> ${instInfo?.sigla || instInfo?.nome || 'Hospital'}</span>
+                                                        <span class="text-[10px] opacity-60">${instOfertas.length} programas</span>
+                                                    </div>
+                                                ` : ''}
+                                                <ul class="program-list m-0 p-0 list-none">
+                                                    ${tiposCount <= 1 
+                                                        ? enriched.map(renderItem).join('')
+                                                        : (hasAcesso ? '<div class="mb-2 mt-2 text-[10px] font-bold uppercase text-success opacity-70">🟢 Acesso Direto</div>' + enriched.filter(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') : '') +
+                                                          (hasPreReq ? '<div class="mb-2 mt-4 text-[10px] font-bold uppercase text-primary opacity-70">🔵 Pré-requisito</div>' + enriched.filter(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') : '') +
+                                                          (hasArea ? '<div class="mb-2 mt-4 text-[10px] font-bold uppercase text-warning opacity-70">🟣 Área de Atuação</div>' + enriched.filter(x => x.p?.tipo === 'area-atuacao').map(renderItem).join('') : '')
+                                                    }
+                                                </ul>
+                                            </div>
+                                        `;
+                                    });
 
-                                    return (hasAcesso ? '<div class="mb-2 mt-2 text-xs font-bold uppercase text-success">🟢 Acesso Direto</div><ul class="program-list m-0 p-0 list-none">' + enriched.filter(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') + '</ul>' : '') +
-                                        (hasPreReq ? '<div class="mb-2 mt-4 text-xs font-bold uppercase text-primary">🔵 Pré-requisito</div><ul class="program-list m-0 p-0 list-none">' + enriched.filter(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') + '</ul>' : '') +
-                                        (hasArea ? '<div class="mb-2 mt-4 text-xs font-bold uppercase text-warning">🟣 Área de Atuação</div><ul class="program-list m-0 p-0 list-none">' + enriched.filter(x => x.p?.tipo === 'area-atuacao').map(renderItem).join('') + '</ul>' : '');
+                                    return htmlTotal;
                                 })()
                             }
                             <div class="mt-4 pt-4 border-t border-dashed border-gray-200 text-right">

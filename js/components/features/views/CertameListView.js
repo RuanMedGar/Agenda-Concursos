@@ -128,6 +128,8 @@ export const CertameListView = {
         const isSeguindo = context.seguidos.has(c.id);
         const { ultimo, proximo } = context.datasMap.get(c.id) || { ultimo: null, proximo: null };
 
+        const displayNome = c.nome || `${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}`;
+
         return `
             <tr class="clickable-row" data-id="${c.id}">
                 <td>
@@ -135,14 +137,23 @@ export const CertameListView = {
                         <button class="btn-star ${isSeguindo ? 'active' : ''}" data-id="${c.id}" title="${isSeguindo ? 'Deixar de Seguir' : 'Seguir Certame'}">
                             ${isSeguindo ? '★' : '☆'}
                         </button>
-                        <span>${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}</span>
+                        <span>${PageUtils.escapeHtml(displayNome)}</span>
+                        ${c.isUnificado ? `
+                            <span class="badge" style="background-color: var(--primary-light); color: var(--primary); font-size: 0.6rem; padding: 2px 4px;">UNIFICADO</span>
+                        ` : ''}
                         ${c.createdAt && (new Date() - new Date(c.createdAt)) < 7 * 24 * 60 * 60 * 1000 ? `
-                            <span class="badge criar" style="font-size: 0.6rem; padding: 2px 4px; margin-left: 4px;">NOVO</span>
+                            <span class="badge criar" style="font-size: 0.6rem; padding: 2px 4px;">NOVO</span>
                         ` : ''}
                     </div>
                 </td>
                 <td>
-                    <span class="text-muted" style="font-size: 0.9rem;">${inst ? PageUtils.escapeHtml(inst.nome) : 'Desconhecida'}</span>
+                    <div class="text-muted" style="font-size: 0.85rem; line-height: 1.2;">
+                        ${c.isUnificado && c.instituicoesIds ? `
+                            <div class="font-bold text-xs uppercase" style="opacity: 0.7; margin-bottom: 2px;">${c.instituicoesIds.length} Instituições</div>
+                            ${c.instituicoesIds.slice(0, 3).map(id => context.instituicoesMap.get(id)?.sigla || '???').join(', ')}
+                            ${c.instituicoesIds.length > 3 ? '...' : ''}
+                        ` : (inst ? PageUtils.escapeHtml(inst.nome) : 'Desconhecida')}
+                    </div>
                 </td>
                 <td>
                     ${ultimo ? `
@@ -191,7 +202,10 @@ export const CertameListView = {
                             ${isSeguindo ? '★' : '☆'}
                         </button>
                         <div class="mobile-card-title">
-                            ${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}
+                            ${c.nome || `${inst?.sigla || 'CONCURSO'} ${c.ano}.${c.semestre}`}
+                            ${c.isUnificado ? `
+                                <span class="badge" style="background-color: var(--primary-light); color: var(--primary); font-size: 0.55rem; padding: 1px 3px; vertical-align: middle;">UNIFICADO</span>
+                            ` : ''}
                             ${c.createdAt && (new Date() - new Date(c.createdAt)) < 7 * 24 * 60 * 60 * 1000 ? `
                                 <span class="badge criar" style="font-size: 0.55rem; padding: 1px 3px; margin-left: 4px; vertical-align: middle;">NOVO</span>
                             ` : ''}
@@ -206,7 +220,11 @@ export const CertameListView = {
                     </div>
                 </div>
                 
-                <div class="mobile-card-subtitle">${inst ? PageUtils.escapeHtml(inst.nome) : 'Instituição Desconhecida'}</div>
+                <div class="mobile-card-subtitle">
+                    ${c.isUnificado && c.instituicoesIds ? `
+                        ${c.instituicoesIds.length} Instituições: ${c.instituicoesIds.slice(0, 4).map(id => context.instituicoesMap.get(id)?.sigla || '???').join(', ')}${c.instituicoesIds.length > 4 ? '...' : ''}
+                    ` : (inst ? PageUtils.escapeHtml(inst.nome) : 'Instituição Desconhecida')}
+                </div>
                 
                 <div class="mobile-card-events">
                     <div class="mobile-card-event">

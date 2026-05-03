@@ -35,25 +35,26 @@ export class AIProcessorService {
 Sua tarefa é ler o texto do edital e extrair as informações solicitadas no formato JSON abaixo.
 
 🎯 DIRETRIZES DE EXTRAÇÃO:
-1. HIERARQUIA: Agrupe eventos (subetapas) em blocos lógicos (Etapas). Ex: Bloco "Inscrições", Bloco "Provas", Bloco "Resultados". Se houver uma data única, preencha dataInicio e dataFim com o mesmo valor.
-2. VAGAS E COTAS: Extraia a quantidade de vagas e categorize RIGOROSAMENTE o perfil. Garanta que a soma das vagas por perfil (Ampla Concorrência + Cotas) seja exatamente igual ao total ofertado.
-3. PERFIS DE BONIFICAÇÃO: Mapeie rigorosamente PROVAB, PRMGFC ou "Adicional de 10%" como o perfil "Bonificação". Se houver uma etapa exclusiva para isso (ex: envio de documentos), marque o "perfil" da etapa como "Bonificação".
-4. NORMALIZAÇÃO: SEMPRE use "Ampla Concorrência" para AC/Universal. Use "PPI" para Pretos, Pardos e Indígenas. Use apenas o nome por extenso das especialidades (ex: use "Clínica Médica" em vez de "CM").
-5. VERACIDADE: Se uma data não existir expressamente, deixe como null. NUNCA invente datas.
-6. PRÉ-REQUISITOS GENÉRICOS: Se um programa de Área de Atuação exigir "qualquer programa de residência" ou "conclusão de residência prévia" sem especificar qual, use "Qualquer Especialidade Médica" no campo de pré-requisito ou descrição.
+1. UNIFICADO VS INDIVIDUAL: Identifique se o edital é para uma única instituição ou se é um processo unificado (ex: ENARE, PSU-MG, SURCE). Se for unificado, defina "isUnificado": true e extraia o nome do processo (ex: "ENARE 2026").
+2. INSTITUIÇÕES: Extraia a lista de TODAS as instituições (hospitais) participantes. Se for individual, a lista terá apenas um item.
+3. HIERARQUIA DO CRONOGRAMA: Agrupe eventos em blocos lógicos. Se uma etapa for específica de um hospital, liste as siglas dos hospitais em "instituicoes". Se for comum a todos, deixe "instituicoes": [].
+4. VAGAS E COTAS: Para cada oferta de vaga, identifique obrigatoriamente a qual instituição (sigla) ela pertence.
+5. PERFIS: Mapeie "Bonificação" para PROVAB/PRMGFC. Use "Ampla Concorrência" e "PPI" (Cotas) conforme o padrão.
+6. NORMALIZAÇÃO: Use nomes por extenso para especialidades. Datas no padrão ISO YYYY-MM-DD.
 
 REGRAS:
-1. Retorne APENAS o JSON válido. Sem blocos markdown, sem introduções.
-2. Certifique-se de que a chave "programa" em cada item de "vagas" corresponda EXATAMENTE ao "nome" em "programas".
-3. Datas no padrão ISO YYYY-MM-DD.
+1. Retorne APENAS o JSON válido.
+2. Certifique-se de que a chave "instituicao" nas "vagas" corresponda a uma das siglas em "instituicoes".
+3. Se "isUnificado" for false, o campo "nome" pode ser null.
 
 ESTRUTURA JSON:
 {
-    "instituicao": { "nome": "Nome Completo", "sigla": "SIGLA" },
-    "programas": [ { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito", "preRequisito": "Opcional: Nome da especialidade base ou 'Qualquer Especialidade Médica'" } ],
-    "vagas": [ { "programa": "Nome Exato", "quantidade": 0, "perfil": "Ampla Concorrência | PPI | PCD | etc" } ],
-    "cronograma": [ { "etapa": "Tipo", "perfil": "Comum a todos | Bonificação | PPI | etc", "subetapa": "Descrição", "dataInicio": "YYYY-MM-DD", "dataFim": "YYYY-MM-DD" } ]
-
+    "isUnificado": true/false,
+    "nome": "Nome do Processo (Opcional se individual)",
+    "instituicoes": [ { "nome": "Nome Completo", "sigla": "SIGLA" } ],
+    "programas": [ { "nome": "Especialidade", "tipo": "Acesso Direto ou Pré-Requisito", "preRequisito": "Nome da especialidade base" } ],
+    "vagas": [ { "instituicao": "SIGLA", "programa": "Nome Exato", "quantidade": 0, "perfil": "Ampla Concorrência | PPI | etc" } ],
+    "cronograma": [ { "etapa": "Tipo", "instituicoes": ["SIGLA1", "SIGLA2"], "perfil": "Comum a todos", "subetapa": "Descrição", "dataInicio": "YYYY-MM-DD", "dataFim": "YYYY-MM-DD" } ]
 }
 
 TEXTO PARA EXTRAÇÃO:

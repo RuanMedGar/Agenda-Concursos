@@ -72,11 +72,27 @@ export const IntegridadeService = {
                 case 'instituicoes': isSchemaValid = SchemaValidation.isValidInstituicao(dados); break;
                 case 'programas': isSchemaValid = SchemaValidation.isValidPrograma(dados); break;
                 case 'certames': isSchemaValid = SchemaValidation.isValidCertame(dados); break;
+                case 'vagas': 
+                    // Migração Automática: se a vaga não tem instituicaoId, busca no certame pai
+                    if (!dados.instituicaoId && dados.certameId) {
+                        const certame = await CertamesDAO.buscarPorId(dados.certameId);
+                        if (certame) {
+                            // Pega o ID da instituição única (legado) ou a primeira do array (unificado)
+                            dados.instituicaoId = certame.instituicaoId || (certame.instituicoesIds && certame.instituicoesIds[0]);
+                        }
+                    }
+                    isSchemaValid = SchemaValidation.isValidVaga(dados); 
+                    break;
+                case 'etapas': isSchemaValid = SchemaValidation.isValidEtapa(dados); break;
             }
 
             if (!isSchemaValid) {
                 return { valido: false, motivo: `Dados inválidos: O objeto ${entidade} não segue a estrutura esperada.` };
             }
+
+            // [Auto-Cura] Se os dados foram mutados (migrados) durante a validação, 
+            // devemos garantir que a versão nova seja persistida se estivermos em um fluxo de escrita.
+            // Nota: O SchemaValidation.isValidCertame muta o objeto para o novo formato.
         }
 
         // 3. Verificação de Unicidade Semântica (Colisões)
@@ -285,16 +301,38 @@ export const IntegridadeService = {
     },
 
     async _validarCertameUnico(dados, entidadeId) {
-        if (!dados.instituicaoId || !dados.ano || !dados.semestre) return { valido: true };
-        const certames = await CertamesDAO.listarPorInstituicao(dados.instituicaoId);
-        const duplicado = certames.find(c =>
-            c.ano == dados.ano &&
-            c.semestre == dados.semestre &&
-            c.id !== entidadeId &&
-            c.id !== dados.id
-        );
+        // Unicidade:
+        // 1. Unificado: Chave é (NOME + ANO + SEMESTRE)
+        // 2. Individual: Chave é (INSTITUICAO + ANO + SEMESTRE)
+        if (!dados.ano || !dados.semestre) return { valido: true };
+
+        let duplicado = null;
+
+        if (dados.isUnificado && dados.nome) {
+            const certames = await CertamesDAO.listarPorNome(dados.nome);
+            duplicado = certames.find(c =>
+                c.ano == dados.ano &&
+                c.semestre == dados.semestre &&
+                c.id !== entidadeId &&
+                c.id !== dados.id
+            );
+        } else {
+            // Para certames individuais, usamos instituicaoId (ou o primeiro do array instituicoesIds)
+            const instId = dados.instituicaoId || (dados.instituicoesIds && dados.instituicoesIds[0]);
+            if (!instId) return { valido: true };
+
+            const certames = await CertamesDAO.listarPorInstituicao(instId);
+            duplicado = certames.find(c =>
+                c.ano == dados.ano &&
+                c.semestre == dados.semestre &&
+                c.id !== entidadeId &&
+                c.id !== dados.id
+            );
+        }
+
         if (duplicado) {
-            return { valido: false, motivo: `Colisão de dados: Este certame (${dados.ano}.${dados.semestre}) já existe.` };
+            const desc = dados.isUnificado ? `unificado "${dados.nome}"` : `para a instituição ${dados.instituicaoId || dados.instituicoesIds[0]}`;
+            return { valido: false, motivo: `Colisão de dados: O certame ${desc} para ${dados.ano}.${dados.semestre} já existe.` };
         }
         return { valido: true };
     }

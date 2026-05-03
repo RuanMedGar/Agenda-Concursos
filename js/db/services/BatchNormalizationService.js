@@ -91,41 +91,48 @@ export class BatchNormalizationService {
             }
         }
 
-        // 3. Normalização de Instituição
-        if (parsedData.instituicao) {
-            const inst = parsedData.instituicao;
-            let matches = [];
+        // 3. Normalização de Instituições (Única ou Múltiplas)
+        // Se a IA retornar o formato de Instituição Única, convertemos para o array padrão de processamento
+        if (parsedData.instituicao && !parsedData.instituicoes) {
+            parsedData.instituicoes = [parsedData.instituicao];
+            delete parsedData.instituicao;
+        }
 
-            for (let existing of existingInstituicoes) {
-                if (inst.sigla && existing.sigla && inst.sigla.toUpperCase() === existing.sigla.toUpperCase()) {
-                    matches.push({ score: 1.0, data: existing });
-                    continue;
-                }
+        if (parsedData.instituicoes) {
+            for (let inst of parsedData.instituicoes) {
+                let matches = [];
 
-                const sim = similaridade(inst.nome, existing.nome);
-                if (sim >= 0.85) {
-                    matches.push({ score: sim, data: existing });
-                }
-            }
-
-            matches.sort((a, b) => b.score - a.score);
-
-            if (matches.length > 0) {
-                const topScore = matches[0].score;
-                const topMatches = matches.filter(m => m.score === topScore);
-
-                if (topMatches.length === 1 || topScore === 1.0) {
-                    let bestMatch = topMatches[0].data;
-                    if (inst.nome !== bestMatch.nome) {
-                        inst.nome = bestMatch.nome;
-                        inst.sigla = bestMatch.sigla;
-                        correctionsCount++;
+                for (let existing of existingInstituicoes) {
+                    if (inst.sigla && existing.sigla && inst.sigla.toUpperCase() === existing.sigla.toUpperCase()) {
+                        matches.push({ score: 1.0, data: existing });
+                        continue;
                     }
-                    inst.id = bestMatch.id;
-                    inst.matchedId = bestMatch.id;
-                    inst.isNovo = false;
-                } else {
-                    inst.suggestions = topMatches.map(m => m.data);
+
+                    const sim = similaridade(inst.nome, existing.nome);
+                    if (sim >= 0.85) {
+                        matches.push({ score: sim, data: existing });
+                    }
+                }
+
+                matches.sort((a, b) => b.score - a.score);
+
+                if (matches.length > 0) {
+                    const topScore = matches[0].score;
+                    const topMatches = matches.filter(m => m.score === topScore);
+
+                    if (topMatches.length === 1 || topScore === 1.0) {
+                        let bestMatch = topMatches[0].data;
+                        if (inst.nome !== bestMatch.nome) {
+                            inst.nome = bestMatch.nome;
+                            inst.sigla = bestMatch.sigla;
+                            correctionsCount++;
+                        }
+                        inst.id = bestMatch.id;
+                        inst.matchedId = bestMatch.id;
+                        inst.isNovo = false;
+                    } else {
+                        inst.suggestions = topMatches.map(m => m.data);
+                    }
                 }
             }
         }

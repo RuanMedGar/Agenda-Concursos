@@ -52,12 +52,6 @@ export const CertameProgramasDAO = {
         return result.rows.map(r => r.doc).filter(d => d.type === 'rel_certame_programa');
     },
 
-    /**
-     * Recupera todos os certames que oferecem um determinado programa.
-     * @async
-     * @param {string} programaId 
-     * @returns {Promise<Array>}
-     */
     async buscarPorPrograma(programaId) {
         if (!programaId) return [];
         const result = await FireproofService.query('programaId', { key: String(programaId) });
@@ -65,11 +59,26 @@ export const CertameProgramasDAO = {
     },
 
     /**
+     * Recupera todas as ofertas vinculadas a uma instituicao especifica.
+     * @async
+     * @param {string} instituicaoId 
+     * @returns {Promise<Array>}
+     */
+    async buscarPorInstituicao(instituicaoId) {
+        if (!instituicaoId) return [];
+        const result = await FireproofService.query('instituicaoId', { key: instituicaoId });
+        return result.rows.map(r => r.doc).filter(d => d.type === 'rel_certame_programa');
+    },
+
+    /**
      * Atalho para buscar uma oferta especifica entre um certame e um programa.
      */
-    async buscarOferta(certameId, programaId) {
+    async buscarOferta(certameId, programaId, instituicaoId = null) {
         const ofertas = await this.buscarPorCertame(certameId);
-        return ofertas.find(o => o.programaId === programaId);
+        return ofertas.find(o => 
+            o.programaId === programaId && 
+            (!instituicaoId || o.instituicaoId === instituicaoId)
+        );
     },
 
     /**

@@ -258,12 +258,14 @@ export const VotacaoService = {
         const raw = JSON.parse(JSON.stringify(draftJSON));
 
         const cleanBatch = {
-            instituicao: {
-                nome: raw.instituicao?.nome || '',
-                sigla: raw.instituicao?.sigla || null,
-                id: raw.instituicao?.id || raw.instituicao?.matchedId || raw.instituicao?.bancoId || (raw.instituicao?.isNovo ? (crypto.randomUUID?.() || Date.now().toString(36)) : null),
-                isNovo: raw.instituicao?.isNovo || false
-            },
+            isUnificado: raw.isUnificado || false,
+            nome: raw.nome || null,
+            instituicoes: (raw.instituicoes || []).map(inst => ({
+                nome: inst.nome || '',
+                sigla: inst.sigla || null,
+                id: inst.id || inst.matchedId || inst.bancoId || (inst.isNovo ? (crypto.randomUUID?.() || Date.now().toString(36)) : null),
+                isNovo: inst.isNovo || false
+            })),
             certame: {
                 id: raw.certame?.id || (crypto.randomUUID?.() || Date.now().toString(36)),
                 ano: raw.certame?.ano || new Date().getFullYear().toString(),
@@ -277,6 +279,7 @@ export const VotacaoService = {
             })),
             vagas: (raw.vagas || []).map(v => ({
                 id: v.id || v._id || (crypto.randomUUID?.() || Math.random().toString(36).substr(2)),
+                instituicao: v.instituicao || '',
                 programa: v.programa || '',
                 quantidade: parseInt(v.quantidade) || 0,
                 perfil: v.perfil || 'Ampla'
@@ -284,6 +287,7 @@ export const VotacaoService = {
             cronograma: (raw.cronograma || []).map(c => ({
                 id: c.id || c._id || (crypto.randomUUID?.() || Math.random().toString(36).substr(2)),
                 etapa: c.etapa || '',
+                instituicoes: c.instituicoes || [],
                 subetapa: c.subetapa || '',
                 perfil: c.perfil || null,
                 dataInicio: c.dataInicio || null,
@@ -753,16 +757,20 @@ export const VotacaoService = {
             if (batch.vagas) batch.vagas = batch.vagas.filter(v => !itensRejeitados.has(v.id));
             if (batch.cronograma) batch.cronograma = batch.cronograma.filter(c => !itensRejeitados.has(c.id));
 
-            // 1. Instituição
-            let instId = batch.instituicao?.id || batch.instituicao?.matchedId || batch.instituicao?.bancoId;
-            if (batch.instituicao?.isNovo || !instId) {
-                instId = instId || ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2, 5));
-                await InstituicoesDAO.criar({
-                    id: instId,
-                    nome: batch.instituicao.nome || 'Instituição Não Identificada',
-                    sigla: batch.instituicao.sigla || 'UNKN',
-                    esfera: 'estadual'
-                });
+            // 1. Instituições
+            const instituicoesIds = [];
+            for (const inst of (batch.instituicoes || [])) {
+                let instId = inst.id || inst.matchedId || inst.bancoId;
+                if (inst.isNovo || !instId) {
+                    instId = instId || ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2, 5));
+                    await InstituicoesDAO.criar({
+                        id: instId,
+                        nome: inst.nome || 'Instituição Não Identificada',
+                        sigla: inst.sigla || 'UNKN',
+                        esfera: 'estadual'
+                    });
+                }
+                instituicoesIds.push(instId);
             }
 
             if ((!batch.programas || batch.programas.length === 0) && (!batch.cronograma || batch.cronograma.length === 0)) {
@@ -775,9 +783,11 @@ export const VotacaoService = {
 
             await CertamesDAO.criar({
                 id: certameId,
-                instituicaoId: instId || 'unknown_inst',
-                ano: (batch.certame?.ano || batch.instituicao?.ano || new Date().getFullYear()).toString(),
-                semestre: (batch.certame?.semestre || batch.instituicao?.semestre || "1").toString(),
+                isUnificado: batch.isUnificado || false,
+                nome: batch.nome || null,
+                instituicoesIds: instituicoesIds.length > 0 ? instituicoesIds : ['unknown_inst'],
+                ano: (batch.certame?.ano || new Date().getFullYear()).toString(),
+                semestre: (batch.certame?.semestre || "1").toString(),
                 status: 'inscricoes_abertas'
             });
 
@@ -827,30 +837,41 @@ export const VotacaoService = {
                     });
                 }
 
-                const vagasPrograma = (batch.vagas || []).filter(v => v.programa === p.nome);
-                const distribuicao = {};
-
-                vagasPrograma.forEach(v => {
-                    const nomeStr = (v.perfil && v.perfil.trim()) ? v.perfil.trim() : 'Ampla Concorrência';
-                    const keyOriginal = nomeStr.toLowerCase()
-                        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                        .replace(/[^a-z0-9]/g, '');
-
-                    // Puxa o ID do mapa. Se algo bizarro ocorrer, joga pra ampla
-                    const finalKey = perfisMapeados[keyOriginal] || 'ampla';
-
-                    const qtd = parseInt(v.quantidade);
-                    if (!isNaN(qtd)) {
-                        distribuicao[finalKey] = (distribuicao[finalKey] || 0) + qtd;
-                    }
+                // Agrupa vagas deste programa por Instituição (sigla)
+                const vagasProg = (batch.vagas || []).filter(v => v.programa === p.nome);
+                const ofertasPorInst = {};
+                
+                vagasProg.forEach(v => {
+                    const instSigla = v.instituicao || 'UNKN';
+                    if (!ofertasPorInst[instSigla]) ofertasPorInst[instSigla] = [];
+                    ofertasPorInst[instSigla].push(v);
                 });
 
-                await CertameProgramasDAO.criar({
-                    id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36),
-                    certameId: certameId || null,
-                    programaId: progId || null,
-                    distribuicaoVagas: distribuicao || {}
-                });
+                // Cria uma oferta separada (rel_certame_programa) para cada hospital
+                for (const [sigla, vagasOferta] of Object.entries(ofertasPorInst)) {
+                    // Descobre o instId definitivo associado à sigla
+                    const instRef = (batch.instituicoes || []).find(i => i.sigla === sigla);
+                    const instId = instRef ? (instRef.id || instRef.matchedId || instRef.bancoId) : null;
+
+                    const distribuicao = {};
+                    vagasOferta.forEach(v => {
+                        const nomeStr = (v.perfil && v.perfil.trim()) ? v.perfil.trim() : 'Ampla Concorrência';
+                        const keyOriginal = nomeStr.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
+                        const finalKey = perfisMapeados[keyOriginal] || 'ampla';
+                        const qtd = parseInt(v.quantidade);
+                        if (!isNaN(qtd)) {
+                            distribuicao[finalKey] = (distribuicao[finalKey] || 0) + qtd;
+                        }
+                    });
+
+                    await CertameProgramasDAO.criar({
+                        id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36),
+                        certameId: certameId || null,
+                        programaId: progId || null,
+                        instituicaoId: instId || instituicoesIds[0] || null, // Fallback para a primeria instituição se nulo
+                        distribuicaoVagas: distribuicao || {}
+                    });
+                }
             }
 
             // 3. Cronograma com Aninhamento (Etapas e Subetapas)
@@ -872,12 +893,21 @@ export const VotacaoService = {
                     nome: nomeEtapa,
                     etapaPaiId: null, // Raiz
                     perfil: null,
+                    instituicoesIds: [],
                     dataInicio: null,
                     dataFim: null
                 });
 
                 // Criar Subetapas vinculadas
                 for (const sub of subetapas) {
+                    // Mapear siglas de instituições para seus respectivos IDs finais
+                    const instIdsEtapa = (sub.instituicoes || [])
+                        .map(sigla => {
+                            const ref = (batch.instituicoes || []).find(i => i.sigla === sigla);
+                            return ref ? (ref.id || ref.matchedId || ref.bancoId) : null;
+                        })
+                        .filter(id => id);
+
                     await EtapasDAO.criar({
                         id: sub.id || ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36)),
                         certameId: certameId,
@@ -885,6 +915,7 @@ export const VotacaoService = {
                         nome: sub.subetapa || 'Evento',
                         etapaPaiId: etapaPaiId,
                         perfil: sub.perfil || null,
+                        instituicoesIds: instIdsEtapa.length > 0 ? instIdsEtapa : [],
                         dataInicio: sub.dataInicio || null,
                         dataFim: sub.dataFim || null
                     });

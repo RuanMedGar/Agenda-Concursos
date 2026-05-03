@@ -12,12 +12,17 @@ import { StorageService } from '../../../db/services/StorageService.js';
 export const EtapaForm = {
     /**
      * Abre o modal para criação de uma nova etapa.
-     * @param {string} certameId - ID do certame pai.
+     * @param {Object} certame - Objeto do certame pai.
      * @param {string} etapaPaiId - ID da etapa pai (opcional).
      * @param {Array} perfis - Lista de perfis do certame.
      * @param {Array} etapasExistentes - Lista de etapas já cadastradas para o certame.
+     * @param {Array} instituicoes - Lista total de instituições.
      */
-    async openCreate(certameId, etapaPaiId = null, perfis = [], etapasExistentes = []) {
+    async openCreate(certame, etapaPaiId = null, perfis = [], etapasExistentes = [], instituicoes = []) {
+        const certameId = certame.id;
+        const idsParticipantes = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
+        const instParticipantes = instituicoes.filter(i => idsParticipantes.includes(i.id));
+
         const title = 'Nova Etapa';
         const body = `
             <form id="form-etapa">
@@ -83,14 +88,19 @@ export const EtapaForm = {
                     </div>
                 </div>
                 <div class="form-group p-3 bg-white/5 border border-white/10 rounded">
-                    <label class="form-label mb-2">Perfil Aplicável <span class="text-danger">*</span></label>
+                    <label class="form-label mb-2">Hospitais Participantes <span class="text-danger">*</span></label>
                     <div class="space-y-1 mt-2">
                         <label class="flex items-center gap-2 mb-2 pb-2 border-b border-white/10 p-1 hover:bg-white/5 rounded cursor-pointer">
-                            <input type="checkbox" name="perfil" value="GERAL" id="cb-perfil-geral">
+                            <input type="checkbox" name="instituicaoParticipante" value="TODOS" id="cb-inst-todos" checked>
                             <span class="text-sm font-bold">Comum a todos</span>
                         </label>
-                        <div id="grupo-perfis-especificos" class="space-y-1">
-                            ${this._renderPerfisCheckboxes(perfis, null)}
+                        <div id="grupo-inst-especificas" class="space-y-1">
+                            ${instParticipantes.map(i => `
+                                <label class="flex items-center gap-2 p-1 hover:bg-white/5 rounded cursor-pointer">
+                                    <input type="checkbox" name="instituicaoParticipante" value="${i.id}" class="cb-inst-especifica">
+                                    <span class="text-sm">${i.sigla || i.nome}</span>
+                                </label>
+                            `).join('')}
                         </div>
                     </div>
                 </div>
@@ -111,16 +121,22 @@ export const EtapaForm = {
         });
 
         this._bindPerfilCheckboxes();
+        this._bindInstituicaoCheckboxes();
     },
 
     /**
      * Abre o modal para edição de uma etapa existente.
-     * @param {string} certameId - ID do certame pai.
+     * @param {Object} certame - Objeto do certame pai.
      * @param {Object} etapa - Objeto da etapa a editar.
      * @param {Array} perfis - Lista de perfis do certame.
      * @param {Array} etapasExistentes - Lista de etapas cadastradas.
+     * @param {Array} instituicoes - Lista total de instituições.
      */
-    openEdit(certameId, etapa, perfis = [], etapasExistentes = []) {
+    openEdit(certame, etapa, perfis = [], etapasExistentes = [], instituicoes = []) {
+        const certameId = certame.id;
+        const idsParticipantes = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
+        const instParticipantes = instituicoes.filter(i => idsParticipantes.includes(i.id));
+
         const splitDateTime = (isoString) => {
             if (!isoString) return { date: '', time: '' };
             const d = new Date(isoString);
@@ -189,14 +205,19 @@ export const EtapaForm = {
                     </div>
                 </div>
                 <div class="form-group p-3 bg-white/5 border border-white/10 rounded">
-                    <label class="form-label mb-2">Perfil Aplicável <span class="text-danger">*</span></label>
+                    <label class="form-label mb-2">Hospitais Participantes <span class="text-danger">*</span></label>
                     <div class="space-y-1 mt-2">
                         <label class="flex items-center gap-2 mb-2 pb-2 border-b border-white/10 p-1 hover:bg-white/5 rounded cursor-pointer">
-                            <input type="checkbox" name="perfil" value="GERAL" id="cb-perfil-geral" ${!etapa.perfil || (Array.isArray(etapa.perfil) && etapa.perfil.length === 0) ? 'checked' : ''}>
+                            <input type="checkbox" name="instituicaoParticipante" value="TODOS" id="cb-inst-todos" ${!etapa.instituicoesParticipantes || etapa.instituicoesParticipantes.length === 0 ? 'checked' : ''}>
                             <span class="text-sm font-bold">Comum a todos</span>
                         </label>
-                        <div id="grupo-perfis-especificos" class="space-y-1">
-                            ${this._renderPerfisCheckboxes(perfis, etapa.perfil)}
+                        <div id="grupo-inst-especificas" class="space-y-1">
+                            ${instParticipantes.map(i => `
+                                <label class="flex items-center gap-2 p-1 hover:bg-white/5 rounded cursor-pointer">
+                                    <input type="checkbox" name="instituicaoParticipante" value="${i.id}" class="cb-inst-especifica" ${etapa.instituicoesParticipantes && etapa.instituicoesParticipantes.includes(i.id) ? 'checked' : ''}>
+                                    <span class="text-sm">${i.sigla || i.nome}</span>
+                                </label>
+                            `).join('')}
                         </div>
                     </div>
                 </div>
@@ -217,6 +238,7 @@ export const EtapaForm = {
         });
 
         this._bindPerfilCheckboxes();
+        this._bindInstituicaoCheckboxes();
     },
 
     /**
@@ -270,6 +292,13 @@ export const EtapaForm = {
 
         const perfilParaSalvar = perfisSelecionados.includes('GERAL') ? null : perfisSelecionados;
 
+        const instSelecionadas = formData.getAll('instituicaoParticipante');
+        if (instSelecionadas.length === 0) {
+            Toast.error('Selecione pelo menos um Hospital Participante (Comum ou específicos).');
+            return;
+        }
+        const instituicoesParticipantes = instSelecionadas.includes('TODOS') ? [] : instSelecionadas;
+
         let dataInicio = null, dataFim = null, dataHoraUnica = null;
         if (dados.tipoData === 'periodo') {
             dataInicio = dados.dataInicio || null;
@@ -308,7 +337,8 @@ export const EtapaForm = {
                 dataInicio,
                 dataFim,
                 dataHoraUnica,
-                perfil: perfilParaSalvar
+                perfil: perfilParaSalvar,
+                instituicoesParticipantes
             };
 
             const acao = etapaId ? 'editar' : 'criar';
@@ -398,6 +428,25 @@ export const EtapaForm = {
         cbsEspecificos.forEach(cb => {
             cb.addEventListener('change', () => {
                 if (cb.checked && cbGeral) cbGeral.checked = false;
+            });
+        });
+    },
+
+    /**
+     * Vincula eventos de troca entre checkbox de Instituições.
+     * @private
+     */
+    _bindInstituicaoCheckboxes() {
+        const cbTodos = document.getElementById('cb-inst-todos');
+        const cbsEspecificos = document.querySelectorAll('.cb-inst-especifica');
+
+        cbTodos?.addEventListener('change', () => {
+            if (cbTodos.checked) cbsEspecificos.forEach(cb => cb.checked = false);
+        });
+
+        cbsEspecificos.forEach(cb => {
+            cb.addEventListener('change', () => {
+                if (cb.checked && cbTodos) cbTodos.checked = false;
             });
         });
     },

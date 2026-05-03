@@ -59,6 +59,16 @@ export const CertamesDAO = {
 
         const certames = docs;
 
+        // [Sensor de Auto-Cura] Se detectar dados no formato antigo, dispara migração em background
+        const temLegado = certames.some(d => d.instituicaoId && (!d.instituicoesIds || !Array.isArray(d.instituicoesIds)));
+        if (temLegado && !window._migrationTriggered) {
+            window._migrationTriggered = true;
+            console.warn('[Integridade] 🧬 Dados legados detectados. Iniciando cura em background...');
+            import('../migrations/migration-unified-exams.js').then(m => {
+                m.MigrationUnifiedExams.executar();
+            }).catch(err => console.error('[Integridade] Erro ao carregar migração:', err));
+        }
+
         // Ordenacao cronologica reversa: Mais recentes primeiro
         certames.sort((a, b) => {
             if (b.ano !== a.ano) return (b.ano || 0) - (a.ano || 0);
@@ -67,16 +77,27 @@ export const CertamesDAO = {
         return certames;
     },
 
-    /**
-     * Recupera todos os certames vinculados a uma instituicao especifica.
-     * @async
-     * @param {string} instituicaoId 
-     * @returns {Promise<Array>}
-     */
     async listarPorInstituicao(instituicaoId) {
         if (!instituicaoId) return [];
-        const result = await FireproofService.query('instituicaoId', { key: instituicaoId });
-        return result.rows.map(r => r.doc).filter(d => d.type === 'certames');
+        
+        // Busca hibrida: por ID unico ou por participacao no array de instituicoes
+        const todos = await this.listarTodos();
+        return todos.filter(d => 
+            d.instituicaoId === instituicaoId || 
+            (d.instituicoesIds && Array.isArray(d.instituicoesIds) && d.instituicoesIds.includes(instituicaoId))
+        );
+    },
+
+    /**
+     * Busca certames pelo nome (ENARE, PSU-MG, etc).
+     * @async
+     * @param {string} nome 
+     * @returns {Promise<Array>}
+     */
+    async listarPorNome(nome) {
+        if (!nome) return [];
+        const todos = await this.listarTodos();
+        return todos.filter(d => d.nome && d.nome.toLowerCase() === nome.toLowerCase());
     },
 
     /**

@@ -16,15 +16,34 @@ export const CertameForm = {
         const title = 'Novo Certame';
         const body = `
             <form id="form-certame">
+                <div class="form-group mb-4">
+                    <label class="form-label font-semibold mb-2 block">Este é um Edital Unificado?</label>
+                    <div class="button-group">
+                        <label>
+                            <input type="radio" name="isUnificadoRadio" value="nao" checked id="radio-unificado-nao"> 
+                            <span>Não (Instituição Única)</span>
+                        </label>
+                        <label>
+                            <input type="radio" name="isUnificadoRadio" value="sim" id="radio-unificado-sim"> 
+                            <span>Sim (Várias Instituições)</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group" id="group-nome-processo" style="display: none;">
+                    <label class="form-label">Nome do Processo (Ex: ENAMED, PSU-MG) <span class="text-danger">*</span></label>
+                    <input type="text" class="form-input" name="nome" placeholder="Nome identificador do edital">
+                </div>
                 <div class="form-group relative">
-                    <label class="form-label">Instituição *</label>
-                    <input type="text" class="form-input" id="inst-search" placeholder="Digite pelo menos 3 letras..." required autocomplete="off">
+                    <label class="form-label" id="label-instituicao">Instituição *</label>
+                    <input type="text" class="form-input" id="inst-search" placeholder="Digite pelo menos 3 letras..." autocomplete="off">
                     <div id="inst-results" class="autocomplete-results"></div>
                 </div>
+                <div id="selected-instituicoes" class="searchable-select-chips mb-3"></div>
+                <input type="hidden" id="instituicoes-ids" name="instituicoesIds">
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label"> Ano do início da residência * </label>
-                        <input type="number" class="form-input" name="ano" required min="${new Date().getFullYear() - 5}" max="${new Date().getFullYear() + 5}" value="${new Date().getFullYear()+1}">
+                        <input type="number" class="form-input" name="ano" required min="${new Date().getFullYear() - 5}" max="${new Date().getFullYear() + 5}" value="${new Date().getFullYear() + 1}">
                     </div>
                     <div class="form-group">
                         <label class="form-label">Semestre do início da residência *</label>
@@ -66,6 +85,7 @@ export const CertameForm = {
             '#modal-salvar': () => this._handleSave(null, instituicoes)
         });
 
+        this._setupUnifiedLogic();
         this._setupAutocomplete('inst-search', 'inst-results', instituicoes);
     },
 
@@ -80,12 +100,30 @@ export const CertameForm = {
 
         const title = 'Editar Certame';
         const body = `
-            <form id="form-certame">
+                <div class="form-group mb-4">
+                    <label class="form-label font-semibold mb-2 block">Este é um Edital Unificado?</label>
+                    <div class="button-group">
+                        <label>
+                            <input type="radio" name="isUnificadoRadio" value="nao" ${!certame.isUnificado ? 'checked' : ''} id="radio-unificado-nao"> 
+                            <span>Não (Instituição Única)</span>
+                        </label>
+                        <label>
+                            <input type="radio" name="isUnificadoRadio" value="sim" ${certame.isUnificado ? 'checked' : ''} id="radio-unificado-sim"> 
+                            <span>Sim (Várias Instituições)</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group" id="group-nome-processo" style="display: ${certame.isUnificado ? 'block' : 'none'};">
+                    <label class="form-label">Nome do Processo (Ex: ENAMED, PSU-MG) <span class="text-danger">*</span></label>
+                    <input type="text" class="form-input" name="nome" value="${certame.nome || ''}" placeholder="Nome identificador do edital">
+                </div>
                 <div class="form-group relative">
-                    <label class="form-label">Instituição *</label>
-                    <input type="text" class="form-input" id="inst-search" value="${instValor}" placeholder="Digite pelo menos 3 letras..." required autocomplete="off">
+                    <label class="form-label" id="label-instituicao">Instituição *</label>
+                    <input type="text" class="form-input" id="inst-search" placeholder="Digite pelo menos 3 letras..." autocomplete="off">
                     <div id="inst-results" class="autocomplete-results"></div>
                 </div>
+                <div id="selected-instituicoes" class="flex flex-wrap gap-2 mb-3"></div>
+                <input type="hidden" id="instituicoes-ids" name="instituicoesIds">
                 <div class="form-row">
                     <div class="form-group">
                         <label class="form-label">Ano *</label>
@@ -131,7 +169,15 @@ export const CertameForm = {
             '#modal-salvar': () => this._handleSave(certame.id, instituicoes)
         });
 
+        this._setupUnifiedLogic(certame);
         this._setupAutocomplete('inst-search', 'inst-results', instituicoes);
+
+        // Pre-carregar instituições selecionadas
+        const ids = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
+        ids.forEach(id => {
+            const inst = instituicoes.find(i => i.id === id);
+            if (inst) this._addInstituicaoTag(inst);
+        });
     },
 
     /**
@@ -142,22 +188,24 @@ export const CertameForm = {
         const dados = modal.getFormData('#form-certame');
         if (!dados) return;
 
-        const nomeBusca = document.getElementById('inst-search')?.value?.trim().toLowerCase() || '';
-        const instituicao = instituicoes.find(i => {
-            const nome = (i.nome || '').toLowerCase();
-            const sigla = (i.sigla || '').toLowerCase();
-            const completo = `${nome}${i.sigla ? ` (${sigla})` : ''}`;
-            return nome === nomeBusca || sigla === nomeBusca || completo === nomeBusca;
-        });
+        const isUnificado = dados.isUnificadoRadio === 'sim';
+        const nome = isUnificado ? (dados.nome?.trim() || null) : null;
+        const instIdsStr = document.getElementById('instituicoes-ids')?.value || '';
+        const instituicoesIds = instIdsStr ? instIdsStr.split(',') : [];
 
-        if (!instituicao) {
-            Toast.error('Selecione uma instituição válida da lista.');
+        if (instituicoesIds.length === 0) {
+            Toast.error('Selecione pelo menos uma instituição.');
+            return;
+        }
+
+        if (isUnificado && (!nome || nome.length < 3)) {
+            Toast.error('Editais unificados precisam de um nome descritivo (mín. 3 caracteres).');
             return;
         }
 
         const anoAtual = new Date().getFullYear();
-        if (parseInt(dados.ano) < anoAtual) {
-            Toast.error(`Não é possível cadastrar certames de anos anteriores a ${anoAtual}.`);
+        if (parseInt(dados.ano) < anoAtual - 1) {
+            Toast.error(`Não é possível cadastrar certames muito antigos.`);
             return;
         }
 
@@ -168,8 +216,13 @@ export const CertameForm = {
 
         try {
             const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-            const payload = {
-                instituicaoId: instituicao.id,
+            const certameObj = {
+                id: certameId,
+                nome,
+                isUnificado,
+                instituicoesIds,
+                // Mantemos instituicaoId para compatibilidade com buscas legadas simples
+                instituicaoId: instituicoesIds[0],
                 ano: parseInt(dados.ano),
                 semestre: parseInt(dados.semestre),
                 taxaInscricao: dados.taxaInscricao ? parseFloat(dados.taxaInscricao) : null,
@@ -178,13 +231,89 @@ export const CertameForm = {
             };
 
             const acao = certameId ? 'editar' : 'criar';
-            await VotacaoService.propor('certames', acao, payload, certameId, usuarioId, dados.justificativa.trim());
+            await VotacaoService.propor('certames', acao, certameObj, certameId, usuarioId, dados.justificativa.trim());
 
             Toast.success('Ação registrada! Aguardando votação.');
             modal.close();
         } catch (error) {
             Toast.error(error.message);
         }
+    },
+
+    /**
+     * Configura a alternância entre modo unificado e individual.
+     * @private
+     */
+    _setupUnifiedLogic(certame = null) {
+        const radios = document.getElementsByName('isUnificadoRadio');
+        const label = document.getElementById('label-instituicao');
+        const searchInput = document.getElementById('inst-search');
+
+        const updateUI = (isUnificado) => {
+            label.textContent = isUnificado ? 'Instituições Participantes *' : 'Instituição *';
+
+            const groupNome = document.getElementById('group-nome-processo');
+            if (groupNome) groupNome.style.display = isUnificado ? 'block' : 'none';
+
+            const idsStr = document.getElementById('instituicoes-ids').value;
+            const ids = idsStr ? idsStr.split(',') : [];
+            if (!isUnificado && ids.length > 1) {
+                Toast.info('Modo de Instituição Única selecionado. Apenas a primeira será mantida.');
+                const primeiroId = ids[0];
+                document.getElementById('selected-instituicoes').innerHTML = '';
+                document.getElementById('instituicoes-ids').value = primeiroId;
+                // Re-adiciona a tag para o primeiro
+                const inst = this._allInstituicoes?.find(i => i.id === primeiroId);
+                if (inst) this._addInstituicaoTag(inst);
+            }
+        };
+
+        radios.forEach(r => {
+            r.addEventListener('change', (e) => updateUI(e.target.value === 'sim'));
+        });
+
+        if (certame) {
+            updateUI(certame.isUnificado);
+        }
+    },
+
+    /**
+     * Adiciona uma tag visual de instituição selecionada.
+     */
+    _addInstituicaoTag(inst) {
+        const container = document.getElementById('selected-instituicoes');
+        const hiddenInput = document.getElementById('instituicoes-ids');
+        const isUnificado = Array.from(document.getElementsByName('isUnificadoRadio')).find(r => r.checked)?.value === 'sim';
+
+        const ids = hiddenInput.value ? hiddenInput.value.split(',') : [];
+
+        if (ids.includes(inst.id)) return;
+
+        if (!isUnificado) {
+            // No modo individual, limpa o anterior antes de adicionar
+            container.innerHTML = '';
+            ids.length = 0;
+        }
+
+        ids.push(inst.id);
+        hiddenInput.value = ids.join(',');
+
+        const tag = document.createElement('div');
+        tag.className = 'ss-chip';
+        tag.innerHTML = `
+            <span>${inst.sigla || inst.nome}</span>
+            <button type="button" data-id="${inst.id}">✖</button>
+        `;
+
+        tag.querySelector('button').addEventListener('click', (e) => {
+            const idToRemove = e.target.dataset.id;
+            const currentIds = hiddenInput.value.split(',').filter(id => id !== idToRemove);
+            hiddenInput.value = currentIds.join(',');
+            tag.remove();
+        });
+
+        container.appendChild(tag);
+        document.getElementById('inst-search').value = '';
     },
 
     /**
@@ -229,7 +358,13 @@ export const CertameForm = {
 
             results.querySelectorAll('.autocomplete-result').forEach(res => {
                 res.addEventListener('click', () => {
-                    input.value = res.dataset.valor;
+                    const termo = res.dataset.valor;
+                    const inst = instituicoes.find(i =>
+                        `${i.nome}${i.sigla ? ` (${i.sigla})` : ''}` === termo
+                    );
+                    if (inst) {
+                        this._addInstituicaoTag(inst);
+                    }
                     results.style.display = 'none';
                 });
             });

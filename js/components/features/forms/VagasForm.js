@@ -13,11 +13,17 @@ import { PageUtils } from '../../../utils/pageUtils.js';
 export const VagasForm = {
     /**
      * Abre o modal para ofertar um novo programa (vagas).
-     * @param {string} certameId 
+     * @param {Object} certame - Objeto do certame completo.
      * @param {Array} perfis - Perfis do certame.
      * @param {Array} programas - Lista total de programas para busca.
+     * @param {Array} instituicoes - Lista total de instituições.
      */
-    openCreate(certameId, perfis, programas) {
+    openCreate(certame, perfis, programas, instituicoes) {
+        const certameId = certame.id;
+        // Filtra apenas as instituições que participam deste certame
+        const idsParticipantes = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
+        const instParticipantes = instituicoes.filter(i => idsParticipantes.includes(i.id));
+
         const title = 'Ofertar Programa (Vagas)';
         const htmlPerfis = perfis.map(p => `
             <div class="form-group" >
@@ -28,6 +34,16 @@ export const VagasForm = {
 
         const body = `
             <form id="form-vagas" >
+                <div class="form-group">
+                    <label class="form-label">Instituição Responsável *</label>
+                    <select class="form-select" name="instituicaoId" required>
+                        ${instParticipantes.length > 1 ? '<option value="">Selecione o Hospital...</option>' : ''}
+                        ${instParticipantes.map(i => `
+                            <option value="${i.id}">${i.sigla || i.nome}</option>
+                        `).join('')}
+                    </select>
+                </div>
+
                 <div class="form-group">
                     <label class="form-label">Especialidade / Programa *</label>
                     <div id="vagas-searchable-container"></div>
@@ -151,6 +167,7 @@ export const VagasForm = {
 
         const justificativa = dados.justificativa;
         const programaId = dados.programaId;
+        const instituicaoId = dados.instituicaoId;
 
         const distribuicaoVagas = {};
         let totalVagas = 0;
@@ -189,6 +206,7 @@ export const VagasForm = {
             if (!ofertaId) {
                 payload.certameId = certameId;
                 payload.programaId = programaId;
+                payload.instituicaoId = instituicaoId;
             }
 
             const acao = ofertaId ? 'editar' : 'criar';

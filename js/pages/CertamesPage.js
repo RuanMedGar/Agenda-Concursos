@@ -440,15 +440,16 @@ export class CertamesPage {
             filtrosCronograma: this.filtrosCronograma,
             uiDetails: this.uiDetails,
             etapasConcluidasGlobal: this.etapasConcluidasGlobal,
+            instituicoesMap: this.instituicoesMap,
             etapasFiltradas: EtapaTree.filter(etapasTree, {
                 ...this.filtrosCronograma,
                 perfisUsuario: this._perfisAtuais,
                 etapasConcluidas: this.etapasConcluidasGlobal
             }),
             callbacks: {
-                onEditEtapa: (etapaId) => EtapaForm.openEdit(certame.id, etapasFlat.find(e => e.id === etapaId), perfis, etapasFlat),
+                onEditEtapa: (etapaId) => EtapaForm.openEdit(certame, etapasFlat.find(e => e.id === etapaId), perfis, etapasFlat, this.instituicoes),
                 onDeleteEtapa: (etapaId) => EtapaForm.proposeDelete(certame.id, etapaId),
-                onAddSubetapa: (etapaId) => EtapaForm.openCreate(certame.id, etapaId, perfis, etapasFlat)
+                onAddSubetapa: (etapaId) => EtapaForm.openCreate(certame, etapaId, perfis, etapasFlat, this.instituicoes)
             }
         });
 
@@ -680,17 +681,19 @@ export class CertamesPage {
     }
 
     async abrirModalCriacaoEtapa(certameId, etapaPaiId = null) {
+        const certame = this.certames.find(c => c.id === certameId);
         const perfis = this.perfisPorCertame.get(certameId) || [];
         const etapas = this.etapasPorCertame.get(certameId) || [];
-        EtapaForm.openCreate(certameId, etapaPaiId, perfis, etapas);
+        EtapaForm.openCreate(certame, etapaPaiId, perfis, etapas, this.instituicoes);
     }
 
     async abrirModalEdicaoEtapa(certameId, etapaId) {
+        const certame = this.certames.find(c => c.id === certameId);
         const perfis = this.perfisPorCertame.get(certameId) || [];
         const etapas = this.etapasPorCertame.get(certameId) || [];
         const etapa = etapas.find(e => e.id === etapaId);
         if (etapa) {
-            EtapaForm.openEdit(certameId, etapa, perfis, etapas);
+            EtapaForm.openEdit(certame, etapa, perfis, etapas, this.instituicoes);
         }
     }
 
@@ -699,8 +702,9 @@ export class CertamesPage {
     }
 
     async abrirModalOfertarPrograma(certameId) {
+        const certame = this.certames.find(c => c.id === certameId);
         const perfis = this.perfisPorCertame.get(certameId) || [];
-        VagasForm.openCreate(certameId, perfis, this.programas);
+        VagasForm.openCreate(certame, perfis, this.programas, this.instituicoes);
     }
 
     async abrirModalEditarOferta(ofertaId) {

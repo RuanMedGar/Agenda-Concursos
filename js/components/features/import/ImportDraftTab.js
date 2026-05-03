@@ -22,10 +22,14 @@ export const ImportDraftTab = {
                 <div class="card">
                     <div class="card-body">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                            <h3>1. Instituição Promotora</h3>
-                            <span class="badge bg-warning" style="font-size: 0.75rem;">Ação Necessária</span>
+                            <h3>1. Instituições Participantes (${data.instituicoes?.length || 0})</h3>
+                            <span class="badge ${data.isUnificado ? 'bg-primary' : 'bg-secondary'}" style="font-size: 0.7rem;">
+                                ${data.isUnificado ? 'EDITAL UNIFICADO' : 'INSTITUIÇÃO ÚNICA'}
+                            </span>
                         </div>
-                        ${this.renderDraftInstituicao(data.instituicao, allInstituicoes)}
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            ${(data.instituicoes || []).map((inst, idx) => this.renderDraftInstituicao(inst, idx, allInstituicoes)).join('')}
+                        </div>
                     </div>
                 </div>
 
@@ -53,10 +57,10 @@ export const ImportDraftTab = {
                             <i class="ph ph-arrow-left"></i> Voltar para Edição RAW
                         </button>
                         ${(() => {
-                const instOk = parsedData.instituicao?.id || parsedData.instituicao?.bancoId || parsedData.instituicao?.isNovo;
+                const instsOk = (parsedData.instituicoes || []).every(inst => inst.id || inst.matchedId || inst.isNovo);
                 const progsOk = (!parsedData.programas || parsedData.programas.length === 0) || parsedData.programas.every(p => p.matchedId || p.id);
-                const isV = instOk && progsOk;
-                const tooltipMsg = !instOk ? "A Instituição precisa ser vinculada ou criada." : (!progsOk ? "Todos os programas precisam ser vinculados aos registros existentes." : "");
+                const isV = instsOk && progsOk;
+                const tooltipMsg = !instsOk ? "Todas as instituições precisam ser vinculadas ou criadas." : (!progsOk ? "Todos os programas precisam ser vinculados aos registros existentes." : "");
 
                 return `
                             <div class="alert alert-info" style="margin-bottom: 0; font-size: 0.8rem; background: var(--surface); border: 1px solid var(--border);">
@@ -76,7 +80,7 @@ export const ImportDraftTab = {
         `;
     },
 
-    renderDraftInstituicao(inst, allInstituicoes) {
+    renderDraftInstituicao(inst, idx, allInstituicoes) {
         if (!inst) return '<p class="text-danger">Instituição não encontrada.</p>';
 
         const isOk = inst.id || inst.matchedId || inst.isNovo;
@@ -98,7 +102,7 @@ export const ImportDraftTab = {
                             <strong style="color: var(--success); font-size: 0.85rem;">Instituição Vinculada</strong>
                             <p class="text-xs mb-0" style="color: var(--text-muted); margin-top: 2px;">${inst.isNovo ? 'Esta instituição será cadastrada como nova na rede.' : 'Corresponde a um registro oficial no seu banco de dados.'}</p>
                         </div>
-                        <button class="btn btn-ghost btn-sm text-primary" id="btn-rebind-inst" style="font-size: 0.7rem;">Mudar</button>
+                        <button class="btn btn-ghost btn-sm text-primary btn-rebind-inst" data-idx="${idx}" style="font-size: 0.7rem;">Mudar</button>
                     </div>
                 </div>
             ` : `
@@ -109,11 +113,11 @@ export const ImportDraftTab = {
                     
                     ${suggestionsHTML}
 
-                    <div id="searchable-inst-container" class="mb-3"></div>
+                    <div id="searchable-inst-container-${idx}" class="searchable-inst-container mb-3" data-idx="${idx}"></div>
 
                     <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 0.75rem;">
                         <span class="text-xs text-muted">Não encontrou?</span>
-                        <button class="btn btn-primary btn-sm" id="btn-create-inst" style="font-size: 0.75rem;">Criar Nova Instituição</button>
+                        <button class="btn btn-primary btn-sm btn-create-inst" data-idx="${idx}" style="font-size: 0.75rem;">Criar Nova Instituição</button>
                     </div>
                 </div>
             `;

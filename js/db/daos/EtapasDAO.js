@@ -60,16 +60,29 @@ export const EtapasDAO = {
         return etapas;
     },
 
-    /**
-     * Retorna todas as etapas vinculadas a um certame.
-     * @async
-     * @param {string} certameId 
-     * @returns {Promise<Array>}
-     */
     async buscarPorCertame(certameId) {
         if (!certameId) return [];
         const result = await FireproofService.query('certameId', { key: certameId });
         return result.rows.map(r => r.doc).filter(d => d.type === 'etapas');
+    },
+
+    /**
+     * Lista apenas as etapas comuns a todos os participantes do certame.
+     * @async
+     */
+    async listarComuns(certameId) {
+        const todas = await this.buscarPorCertame(certameId);
+        return todas.filter(e => !e.instituicoesParticipantes || e.instituicoesParticipantes.length === 0);
+    },
+
+    /**
+     * Lista apenas as etapas exclusivas de uma instituicao em um certame.
+     * @async
+     */
+    async listarEspecificas(certameId, instituicaoId) {
+        if (!instituicaoId) return [];
+        const todas = await this.buscarPorCertame(certameId);
+        return todas.filter(e => e.instituicoesParticipantes && e.instituicoesParticipantes.includes(instituicaoId));
     },
 
     /**
