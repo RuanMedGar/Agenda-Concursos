@@ -85,7 +85,6 @@ export class InstituicaoDetailView {
                                 <tr>
                                     <th>Processo / Edital</th>
                                     <th>Ano.Semestre</th>
-                                    <th>Status</th>
                                     <th style="width: 100px; text-align: right;">Ações</th>
                                 </tr>
                             </thead>
@@ -97,11 +96,6 @@ export class InstituicaoDetailView {
                                             ${c.isUnificado ? `<span class="badge mt-1" style="background-color: var(--primary-light); color: var(--primary); font-size: 0.65rem;">UNIFICADO</span>` : ''}
                                         </td>
                                         <td>${c.ano}.${c.semestre}</td>
-                                        <td>
-                                            <span class="badge ${c.status === 'inscricoes_abertas' ? 'bg-success text-white' : 'bg-gray-200 text-gray-700'}">
-                                                ${PageUtils.escapeHtml(c.status || 'Ativo')}
-                                            </span>
-                                        </td>
                                         <td style="text-align: right;" onclick="event.stopPropagation()">
                                             <a href="#/certames?id=${c.id}" class="btn btn-ghost btn-sm text-primary">Acessar <i class="ph ph-arrow-right"></i></a>
                                         </td>

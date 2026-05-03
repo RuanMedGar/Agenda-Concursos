@@ -787,8 +787,7 @@ export const VotacaoService = {
                 nome: batch.nome || null,
                 instituicoesIds: instituicoesIds.length > 0 ? instituicoesIds : ['unknown_inst'],
                 ano: (batch.certame?.ano || new Date().getFullYear()).toString(),
-                semestre: (batch.certame?.semestre || "1").toString(),
-                status: 'inscricoes_abertas'
+                semestre: (batch.certame?.semestre || "1").toString()
             });
 
             // --- NOVO: Extrair e criar perfis (Única vez por Certame) ---
