@@ -300,9 +300,16 @@ export class VotacaoCard {
     renderCampos(dados, titulo, operacao = 'criar') {
         if (!dados) return '';
         const ignore = ['id', '_id', 'type', 'createdAt', 'updatedAt'];
-        const campos = Object.entries(dados).filter(([key, v]) => v !== null && v !== undefined && !ignore.includes(key));
-        if (campos.length === 0) return '<p class="text-muted">Sem metadados adicionais.</p>';
         const isDeletar = operacao === 'deletar';
+
+        const campos = Object.entries(dados).filter(([key, v]) => {
+            if (ignore.includes(key)) return false;
+            // Se for criação, não mostramos campos vazios/nulos
+            if (!isDeletar && (v === null || v === undefined || v === '')) return false;
+            return v !== null && v !== undefined;
+        });
+
+        if (campos.length === 0) return '';
 
         return `<div class="diff-container ${!isDeletar ? 'diff-added' : 'diff-deleted-wrap'}">
             ${campos.map(([campo, valor]) => {
@@ -317,14 +324,31 @@ export class VotacaoCard {
         const todasChaves = new Set([...Object.keys(antigos), ...Object.keys(novos)]);
         const diffs = [];
         const ignore = ['id', '_id', 'type', 'createdAt', 'updatedAt', 'votos', 'totalSim', 'totalNao', 'status'];
+
         todasChaves.forEach(campo => {
             if (ignore.includes(campo)) return;
-            const antigo = antigos[campo];
-            const novo = novos[campo];
-            if (novo === undefined) return;
-            if (JSON.stringify(antigo) !== JSON.stringify(novo)) diffs.push({ campo, antigo: this.formatarValor(campo, antigo), novo: this.formatarValor(campo, novo) });
+
+            const antigoRaw = antigos[campo];
+            const novoRaw = novos[campo];
+
+            // Se o campo não existe nos novos dados (edição parcial), ignoramos
+            if (novoRaw === undefined) return;
+
+            const antigoFormatado = this.formatarValor(campo, antigoRaw);
+            const novoFormatado = this.formatarValor(campo, novoRaw);
+
+            // Só adicionamos ao diff se os valores formatados forem diferentes
+            // Isso evita mostrar mudanças de null para "" ou outras variações irrelevantes
+            if (antigoFormatado !== novoFormatado) {
+                diffs.push({
+                    campo,
+                    antigo: antigoFormatado,
+                    novo: novoFormatado
+                });
+            }
         });
-        if (diffs.length === 0) return '<p class="text-muted">Proposta sem alterações efetivas detectadas.</p>';
+
+        if (diffs.length === 0) return '<p class="text-muted text-xs italic">Sem alterações detectadas nos dados principais.</p>';
         return `<div class="diff-container">${diffs.map(d => `<div class="diff-row"><div class="diff-label">${this.getLabel(d.campo)}</div><div class="diff-value"><span class="diff-old">${d.antigo}</span><span class="diff-new">${d.novo}</span></div></div>`).join('')}</div>`;
     }
 
