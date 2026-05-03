@@ -303,6 +303,66 @@ export const PageUtils = {
                 card.classList.add('collapsed');
             }
         }
+    },
+
+    /**
+     * Ativa navegação por swipe horizontal em containers com abas (.tabs > .tab)
+     * @param {HTMLElement} container 
+     * @param {Function} onChangeTab - Callback chamado com o data-aba da nova aba ativada
+     */
+    bindSwipeTabs(container, onChangeTab) {
+        if (!container || container.dataset.swipeBound) return;
+        container.dataset.swipeBound = 'true';
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        container.addEventListener('touchstart', e => {
+            if (e.target.closest('input[type="range"]') || e.target.closest('.tabs')) return;
+            touchStartX = e.changedTouches[0].clientX;
+            touchStartY = e.changedTouches[0].clientY;
+        }, { passive: true });
+
+        container.addEventListener('touchend', e => {
+            if (!touchStartX) return;
+            
+            const touchEndX = e.changedTouches[0].clientX;
+            const touchEndY = e.changedTouches[0].clientY;
+            
+            const diffX = touchStartX - touchEndX; // Positivo para esquerda, negativo para direita
+            const diffY = Math.abs(touchStartY - touchEndY);
+
+            // Confirma predominância horizontal e mínimo de arrasto
+            if (Math.abs(diffX) > diffY && Math.abs(diffX) > 60) {
+                const tabs = Array.from(container.querySelectorAll('.tabs .tab'));
+                if (tabs.length === 0) return;
+                
+                const activeIndex = tabs.findIndex(t => t.classList.contains('active'));
+                if (activeIndex === -1) return;
+
+                let nextIndex = -1;
+                if (diffX > 0) {
+                    // Swipe para esquerda -> Avança para próxima aba
+                    if (activeIndex < tabs.length - 1) {
+                        nextIndex = activeIndex + 1;
+                    }
+                } else {
+                    // Swipe para direita -> Volta para aba anterior
+                    if (activeIndex > 0) {
+                        nextIndex = activeIndex - 1;
+                    }
+                }
+
+                if (nextIndex !== -1 && onChangeTab) {
+                    const aba = tabs[nextIndex].dataset.aba;
+                    if (aba) {
+                        // Reseta para não triggar múltiplas vezes
+                        touchStartX = 0;
+                        onChangeTab(aba);
+                    }
+                }
+            }
+        }, { passive: true });
     }
 };
 
