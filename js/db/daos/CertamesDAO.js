@@ -59,16 +59,6 @@ export const CertamesDAO = {
 
         const certames = docs;
 
-        // [Sensor de Auto-Cura] Se detectar dados no formato antigo, dispara migração em background
-        const temLegado = certames.some(d => d.instituicaoId && (!d.instituicoesIds || !Array.isArray(d.instituicoesIds)));
-        if (temLegado && !window._migrationTriggered) {
-            window._migrationTriggered = true;
-            console.warn('[Integridade] 🧬 Dados legados detectados. Iniciando cura em background...');
-            import('../migrations/migration-unified-exams.js').then(m => {
-                m.MigrationUnifiedExams.executar();
-            }).catch(err => console.error('[Integridade] Erro ao carregar migração:', err));
-        }
-
         // Ordenacao cronologica reversa: Mais recentes primeiro
         certames.sort((a, b) => {
             if (b.ano !== a.ano) return (b.ano || 0) - (a.ano || 0);
