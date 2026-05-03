@@ -1,7 +1,6 @@
 /**
  * @file network-core.js
  * @description Ciclo de vida e gerenciamento de salas Trystero.
- * Responsável por init, stop, reconnect e monitoramento de batimento.
  */
 
 import * as State from './network-state.js';
@@ -15,17 +14,16 @@ import {
     P2P_ISOLATION_TIMEOUT_MS,
     P2P_RECONNECT_LOCKOUT_MS,
     P2P_QUORUM_SIZE,
-    P2P_MAX_CONNECTIONS_MOBILE,
-    P2P_MAX_CONNECTIONS_DESKTOP,
     P2P_PROPOSAL_LIMIT_BYTES
 } from '../../../utils/constants.js';
-import { QuarantineService } from '../QuarantineService.js';
+import { NetworkPeers } from './network-peers.js';
+import { NetworkSharding } from './network-sharding.js';
+import { NetworkMessaging } from './network-messaging.js';
+import { NetworkResilience } from './network-resilience.js';
 
 export const NetworkCore = {
     /**
      * Inicializa o motor de rede.
-     * @param {Object} context - Referência ao NetworkService (wrapper).
-     * @param {boolean} skipSignaling - Se true, não abre salas Nostr/Torrent.
      */
     async init(context, skipSignaling = false) {
         if (typeof window === 'undefined') return;
@@ -157,7 +155,6 @@ export const NetworkCore = {
             return;
         }
 
-        console.warn(`[NetworkCore] 🔄 Reiniciando motor de rede (Bypass=${!forceServer})...`);
         TrysteroAdapter.resumeReconnection();
 
         const canBypass = !forceServer && (State.room || State.roomBridge);
@@ -184,7 +181,6 @@ export const NetworkCore = {
 
     /**
      * Inicia o monitoramento de batimento cardíaco.
-     * @private
      */
     _startHeartbeat(context) {
         if (!State.heartbeatInterval) {
@@ -206,7 +202,7 @@ export const NetworkCore = {
     startIsolationTimer(context) {
         if (State.fallbackTimer) clearTimeout(State.fallbackTimer);
 
-        const health = context._getNetworkHealthScore();
+        const health = NetworkSharding.getNetworkHealthScore();
         const baseDelay = P2P_ISOLATION_TIMEOUT_MS;
         const elasticDelay = baseDelay + (health * 300);
 
@@ -224,18 +220,7 @@ export const NetworkCore = {
     },
 
     /**
-     * Inicializa a estratégia via Supabase Realtime (Trystero).
-     */
-    async initSupabaseFallback(context, url, key) {
-        try {
-            const r = TrysteroAdapter.joinRoom('supabase', { supabaseUrl: url, supabaseKey: key });
-            this._setupRoom(context, r, 'supabase');
-        } catch (e) { }
-    },
-
-    /**
-     * Configura os handlers de uma sala (Nostr, Torrent ou Bridge).
-     * @private
+     * Configura os handlers de uma sala.
      */
     _setupRoom(context, r, type) {
         if (type === 'primary') State.setRoom(r);
@@ -271,7 +256,7 @@ export const NetworkCore = {
         s.vote[type] = sendVote;
         s.syncReq[type] = sendSyncReq;
         s.syncRes[type] = sendSyncRes;
-        s.identity[type] = sendNick; //nick_sync mapping
+        s.identity[type] = sendNick;
         s.propCancel[type] = sendProposalCancel;
         s.fpAnnounce[type] = sendAnnounce;
         s.fpReqDelta[type] = sendRequestDelta;
@@ -285,32 +270,12 @@ export const NetworkCore = {
 
         State.setSenders(s);
 
-        // Handlers Customizados em NetworkService
-        context.announceRoot = (root) => {
-            if (State.room && s.fpAnnounce.primary) s.fpAnnounce.primary({ root });
-            if (State.roomTorrent && s.fpAnnounce.torrent) s.fpAnnounce.torrent({ root });
-            if (State.roomBridge && s.fpAnnounce.bridge) s.fpAnnounce.bridge({ root });
-        };
+        // Handlers de Recebimento
+        receiveNick((payload, peerId) => NetworkPeers.handleIdentity(context, payload, peerId, type));
 
-        context.requestSync = (payload) => {
-            if (State.room && s.syncReq.primary) s.syncReq.primary(payload);
-            if (State.roomTorrent && s.syncReq.torrent) s.syncReq.torrent(payload);
-            if (State.roomBridge && s.syncReq.bridge) s.syncReq.bridge(payload);
-        };
-
-        context.sendSyncData = (data, targetId) => {
-            if (!State.peersMap[targetId]) return;
-            const peer = State.peersMap[targetId];
-            const targetKey = peer.roomType === 'primary' ? 'primary' : (peer.roomType === 'torrent' ? 'torrent' : 'bridge');
-            if (State.room && targetKey === 'primary' && s.syncRes.primary) try { s.syncRes.primary(data, targetId); } catch (e) { }
-            if (State.roomTorrent && targetKey === 'torrent' && s.syncRes.torrent) try { s.syncRes.torrent(data, targetId); } catch (e) { }
-            if (State.roomBridge && targetKey === 'bridge' && s.syncRes.bridge) try { s.syncRes.bridge(data, targetId); } catch (e) { }
-        };
-
-        // Listeners de Recebimento
         receiveProposal((data, peerId) => {
-            if (!context._isMessageNew(data)) return;
-            if (context._checkRateLimit(peerId)) return;
+            if (!NetworkMessaging._isMessageNew(data)) return;
+            if (NetworkResilience.checkRateLimit(context, peerId)) return;
             const payloadSize = JSON.stringify(data).length;
             if (payloadSize > P2P_PROPOSAL_LIMIT_BYTES) return;
 
@@ -319,33 +284,33 @@ export const NetworkCore = {
             } else if (type === 'primary' && State.roomBridge) {
                 if (s.proposal.bridge) s.proposal.bridge(data);
             }
-            context._forwardGossip('proposal', data);
+            NetworkMessaging._forwardGossip(context, 'proposal', data);
             State.onProposalReceived(data, peerId);
 
             if (data.type === 'shard_presence' && data.roomId) {
-                if (context._onPeerJoin) context._onPeerJoin(data.peerId, data.roomId);
+                NetworkPeers.onPeerJoin(context, data.peerId, data.roomId, s.identity[type]);
             }
         });
 
         receiveVote((data, peerId) => {
-            if (!context._isMessageNew(data)) return;
-            if (context._checkRateLimit(peerId)) return;
+            if (!NetworkMessaging._isMessageNew(data)) return;
+            if (NetworkResilience.checkRateLimit(context, peerId)) return;
             if (type === 'bridge' && State.room) {
                 if (s.vote.primary) s.vote.primary(data);
             } else if (type === 'primary' && State.roomBridge) {
                 if (s.vote.bridge) s.vote.bridge(data);
             }
-            context._forwardGossip('vote', data);
+            NetworkMessaging._forwardGossip(context, 'vote', data);
             State.onVoteReceived(data, peerId);
         });
 
         receiveSyncReq((data, peerId) => {
-            if (context._checkRateLimit(peerId)) return;
+            if (NetworkResilience.checkRateLimit(context, peerId)) return;
             State.onSyncRequest(data, peerId);
         });
 
         receiveSyncRes((data, peerId) => {
-            if (context._checkRateLimit(peerId)) return;
+            if (NetworkResilience.checkRateLimit(context, peerId)) return;
             State.onSyncResponse(data, peerId);
         });
 
@@ -353,25 +318,9 @@ export const NetworkCore = {
             if (State.onProposalCancelReceived) State.onProposalCancelReceived(data, peerId);
         });
 
-        receiveAlert((data, peerId) => {
-            if (!context._isMessageNew(data)) return;
-            QuarantineService.processAlert(data, peerId, State.selfId, context.broadcastAnomaly.bind(context));
-            if (data.targetPeerId !== State.selfId) context._forwardGossip('alert', data);
-        });
+        receiveAlert((data, peerId) => NetworkResilience.processAlert(context, data, peerId));
 
-        receiveVerify(async (data, peerId) => {
-            const { docId } = data;
-            try {
-                const { FireproofService } = await import('../FireproofService.js');
-                const { IntegridadeService } = await import('../IntegridadeService.js');
-                const doc = await FireproofService.db.get(docId);
-                const val = await IntegridadeService.validarSyncDoc(doc);
-                context.sendValidationResult(peerId, { 
-                    docId, isValid: val.valido, reason: val.motivo,
-                    isSupernode: DeviceUtils.getDeviceTier() >= 2 
-                });
-            } catch (e) { }
-        });
+        receiveVerify((data, peerId) => NetworkResilience.auditDocument(context, data, peerId));
 
         receiveVerifyRes((data, peerId) => {
             import('../IntegridadeService.js').then(m => {
@@ -383,70 +332,8 @@ export const NetworkCore = {
             if (data.action === 'merge_suggested' && State.activeShard) {
                 const peer = State.peersMap[peerId];
                 if (peer && peer.isSupernode) {
-                    context._handleShardingDecision({ recommendation: 'merge', supernodeCount: 0 }); 
+                    NetworkSharding.handleShardingDecision(context, { recommendation: 'merge', supernodeCount: 0 }); 
                 }
-            }
-        });
-
-        receiveNick((payload, peerId) => {
-            const localTier = DeviceUtils.getDeviceTier();
-            const supernodeCount = Object.values(State.peersMap).filter(p => p.isSupernode).length;
-
-            if (localTier === 1 && State.peerCount >= P2P_MAX_CONNECTIONS_MOBILE) {
-                const isRemoteSupernode = payload?.isSupernode || (payload?.hardware?.tier >= 2);
-                if (isRemoteSupernode) {
-                    const weakPeerId = Object.keys(State.peersMap).find(id => !State.peersMap[id].isSupernode);
-                    if (weakPeerId) {
-                        delete State.peersMap[weakPeerId];
-                    }
-                } else if (supernodeCount > 0) {
-                    return;
-                }
-            }
-
-            if (typeof payload === 'string') {
-                State.peersMap[peerId] = { ...State.peersMap[peerId], peerId, nick: payload, roomType: type };
-            } else {
-                const { nick, usuarioId, isSupernode, emoji, hardware } = payload;
-                State.peersMap[peerId] = {
-                    ...State.peersMap[peerId],
-                    peerId, nick, usuarioId,
-                    isSupernode: isSupernode || (hardware?.tier >= 2),
-                    emoji, hardware: hardware || null, roomType: type
-                };
-            }
-            context.updatePeerCountUI(Object.keys(State.peersMap).length);
-            const peer = State.peersMap[peerId];
-            context._salvarPeersRecentes(peer.nick, peerId, peer.usuarioId);
-            context._evaluateNetworkDensity();
-
-            const activePeers = Object.keys(State.peersMap).length + 1;
-            if (activePeers >= 3) {
-                QuarantineService.retryPendingSyncs(activePeers, async (data, pid) => {
-                    if (typeof data === 'object' && !(data instanceof Uint8Array) && !(data instanceof ArrayBuffer)) {
-                        const { VotacaoService } = await import('../VotacaoService.js');
-                        VotacaoService.processarSincronizacao(data, pid);
-                    } else if (data instanceof Uint8Array || data instanceof ArrayBuffer) {
-                        const { FireproofService } = await import('../FireproofService.js');
-                        FireproofService.importFromCAR(data, pid).catch(e => { });
-                    }
-                });
-            }
-
-            const isNostrWinning = (type === 'primary');
-            context.updateTimeline(type === 'primary' ? 'nostr' : 'torrent', 'connected', `Identidade: ${peer.nick}`);
-
-            if (peer.isSupernode) {
-                if (isNostrWinning && State.roomTorrent) {
-                    try { State.roomTorrent.leave(); } catch (e) { } State.setRoomTorrent(null);
-                    context.updateTimeline('torrent', 'idle', 'Abatido (Supernode no Nostr)');
-                } else if (!isNostrWinning && State.room) {
-                    try { State.room.leave(); } catch (e) { } State.setRoom(null);
-                    context.updateTimeline('nostr', 'idle', 'Abatido (Supernode no Torrent)');
-                }
-            } else if (isNostrWinning && State.roomTorrent) {
-                try { State.roomTorrent.leave(); } catch (e) { } State.setRoomTorrent(null);
-                context.updateTimeline('torrent', 'idle', 'Tracker desligado');
             }
         });
 
@@ -492,45 +379,9 @@ export const NetworkCore = {
             }
         });
 
-        receiveP2PSignal((payload, peerId) => {
-            const { targetId, signal, roomId } = payload;
-            if (targetId === State.selfId) {
-                if (context._onP2PSignal) context._onP2PSignal(signal, peerId, roomId);
-            } else if (State.room && State.roomBridge && DeviceUtils.getDeviceTier() >= 3) {
-                if (type === 'bridge' && s.p2pSignal.primary) s.p2pSignal.primary(payload, targetId);
-                else if (type === 'primary' && s.p2pSignal.bridge) s.p2pSignal.bridge(payload, targetId);
-            }
-        });
+        receiveP2PSignal((payload, peerId) => NetworkResilience.handleP2PSignal(context, payload, peerId, type, s));
 
-        r.onPeerJoin((peerId) => {
-            const tier = DeviceUtils.getDeviceTier();
-            const limit = tier === 1 ? P2P_MAX_CONNECTIONS_MOBILE : (tier === 2 ? P2P_MAX_CONNECTIONS_DESKTOP : 999);
-            State.peersMap[peerId] = State.peersMap[peerId] || { peerId, nick: '...', isSupernode: false };
-            context.updatePeerCountUI(Object.keys(State.peersMap).length);
-            const sendMyIdentity = async () => {
-                const hardware = await DeviceUtils.getHardwareScore();
-                const meuNick = localStorage.getItem('userDisplayName') || 'Anon';
-                const meuUsuarioId = localStorage.getItem('usuarioId') || null;
-                const meuEmoji = localStorage.getItem('userEmoji') || '👤';
-                sendNick({
-                    nick: meuNick, usuarioId: meuUsuarioId,
-                    isSupernode: hardware.tier >= 2,
-                    emoji: meuEmoji, hardware: hardware
-                }, peerId);
-            };
-            sendMyIdentity();
-            import('../FireproofService.js').then(async m => {
-                const root = await m.FireproofService.getRootCID();
-                if (root) context.announceRoot(root);
-            });
-        });
-
-        r.onPeerLeave((peerId) => {
-            delete State.peersMap[peerId];
-            Object.values(State.rootPeersMap).forEach(peerSet => peerSet.delete(peerId));
-            context.updatePeerCountUI(Object.keys(State.peersMap).length);
-            context._evaluateNetworkDensity();
-            context._checkFragileNetwork();
-        });
+        r.onPeerJoin((peerId) => NetworkPeers.onPeerJoin(context, peerId, type, s.identity[type]));
+        r.onPeerLeave((peerId) => NetworkPeers.onPeerLeave(context, peerId));
     }
 };

@@ -56,13 +56,13 @@ export const SchemaValidation = {
      * Valida uma Proposta de Votação (P2P).
      */
     isValidProposal(obj) {
-        const required = ['entidade', 'operacao', 'dados', 'autorId'];
+        const required = ['uid', 'entidade', 'operacao', 'dadosNovos', 'criadoPor'];
         if (!this.hasRequired(obj, required)) return false;
 
         const validEntidades = ['instituicoes', 'programas', 'certames', 'etapas', 'vagas'];
         if (!validEntidades.includes(obj.entidade)) return false;
 
-        const validOperacoes = ['criar', 'editar', 'deletar'];
+        const validOperacoes = ['criar', 'editar', 'deletar', 'batch_criar'];
         if (!validOperacoes.includes(obj.operacao)) return false;
 
         return true;
@@ -72,11 +72,11 @@ export const SchemaValidation = {
      * Valida um Voto (P2P).
      */
     isValidVote(obj) {
-        const required = ['votacaoId', 'usuarioId', 'escolha'];
+        const required = ['uid', 'usuarioId', 'voto'];
         if (!this.hasRequired(obj, required)) return false;
 
-        const validEscolhas = ['aprovar', 'rejeitar'];
-        if (!validEscolhas.includes(obj.escolha)) return false;
+        const validEscolhas = ['sim', 'nao'];
+        if (!validEscolhas.includes(obj.voto)) return false;
 
         return true;
     }
