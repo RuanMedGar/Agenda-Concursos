@@ -32,7 +32,7 @@ export const InstanceService = {
             // O navegador liberará o lock automaticamente se o usuário fechar a aba.
             return new Promise((resolve) => {
                 // Fica em loop/espera infinita enquanto a aba estiver ativa.
-                window.addEventListener('unload', () => resolve(), { once: true });
+                window.addEventListener('pagehide', () => resolve(), { once: true });
             });
         });
     },

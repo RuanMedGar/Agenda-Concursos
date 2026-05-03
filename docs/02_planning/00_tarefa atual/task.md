@@ -1,45 +1,48 @@
-# Tarefa Atual: 🏛️ Suporte a Exames Unificados (Arquitetura e Dados)
+# Tarefa Atual: 🛠️ Refatoração Modular do NetworkService.js
 
-**ID da Tarefa**: `task-unified-exams-refactor`  
-* **Status**: 📝 PLANEJAMENTO (Aguardando Início)  
-**Prioridade**: 🔵 ALTA (Arquitetura e UX)
+**ID da Tarefa**: `task-network-service-refactor`  
+* **Status**: 🚧 EM CURSO (Desenvolvimento)  
+**Prioridade**: 🔴 ALTA (Manutenibilidade e Débito Técnico)
 
 ## 📝 Descrição
-Refatorar o modelo de dados de Certames e Vagas para suportar processos seletivos unificados (ENARE, PSU-MG, etc.). A mudança move a obrigatoriedade da Instituição para o nível da Oferta (Vaga) e permite que um Certame tenha múltiplas instituições participantes através de um array.
+Dividir o `NetworkService.js` (atualmente com 1.369 linhas) em módulos menores e focados, seguindo o princípio de responsabilidade única. O objetivo é melhorar a legibilidade e manutenção do motor P2P sem quebrar a compatibilidade com os módulos dependentes.
 
 ## 🛠️ Requisitos
-1.  **Refatoração do Modelo Certame**:
-    - Adicionar `nome` e `isUnificado`.
-    - Migrar `instituicaoId` (string) para `instituicoesIds` (array).
-2.  **Refatoração do Modelo Vagas (Ofertas)**:
-    - Adicionar `instituicaoId` (string, obrigatório) para vincular a vaga a um hospital específico.
-3.  **Atualização de DAOs**:
-    - `CertamesDAO` e `CertameProgramasDAO` atualizados para as novas consultas.
-4.  **Interface de Usuário (UI)**:
-    - Agrupamento de vagas por instituição nos detalhes do certame.
-    - Suporte a nomes de exames na listagem geral.
-    - Atualização dos formulários de criação e edição.
+1.  **Modularização**:
+    - Extrair o estado para `network-state.js`.
+    - Extrair o ciclo de vida para `network-core.js`.
+    - Extrair o gerenciamento de peers para `network-peers.js`.
+    - Extrair o protocolo de mensagens para `network-messaging.js`.
+    - Extrair sharding para `network-sharding.js`.
+    - Extrair resiliência para `network-resilience.js`.
+2.  **API Pública Inalterada**:
+    - O `NetworkService.js` original deve atuar como um wrapper/proxy que re-exporta tudo, garantindo zero quebra de contrato.
+3.  **Verificação Contínua**:
+    - Testar a conexão P2P e o fluxo de mensagens após cada extração.
 
-## 📂 Arquivos Envolvidos
-- `js/db/daos/CertamesDAO.js`
-- `js/db/daos/CertameProgramasDAO.js`
-- `js/pages/CertamesPage.js`
-- `js/components/features/views/CertameDetailView.js`
-- `js/components/features/views/CertameListView.js`
-- `js/components/features/forms/CertameForm.js`
-- `js/components/features/forms/VagasForm.js`
+## 📂 Estrutura de Arquivos (Alvo)
+- `js/db/services/NetworkService.js` (Wrapper)
+- `js/db/services/network/network-state.js`
+- `js/db/services/network/network-core.js`
+- `js/db/services/network/network-peers.js`
+- `js/db/services/network/network-messaging.js`
+- `js/db/services/network/network-sharding.js`
+- `js/db/services/network/network-resilience.js`
 
 ## ✅ Checkpoint de Progresso
-- [/] Definição da Arquitetura e Plano de Implementação.
-- [ ] Criação da Branch de Feature.
-- [ ] Refatoração das Camadas de Dados (DAOs/Schemas).
-- [ ] Implementação do Script de Migração Automática.
-- [ ] Atualização dos Formulários (Certame e Vagas).
-- [ ] Refatoração da UI de Listagem e Detalhes.
-- [ ] Validação e Testes.
+- [x] Criação da branch `refactor/network-service`.
+- [x] Definição da nova estrutura modular.
+- [x] Auditoria do `NetworkService.js` original.
+- [x] Passo 3.1: Criar Módulo de Estado Compartilhado.
+- [ ] Passo 3.2: Extrair Gerenciamento de Salas.
+- [ ] Passo 3.3: Extrair Gerenciamento de Peers.
+- [ ] Passo 3.4: Extrair Protocolo de Mensagens.
+- [ ] Passo 3.5: Extrair Lógica de Sharding.
+- [ ] Passo 3.6: Extrair Resiliência e Segurança.
+- [ ] Passo 3.7: Refatorar Raiz `NetworkService.js`.
 
 ## 📌 Critério de Aceite
-- É possível criar um certame unificado (ex: ENARE) com múltiplas instituições.
-- Ao ofertar vagas, é obrigatório selecionar qual instituição participante está ofertando o programa.
-- Na tela de detalhes, as vagas aparecem agrupadas por hospital.
-- O cronograma suporta etapas vinculadas a apenas uma parte das instituições do certame.
+- O arquivo `NetworkService.js` original foi reduzido a um wrapper de <100 linhas.
+- A comunicação P2P entre abas continua funcionando perfeitamente.
+- Propostas e votos são propagados corretamente na rede.
+- Zero alterações necessárias nos arquivos que importam o `NetworkService`.

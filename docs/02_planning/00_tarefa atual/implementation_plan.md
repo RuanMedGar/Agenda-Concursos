@@ -1,99 +1,43 @@
-# Plano de Implementação: Suporte a Exames Unificados (ENARE, PSU-MG, etc.)
+# Plano de Refatoração: NetworkService.js (1369 linhas)
 
-Este documento descreve a refatoração necessária para permitir que um único Certame (Processo Seletivo) seja compartilhado por múltiplas Instituições, e que uma Instituição participe de múltiplos Certames.
-
-## Contexto e Motivação
-Atualmente, o sistema assume uma relação de 1:1 entre Certame e Instituição. Na realidade, muitos processos são unificados. 
-
-### A Mudança de Lógica
-O sistema atual define uma "Oferta de Vagas" apenas pela combinação de **Certame + Programa**. No entanto, em exames unificados (como o ENARE), um mesmo Programa (ex: Cardiologia) é oferecido por **múltiplas instituições** dentro do mesmo Certame.
-
-Para suportar isso, a "unidade básica" de uma vaga no sistema passará a ser o trio:
-> **(Certame + Programa + Instituição)**
-
-Isso permite que o sistema diferencie, por exemplo, as 5 vagas de Cardiologia do Hospital A das 3 vagas de Cardiologia do Hospital B, mesmo que ambas pertençam ao mesmo edital unificado.
-
-## Mudanças Propostas
-
-### 1. Entidade `Certame` (Processo Seletivo)
-- **Campos Novos**:
-    - `isUnificado`: Boolean.
-    - `nome`: String (ex: "ENARE 2026").
-- **Campos Alterados**:
-    - `instituicoesIds`: Array de Strings (**Obrigatório, mínimo 1**). Lista de todas as instituições que participam deste processo.
-
-### 2. Entidade `CertameProgramas` (Vagas/Ofertas)
-- **Campos Novos**:
-    - `instituicaoId`: **Obrigatório**. Vincula a vaga específica a um hospital/instituição participante.
-
-### 3. Entidade `Etapas` (Cronograma)
-- **Campos Novos**:
-    - `instituicoesParticipantes`: Array de IDs (opcional).
-- **Lógica de Exibição**:
-    - **Comum a todos (Vazio)**: Etapas que valem para todo o certame (ex: Prova Objetiva, Inscrições).
-    - **Específica por Instituição (Com IDs)**: Etapas que pertencem a apenas um ou mais hospitais (ex: Prova Prática específica, Matrícula).
-- **Exemplo**: No ENARE, a "Prova Objetiva" tem o array vazio (Comum a todos), enquanto a "Matrícula no Hospital X" teria o ID do Hospital X no array (Específica).
+## Contexto
+O `NetworkService.js` é o núcleo de rede P2P responsável por gerenciar salas Trystero, sharding, mensagens, resiliência e rastreamento de peers. Atualmente viola o princípio de responsabilidade única, tornando-se difícil de manter. O objetivo é dividi-lo em módulos menores e focados, seguindo a arquitetura modular existente do projeto, com **zero mudanças que quebrem a compatibilidade** com os módulos dependentes (VotacaoService, main.js, etc.).
 
 ---
 
-## Impacto em DAOs e Serviços
+## Nova Estrutura Modular
 
-### `CertamesDAO`
-- Criar índice para busca por `nome`.
-- Atualizar `listarPorInstituicao` para buscar certames onde a instituição esteja presente no array `instituicoesIds` OU possua ofertas vinculadas.
-
-### `CertameProgramasDAO`
-- Adicionar suporte a filtro por `instituicaoId`.
-
-### `IntegridadeService`
-- Atualizar validações de schema para refletir a nova obrigatoriedade de `instituicaoId` nas ofertas.
-
----
-
-## Impacto na Interface (UI)
-
-### 1. Lista de Certames (`CertameListView`)
-- Exibir `nome` do certame em destaque.
-- Adicionar badge "Unificado" quando `isUnificado === true`.
-
-### 2. Detalhes do Certame (`CertameDetailView`)
-- **Visão Geral**: Exibir cronograma **Comum a todos** em destaque no topo.
-- **Seção "Instituições Participantes"**:
-    - Uma lista ou tabela de instituições vinculadas ao certame.
-    - Cada instituição atua como um "contêiner" que agrupa:
-        - Suas **Vagas/Programas**.
-        - Suas **Etapas Específicas** (ex: datas de matrícula daquela unidade).
-
-### 3. Formulários
-- **`CertameForm`**: Incluir campos para `nome` e toggle `isUnificado`.
-- **`VagasForm`**: Adicionar seletor de Instituição ao propor novas vagas.
+```
+js/db/services/
+├── NetworkService.js          # Raiz refatorada: re-exporta a API pública
+├── network/
+│   ├── network-state.js      # Estado mutável compartilhado
+│   ├── network-core.js       # Ciclo de vida das salas, init/stop/reconnect
+│   ├── network-peers.js      # Join/leave de peers, metadados, contagem
+│   ├── network-messaging.js  # Gossip, deduplicação, broadcast de mensagens
+│   └── network-resilience.js # Fallbacks, quarentena, reporte de anomalias
+```
 
 ---
 
-## Plano de Migração
-- Script para preencher o campo `instituicaoId` em todas as `CertameProgramas` existentes usando o `instituicaoId` do certame pai.
+## Status do Progresso
 
-## Próximas Tarefas
+- [x] **Fase 1: Extração de Estado**
+    - [x] Criação de `network-state.js`.
+    - [x] Integração via re-exports no `NetworkService.js`.
+    - [x] Implementação de getters/setters para conformidade com ES6 modules.
+- [ ] **Fase 2: Extração de Core e Ciclo de Vida**
+    - [ ] Mover `init()`, `stop()` e `reconnect()` para `network-core.js`.
+    - [ ] Extrair configuração de canais (`_setupRoom`).
+- [ ] **Fase 3: Gerenciamento de Peers**
+    - [ ] Mover `onPeerJoin` e `onPeerLeave` para `network-peers.js`.
+- [ ] **Fase 4: Protocolo de Mensagens**
+    - [ ] Mover `broadcast*` e `receive*` para `network-messaging.js`.
+- [ ] **Fase 5: Resiliência e Sharding**
+    - [ ] Mover lógica de fallbacks e fragmentação.
 
-### Fase 1: Camada de Dados (DAOs e Schemas)
-- [ ] **Schemas**: Atualizar `schemaValidation.js` com os novos campos (`isUnificado`, `nome`, `instituicoesIds`, `instituicoesParticipantes`).
-- [ ] **DAOs**: 
-    - Atualizar `CertamesDAO` (suporte a array de IDs).
-    - Atualizar `CertameProgramasDAO` (obrigatoriedade de `instituicaoId`).
-    - Atualizar `EtapasDAO` (campo `instituicoesParticipantes`).
-- [ ] **Integridade**: Ajustar `IntegridadeService` para as novas validações.
+---
 
-### Fase 2: Migração de Dados
-- [ ] Criar script de migração para popular `instituicaoId` em ofertas existentes.
-- [ ] Converter o campo `instituicaoId` de certames antigos para o array `instituicoesIds`.
-- [ ] Validar integridade do banco após migração.
-
-### Fase 3: Formulários e Cadastro
-- [ ] **CertameForm**: Adicionar campos de Nome, Unificado e seleção de múltiplos hospitais.
-- [ ] **VagasForm**: Implementar seletor de instituição obrigatório.
-- [ ] **EtapaForm**: Adicionar seletor para marcar etapas como "Específicas por Instituição".
-
-### Fase 4: Interface e Visualização (UX)
-- [ ] **CertameListView**: Atualizar renderização de títulos e inclusão de badges.
-- [ ] **CertameDetailView**: Implementar a estrutura de Blocos Institucionais.
-- [ ] **Filtros**: Ajustar a `CertamesPage` para que a busca por instituição funcione no novo modelo.
+## Verificação e Limpeza
+- Testar P2P abrindo múltiplas instâncias após cada passo.
+- Validar se o `NetworkService.js` final re-exporta corretamente todas as propriedades e métodos para manter compatibilidade retroativa total.
