@@ -764,9 +764,7 @@
 
 /* Related proposals */
 .votacoes-relacionadas-section {
-    margin-top: 2rem;
-    padding-top: 2rem;
-    border-top: 1px dotted var(--border);
+    margin-top: 1.5rem;
 }
 
 .filters-card {

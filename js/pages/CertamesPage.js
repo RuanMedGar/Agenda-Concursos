@@ -24,6 +24,7 @@ import { VotacoesPage } from './VotacoesPage.js';
 import { VotacaoService } from '../db/services/VotacaoService.js';
 import { FireproofService } from '../db/services/FireproofService.js';
 import { EtapaTree } from '../components/features/EtapaTree.js';
+import { VotacaoCard } from '../components/features/VotacaoCard.js';
 import { modal } from '../components/ui/Modal.js';
 import { Toast } from '../components/ui/Toast.js';
 import { StorageService } from '../db/services/StorageService.js';
@@ -69,6 +70,15 @@ export class CertamesPage {
 
         this.renderLock = false;
         this.pendingRender = false;
+
+        // Estado de interface para o detalhamento
+        this.uiDetails = {
+            processInfoCollapsed: false,
+            votacoesCollapsed: false,
+            cronogramaCollapsed: false,
+            perfisCollapsed: false,
+            vagasCollapsed: false
+        };
     }
 
     async mount(container, params = {}) {
@@ -249,6 +259,7 @@ export class CertamesPage {
         if (this.unsubscribe) this.unsubscribe();
         window.removeEventListener('sync-started', this._onSyncStart);
         window.removeEventListener('sync-finished', this._onSyncEnd);
+        this.votacoesRenderer.pararTimers();
     }
 
     async refresh() {
@@ -425,8 +436,9 @@ export class CertamesPage {
             perfisUsuario: this._perfisAtuais,
             vagaAtiva: this._vagaAtiva,
             programas: this.programas,
-            votacoesHtml: this.renderVotacoesRelacionadas(certame.id),
+            votacoesHtml: this.renderVotacoesRelacionadas(certame.id, this.uiDetails.votacoesCollapsed),
             filtrosCronograma: this.filtrosCronograma,
+            uiDetails: this.uiDetails,
             etapasConcluidasGlobal: this.etapasConcluidasGlobal,
             etapasFiltradas: EtapaTree.filter(etapasTree, {
                 ...this.filtrosCronograma,
@@ -441,6 +453,7 @@ export class CertamesPage {
         });
 
         this.bindDetailEvents(certame.id);
+        this.votacoesRenderer.iniciarTimers();
     }
 
     bindEvents() {
@@ -602,22 +615,36 @@ export class CertamesPage {
             tree.bindEvents(treeContainer);
         }
 
-        // Botoes de voto nas propostas integradas
-        document.querySelectorAll('.btn-votar-sim, .btn-votar-nao').forEach(btn => {
-            btn.addEventListener('click', async (e) => {
-                const card = e.target.closest('.card');
-                const votacaoId = card.dataset.id;
-                const voto = btn.dataset.voto;
-                try {
-                    const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
-                    await VotacaoService.votar(votacaoId, usuarioId, voto);
-                    Toast.success(`Voto por "${voto.toUpperCase()}" computado com sucesso!`);
-                    await this._carregarDados();
-                    this.renderCertameDetails(certameId);
-                } catch (error) {
-                    Toast.error(error.message);
-                }
-            });
+        // Botoes de voto nas propostas integradas (Reutilizando logica centralizada)
+        this.votacoesRenderer.bindVotacaoCardEvents(this.container, async () => {
+            await this._carregarDados();
+            this.renderCertameDetails(certameId);
+        });
+
+        // Toggles de colapso
+        document.getElementById('btn-toggle-process-info')?.addEventListener('click', () => {
+            this.uiDetails.processInfoCollapsed = !this.uiDetails.processInfoCollapsed;
+            this.renderCertameDetails(certameId);
+        });
+
+        document.getElementById('btn-toggle-votacoes')?.addEventListener('click', () => {
+            this.uiDetails.votacoesCollapsed = !this.uiDetails.votacoesCollapsed;
+            this.renderCertameDetails(certameId);
+        });
+
+        document.getElementById('btn-toggle-cronograma')?.addEventListener('click', () => {
+            this.uiDetails.cronogramaCollapsed = !this.uiDetails.cronogramaCollapsed;
+            this.renderCertameDetails(certameId);
+        });
+
+        document.getElementById('btn-toggle-perfis')?.addEventListener('click', () => {
+            this.uiDetails.perfisCollapsed = !this.uiDetails.perfisCollapsed;
+            this.renderCertameDetails(certameId);
+        });
+
+        document.getElementById('btn-toggle-vagas')?.addEventListener('click', () => {
+            this.uiDetails.vagasCollapsed = !this.uiDetails.vagasCollapsed;
+            this.renderCertameDetails(certameId);
         });
 
         PageUtils.bindKebabEvents();
@@ -715,9 +742,10 @@ export class CertamesPage {
     /**
      * Renderiza o secao de propostas de mudanca vinculadas a este certame.
      * @param {string} certameId 
+     * @param {boolean} collapsed
      * @returns {string} Fragmento HTML
      */
-    renderVotacoesRelacionadas(certameId) {
+    renderVotacoesRelacionadas(certameId, collapsed = false) {
         if (!this.votacoesPendentes) return '';
 
         const relacionadas = this.votacoesPendentes.filter(v =>
@@ -727,17 +755,24 @@ export class CertamesPage {
         if (relacionadas.length === 0) return '';
 
         return `
-            <div class="votacoes-relacionadas-section" >
-                <div class="section-title flex items-center gap-2 mb-4">
-                    <span class="text-xl">🗳️</span>
-                    <div>
-                        <h2 class="text-lg font-bold">Propostas de Mudança</h2>
-                        <p class="text-xs text-muted">Ajustes sugeridos para este certame.</p>
+            <div class="card votacoes-relacionadas-section" >
+                <div class="card-header flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">🗳️</span>
+                        <div>
+                            <h3 class="card-title m-0 text-lg font-bold">Propostas de Mudança</h3>
+                            <p class="text-xs text-muted m-0">Ajustes sugeridos para este certame.</p>
+                        </div>
                     </div>
+                    <button id="btn-toggle-votacoes" class="btn btn-icon btn-sm btn-outline" style="padding: 0.25rem 0.5rem; display: flex; align-items: center; justify-content: center; min-width: 32px; height: 32px;" title="${collapsed ? 'Expandir' : 'Colapsar'}">
+                        <i class="ph ph-caret-${collapsed ? 'down' : 'up'}"></i>
+                    </button>
                 </div>
-                <div class="space-y-4">
-                    ${relacionadas.map(v => this.votacoesRenderer.renderVotacaoCard(v)).join('')}
-                </div>
+                ${collapsed ? '' : `
+                    <div class="p-4 space-y-4">
+                        ${relacionadas.map(v => new VotacaoCard(this.votacoesRenderer).render(v)).join('')}
+                    </div>
+                `}
             </div>
             `;
     }
