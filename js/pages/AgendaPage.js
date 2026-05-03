@@ -487,6 +487,9 @@ export class AgendaPage {
             this.abaAtiva = novaAba;
             this.render(this.container);
         });
+
+        // Centraliza a aba ativa no scroll horizontal
+        PageUtils.scrollActiveTabIntoView(this.container);
     }
 
 

@@ -45,7 +45,7 @@ export class VotacoesPage {
 
         /** @type {boolean} Flag para sincronização ativa P2P. */
         this._isSyncing = false;
-        
+
         /** @type {boolean} Flag que indica se a primeira carga de dados foi concluída */
         this._dadosCarregados = false;
     }
@@ -172,7 +172,7 @@ export class VotacoesPage {
             if (!d.id) d.id = d._id;
             return d;
         });
-        
+
         this._dadosCarregados = true;
     }
 
@@ -544,6 +544,9 @@ export class VotacoesPage {
             this.render(this.container);
             this.bindEvents();
         });
+
+        // Centraliza a aba ativa no scroll horizontal
+        PageUtils.scrollActiveTabIntoView(this.container);
     }
 
     /**

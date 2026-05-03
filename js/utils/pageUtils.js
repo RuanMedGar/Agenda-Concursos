@@ -368,6 +368,32 @@ export const PageUtils = {
                 }
             }
         }, { passive: true });
+    },
+
+    /**
+     * Rola horizontalmente o container de abas para centralizar a aba ativa na tela.
+     * @param {HTMLElement} container - O elemento principal que contém as abas
+     */
+    scrollActiveTabIntoView(container) {
+        if (!container) return;
+        
+        // Timeout para garantir que o DOM já foi pintado e que os tamanhos reais estão disponíveis
+        setTimeout(() => {
+            const tabsContainer = container.querySelector('.tabs');
+            const activeTab = container.querySelector('.tabs .tab.active');
+            
+            if (tabsContainer && activeTab) {
+                // Calcula a posição do centro da aba em relação ao container de abas
+                const containerCenter = tabsContainer.clientWidth / 2;
+                const tabCenter = activeTab.offsetLeft + (activeTab.clientWidth / 2);
+                
+                // Define o scroll para que o centro da aba fique no centro do container
+                tabsContainer.scrollTo({
+                    left: tabCenter - containerCenter,
+                    behavior: 'smooth'
+                });
+            }
+        }, 50); // Timeout leve para garantir cálculo correto
     }
 };
 
