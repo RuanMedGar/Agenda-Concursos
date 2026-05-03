@@ -131,7 +131,6 @@ export class InstituicaoDetailView {
                         </h1>
                         <div class="text-muted text-sm mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
                             <span class="flex items-center gap-1"><i class="ph ph-map-pin"></i> ${PageUtils.escapeHtml(localizacao)}</span>
-                            ${instituicao.esfera ? `<span class="flex items-center gap-1 capitalize"><i class="ph ph-bank"></i> ${PageUtils.escapeHtml(instituicao.esfera)}</span>` : ''}
                             ${instituicao.site ? `<span class="flex items-center gap-1"><i class="ph ph-globe"></i> <a href="${PageUtils.escapeHtml(instituicao.site)}" target="_blank" class="text-primary hover:underline font-medium">Site Oficial</a></span>` : ''}
                         </div>
                     </div>

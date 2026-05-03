@@ -763,11 +763,11 @@ export const VotacaoService = {
                 let instId = inst.id || inst.matchedId || inst.bancoId;
                 if (inst.isNovo || !instId) {
                     instId = instId || ((typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substring(2, 5));
+                    const sigla = inst.sigla || '';
                     await InstituicoesDAO.criar({
                         id: instId,
                         nome: inst.nome || 'Instituição Não Identificada',
-                        sigla: inst.sigla || 'UNKN',
-                        esfera: 'estadual'
+                        sigla: sigla
                     });
                 }
                 instituicoesIds.push(instId);
