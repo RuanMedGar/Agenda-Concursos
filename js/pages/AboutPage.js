@@ -142,8 +142,8 @@ export class AboutPage {
                     </button>
                     
                     <div class="mt-4 flex flex-col items-center justify-center gap-1 text-xs text-muted opacity-80">
-                        <p>Software licenciado sob <a href="https://polyformproject.org/licenses/strict/1.0.0" target="_blank" class="hover:text-primary transition-colors underline decoration-dashed underline-offset-2">PolyForm Strict 1.0.0</a></p>
                         <p>Conteúdo textual licenciado sob <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br" target="_blank" class="hover:text-primary transition-colors underline decoration-dashed underline-offset-2">CC-BY-NC-SA 4.0</a></p>
+                        <p>Software licenciado sob <a href="https://polyformproject.org/licenses/strict/1.0.0" target="_blank" class="hover:text-primary transition-colors underline decoration-dashed underline-offset-2">PolyForm Strict 1.0.0</a></p>
                         <p>Banco de dados licenciado sob <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" class="hover:text-primary transition-colors underline decoration-dashed underline-offset-2">ODbL 1.0</a></p>
                     </div>
                 </div>
