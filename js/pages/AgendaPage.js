@@ -94,6 +94,9 @@ export class AgendaPage {
             return;
         }
 
+        const existingTabs = container.querySelector('.tabs');
+        const prevScrollLeft = existingTabs ? existingTabs.scrollLeft : 0;
+
         const grupos = this._processarDadosPorCertame();
 
         container.innerHTML = `
@@ -131,6 +134,10 @@ export class AgendaPage {
             </div>
         `;
 
+        const newTabs = container.querySelector('.tabs');
+        if (newTabs && prevScrollLeft > 0) {
+            newTabs.scrollLeft = prevScrollLeft;
+        }
 
         this.bindEvents();
     }

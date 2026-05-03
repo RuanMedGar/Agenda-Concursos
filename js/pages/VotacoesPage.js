@@ -261,6 +261,9 @@ export class VotacoesPage {
     }
 
     render(container) {
+        const existingTabs = container.querySelector('.tabs');
+        const prevScrollLeft = existingTabs ? existingTabs.scrollLeft : 0;
+
         const usuarioId = localStorage.getItem('usuarioId') || 'Visitante';
         const horaAtual = new Date().getTime();
         const SEIS_HORAS_MS = 6 * 60 * 60 * 1000;
@@ -457,6 +460,11 @@ export class VotacoesPage {
 
             ${contentHTML}
         `;
+
+        const newTabs = container.querySelector('.tabs');
+        if (newTabs && prevScrollLeft > 0) {
+            newTabs.scrollLeft = prevScrollLeft;
+        }
     }
 
     /**
