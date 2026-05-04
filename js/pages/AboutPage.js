@@ -80,7 +80,7 @@ export class AboutPage {
                         A <strong>Agenda Residência</strong> é uma ferramenta <strong>descentralizada e colaborativa</strong> projetada para reunir informações sobre os processos seletivos de residência médica no Brasil em um único lugar e <strong>encerrar o edital-hell</strong>. 🛡️
                     </p>
                     <p>
-                        Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong> e a sincronização ocorre conforme você se conecta com outros usuários. Quanto mais gente online, mais os dados estarão seguros e disponíveis para todos. 🌐
+                        Diferente de sistemas tradicionais, os <strong>dados residem nos navegadores dos usuários</strong> e a sincronização ocorre conforme a gente se conecta. Quanto mais gente online, mais os dados estarão seguros e disponíveis para todos. 🌐
                     </p>
                 </section>
 
