@@ -5,13 +5,15 @@ import { UIStates } from '../../../utils/uiStates.js';
 import { VotacaoService } from '../../../db/services/VotacaoService.js';
 import { modal } from '../../ui/Modal.js';
 import { Toast } from '../../ui/Toast.js';
+import { SearchableSelect } from '../../ui/SearchableSelect.js';
 
 /**
  * @class InstituicaoDetailView
  * @description View de detalhes para uma Instituição, exibindo certames vinculados e gerenciamento bidirecional.
  */
 export class InstituicaoDetailView {
-    constructor() {
+    constructor(parent = null) {
+        this.parent = parent;
         this.container = null;
         this.instituicaoId = null;
         this.instituicao = null;
@@ -28,7 +30,6 @@ export class InstituicaoDetailView {
         }
 
         this.renderSkeleton();
-
         try {
             await this.loadData();
             this.render();
@@ -74,7 +75,7 @@ export class InstituicaoDetailView {
                 title: 'Nenhum Processo Seletivo',
                 message: 'Esta instituição ainda não possui certames ou editais vinculados na plataforma.',
                 icon: 'ph ph-file-text',
-                cta: '<button class="btn btn-primary btn-sm" id="btn-novo-certame">+ Adicionar Certame</button>'
+                cta: '<button class="btn btn-primary btn-sm" id="btn-vincular-certame">+ Vincular Certame</button>'
             });
         } else {
             certamesHtml = `
@@ -134,9 +135,9 @@ export class InstituicaoDetailView {
                         </button>
                         <div class="kebab-menu">
                             <button class="kebab-trigger text-2xl px-2">⋮</button>
-                            <div class="kebab-content">
-                                <button class="kebab-item btn-editar-inst">✏️ Editar Instituição</button>
-                                <button class="kebab-item text-danger btn-excluir-inst">🗑️ Excluir Instituição</button>
+                            <div class="kebab-content horizontal">
+                                <button class="kebab-item btn-editar-inst" title="Editar Instituição">✏️</button>
+                                <button class="kebab-item text-danger btn-excluir-inst" title="Excluir Instituição">🗑️</button>
                             </div>
                         </div>
                     </div>
@@ -147,7 +148,7 @@ export class InstituicaoDetailView {
                 <h2 class="text-lg font-bold m-0 flex items-center gap-2">
                     <i class="ph ph-file-text text-primary"></i> Processos Seletivos (${certames.length})
                 </h2>
-                ${certames.length > 0 ? `<button class="btn btn-primary btn-sm flex items-center gap-1" id="btn-novo-certame-topo"><i class="ph ph-plus"></i> Novo Processo</button>` : ''}
+                ${certames.length > 0 ? `<button class="btn btn-primary btn-sm flex items-center gap-1" id="btn-vincular-certame-topo"><i class="ph ph-link"></i> Vincular Processo</button>` : ''}
             </div>
 
             ${certamesHtml}
@@ -155,10 +156,13 @@ export class InstituicaoDetailView {
     }
 
     bindEvents() {
-        const btnNovoCertame = this.container.querySelector('#btn-novo-certame') || this.container.querySelector('#btn-novo-certame-topo');
-        if (btnNovoCertame) {
-            btnNovoCertame.addEventListener('click', () => {
-                this.abrirModalNovoCertame();
+        // Ativa menus de 3 pontinhos
+        PageUtils.bindKebabEvents(this.container);
+
+        const btnVincular = this.container.querySelector('#btn-vincular-certame') || this.container.querySelector('#btn-vincular-certame-topo');
+        if (btnVincular) {
+            btnVincular.addEventListener('click', () => {
+                this.abrirModalVincularCertame();
             });
         }
 
@@ -172,12 +176,20 @@ export class InstituicaoDetailView {
 
         const btnEditar = this.container.querySelector('.btn-editar-inst');
         if (btnEditar) {
-            btnEditar.addEventListener('click', () => this.editarInstituicao());
+            btnEditar.addEventListener('click', () => {
+                if (this.parent) {
+                    this.parent.abrirModalEdicao(this.instituicaoId, this.instituicao);
+                }
+            });
         }
 
         const btnExcluir = this.container.querySelector('.btn-excluir-inst');
         if (btnExcluir) {
-            btnExcluir.addEventListener('click', () => this.excluirInstituicao());
+            btnExcluir.addEventListener('click', () => {
+                if (this.parent) {
+                    this.parent.proporExclusao(this.instituicaoId);
+                }
+            });
         }
 
         const btnShare = this.container.querySelector('.btn-share-inst');
@@ -193,86 +205,154 @@ export class InstituicaoDetailView {
         }
     }
 
-    async abrirModalNovoCertame() {
+    /**
+     * Abre um modal para selecionar um certame existente e vinculá-lo a esta instituição.
+     */
+    async abrirModalVincularCertame() {
         try {
-            const todasInsts = await InstituicoesDAO.listarTodas();
-            const module = await import('../forms/CertameForm.js');
-            const { CertameForm } = module;
+            const todosCertames = await CertamesDAO.listarTodos();
             
-            // Abre o modal nativo passando a lista de autocomplete
-            CertameForm.openCreate(todasInsts);
+            // Filtra certames que já estão vinculados a esta instituição
+            const disponiveis = todosCertames.filter(c => {
+                const vinculadoPorId = c.instituicaoId === this.instituicaoId;
+                const vinculadoPorArray = c.instituicoesIds && c.instituicoesIds.includes(this.instituicaoId);
+                return !vinculadoPorId && !vinculadoPorArray;
+            });
 
-            // Aguarda o modal renderizar e utiliza o método nativo do formulário para adicionar a tag
-            setTimeout(() => {
-                if (this.instituicao) {
-                    CertameForm._addInstituicaoTag(this.instituicao);
+            if (disponiveis.length === 0) {
+                Toast.info('Não há novos certames disponíveis para vinculação.');
+                return;
+            }
+
+            const footer = `
+                <button class="btn btn-secondary" id="vincular-cancelar">Cancelar</button>
+                <button class="btn btn-primary" id="btn-confirmar-vinculo">Propor Vinculação</button>
+            `;
+
+            modal.open('Vincular Processo Seletivo', `
+                <p class="text-muted mb-4" style="font-size: 0.9rem;">Busque e selecione um processo seletivo existente para vincular à <strong>${PageUtils.escapeHtml(this.instituicao.nome)}</strong>.</p>
+                
+                <div class="form-group">
+                    <label class="form-label">Selecionar Processo Seletivo</label>
+                    <div id="searchable-certame-container"></div>
+                </div>
+
+                <div class="form-group mt-4 pt-3 border-t border-white/10">
+                    <label class="form-label">Justificativa <span class="text-danger">*</span></label>
+                    <textarea id="justificativa-vincular" class="form-textarea" placeholder="Explique por que esta instituição participa deste processo..." required maxlength="140" style="min-height: 80px;"></textarea>
+                </div>
+            `, footer, {
+                '#vincular-cancelar': () => modal.close(),
+                '#btn-confirmar-vinculo': () => this.confirmarVinculacao()
+            });
+
+            // Inicializa o componente de busca com labels enriquecidos (Nome + Sigla + Processo)
+            const todasInsts = await InstituicoesDAO.listarTodas();
+            const instMap = {};
+            todasInsts.forEach(i => {
+                instMap[i.id] = { nome: i.nome, sigla: i.sigla };
+            });
+
+            const searchContainer = document.getElementById('searchable-certame-container');
+            const options = disponiveis.map(c => {
+                const info = instMap[c.instituicaoId] || { nome: '', sigla: '' };
+                const partes = [];
+                if (c.nome) partes.push(c.nome);
+                if (info.nome) partes.push(info.nome);
+                if (info.sigla) partes.push(info.sigla);
+                if (partes.length === 0) partes.push('Edital');
+
+                return {
+                    id: c.id,
+                    label: `${partes.join(' - ')} (${c.ano}.${c.semestre})${c.isUnificado ? ' [Unificado]' : ''}`
+                };
+            });
+
+            console.log('[InstituicaoDetailView] Opções disponíveis para vinculação:', options);
+
+            new SearchableSelect(searchContainer, {
+                options,
+                multiple: false,
+                placeholder: 'Busque por nome, sigla ou ano...',
+                name: 'certame_vincular',
+                emptyMessage: 'Nenhum edital disponível encontrado para este termo...',
+                onChange: (selectedIds) => {
+                    this._certameSelecionadoId = selectedIds[0] || null;
                 }
+            });
+
+            setTimeout(() => {
+                searchContainer.querySelector('input')?.focus();
             }, 100);
         } catch (error) {
-            Toast.error('Erro ao abrir formulário: ' + error.message);
+            Toast.error('Erro ao carregar certames: ' + error.message);
         }
     }
 
-    editarInstituicao() {
-        import('../forms/InstituicaoForm.js').then(module => {
-            const { InstituicaoForm } = module;
-            const formObj = new InstituicaoForm(this.instituicao);
-            modal.show({
-                title: 'Editar Instituição',
-                body: formObj.render(),
-                buttons: [
-                    { label: 'Cancelar', className: 'btn-secondary', onClick: () => modal.close() },
-                    { label: 'Propor Alteração', className: 'btn-primary', onClick: () => formObj.submit() }
-                ],
-                onRender: () => formObj.bindEvents()
-            });
-        });
-    }
+    /**
+     * Submete a proposta de vinculação para a rede.
+     */
+    async confirmarVinculacao() {
+        const idCertame = this._certameSelecionadoId;
+        const justificativa = document.getElementById('justificativa-vincular').value;
 
-    excluirInstituicao() {
-        if (this.certames.length > 0) {
-            Toast.error('Atenção: Não é possível excluir uma instituição que possui processos seletivos vinculados. Remova ou desvincule os certames primeiro.');
+        if (!idCertame) {
+            Toast.error('Selecione um processo seletivo na lista acima.');
             return;
         }
 
-        modal.show({
-            title: 'Excluir Instituição',
-            body: `<p>Tem certeza que deseja propor a exclusão de <strong>${PageUtils.escapeHtml(this.instituicao.nome)}</strong>?</p>
-                   <textarea id="justificativa-exclusao" class="form-input mt-4" placeholder="Justifique o motivo da exclusão para os demais pares na rede..." rows="3"></textarea>`,
-            buttons: [
-                { label: 'Cancelar', className: 'btn-secondary', onClick: () => modal.close() },
-                { 
-                    label: 'Propor Exclusão', 
-                    className: 'btn-primary text-danger', 
-                    onClick: async () => {
-                        const justify = document.getElementById('justificativa-exclusao').value;
-                        if (!justify || justify.length < 5) {
-                            Toast.error('Justificativa é obrigatória (mín. 5 caracteres).');
-                            return;
-                        }
-                        try {
-                            const btn = document.querySelector('.modal-footer .btn-primary');
-                            if(btn) btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Enviando...';
+        if (!justificativa || justificativa.length < 5) {
+            Toast.error('Justificativa é obrigatória (mín. 5 caracteres).');
+            return;
+        }
 
-                            await VotacaoService.propor(
-                                'instituicoes',
-                                'deletar',
-                                null,
-                                this.instituicao.id,
-                                localStorage.getItem('usuarioId') || 'Visitante',
-                                justify
-                            );
-                            Toast.success('Proposta de exclusão enviada com sucesso para a rede.');
-                            modal.close();
-                            window.location.hash = '#/instituicoes';
-                        } catch (err) {
-                            Toast.error('Erro ao enviar proposta: ' + err.message);
-                            const btn = document.querySelector('.modal-footer .btn-primary');
-                            if(btn) btn.innerHTML = 'Propor Exclusão';
-                        }
-                    }
-                }
-            ]
-        });
+        const btn = document.getElementById('btn-confirmar-vinculo');
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Enviando...';
+
+        try {
+            const certame = await CertamesDAO.buscarPorId(idCertame);
+            if (!certame) throw new Error('Certame não encontrado no banco.');
+
+            // Prepara a lista atualizada de instituições
+            let instituicoesIds = certame.instituicoesIds ? [...certame.instituicoesIds] : [];
+            
+            // Migra o campo legado se necessário
+            if (certame.instituicaoId && !instituicoesIds.includes(certame.instituicaoId)) {
+                instituicoesIds.push(certame.instituicaoId);
+            }
+            
+            // Adiciona a nova instituição
+            if (!instituicoesIds.includes(this.instituicaoId)) {
+                instituicoesIds.push(this.instituicaoId);
+            }
+
+            // Remove o campo legado instituicaoId se houver múltiplos, ou mantém por compatibilidade
+            // Aqui optamos por manter e usar instituicoesIds como fonte da verdade
+            const dadosNovos = {
+                ...certame,
+                instituicoesIds,
+                updatedAt: new Date().toISOString()
+            };
+
+            await VotacaoService.propor(
+                'certames',
+                'editar',
+                dadosNovos,
+                idCertame,
+                localStorage.getItem('usuarioId') || 'Visitante',
+                justificativa
+            );
+
+            Toast.success('Proposta de vinculação enviada com sucesso para a rede!');
+            modal.close();
+        } catch (error) {
+            Toast.error('Erro ao enviar proposta: ' + error.message);
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
     }
+
+    // Métodos de edição e exclusão agora são delegados ao parent (InstituicoesPage)
 }

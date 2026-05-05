@@ -106,15 +106,20 @@ export class SearchableSelect {
     }
 
     filterDropdown(query) {
-        // Não exibe nada até termos pelo menos 3 caracteres
-        if (query.length < 3) {
+        // Restaurado limite de 3 caracteres por performance
+        if (!query || query.trim().length < 3) {
             this.dropdown.style.display = 'none';
             return;
         }
 
         this.dropdown.style.display = 'block';
+        this.dropdown.style.zIndex = '10001'; // Garante que fique acima do modal
+        this.dropdown.style.color = 'var(--text-main, #333)'; // Garante visibilidade do texto
 
-        const normalize = (str) => (str || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const normalize = (str) => {
+            if (typeof str !== 'string') str = String(str || '');
+            return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        };
         const normQuery = normalize(query);
         const unselected = this.options.filter(opt => !this.selectedIds.includes(opt.id) || !this.multiple);
 

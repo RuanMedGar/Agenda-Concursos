@@ -41,7 +41,7 @@ export class InstituicoesPage {
         if (params.id) {
             import('../components/features/views/InstituicaoDetailView.js').then(async (module) => {
                 const { InstituicaoDetailView } = module;
-                this.detailView = new InstituicaoDetailView();
+                this.detailView = new InstituicaoDetailView(this);
                 await this.detailView.mount(this.container, params);
             });
             return; // Interrompe a execução da lista
@@ -402,8 +402,14 @@ export class InstituicoesPage {
      * Interface: Modal para edicao de instituicao existente.
      * @param {string|number} id 
      */
-    async abrirModalEdicao(id) {
-        const instituicao = this.instituicoes.find(i => i.id === id || i.id == id);
+    async abrirModalEdicao(id, instPreCarregada = null) {
+        let instituicao = instPreCarregada || this.instituicoes.find(i => i.id === id || i.id == id);
+        
+        // Se não estiver na lista (ex: acesso direto via Detalhes), busca no banco
+        if (!instituicao) {
+            instituicao = await InstituicoesDAO.buscarPorId(id);
+        }
+        
         if (!instituicao) return;
 
         modal.open('Editar Instituição', `
