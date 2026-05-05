@@ -42,7 +42,7 @@ Para que sua contribuição seja aprovada rapidamente pela comunidade, siga esta
     *   Use iniciais maiúsculas em nomes próprios.
     *   Siglas devem ser sempre em maiúsculas (ex: USP, ENARE, SUS-SP).
     *   Nomes de especialidades devem ser por extenso (ex: "Clínica Médica" em vez de "CM").
-5.  **Atenção ao Ano e Semestre**: Certifique-se de que o ano de referência do certame é o do **ingresso** do residente ou o ano oficial do edital. Use o padrão `Ano.Semestre` (ex: `2024.1`).
+5.  **Atenção ao Ano e Semestre**: Certifique-se de que o ano de referência do certame é o do **ingresso** do residente ou o ano oficial do edital. Use o padrão `Ano.Semestre` (ex: `2030.1`).
 6.  **Links e URLs**: Ao adicionar sites institucionais, certifique-se de que a URL comece com `https://` e leve diretamente à página da instituição ou do concurso, facilitando a verificação pelos outros usuários.
 7.  **Hierarquia de Etapas**: Ao criar o cronograma, organize as etapas de forma lógica: Inscrições -> Homologação -> Prova Objetiva -> Prova Prática/Análise de Currículo -> Resultado Final.
 8.  **Uso de Siglas de UF**: Sempre utilize a sigla do estado em maiúsculas (SP, RJ, MG, etc.) no campo de localização, facilitando a filtragem por região. **Se o certame for de abrangência nacional (ex: ENARE, ENAMED), deve-se usar BR.**
