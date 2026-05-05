@@ -648,6 +648,17 @@ export class CertamesPage {
             this.renderCertameDetails(certameId);
         });
 
+        // Novos eventos de Vínculo de Hospital (Modelo 1:N)
+        document.getElementById('btn-vincular-hospital')?.addEventListener('click', () => this.abrirModalVinculoHospital(certameId));
+        document.querySelectorAll('.btn-remover-vinculo-hospital').forEach(btn => {
+            btn.addEventListener('click', () => this.removerVinculoHospital(certameId, btn.dataset.id));
+        });
+
+        document.getElementById('btn-toggle-hospitais')?.addEventListener('click', () => {
+            this.uiDetails.hospitaisCollapsed = !this.uiDetails.hospitaisCollapsed;
+            this.renderCertameDetails(certameId);
+        });
+
         PageUtils.bindKebabEvents();
     }
 
@@ -785,5 +796,93 @@ export class CertamesPage {
     }
 
 
+    async abrirModalVinculoHospital(certameId) {
+        try {
+            const { SearchableSelect } = await import('../components/ui/SearchableSelect.js');
+            const { modal } = await import('../components/ui/Modal.js');
+            const { Toast } = await import('../components/ui/Toast.js');
+            const { CertamesDAO } = await import('../db/daos/CertamesDAO.js');
+            
+            const certame = await CertamesDAO.buscarPorId(certameId);
+            if (!certame) throw new Error('Certame não encontrado');
+
+            const vinculados = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
+            const disponiveis = this.instituicoes.filter(i => !vinculados.includes(i.id));
+            
+            const body = `
+                <div class="p-2">
+                    <p class="text-xs text-muted mb-4">Selecione os hospitais que participam deste processo seletivo.</p>
+                    <div id="modal-select-hospital-container" style="min-height: 200px;"></div>
+                </div>
+            `;
+
+            const footer = `
+                <button class="btn btn-secondary" id="btn-vincular-cancelar">Cancelar</button>
+                <button class="btn btn-primary" id="btn-vincular-confirmar">Confirmar Vínculo</button>
+            `;
+
+            modal.open('Vincular Hospitais', body, footer);
+
+            const searchContainer = document.getElementById('modal-select-hospital-container');
+            const select = new SearchableSelect(searchContainer, {
+                options: disponiveis.map(i => ({
+                    id: i.id,
+                    label: `${i.sigla} - ${i.nome}`
+                })),
+                placeholder: 'Pesquisar hospital...',
+                multiple: true
+            });
+
+            document.getElementById('btn-vincular-cancelar')?.addEventListener('click', () => modal.close());
+            document.getElementById('btn-vincular-confirmar')?.addEventListener('click', async () => {
+                const selecionados = select.getValue();
+                if (selecionados.length === 0) {
+                    Toast.warning('Selecione ao menos um hospital.');
+                    return;
+                }
+                
+                const novosIds = [...vinculados, ...selecionados];
+                await CertamesDAO.atualizar(certameId, { 
+                    instituicoesIds: novosIds,
+                    isUnificado: novosIds.length > 1 || certame.isUnificado 
+                });
+                
+                Toast.success(`${selecionados.length} hospital(is) vinculado(s)!`);
+                modal.close();
+                await this._carregarDados();
+                this.renderCertameDetails(certameId);
+            });
+
+        } catch (error) {
+            console.error('[CertamesPage] Erro ao abrir modal:', error);
+            const { Toast } = await import('../components/ui/Toast.js');
+            Toast.error('Não foi possível abrir o modal de vínculo.');
+        }
+    }
+
+    async removerVinculoHospital(certameId, instId) {
+        const { CertamesDAO } = await import('../db/daos/CertamesDAO.js');
+        const { Toast } = await import('../components/ui/Toast.js');
+        
+        const certame = await CertamesDAO.buscarPorId(certameId);
+        const vinculados = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
+        
+        if (vinculados.length <= 1) {
+            Toast.error('Um certame deve ter pelo menos uma instituição vinculada.');
+            return;
+        }
+        
+        if (!confirm('Deseja realmente remover o vínculo deste hospital?')) return;
+
+        const novosIds = vinculados.filter(id => id !== instId);
+        await CertamesDAO.atualizar(certameId, { 
+            instituicoesIds: novosIds,
+            isUnificado: novosIds.length > 1
+        });
+        
+        Toast.success('Vínculo removido.');
+        await this._carregarDados();
+        this.renderCertameDetails(certameId);
+    }
 }
 

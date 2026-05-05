@@ -190,6 +190,87 @@ export const CertameDetailView = {
                     `}
                 </div>
 
+                <!-- Hospitais Participantes (Modelo 1:N) -->
+                <div class="card">
+                    <div class="card-header flex justify-between items-center">
+                        <h3 class="card-title m-0">🏥 Hospitais Participantes</h3>
+                        <div class="flex items-center gap-1">
+                            <span class="badge" style="background: var(--surface-alt); color: var(--text-muted);">${certame.instituicoesIds?.length || 1} vinculados</span>
+                            <button class="btn btn-sm btn-primary ml-1" id="btn-vincular-hospital">+ Vincular</button>
+                            <button class="btn btn-icon btn-sm btn-outline ml-1" id="btn-toggle-hospitais" style="padding: 0.25rem 0.5rem; display: flex; align-items: center; justify-content: center; min-width: 32px; height: 32px;" title="${uiDetails.hospitaisCollapsed ? 'Expandir' : 'Colapsar'}">
+                                <i class="ph ph-caret-${uiDetails.hospitaisCollapsed ? 'down' : 'up'}"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ${uiDetails.hospitaisCollapsed ? '' : `
+                        <div class="p-0">
+                            ${(() => {
+                                const ids = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
+                                if (ids.length === 0) return '<p class="text-muted text-center py-6 text-xs italic">Nenhuma instituição vinculada.</p>';
+                                
+                                const vinculadas = ids.map(id => data.instituicoesMap.get(id)).filter(Boolean);
+
+                                return `
+                                    <!-- Desktop Table -->
+                                    <div class="table-container desktop-only" style="border: none; border-radius: 0;">
+                                        <table class="table" style="font-size: 0.8rem;">
+                                            <thead>
+                                                <tr>
+                                                    <th>Sigla</th>
+                                                    <th>Instituição</th>
+                                                    <th>Localização</th>
+                                                    <th style="width: 80px; text-align: right;">Ações</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${vinculadas.map(inst => `
+                                                    <tr>
+                                                        <td class="font-bold text-primary">${PageUtils.escapeHtml(inst.sigla || '—')}</td>
+                                                        <td>${PageUtils.escapeHtml(inst.nome)}</td>
+                                                        <td class="text-xs text-muted">
+                                                            ${(inst.cidade || inst.uf) ? `${PageUtils.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${PageUtils.escapeHtml(inst.uf || '')}` : '—'}
+                                                        </td>
+                                                        <td style="text-align: right;">
+                                                            <div class="flex justify-end gap-1">
+                                                                <a href="#/instituicoes?id=${inst.id}" class="btn btn-icon btn-sm" title="Ver Detalhes">
+                                                                    <i class="ph ph-eye"></i>
+                                                                </a>
+                                                                <button class="btn btn-icon btn-sm text-danger btn-remover-vinculo-hospital" data-id="${inst.id}" title="Remover Vínculo">
+                                                                    <i class="ph ph-trash"></i>
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                `).join('')}
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- Mobile Cards -->
+                                    <div class="mobile-only p-4 space-y-3">
+                                        ${vinculadas.map(inst => `
+                                            <div class="p-3 bg-white border border-gray-100 rounded-lg shadow-sm relative">
+                                                <div class="flex justify-between items-start mb-2">
+                                                    <span class="badge text-[10px]">${PageUtils.escapeHtml(inst.sigla || 'HOSPITAL')}</span>
+                                                    <div class="flex gap-2">
+                                                        <a href="#/instituicoes?id=${inst.id}" class="text-primary text-lg"><i class="ph ph-eye"></i></a>
+                                                        <button class="text-danger text-lg btn-remover-vinculo-hospital" data-id="${inst.id}"><i class="ph ph-trash"></i></button>
+                                                    </div>
+                                                </div>
+                                                <div class="font-bold text-sm mb-1">${PageUtils.escapeHtml(inst.nome)}</div>
+                                                <div class="text-[10px] text-muted flex items-center gap-1">
+                                                    <i class="ph ph-map-pin"></i>
+                                                    ${(inst.cidade || inst.uf) ? `${PageUtils.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${PageUtils.escapeHtml(inst.uf || '')}` : 'Localização não definida'}
+                                                </div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                `;
+                            })()}
+                        </div>
+                    `}
+                </div>
+
                 <!-- Vagas Ofertadas (Breakdown) -->
                 <div class="card">
                     <div class="card-header flex justify-between items-center">
