@@ -683,17 +683,20 @@ export class CertamesPage {
     async abrirModalCriacaoEtapa(certameId, etapaPaiId = null) {
         const certame = this.certames.find(c => c.id === certameId);
         const perfis = this.perfisPorCertame.get(certameId) || [];
-        const etapas = this.etapasPorCertame.get(certameId) || [];
-        EtapaForm.openCreate(certame, etapaPaiId, perfis, etapas, this.instituicoes);
+        const etapasDoCertame = this.todasEtapasFlat.filter(e => e.certameId === certameId);
+        EtapaForm.openCreate(certame, etapaPaiId, perfis, etapasDoCertame, this.instituicoes);
     }
 
     async abrirModalEdicaoEtapa(certameId, etapaId) {
         const certame = this.certames.find(c => c.id === certameId);
         const perfis = this.perfisPorCertame.get(certameId) || [];
-        const etapas = this.etapasPorCertame.get(certameId) || [];
-        const etapa = etapas.find(e => e.id === etapaId);
+        const etapasDoCertame = this.todasEtapasFlat.filter(e => e.certameId === certameId);
+        const etapa = etapasDoCertame.find(e => (e.id === etapaId || e._id === etapaId));
+        
         if (etapa) {
-            EtapaForm.openEdit(certame, etapa, perfis, etapas, this.instituicoes);
+            EtapaForm.openEdit(certame, etapa, perfis, etapasDoCertame, this.instituicoes);
+        } else {
+            console.warn(`[CertamesPage] Etapa ${etapaId} não encontrada para edição.`);
         }
     }
 

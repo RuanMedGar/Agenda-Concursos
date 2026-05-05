@@ -65,9 +65,9 @@ export class EtapaTree {
                         <div class="kebab-menu etapa-kebab">
                             <button class="kebab-trigger">⋮</button>
                             <div class="kebab-content horizontal">
-                                <button class="kebab-item btn-add-subetapa" data-id="${no.id}" title="Adicionar Subetapa">➕</button>
-                                <button class="kebab-item" data-action="edit" data-id="${no.id}" title="Editar">✏️</button>
-                                <button class="kebab-item text-danger" data-action="delete" data-id="${no.id}" title="Excluir">🗑️</button>
+                                <button class="kebab-item btn-add-subetapa" data-id="${no.id || no._id}" title="Adicionar Subetapa">➕</button>
+                                <button class="kebab-item" data-action="edit" data-id="${no.id || no._id}" title="Editar">✏️</button>
+                                <button class="kebab-item text-danger" data-action="delete" data-id="${no.id || no._id}" title="Excluir">🗑️</button>
                             </div>
                         </div>
                     </div>

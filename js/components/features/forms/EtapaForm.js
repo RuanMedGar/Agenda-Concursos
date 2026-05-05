@@ -87,6 +87,18 @@ export const EtapaForm = {
                         </div>
                     </div>
                 </div>
+                <div class="form-group p-3 bg-white/5 border border-white/10 rounded mb-3">
+                    <label class="form-label mb-2">Perfis Aplicáveis <span class="text-danger">*</span></label>
+                    <div class="space-y-1 mt-2">
+                        <label class="flex items-center gap-2 mb-2 pb-2 border-b border-white/10 p-1 hover:bg-white/5 rounded cursor-pointer">
+                            <input type="checkbox" name="perfil" value="GERAL" id="cb-perfil-geral" checked>
+                            <span class="text-sm font-bold">Comum a todos (Ampla Concorrência)</span>
+                        </label>
+                        <div id="grupo-perfis-especificos" class="space-y-1">
+                            ${this._renderPerfisCheckboxes(perfis, [])}
+                        </div>
+                    </div>
+                </div>
                 <div class="form-group p-3 bg-white/5 border border-white/10 rounded">
                     <label class="form-label mb-2">Hospitais Participantes <span class="text-danger">*</span></label>
                     <div class="space-y-1 mt-2">
@@ -133,6 +145,11 @@ export const EtapaForm = {
      * @param {Array} instituicoes - Lista total de instituições.
      */
     openEdit(certame, etapa, perfis = [], etapasExistentes = [], instituicoes = []) {
+        if (!etapa) {
+            Toast.error('Erro: Dados da etapa não encontrados para edição.');
+            return;
+        }
+
         const certameId = certame.id;
         const idsParticipantes = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
         const instParticipantes = instituicoes.filter(i => idsParticipantes.includes(i.id));
@@ -140,6 +157,7 @@ export const EtapaForm = {
         const splitDateTime = (isoString) => {
             if (!isoString) return { date: '', time: '' };
             const d = new Date(isoString);
+            if (isNaN(d.getTime())) return { date: '', time: '' };
             const date = d.toISOString().slice(0, 10);
             const time = d.toTimeString().slice(0, 5);
             return { date, time };
@@ -151,7 +169,6 @@ export const EtapaForm = {
         const title = 'Editar Etapa';
         const body = `
             <form id="form-etapa">
-                <input type="hidden" name="etapaPaiId" value="${etapa.etapaPaiId || ''}">
                 <div class="form-group">
                     <label class="form-label">Nome *</label>
                     <input type="text" class="form-input" name="nome" value="${this._escapeHtml(etapa.nome)}" required>
@@ -160,9 +177,20 @@ export const EtapaForm = {
                     <label class="form-label">Descrição</label>
                     <textarea class="form-textarea" name="descricao">${this._escapeHtml(etapa.descricao || '')}</textarea>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Ordem</label>
-                    <input type="number" class="form-input" name="ordem" value="${etapa.ordem || 0}" min="0">
+                <div class="form-row">
+                    <div class="form-group" style="flex: 2;">
+                        <label class="form-label">Agrupar sob (Etapa Pai)?</label>
+                        <select class="form-select" name="etapaPaiId">
+                            <option value="">Nenhuma (etapa raiz)</option>
+                            ${etapasExistentes
+                                .filter(e => e.id !== etapa.id && e.etapaPaiId !== etapa.id) // Evita ciclos imediatos
+                                .map(e => `<option value="${e.id}" ${e.id === etapa.etapaPaiId ? 'selected' : ''}>${this._escapeHtml(e.nome)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label class="form-label">Ordem</label>
+                        <input type="number" class="form-input" name="ordem" value="${etapa.ordem || 0}" min="0">
+                    </div>
                 </div>
                 <hr class="my-4">
                 <div class="form-group">
@@ -201,6 +229,18 @@ export const EtapaForm = {
                         <div class="form-group" style="flex: 1;">
                             <label class="form-label">Hora</label>
                             <input type="time" class="form-input" name="horaUnica" value="${valHoraUnica || '08:00'}">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group p-3 bg-white/5 border border-white/10 rounded mb-3">
+                    <label class="form-label mb-2">Perfis Aplicáveis <span class="text-danger">*</span></label>
+                    <div class="space-y-1 mt-2">
+                        <label class="flex items-center gap-2 mb-2 pb-2 border-b border-white/10 p-1 hover:bg-white/5 rounded cursor-pointer">
+                            <input type="checkbox" name="perfil" value="GERAL" id="cb-perfil-geral" ${!etapa.perfil || etapa.perfil.length === 0 ? 'checked' : ''}>
+                            <span class="text-sm font-bold">Comum a todos (Ampla Concorrência)</span>
+                        </label>
+                        <div id="grupo-perfis-especificos" class="space-y-1">
+                            ${this._renderPerfisCheckboxes(perfis, etapa.perfil)}
                         </div>
                     </div>
                 </div>
@@ -290,7 +330,7 @@ export const EtapaForm = {
             return;
         }
 
-        const perfilParaSalvar = perfisSelecionados.includes('GERAL') ? null : perfisSelecionados;
+        const perfilParaSalvar = perfisSelecionados.some(p => p.toUpperCase() === 'GERAL') ? null : perfisSelecionados;
 
         const instSelecionadas = formData.getAll('instituicaoParticipante');
         if (instSelecionadas.length === 0) {
@@ -324,6 +364,15 @@ export const EtapaForm = {
         if (msgErroPai) {
             Toast.error(msgErroPai);
             return;
+        }
+
+        // Validação de Filhos: Se estou editando uma etapa que tem filhos, as novas datas devem contê-los
+        if (etapaId) {
+            const msgErroFilhos = await this._verificarDatasFilhos(etapaId, dataInicio, dataFim, dataHoraUnica);
+            if (msgErroFilhos) {
+                Toast.error(msgErroFilhos);
+                return;
+            }
         }
 
         try {
@@ -390,6 +439,37 @@ export const EtapaForm = {
         for (const t of dtFilhos) {
             if (t < dPaiInicio.getTime() || t > dPaiFim.getTime()) {
                 return 'As datas de uma subetapa devem obrigatoriamente estar compreendidas no período da etapa-pai.';
+            }
+        }
+        return null;
+    },
+
+    /**
+     * Valida se as novas datas de uma etapa pai englobam todas as suas subetapas.
+     * @private
+     */
+    async _verificarDatasFilhos(etapaId, novoInicio, novoFim, novaUnica) {
+        const filhos = await EtapasDAO.buscarPorPai(etapaId);
+        if (filhos.length === 0) return null;
+
+        const dNovoInicio = novoInicio ? new Date(novoInicio) : (novaUnica ? new Date(novaUnica) : null);
+        const dNovoFim = novoFim ? new Date(novoFim) : (novaUnica ? new Date(novaUnica) : null);
+
+        if (!dNovoInicio || !dNovoFim) return null;
+        
+        dNovoInicio.setHours(0, 0, 0, 0);
+        dNovoFim.setHours(23, 59, 59, 999);
+
+        for (const filho of filhos) {
+            const fHoraUnica = filho.dataHoraUnica || filho.data_hora_unica;
+            const fInicio = (filho.dataInicio || filho.data_inicio) || fHoraUnica;
+            const fFim = (filho.dataFim || filho.data_fim) || fHoraUnica;
+
+            if (fInicio && new Date(fInicio) < dNovoInicio) {
+                return `Esta etapa possui subetapas que começam em ${new Date(fInicio).toLocaleDateString()}. O período do pai deve cobrir o início dos filhos.`;
+            }
+            if (fFim && new Date(fFim) > dNovoFim) {
+                return `Esta etapa possui subetapas que terminam em ${new Date(fFim).toLocaleDateString()}. O período do pai deve cobrir o fim dos filhos.`;
             }
         }
         return null;
