@@ -45,7 +45,7 @@ Para que sua contribuição seja aprovada rapidamente pela comunidade, siga esta
 5.  **Atenção ao Ano e Semestre**: Certifique-se de que o ano de referência do certame é o do **ingresso** do residente ou o ano oficial do edital. Use o padrão `Ano.Semestre` (ex: `2024.1`).
 6.  **Links e URLs**: Ao adicionar sites institucionais, certifique-se de que a URL comece com `https://` e leve diretamente à página da instituição ou do concurso, facilitando a verificação pelos outros usuários.
 7.  **Hierarquia de Etapas**: Ao criar o cronograma, organize as etapas de forma lógica: Inscrições -> Homologação -> Prova Objetiva -> Prova Prática/Análise de Currículo -> Resultado Final.
-8.  **Uso de Siglas de UF**: Sempre utilize a sigla do estado em maiúsculas (SP, RJ, MG, etc.) no campo de localização, facilitando a filtragem por região.
+8.  **Uso de Siglas de UF**: Sempre utilize a sigla do estado em maiúsculas (SP, RJ, MG, etc.) no campo de localização, facilitando a filtragem por região. **Se o certame for de abrangência nacional (ex: ENARE, ENAMED), deve-se usar BR.**
 9.  **Conferência de Retificações**: Editais de residência mudam muito. Antes de propor uma alteração de data, verifique se não houve uma **retificação** mais recente que alterou todo o cronograma.
 10. **Objetividade e Respeito**: Nas justificativas e comunicações, seja objetivo e técnico. Evite opiniões pessoais ou críticas à banca; foque estritamente na correção do dado.
 
