@@ -5,7 +5,6 @@
 ### 🛡️ P2P & Estabilidade (Sistema Imune)
 - **Sistema Imune P2P**: Implementação de mecanismos de quarentena e arbitragem para dados conflitantes na rede.
 - **Sincronismo Otimizado**: Refatoração do `FireproofService` para troca eficiente de deltas binários (CAR) via Trystero.
-- **Modularização de Rede**: Divisão do `NetworkService` em submódulos específicos para melhor manutenção e isolamento de falhas.
 
 ### 🏛️ Arquitetura de Dados (Exames Unificados 1:N)
 - **Vínculos Multilaterais**: Agora um processo seletivo (certame) pode pertencer a várias instituições simultaneamente.
@@ -15,7 +14,6 @@
 ### 📱 Experiência do Usuário (UX/UI)
 - **Navegação por Gestos**: Implementado suporte a *swipe* horizontal para troca de abas na Agenda e Votações.
 - **Scroll Inteligente**: Abas ativas são centralizadas automaticamente no topo da tela em dispositivos móveis.
-- **Dark Mode Support**: Componentes de busca (SearchableSelect) agora utilizam cores dinâmicas e camadas de profundidade (z-index) corrigidas.
 
 ### 📅 Cronograma & Cronologia
 - **Subetapas Flexíveis**: Possibilidade de redefinir a hierarquia (trocar o "pai") de uma etapa durante a edição.
