@@ -1,1 +1,1 @@
-export const APP_VERSION = 'v20260504-p2p-immune-unified';
+export const APP_VERSION = 'v20260504-instituicoes-e-cronograma';
