@@ -5,7 +5,7 @@
  */
 
 import { fireproof, CID, DagCBOR, CarWriter, CarReader } from '../../deps.js';
-import { NetworkService, peersMap, peerCount } from './NetworkService.js';
+// import { NetworkService, peersMap, peerCount } from './NetworkService.js';
 import {
     DB_NAME,
     GC_INTERVAL_MS,
@@ -172,41 +172,18 @@ export const FireproofService = {
      * Configura o conector P2P usando o Trystero Data Channel.
      */
     async setupTrysteroConnector() {
-        // 0. Limpa conexao anterior se existir (Preve vazamento de bufferedAmount)
+        // 0. Limpa conexao anterior se existir
         this.teardownTrysteroConnector();
 
-        // Tenta obter as salas do NetworkService (que agora as gerencia via Adapter)
-        const { room, roomTorrent } = await import('./NetworkService.js');
+        const { NetworkService, peersMap } = await import('./NetworkService.js');
+        const net = NetworkService;
 
-        if (!room && !roomTorrent) {
-            // console.log('[Ignifugus] Conectores suspensos: Nenhuma sala ativa.');
+        if (!net) {
+            console.warn('[Ignifugus] Falha ao configurar conector: NetworkService indisponível.');
             return;
         }
 
         this._trysteroSetup = true;
-
-        // 1. Criar canal de comunicação no Trystero
-        // 1. Criar canal de comunicação em todas as salas ativas
-        const rooms = [room, roomTorrent].filter(Boolean);
-        const senders = [];
-
-        rooms.forEach(r => {
-            const [sendUpdate, receiveUpdate] = r.makeAction('fp-delta');
-            senders.push(sendUpdate);
-
-            // 3. Receber atualizações de raízes (Roots) de outros peers nesta sala
-            receiveUpdate(async (msg, peerId) => {
-                console.log(`[Ignifugus] 📡 Update de Raiz recebido de ${peerId}:`, msg.root);
-                if (msg.root) {
-                    await this.connectRemote(msg.root, peerId);
-                }
-            });
-        });
-
-        // Interface unificada para broadcast de deltas
-        const sendUpdateAll = (data) => senders.forEach(send => {
-            try { send(data); } catch (e) { }
-        });
 
         const _updateLastMutation = () => {
             localStorage.setItem('fp_last_mutation_at', Date.now().toString());
@@ -214,23 +191,17 @@ export const FireproofService = {
 
         // 2. Escutar mudanças locais e enviar para os peers P2P + Supabase (se isolado)
         this._unsubscribe = this.db.subscribe(async (updates) => {
-            // Marca que o banco local avançou no tempo
             _updateLastMutation();
-
             const root = await this.getRootCID();
 
-            // Avisa a UI de forma genérica e emite eventos detalhados
+            // Avisa a UI de forma genérica
             window.dispatchEvent(new CustomEvent('db-changed', { detail: { updates, root } }));
 
-            // Reage a mudanças emitindo 'dao-update' para cada documento modificado (útil para a UI)
             if (Array.isArray(updates)) {
                 updates.forEach(doc => {
-                    // Identifica deleção: ou nativa (_deleted) ou via Tombstone (_tombstone)
                     const action = (doc._deleted || doc._tombstone) ? 'del' : 'put';
-                    // Mantemos a compatibilidade visual de 'id' nos eventos
                     const docId = doc._id || doc.id;
                     if (docId) doc.id = docId;
-
                     window.dispatchEvent(new CustomEvent('dao-update', {
                         detail: { action, collection: doc.type, id: docId, data: doc }
                     }));
@@ -240,13 +211,9 @@ export const FireproofService = {
             if (root) {
                 const syncMode = net.getSyncMode();
 
-                // Lógica de "Usuário Fantasma" (Onda 2.3):
-                // A nuvem só é acionada se a rede P2P estiver literalmente morta (Modo Isolamento).
-                // Se houver malha P2P, a redundância entre os usuários é suficiente.
-                const shouldCheckpoint = (syncMode === 'cloud');
-
                 if (syncMode === 'p2p') {
                     if (this._lastAnnouncedRoot !== root) {
+                        console.log(`[Ignifugus] 📢 Mudança local detectada. Anunciando nova raiz: ${root}`);
                         this._lastAnnouncedRoot = root;
                         try {
                             net.announceRoot(root);
@@ -256,47 +223,36 @@ export const FireproofService = {
                     }
                 }
 
-                if (shouldCheckpoint) {
+                if (syncMode === 'cloud') {
                     const isMobile = net.isMobile();
                     const cloudCooldown = isMobile ? CLOUD_WRITE_COOLDOWN_MOBILE_MS : CLOUD_WRITE_COOLDOWN_DESKTOP_MS;
-
-                    console.log(`[Ignifugus] ⚓ Rede isolada (Modo Nuvem). Sincronizando com "Usuário Fantasma" de segurança.`);
-
                     const { SupabaseService } = await import('./SupabaseService.js');
                     try {
                         const carBlob = await this.exportToCAR();
                         await SupabaseService.saveSnapshot(root, carBlob, cloudCooldown);
                     } catch (carErr) {
-                        console.warn('[Ignifugus] Falha no Checkpoint de Segurança (Cloud):', carErr.message);
-                        // Fallback: salva apenas o CID como beacon
                         await SupabaseService.saveSnapshot(root, null, cloudCooldown);
                     }
                 }
             }
         }, true);
 
-        // 4. Registrar Handlers de blocos no NetworkService (Fase 6)
-        const net = NetworkService;
-
+        // 4. Registrar Handlers de blocos no NetworkService (Padrão Original)
+        
         // Recebe solicitação de delta de outro par
         net.onDeltaRequested = async (fromCid, toCid, peerId) => {
             if (!peersMap[peerId]) return;
-
             console.log(`[P2P] 📤 Usuário ${peerId} solicitou delta: [${fromCid || 'vazio'}] -> ${toCid}`);
             try {
                 const rootCid = CID.parse(toCid);
                 const { writer, out } = CarWriter.create([rootCid]);
-
                 const chunks = [];
                 const readPromise = new Promise(async (resolve) => {
-                    for await (const chunk of out) {
-                        chunks.push(chunk);
-                    }
+                    for await (const chunk of out) chunks.push(chunk);
                     resolve();
                 });
 
                 let count = 0;
-                // Usa o export polyfilled com suporte a delta
                 for await (const blockObj of this.db.export({ root: toCid, since: fromCid ? [fromCid] : [] })) {
                     if (!peersMap[peerId]) break;
                     await writer.put(blockObj);
@@ -307,10 +263,8 @@ export const FireproofService = {
                 await readPromise;
 
                 if (!peersMap[peerId]) return;
-
                 if (chunks.length > 0) {
                     const carData = new Uint8Array(await new Blob(chunks).arrayBuffer());
-                    console.log(`[P2P] 📦 Despachando delta CAR com ${count} blocos (${carData.length} bytes) para ${peerId}.`);
                     net.deliverDelta(carData, peerId, { root: toCid, from: fromCid });
                 }
             } catch (e) {
@@ -318,30 +272,15 @@ export const FireproofService = {
             }
         };
 
-        // Mantemos o handler antigo para compatibilidade durante a migração
-        net.onBlockRequested = async (cid, peerId) => {
-            await net.onDeltaRequested(null, cid, peerId);
-        };
-
         // Recebe os dados (Delta CAR) após a negociação
         net.onDeltaReceived = async (data, meta, peerId) => {
-            console.log(`[P2P] 📥 Delta recebido de ${peerId} (Raiz alvo: ${meta.root}, Base: ${meta.from || 'vazia'})`);
-            
-            // Avisa a UI que um bloco de dados está chegando para evitar 'flicker' sem aviso
+            console.log(`[P2P] 📥 Delta recebido de ${peerId} (Raiz alvo: ${meta.root})`);
             window.dispatchEvent(new CustomEvent('sync-started', { detail: { peerId, root: meta.root } }));
 
             try {
-                // Sincroniza CAR localmente através da nossa engine consolidada
                 const carBlob = new Blob([data], { type: 'application/car' });
                 await this.importFromCAR(carBlob, peerId);
-
-                console.log(`[P2P] ✅ Sincronia de delta concluída para ${meta.root}`);
-
-                // A própria reatividade nativa do subscribe() pegará a nova raiz e anunciará (se for inédita).
                 const newRoot = await this.getRootCID();
-                // Apenas avisamos localmente que o sync delta ajudou:
-                console.log(`[P2P] ✅ Sincronia de CAR concluída. Novo estado alcançado: ${newRoot}`);
-                
                 window.dispatchEvent(new CustomEvent('sync-finished', { detail: { root: newRoot } }));
             } catch (e) {
                 console.error(`[P2P] ❌ Falha ao importar delta recebido:`, e);
@@ -349,11 +288,9 @@ export const FireproofService = {
             }
         };
 
-        // Mantemos o handler antigo para compatibilidade
-        net.onBlockReceived = async (data, meta, peerId) => {
-            await net.onDeltaReceived(data, meta, peerId);
-        };
-
+        // Compatibilidade legado
+        net.onBlockRequested = net.onDeltaRequested;
+        net.onBlockReceived = net.onDeltaReceived;
     },
 
 
@@ -388,15 +325,22 @@ export const FireproofService = {
         if (!this.db) await this.init();
         try {
             const current = await this.getRootCID();
-            if (current === remoteRoot) return;
+            console.log(`[Ignifugus] 🔗 Comparando Raízes: Local [${current}] vs Remota [${remoteRoot}] de ${peerId}`);
+            
+            if (current === remoteRoot) {
+                console.log(`[Ignifugus] ✨ Raízes idênticas. Ignorando sincronização com ${peerId}.`);
+                return;
+            }
 
-            // console.log(`[Ignifugus] 🔗 Iniciando negociação de delta com ${peerId || 'broadcast'} para ${remoteRoot}`);
+            console.log(`[Ignifugus] 🔗 Iniciando negociação de delta com ${peerId || 'broadcast'} para ${remoteRoot}`);
 
             // Solicita o delta seletivo em vez do bloco completo
+            const { NetworkService } = await import('./NetworkService.js');
             if (peerId) {
+                console.log(`[Ignifugus] 📡 Solicitando delta específico para ${peerId}...`);
                 NetworkService.requestDelta(remoteRoot, current, peerId);
             } else {
-                // Se não temos um peer específico, tentamos o broadcast (o NetworkService escolherá um par se souber quem tem)
+                console.log(`[Ignifugus] 📡 Solicitando delta via broadcast...`);
                 NetworkService.requestDelta(remoteRoot, current, null);
             }
         } catch (e) {
@@ -766,30 +710,32 @@ export const FireproofService = {
                         }
                     }
                     const val = await IntegridadeService.validarSyncDoc(doc);
-                    
+
                     if (!val.valido) {
+                        const { NetworkService, peerCount } = await import('./NetworkService.js');
                         const activePeers = peerCount + 1; // self + outros
                         const { nick } = NetworkService.resolverUsuario(peerId);
 
                         console.error(`[Ignifugus] 🛡️ SYNC REJEITADO: Dados inválidos de ${nick}. Realizando rollback...`, val.motivo);
-                        
+
                         // Reverter o Head para o estado anterior (Isola os blocos infectados)
                         await crdt.clock.applyHead(currentHead, roots);
-                        
+
                         // 🔥 Onda 4: Se não houver terceiros, "guardamos" os dados no QuarantineService
                         if (activePeers < 3) {
                             const { QuarantineService } = await import('./QuarantineService.js');
                             QuarantineService.shouldImportSync(peerId, roots[0].toString(), carBytes, activePeers, true);
                             window.Toast?.info(`Dados suspeitos de ${nick} retidos (Aguardando terceiros).`);
                         } else {
-                        // Se houver quórum, reportamos a anomalia ativamente
+                            // Se houver quórum, reportamos a anomalia ativamente
                             if (peerId) {
+                                const { NetworkService } = await import('./NetworkService.js');
                                 NetworkService.broadcastAnomaly(peerId, 'bad_schema', doc?._id || roots[0].toString());
                             }
                         }
 
-                        window.dispatchEvent(new CustomEvent('p2p-sync-rejected', { 
-                            detail: { motivo: val.motivo, docId: doc?._id } 
+                        window.dispatchEvent(new CustomEvent('p2p-sync-rejected', {
+                            detail: { motivo: val.motivo, docId: doc?._id }
                         }));
 
                         throw new Error(`Sync Infectado: ${val.motivo}`);
@@ -884,7 +830,7 @@ export const FireproofService = {
      * Desliga o conector Trystero e limpa as assinaturas do banco.
      * Chamado pelo NetworkService.stop() para evitar erros de bufferedAmount.
      */
-    teardownTrysteroConnector() {
+    async teardownTrysteroConnector() {
         if (this._unsubscribe) {
             console.log('[Ignifugus] 🔌 Desconectando assinaturas P2P...');
             try {
@@ -896,10 +842,13 @@ export const FireproofService = {
         }
         this._trysteroSetup = false;
         // Limpa handlers globais injetados no NetworkService
-        if (NetworkService) {
-            NetworkService.onBlockRequested = null;
-            NetworkService.onBlockReceived = null;
-        }
+        try {
+            const { NetworkService } = await import('./NetworkService.js');
+            if (NetworkService) {
+                NetworkService.onBlockRequested = null;
+                NetworkService.onBlockReceived = null;
+            }
+        } catch (e) {}
     },
 
     /**

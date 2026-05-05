@@ -43,6 +43,8 @@ export const NetworkPeers = {
             console.log(`[NetworkPeers] 🛑 Limite de conexões (${limit}) atingido. Aguardando handshake.`);
         }
 
+        console.log(`[NetworkPeers] 🤝 Novo peer detectado: ${peerId} (${type})`);
+
         State.peersMap[peerId] = State.peersMap[peerId] || { peerId, nick: '...', isSupernode: false };
         context.updatePeerCountUI(Object.keys(State.peersMap).length);
 
@@ -105,6 +107,7 @@ export const NetworkPeers = {
                 emoji, hardware: hardware || null, roomType: type
             };
         }
+        console.log(`[NetworkPeers] 👤 Identidade resolvida para ${peerId}: ${State.peersMap[peerId].nick} (${State.peersMap[peerId].isSupernode ? 'Supernode' : 'Peer'})`);
         context.updatePeerCountUI(Object.keys(State.peersMap).length);
         const peer = State.peersMap[peerId];
         this._salvarPeersRecentes(peer.nick, peerId, peer.usuarioId);

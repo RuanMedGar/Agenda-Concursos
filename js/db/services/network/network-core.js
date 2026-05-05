@@ -124,6 +124,12 @@ export const NetworkCore = {
 
         this._startHeartbeat(context);
         context.startIsolationTimer();
+
+        // [NOVO] Inicializa o conector P2P do Fireproof para sincronização de dados binários
+        import('../FireproofService.js').then(m => {
+            console.log('[NetworkCore] 🔗 Ativando conector P2P Fireproof...');
+            m.FireproofService.setupTrysteroConnector();
+        });
     },
 
     /**
@@ -244,6 +250,9 @@ export const NetworkCore = {
         const [sendVerifyRes, receiveVerifyRes] = r.makeAction('res-val');
         const [sendP2PSignal, receiveP2PSignal] = r.makeAction('p2p-signal');
 
+        console.log(`[NetworkCore] 🛠️ Configurando handlers para sala: ${type}`);
+
+
         // Configuração de Senders
         let s = State._senders || {
             proposal: {}, vote: {}, syncReq: {}, syncRes: {}, identity: {},
@@ -346,16 +355,20 @@ export const NetworkCore = {
             }
             if (!State.rootPeersMap[data.root]) State.rootPeersMap[data.root] = new Set();
             State.rootPeersMap[data.root].add(peerId);
+            console.log(`[NetworkCore] 📡 Root anunciado por ${peerId}: ${data.root}`);
             import('../FireproofService.js').then(m => m.FireproofService.connectRemote(data.root, peerId));
         });
 
         receiveRequestDelta((data, peerId) => {
-            if (context.onDeltaRequested) context.onDeltaRequested(data.from, data.to, peerId);
+            if (context.onDeltaRequested) {
+                context.onDeltaRequested(data.from, data.to, peerId);
+            }
         });
 
         receiveDeltaChunk(async (data, peerId, metadata) => {
             if (context.onDeltaReceived) {
                 await context.onDeltaReceived(data, metadata, peerId);
+                // No original, Supernodes enviam ACK de quorum
                 if (DeviceUtils.getDeviceTier() >= 2) {
                     context.sendAck(metadata.root, peerId);
                 }
@@ -364,16 +377,21 @@ export const NetworkCore = {
 
         receiveAck((data, peerId) => {
             const { root } = data;
+            
+            // Propagação entre salas (Ponte)
             if (type === 'bridge' && State.room) {
                 if (s.fpAck.primary) s.fpAck.primary(data);
             } else if (type === 'primary' && State.roomBridge) {
                 if (s.fpAck.bridge) s.fpAck.bridge(data);
             }
+
             const peer = State.peersMap[peerId];
             if (!peer || !peer.isSupernode) return;
+
             if (!State.quorumTracker.has(root)) State.quorumTracker.set(root, new Set());
             const acks = State.quorumTracker.get(root);
             acks.add(peerId);
+
             if (acks.size === P2P_QUORUM_SIZE) {
                 window.dispatchEvent(new CustomEvent('p2p-quorum-reached', { detail: { root } }));
             }

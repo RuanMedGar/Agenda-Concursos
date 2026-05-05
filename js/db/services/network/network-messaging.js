@@ -28,6 +28,7 @@ export const NetworkMessaging = {
         if (State.room && s.proposal.primary) s.proposal.primary(data);
         if (State.roomTorrent && s.proposal.torrent) s.proposal.torrent(data);
         if (State.roomBridge && s.proposal.bridge) s.proposal.bridge(data);
+        console.log(`[NetworkMessaging] 📢 Broadcast de Proposta: ${data.uid} (${data.entidade})`);
     },
 
     /**
@@ -40,6 +41,7 @@ export const NetworkMessaging = {
         if (State.room && s.vote.primary) s.vote.primary(data);
         if (State.roomTorrent && s.vote.torrent) s.vote.torrent(data);
         if (State.roomBridge && s.vote.bridge) s.vote.bridge(data);
+        console.log(`[NetworkMessaging] 🗳️ Broadcast de Voto para ${data.uid}: ${data.voto}`);
     },
 
     /**
@@ -91,36 +93,80 @@ export const NetworkMessaging = {
 
     // ── Métodos do Fireproof (Sincronização de Blocos) ─────────────────────
 
-    requestDelta(context, to, from, peerId) {
-        const s = State._senders;
-        if (!s) return;
-        const payload = { to, from };
-        if (peerId) {
-            const peer = State.peersMap[peerId];
-            if (!peer) return;
-            const key = peer.roomType === 'primary' ? 'primary' : (peer.roomType === 'torrent' ? 'torrent' : 'bridge');
-            if (s.fpReqDelta[key]) s.fpReqDelta[key](payload, peerId);
-        } else {
+    requestDelta(context, remoteRoot, localRoot, targetId) {
+        let finalTarget = targetId;
+
+        // Onda 4.2: Auto-Healing - Prioriza Supernodes ao buscar deltas Merkle
+        if (!finalTarget && remoteRoot && State.rootPeersMap[remoteRoot]) {
+            const peers = Array.from(State.rootPeersMap[remoteRoot])
+                .map(id => State.peersMap[id])
+                .filter(p => !!p);
+
+            // 1. Tenta Supernodes primeiro
+            const supernodes = peers.filter(p => p.isSupernode);
+            if (supernodes.length > 0) {
+                finalTarget = supernodes[Math.floor(Math.random() * supernodes.length)].peerId;
+            }
+            // 2. Fallback para peers comuns
+            else if (peers.length > 0) {
+                finalTarget = peers[Math.floor(Math.random() * peers.length)].peerId;
+            }
+        }
+
+        if (!finalTarget) {
+            // Se não temos um alvo específico, fazemos broadcast (Fallback do Fallback)
+            const s = State._senders;
+            if (!s) return;
+            const payload = { from: localRoot, to: remoteRoot };
+            console.log(`[NetworkMessaging] 🛰️ Broadcasting fp-req-delta:`, payload);
             if (State.room && s.fpReqDelta.primary) s.fpReqDelta.primary(payload);
             if (State.roomTorrent && s.fpReqDelta.torrent) s.fpReqDelta.torrent(payload);
+            return;
         }
-    },
 
-    deliverDelta(context, data, peerId, meta) {
         const s = State._senders;
         if (!s) return;
-        const peer = State.peersMap[peerId];
+        const peer = State.peersMap[finalTarget];
         if (!peer) return;
+
+        const payload = { from: localRoot, to: remoteRoot };
         const key = peer.roomType === 'primary' ? 'primary' : (peer.roomType === 'torrent' ? 'torrent' : 'bridge');
-        if (s.fpChunk[key]) s.fpChunk[key](data, peerId, meta);
+        
+        console.log(`[NetworkMessaging] 📡 Solicitando Delta de ${finalTarget} (${key}) para ${remoteRoot}`);
+        if (s.fpReqDelta[key]) s.fpReqDelta[key](payload, finalTarget);
+    },
+
+    deliverDelta(context, data, targetId, metadata) {
+        const s = State._senders;
+        if (!s) return;
+        const peer = State.peersMap[targetId];
+        if (!peer) return;
+
+        const key = peer.roomType === 'primary' ? 'primary' : (peer.roomType === 'torrent' ? 'torrent' : 'bridge');
+        console.log(`[NetworkMessaging] 📦 Despachando delta CAR (${data.length} bytes) para ${targetId} via ${key}`);
+        
+        if (key === 'primary' && s.fpChunk.primary) s.fpChunk.primary(data, targetId, metadata);
+        else if (key === 'torrent' && s.fpChunk.torrent) s.fpChunk.torrent(data, targetId, metadata);
+        else if (key === 'bridge' && s.fpChunk.bridge) s.fpChunk.bridge(data, targetId, metadata);
     },
 
     announceRoot(context, root) {
         const s = State._senders;
         if (!s) return;
+        
+        // Inicializa o rastreador de quorum para esta raiz (Original parity)
+        if (root && !State.quorumTracker.has(root)) {
+            State.quorumTracker.set(root, new Set());
+            if (State.quorumTracker.size > 10) {
+                const firstKey = State.quorumTracker.keys().next().value;
+                State.quorumTracker.delete(firstKey);
+            }
+        }
+
         if (State.room && s.fpAnnounce.primary) s.fpAnnounce.primary({ root });
         if (State.roomTorrent && s.fpAnnounce.torrent) s.fpAnnounce.torrent({ root });
         if (State.roomBridge && s.fpAnnounce.bridge) s.fpAnnounce.bridge({ root });
+        console.log(`[NetworkMessaging] 🛰️ Root anunciado para a rede: ${root}`);
     },
 
     requestSync(context, payload) {
@@ -140,13 +186,13 @@ export const NetworkMessaging = {
         if (s.syncRes[key]) s.syncRes[key](data, targetId);
     },
 
-    sendAck(context, root, peerId) {
+    sendAck(context, root, targetId) {
         const s = State._senders;
         if (!s) return;
-        const peer = State.peersMap[peerId];
+        const peer = State.peersMap[targetId];
         if (!peer) return;
         const key = peer.roomType === 'primary' ? 'primary' : (peer.roomType === 'torrent' ? 'torrent' : 'bridge');
-        if (s.fpAck[key]) s.fpAck[key]({ root }, peerId);
+        if (s.fpAck[key]) s.fpAck[key]({ root }, targetId);
     },
 
     // ── Helpers Internos ───────────────────────────────────────────────────
