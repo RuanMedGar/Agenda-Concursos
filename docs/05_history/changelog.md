@@ -1,6 +1,14 @@
 # 🎉 Novidades da Agenda Residência
 
 ---
+## v20260504 (P2P Immune & Unified Exams)
+- Sistema Imune P2P: Mecanismos de quarentena, arbitragem e sincronismo binário otimizado.
+- Arquitetura 1:N: Refatoração para exames unificados entre múltiplas instituições.
+- Mobile UX: Navegação por gestos (swipe) e centralização automática de abas.
+- Cronograma Avançado: Validação bidirecional de datas e hierarquia flexível de subetapas.
+- Governança: Novo quórum de 5 votos e indicadores visuais de progresso.
+
+---
 ## v20260321 (Visual & UX Refinements)
 - Universalização de Filtros: Sistema de filtragem e busca padronizado para Certames, Instituições e Programas.
 - Filtros Minimizáveis: Agora é possível recolher os filtros para ganhar espaço em tela.
