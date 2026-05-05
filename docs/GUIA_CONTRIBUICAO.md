@@ -35,7 +35,7 @@ Toda mudança sugerida no app passa por uma votação da rede antes de se tornar
 
 Para que sua contribuição seja aprovada rapidamente pela comunidade, siga estas dicas:
 
-1.  **Fontes Oficiais**: Baseie-se sempre em editais publicados nos sites das instituições ou diários oficiais, **não em páginas de divulgação**. Se você viu algo em uma página de divulgação, confira antes no edital ou na página oficial do certame. Divulgações de páginas de concursos, cursinhos ou outro tipo de propaganda poderão ser reportadas e apagadas.
+1.  **Fontes Oficiais**: Baseie-se sempre em editais publicados nos sites das instituições, bancas examinadoras ou diários oficiais, **não em páginas de divulgação**. Se você viu algo em uma página de divulgação, confira antes no edital ou na página oficial do certame. Divulgações de páginas de concursos, cursinhos ou outro tipo de propaganda **devem ser reportadas e apagadas**.
 2.  **Justificativas Claras**: Não economize nas palavras na hora de justificar. Use frases como "Atualizado conforme edital publicado em [data]" ou "Corrigido erro de digitação no nome da especialidade".
 3.  **Evite Duplicatas**: Antes de cadastrar algo novo, use a barra de busca para verificar se a instituição ou o certame já não existe.
 4.  **Padronização**: 
