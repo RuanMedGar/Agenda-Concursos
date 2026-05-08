@@ -46,7 +46,7 @@ export class CertamesPage {
         this.certames = [];
         this.instituicoes = [];
         this.programas = [];
-        this.filtros = { instituicaoSearch: [], programaSearch: [], ano: '', semestre: '', seguidosStatus: 'todos' };
+        this.filtros = { nome: '', instituicaoSearch: [], programaSearch: [], ano: '', semestre: '', seguidosStatus: 'todos' };
         this.seguidos = new Set();
         this.selectedCertameId = null;
         this.mostrarConcluidas = false; // Manter por compatibilidade se necessário, mas usar filtrosCronograma
@@ -371,8 +371,23 @@ export class CertamesPage {
 
     filtrarESortearCertames() {
         let filtrados = this.certames.filter(c => {
+            // 1. Busca por nome do certame ou da instituição principal (texto livre)
+            if (this.filtros.nome) {
+                const termo = this.filtros.nome.toLowerCase();
+                const matchNome = (c.nome || '').toLowerCase().includes(termo);
+                
+                // Também busca pelo nome/sigla da instituição principal se não houver nome específico ou se o termo casar
+                const inst = this.instituicoesMap.get(c.instituicaoId);
+                const matchInst = (inst?.nome || '').toLowerCase().includes(termo) || (inst?.sigla || '').toLowerCase().includes(termo);
+                
+                if (!matchNome && !matchInst) return false;
+            }
+
+            // 2. Filtro por Instituições Vinculadas (Multi-select)
             if (this.filtros.instituicaoSearch.length > 0) {
-                if (!this.filtros.instituicaoSearch.includes(c.instituicaoId)) return false;
+                const matchMain = this.filtros.instituicaoSearch.includes(c.instituicaoId);
+                const matchParticipantes = c.instituicoesIds?.some(id => this.filtros.instituicaoSearch.includes(id));
+                if (!matchMain && !matchParticipantes) return false;
             }
 
             if (this.filtros.programaSearch.length > 0) {
@@ -467,14 +482,14 @@ export class CertamesPage {
         const updateFilters = () => {
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(async () => {
+                this.filtros.nome = document.getElementById('filtro-nome')?.value || '';
                 this.filtros.ano = document.getElementById('filtro-ano')?.value || '';
                 this.filtros.semestre = document.getElementById('filtro-semestre')?.value || '';
-                // instituicoes e programas são atualizados via onChange dos seus SearchableSelects
                 await this.renderList();
             }, 150);
         };
 
-        ['filtro-ano', 'filtro-semestre'].forEach(id => {
+        ['filtro-nome', 'filtro-ano', 'filtro-semestre'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
                 el.addEventListener('input', updateFilters);

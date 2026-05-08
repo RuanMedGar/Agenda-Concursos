@@ -42,6 +42,14 @@ Este walkthrough descreve as mudanças realizadas para melhorar a transparência
     - Padronização de badges para `badge-neutral`.
 - **Arquivos**: `CertameDetailView.js`.
 
+### 6. Evolução do Filtro de Certames
+- **Objetivo**: Permitir buscas mais abrangentes e intuitivas na listagem principal.
+- **Mudança**:
+    - Adição do campo **"Busca Rápida"** (texto livre) que filtra simultaneamente pelo nome do certame e pelo nome/sigla da instituição principal.
+    - Expansão do filtro de **Instituições** (multi-select) para considerar não apenas a instituição principal, mas todas as instituições participantes (Modelo 1:N).
+    - Ajuste de labels e layout na grid de filtros para acomodar o novo campo.
+- **Arquivos**: `CertamesPage.js`, `CertameListView.js`.
+
 ## Validação Realizada
 
 - **Git Flow**: Todas as alterações foram commitadas de forma incremental. A exibição múltipla no contexto foi removida conforme feedback para evitar poluição visual.

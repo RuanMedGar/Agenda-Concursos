@@ -13,5 +13,6 @@
 - [x] Implementar seções colapsáveis na `AjudaPage.js` (FAQ, Regras, etc.)
 - [x] Padronizar e corrigir visual da seção de Hospitais Participantes em `CertameDetailView.js`
 - [x] Garantir responsividade (flex-wrap) nos cabeçalhos de card em `CertameDetailView.js`
+- [x] Expandir filtro de certames para buscar por Nome e por Instituições Participantes
 - [ ] Validar visualmente o fluxo de onboarding
 - [ ] Validar exibição de dados nos cards de votação

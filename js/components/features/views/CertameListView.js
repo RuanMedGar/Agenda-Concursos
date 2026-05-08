@@ -22,7 +22,12 @@ export const CertameListView = {
             </div>
 
             <div class="filter-group">
-                <label class="filter-label"><i class="ph ph-buildings"></i> Instituição</label>
+                <label class="filter-label"><i class="ph ph-magnifying-glass"></i> Busca Rápida</label>
+                <input type="text" class="form-input" id="filtro-nome" placeholder="Nome ou termo..." value="${filtros.nome || ''}">
+            </div>
+
+            <div class="filter-group">
+                <label class="filter-label"><i class="ph ph-buildings"></i> Hospitais Vinculados</label>
                 <div id="filter-instituicao-container"></div>
             </div>
             
