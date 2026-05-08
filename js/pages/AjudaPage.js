@@ -39,51 +39,221 @@ export class AjudaPage {
                         
                         <div class="faq-item">
                             <button class="faq-question">
-                                <strong>O app é gratuito?</strong>
+                                <strong>O que é o Agenda Residência?</strong>
                                 <i class="ph ph-caret-down"></i>
                             </button>
                             <div class="faq-answer">
-                                <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. <a href="javascript:void(0)" id="link-open-donate" class="text-primary hover:underline font-bold">Faça sua doação</a> no ícone de coração no menu lateral.</p>
+                                <p>O Agenda Residência é um ecossistema colaborativo onde médicos e estudantes se ajudam a manter um calendário atualizado de provas de residência médica. Diferente de apps comuns, ele não tem um "dono" central: as informações são mantidas e validadas por quem as usa.</p>
                             </div>
                         </div>
-        
+
                         <div class="faq-item">
                             <button class="faq-question">
-                                <strong>Como as informações são atualizadas?</strong>
+                                <strong>Como eu começo a usar?</strong>
                                 <i class="ph ph-caret-down"></i>
                             </button>
                             <div class="faq-answer">
-                                <p>Todos os dados são inseridos e atualizados pelos próprios usuários da comunidade médica. Você mesmo pode fazê-lo, assim como qualquer usuário. Portanto, sempre confira as informações no edital. O autor não se responsabiliza pelas informações inseridas no site.</p>
+                                <p>Basta explorar os editais na aba "Certames". Quando encontrar uma prova do seu interesse, clique no botão "Seguir". Isso fará com que todas as datas daquela prova apareçam automaticamente na sua aba "Minha Agenda".</p>
                             </div>
                         </div>
-        
+
                         <div class="faq-item">
                             <button class="faq-question">
-                                <strong>Posso usar sem internet?</strong>
+                                <strong>O que significa "Seguir" um edital?</strong>
                                 <i class="ph ph-caret-down"></i>
                             </button>
                             <div class="faq-answer">
-                                <p>Sim! Você consegue ver toda a sua agenda e checklists offline. Você pode até sugerir mudanças sem internet, mas elas só serão enviadas para votação quando você estiver online. A conexão também é necessária para receber atualizações de novos editais ou sincronizar com outros aparelhos.</p>
+                                <p>Seguir significa que você quer acompanhar aquela prova de perto. O app irá filtrar apenas as datas e eventos (inscrições, provas, resultados) dos editais que você segue para não poluir sua agenda com provas que você não fará.</p>
                             </div>
                         </div>
-        
+
                         <div class="faq-item">
                             <button class="faq-question">
-                                <strong>Meus dados estão seguros?</strong>
+                                <strong>Por que a "Minha Agenda" está vazia?</strong>
                                 <i class="ph ph-caret-down"></i>
                             </button>
                             <div class="faq-answer">
-                                <p>Sim. Nenhum dado privado sai do seu aparelho. Os certames que você segue, o seu perfil na prova, as etapas que você concluiu, tudo isso fica unica e exclusivamente no seu aparelho. Não há um servidor central que possa ser invadido para roubar suas informações.</p>
+                                <p>Provavelmente porque você ainda não segue nenhum edital. Vá até a aba "Certames", procure pelas provas que pretende prestar e clique em "Seguir". Seus eventos aparecerão na agenda instantaneamente.</p>
                             </div>
                         </div>
-        
+
                         <div class="faq-item">
                             <button class="faq-question">
-                                <strong>Como atualizo meu nome ou avatar?</strong>
+                                <strong>Como faço para sugerir uma correção ou inclusão?</strong>
                                 <i class="ph ph-caret-down"></i>
                             </button>
                             <div class="faq-answer">
-                                <p>Basta ir na página <a href="#/perfil" class="text-primary hover:underline font-medium">Minhas Informações</a>. Lá você pode trocar seu nome de exibição e seu ícone a qualquer momento. Sua foto, no entanto é meramente decorativa, não sendo enviada para ninguém. </p>
+                                <p>Em qualquer página de detalhe (Instituição, Certame ou Programa), você verá ícones de "Lápis" (editar) ou "Mais" (adicionar). Ao clicar, você preenche os novos dados e uma sugestão é enviada para a aba "Votações" para ser avaliada pela comunidade.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O que é o sistema de "Votações"?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>É como a comunidade decide o que é verdade. Toda mudança sugerida precisa ser aprovada por outros usuários. Se a maioria concordar que a sua informação está correta, ela é aplicada automaticamente para todos os usuários do app.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Quanto tempo demora para uma mudança ser aprovada?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Depende da urgência e do número de usuários online. Uma sugestão é aprovada assim que atinge o quórum mínimo (geralmente 5 votos) e o percentual de consenso necessário (ex: 50% para novas inclusões). Se não atingir o quórum, ela expira em 24 horas.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O que é "Sincronização Direta" (P2P)?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>É uma tecnologia que permite que seu dispositivo converse diretamente com o de outros usuários para trocar atualizações, sem passar por um servidor central. Isso garante que o app nunca saia do ar e protege sua privacidade.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O app funciona offline?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Sim! Quase tudo funciona sem internet. Você pode consultar sua agenda, ver editais já baixados e até preparar sugestões. Quando você se conectar, o app sincronizará suas mudanças com o restante da rede automaticamente.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Como sincronizo meus dados entre dispositivos?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Vá em "Minhas Informações" no seu dispositivo principal e clique em "Parear Dispositivo". Um código será gerado. No segundo dispositivo, digite esse código na mesma tela. Eles se conectarão diretamente para mesclar seus favoritos e perfis de forma segura.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>E minha privacidade?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Sua privacidade é um dos nossos pilares. Nenhum dado privado sai do seu aparelho. Os certames que você segue, o seu perfil na prova, as etapas que você concluiu, tudo isso fica unica e exclusivamente no seu aparelho. Não há um servidor central que possa ser invadido para roubar suas informações. Por esse mesmo motivo, caso você tenha mais de um dispositivo, é necessário sincronizá-los manualmente.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O que é o "Modo Nuvem"?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>É um sistema de apoio (usando Supabase) que guarda uma cópia dos editais públicos. Ele serve para que, mesmo que você seja o único usuário online no momento, você ainda consiga receber as atualizações enviadas por outros usuários anteriormente.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Como atualizo meu nome ou ícone?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Na aba "Minhas Informações", clique no seu nome ou no emoji de avatar. Você pode escolher um apelido e um ícone que te represente nas votações. Lembre-se: sua foto real não é enviada para ninguém por questões de privacidade.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O que é "Importação em Lote"?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>É uma ferramenta avançada para quando um edital novo é publicado. Ela permite colar o texto do edital e usar uma Inteligência Artificial para extrair todas as datas, vagas e programas de uma só vez, facilitando muito o trabalho de cadastro.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Vi uma informação errada. Como reportar?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>A melhor forma de "reportar" é sugerindo a correção! Clique no ícone de editar no campo que está errado, coloque a informação correta e descreva na justificativa: "Corrigindo data conforme retificação do edital". A comunidade verá sua sugestão e aprovará se estiver correta.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O que são as "Subetapas" de um edital?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Muitas vezes um evento (como "Prova Objetiva") tem detalhes importantes como "Publicação do Local" ou "Prazo de Recurso". Cadastramos essas informações como subetapas para que você tenha um controle detalhado de tudo o que precisa fazer.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O que acontece se ninguém votar na minha sugestão?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Se uma sugestão não atingir o número mínimo de votos em 24 horas, ela é considerada "expirada" e descartada. Se isso acontecer, verifique se a sua justificativa foi clara e tente sugerir novamente em um horário com mais usuários online.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Como funcionam as "Justificativas" nas votações?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Sempre que você sugere uma mudança, precisa explicar o porquê. Uma boa justificativa é citar a fonte, como: "Página 12 do edital retificado". Isso ajuda os outros usuários a confiarem na sua informação e votarem "Sim" mais rápido.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O app tem custo ou propaganda?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Não. O projeto é movido por voluntariado e doações da própria comunidade médica. Não há propagandas nem venda de dados. Se o app for útil para você, considere fazer uma doação para ajudar nos custos de infraestrutura.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Como participar da comunidade no Telegram?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Temos um grupo onde discutimos melhorias no app e ajudamos com dúvidas técnicas. O link está disponível no rodapé da página "Sobre". Participe para ajudar a moldar o futuro da ferramenta!</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O app é oficial das instituições?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Não. O Agenda Residência é uma ferramenta independente e colaborativa. Embora façamos o máximo para manter os dados corretos, a palavra final é sempre o edital oficial publicado no site da instituição organizadora. Sempre confira a fonte oficial.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Como filtrar editais por especialidade?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Na aba "Programas", você pode buscar por uma especialidade (ex: "Dermatologia"). O app listará todas as instituições que oferecem vagas para aquela área, permitindo que você vá direto ao edital que te interessa.</p>
                             </div>
                         </div>
                     </section>
@@ -257,7 +427,7 @@ export class AjudaPage {
             button.addEventListener('click', () => {
                 const item = button.closest('.faq-item');
                 const isActive = item.classList.contains('active');
-                
+
                 // Fecha outros abertos (opcional, mas recomendado para limpeza)
                 this.container.querySelectorAll('.faq-item.active').forEach(activeItem => {
                     if (activeItem !== item) activeItem.classList.remove('active');

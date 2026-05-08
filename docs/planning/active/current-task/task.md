@@ -9,5 +9,6 @@
 - [x] Reestruturar HTML do FAQ em `AjudaPage.js`
 - [x] Implementar lógica de alternância no `setupListeners` de `AjudaPage.js`
 - [x] Adicionar estilos e animações para FAQ colapsável em `info.css`
+- [x] Expandir FAQ para 22 perguntas detalhadas para novos usuários
 - [ ] Validar visualmente o fluxo de onboarding
 - [ ] Validar exibição de dados nos cards de votação

@@ -24,9 +24,11 @@ Este walkthrough descreve as mudanças realizadas para melhorar a transparência
     - `formatarValor`: Resolução de IDs para nomes amigáveis em `certameId` e `instituicoesIds`.
 - **Arquivos**: `VotacaoCard.js`.
 
-### 4. FAQ Colapsável (Acordeão)
-- **Objetivo**: Melhorar a organização da Central de Ajuda.
-- **Mudança**: Perguntas frequentes agora são colapsáveis, exibindo o conteúdo apenas ao clicar, com animações suaves de deslize e rotação de ícone.
+### 4. FAQ Colapsável (Acordeão) e Expansão de Conteúdo
+- **Objetivo**: Melhorar a organização da Central de Ajuda e guiar novos usuários.
+- **Mudança**: 
+    - Perguntas frequentes agora são colapsáveis com animações suaves.
+    - O conteúdo foi expandido de 5 para **22 perguntas detalhadas**, cobrindo desde o funcionamento da rede P2P até sincronização entre dispositivos e regras de votação.
 - **Arquivos**: `AjudaPage.js`, `info.css`.
 
 ## Validação Realizada
