@@ -222,7 +222,7 @@ export const NetworkCore = {
                 import('../FireproofService.js').then(m => m.FireproofService.recoverFromCloud());
                 context.updatePeerCountUI(0);
             }
-        }, P2P_ISOLATION_TIMEOUT_MS));
+        }, elasticDelay));
     },
 
     /**

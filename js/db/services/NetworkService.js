@@ -89,10 +89,9 @@ export const NetworkService = {
                 State.setFallbackTimer(null);
             }
         } else if (previousPeerCount > 0) {
-            console.warn('[NetworkService] 🚪 Isolamento imediato ativado.');
-            this.updateTimeline('supabase', 'searching', 'Isolamento ativo...');
-            import('./FireproofService.js').then(m => m.FireproofService.recoverFromCloud());
-            State.setIsCloudMode(true);
+            console.warn('[NetworkService] 🛡️ Conexão P2P perdida. Iniciando Grace Period (60s).');
+            this.updateTimeline('supabase', 'searching', 'Aguardando reconexão P2P...');
+            this.startIsolationTimer();
         }
 
         if (window.connectionModal) {
