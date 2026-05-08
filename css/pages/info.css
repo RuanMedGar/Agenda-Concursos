@@ -91,6 +91,27 @@
     text-align: left;
 }
 
+.faq-category-title {
+    margin: 2.5rem 0 1rem 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--bg-light);
+}
+
+.faq-category-title:first-of-type {
+    margin-top: 1rem;
+}
+
+.faq-container {
+    display: flex;
+    flex-direction: column;
+}
+
 /* Specific component: FAQ items (Collapsible) */
 .faq-item {
     margin-bottom: 0.5rem;

@@ -24,11 +24,12 @@ Este walkthrough descreve as mudanças realizadas para melhorar a transparência
     - `formatarValor`: Resolução de IDs para nomes amigáveis em `certameId` e `instituicoesIds`.
 - **Arquivos**: `VotacaoCard.js`.
 
-### 4. FAQ Colapsável (Acordeão) e Manual de Conduta
-- **Objetivo**: Guiar novos usuários e estabelecer padrões de ética e qualidade na comunidade.
+### 4. FAQ Colapsável e Categorizado
+- **Objetivo**: Organizar o grande volume de informações (30+ perguntas) para facilitar a busca do usuário.
 - **Mudança**: 
-    - Perguntas frequentes agora são colapsáveis com animações suaves.
-    - O conteúdo foi expandido para **30+ perguntas**, com uma seção dedicada ao **Código de Conduta**: como votar corretamente, a importância da justificativa, ética na validação e como funciona o "Sistema Imune" contra dados falsos.
+    - FAQ agora dividido em 6 categorias: **Primeiros Passos**, **Uso da Agenda**, **Colaboração**, **Ética e Conduta**, **Tecnologia** e **Sobre o Projeto**.
+    - Implementação de títulos de categoria estilizados em `info.css`.
+    - Correção de aninhamento de tags HTML para garantir estabilidade visual.
 - **Arquivos**: `AjudaPage.js`, `info.css`.
 
 ## Validação Realizada

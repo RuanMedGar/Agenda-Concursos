@@ -6,9 +6,9 @@
 - [x] Atualizar `renderContextoRegistro` para múltiplas instituições em `VotacaoCard.js`
 - [x] Ajustar `renderDiffBatch` para lidar com array de instituições em `VotacaoCard.js`
 - [x] Atualizar `formatarValor` para resolver IDs em nomes amigáveis em `VotacaoCard.js`
-- [x] Reestruturar HTML do FAQ em `AjudaPage.js`
+- [x] Reestruturar HTML do FAQ em `AjudaPage.js` (Categorizado)
 - [x] Implementar lógica de alternância no `setupListeners` de `AjudaPage.js`
 - [x] Adicionar estilos e animações para FAQ colapsável em `info.css`
-- [x] Expandir FAQ para 30+ perguntas (incluindo foco em Conduta, Ética e Qualidade)
+- [x] Expandir e Agrupar FAQ (30+ perguntas em 6 categorias)
 - [ ] Validar visualmente o fluxo de onboarding
 - [ ] Validar exibição de dados nos cards de votação
