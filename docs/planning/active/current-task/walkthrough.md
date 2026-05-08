@@ -1,0 +1,37 @@
+# Walkthrough - Correções Visuais e Suporte 1:N
+
+Este walkthrough descreve as mudanças realizadas para melhorar a transparência do sistema de votações e garantir a consistência visual no novo modelo multissetorial.
+
+## Alterações Realizadas
+
+### 1. Onboarding Obrigatório
+- **Objetivo**: Garantir que todos os usuários conheçam as regras de colaboração.
+- **Mudança**: Removido o botão "Pular guia" e o listener correspondente. Os estilos CSS de pular também foram limpos.
+- **Arquivos**: `UserOnboarding.js`, `onboarding.css`.
+
+### 2. Transparência em Votações
+- **Objetivo**: Melhorar a clareza sobre quem propôs e qual foi o resultado final.
+- **Mudança**:
+    - Adicionada a data de criação ao lado do nome do autor.
+    - Exibição do total de votos e porcentagem de aprovação em cards encerrados.
+- **Arquivos**: `VotacaoCard.js`.
+
+### 3. Suporte Multissetorial (1:N)
+- **Objetivo**: Adaptar a interface para certames vinculados a múltiplas instituições (ex: ENARE).
+- **Mudança**:
+    - `renderContextoRegistro`: Exibe a instituição apenas em votações de nível Instituição/Certame. Para subitens (programas, etapas), exibe apenas "Certame (Ano/Semestre)" para manter o foco.
+    - `renderDiffBatch`: Suporta a nova estrutura de `batch.instituicoes` (array) vinda do backend/serviço.
+    - `formatarValor`: Resolução de IDs para nomes amigáveis em `certameId` e `instituicoesIds`.
+- **Arquivos**: `VotacaoCard.js`.
+
+### 4. FAQ Colapsável (Acordeão)
+- **Objetivo**: Melhorar a organização da Central de Ajuda.
+- **Mudança**: Perguntas frequentes agora são colapsáveis, exibindo o conteúdo apenas ao clicar, com animações suaves de deslize e rotação de ícone.
+- **Arquivos**: `AjudaPage.js`, `info.css`.
+
+## Validação Realizada
+
+- **Git Flow**: Todas as alterações foram commitadas de forma incremental. A exibição múltipla no contexto foi removida conforme feedback para evitar poluição visual.
+
+## Próximos Passos
+- Solicitar merge para a branch `main` após revisão final.
