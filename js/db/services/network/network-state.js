@@ -44,6 +44,12 @@ export let cloudFallbackTimer = null;
 /** @type {number} Timestamp da última inicialização bem-sucedida */
 export let lastInitTime = 0;
 
+/** @type {number} Contador de tentativas de reconexão para backoff */
+export let reconnectAttempt = 0;
+
+/** @type {number|null} ID do timer de re-tentativa */
+export let retryTimer = null;
+
 /** @type {Set<string>} Cache de IDs de mensagens processadas para evitar loops */
 export const seenMessages = new Set();
 export const GOSSIP_CACHE_MAX_SIZE = 500;
@@ -84,5 +90,7 @@ export function setFallbackTimer(t) { fallbackTimer = t; }
 export function setCloudFallbackTimer(t) { cloudFallbackTimer = t; }
 export function setLastHeartbeat(t) { lastHeartbeat = t; }
 export function setHeartbeatInterval(t) { heartbeatInterval = t; }
+export function setReconnectAttempt(a) { reconnectAttempt = a; }
+export function setRetryTimer(t) { retryTimer = t; }
 export function setPeersMap(m) { peersMap = m; }
 export function setRootPeersMap(m) { rootPeersMap = m; }

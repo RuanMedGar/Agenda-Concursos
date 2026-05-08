@@ -113,8 +113,21 @@ export const NetworkCore = {
 
         await Promise.all(promessasSinalizacao);
 
+        // 🛠️ Handlers de Mensagens e Descoberta
+        // [FIX] Registramos os receivers para cada nova instância de sala
+        const attachReceivers = (r) => {
+            if (!r) return;
+            r.onMessage('put', (data, peerId) => NetworkPeers.handleGossip(context, 'put', data, peerId));
+            r.onMessage('vote', (data, peerId) => NetworkPeers.handleGossip(context, 'vote', data, peerId));
+            r.onMessage('sync_request', (data, peerId) => NetworkPeers.handleGossip(context, 'sync_request', data, peerId));
+            r.onMessage('sync_response', (data, peerId) => NetworkPeers.handleGossip(context, 'sync_response', data, peerId));
+            r.onMessage('cancel_proposal', (data, peerId) => NetworkPeers.handleGossip(context, 'cancel_proposal', data, peerId));
+        };
+
+        attachReceivers(State.room);
+        attachReceivers(State.roomTorrent);
+
         if (!window._networkListenersSet) {
-            window._networkListenersSet = true;
             window.addEventListener('online', () => {
                 console.warn(`[NetworkCore] 🌐 Internet detectada. Forçando reconexão...`);
                 this.reconnect(context);
@@ -127,7 +140,6 @@ export const NetworkCore = {
                     console.log('[NetworkCore] ☀️ Mobile retornando. Retomando conexões...');
                     TrysteroAdapter.resumeReconnection();
                     
-                    // [RESILIÊNCIA] Se em 5s não houver pares, a sessão caiu e precisa de reset
                     setTimeout(() => {
                         if (State.peerCount === 0 && !State.isCloudMode) {
                             console.warn('[NetworkCore] 🔄 Sessão P2P perdida no background. Reconectando...');
@@ -139,9 +151,9 @@ export const NetworkCore = {
                 } else if (document.visibilityState === 'hidden') {
                     console.warn('[NetworkCore] 🛌 Mobile em background. Pausando sinalização para poupar bateria.');
                     TrysteroAdapter.pauseReconnection();
-                    // [SESSÃO CONTINUADA] Não limpamos o State nem saímos da sala para tentar manter o WebRTC vivo
                 }
             });
+            window._networkListenersSet = true;
         }
 
         this._startHeartbeat(context);
@@ -187,21 +199,24 @@ export const NetworkCore = {
      * Tenta reconectar a rede.
      */
     reconnect(context, forceServer = false) {
-        const { can, remaining } = this.canReconnect();
-        if (!can && !forceServer) {
-            console.warn(`[NetworkCore] 🛡️ Reconexão bloqueada por cooldown. Aguarde ${remaining}s.`);
-            return;
-        }
-
-        TrysteroAdapter.resumeReconnection();
-
-        const canBypass = !forceServer && (State.room || State.roomBridge);
-        if (!canBypass) {
-            this.stop();
-            this.init(context);
-        } else {
-            this.init(context, true);
-        }
+        // [BACKOFF] Incrementa o tempo de espera a cada tentativa falha
+        const attempt = State.reconnectAttempt;
+        const delay = Math.min(P2P_WAKEUP_GAP_LIMIT_MS, 2000 * Math.pow(2, attempt)); 
+        
+        console.warn(`[NetworkCore] 🔄 Tentativa de reconexão #${attempt + 1} em ${delay}ms...`);
+        
+        if (State.retryTimer) clearTimeout(State.retryTimer);
+        
+        State.setRetryTimer(setTimeout(() => {
+            const canBypass = !forceServer && (State.room || State.roomBridge);
+            if (!canBypass) {
+                this.stop(context);
+                this.init(context);
+            } else {
+                this.init(context, true);
+            }
+            State.setReconnectAttempt(attempt + 1);
+        }, delay));
     },
 
     /**
