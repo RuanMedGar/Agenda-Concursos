@@ -28,6 +28,7 @@ Este walkthrough descreve as mudanças realizadas para melhorar a transparência
 - **Objetivo**: Organizar o grande volume de informações (30+ perguntas) para facilitar a busca do usuário.
 - **Mudança**: 
     - FAQ agora dividido em 6 categorias: **Primeiros Passos**, **Uso da Agenda**, **Colaboração**, **Ética e Conduta**, **Tecnologia** e **Sobre o Projeto**.
+    - Implementação de **seções colapsáveis** para toda a página de ajuda (FAQ, Regras de Funcionamento, Funcionalidades, etc.), reduzindo drasticamente o comprimento inicial da página.
     - Implementação de títulos de categoria estilizados em `info.css`.
     - Correção de aninhamento de tags HTML para garantir estabilidade visual.
 - **Arquivos**: `AjudaPage.js`, `info.css`.

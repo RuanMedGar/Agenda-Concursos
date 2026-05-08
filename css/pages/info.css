@@ -198,6 +198,40 @@
     flex-shrink: 0;
 }
 
+/* Section Collapsible (for AjudaPage) */
+.section-collapsible .section-header {
+    cursor: pointer;
+    padding-bottom: 0.5rem;
+    transition: color 0.2s ease;
+}
+
+.section-collapsible .section-header:hover .info-card-title {
+    color: var(--primary-dark);
+}
+
+.section-collapsible .section-header i {
+    font-size: 1.25rem;
+    transition: transform 0.2s ease;
+}
+
+.section-collapsible.collapsed {
+    padding-bottom: 1.25rem;
+}
+
+.section-collapsible.collapsed .section-header {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.section-collapsible.collapsed .info-card-title {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.pointer {
+    cursor: pointer;
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
     .info-page-container .page-title {
