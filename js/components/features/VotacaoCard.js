@@ -225,7 +225,19 @@ export class VotacaoCard {
             </div>
             <div class="batch-diff-container">`;
 
-        if (batch.instituicao) {
+        if (batch.instituicoes && batch.instituicoes.length > 0) {
+            html += `<div class="batch-section-card">
+                <h4 class="batch-section-title"><i class="ph-bold ph-buildings" style="color: var(--primary);"></i> Instituições Promotoras</h4>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    ${batch.instituicoes.map(inst => `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 4px; border-bottom: 1px solid var(--border-light, #f1f5f9);">
+                            <div class="batch-inst-name">${PageUtils.escapeHtml(inst.nome)}</div>
+                            <div class="batch-inst-sigla">${PageUtils.escapeHtml(inst.sigla || '-')}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>`;
+        } else if (batch.instituicao) {
             html += `<div class="batch-section-card">
                 <h4 class="batch-section-title"><i class="ph-bold ph-buildings" style="color: var(--primary);"></i> Instituição Promotora</h4>
                 <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -386,10 +398,18 @@ export class VotacaoCard {
             case 'certameId':
                 const certame = this.certames.find(c => c.id === valor || c.id == valor);
                 if (certame) {
-                    const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
-                    return `${inst?.nome || '???'} - ${formatarSemestre(certame.ano, certame.semestre)}`;
+                    const instIds = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
+                    const insts = instIds.map(id => this.instituicoes.find(i => i.id === id)).filter(Boolean);
+                    const instLabel = insts.length > 0 ? insts.map(i => i.sigla || i.nome).join(' / ') : '???';
+                    return `${instLabel} - ${formatarSemestre(certame.ano, certame.semestre)}`;
                 }
                 return `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
+            case 'instituicoesIds':
+                if (!Array.isArray(valor)) return String(valor);
+                return valor.map(id => {
+                    const i = this.instituicoes.find(inst => inst.id === id || inst.id == id);
+                    return i ? i.nome : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(id)}</span>`;
+                }).join(', ');
             case 'instituicaoId':
                 const inst = this.instituicoes.find(i => i.id === valor || i.id == valor);
                 return inst ? inst.nome : `<span class="text-xs italic text-gray-500">ID ${this._truncateId(valor)}</span>`;
@@ -425,8 +445,15 @@ export class VotacaoCard {
         const certame = this.certames.find(c => c.id === certameId);
 
         if (certame) {
-            const inst = this.instituicoes.find(i => i.id === certame.instituicaoId);
-            return `<div class="votacao-context-tag"><i class="ph ph-map-pin"></i> ${inst ? inst.sigla || inst.nome : 'Certame'} (${certame.ano}/${certame.semestre})</div>`;
+            // Suporte a múltiplas instituições (modelo 1:N)
+            const instIds = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
+            const insts = instIds.map(id => this.instituicoes.find(i => i.id === id)).filter(Boolean);
+            
+            const instLabel = insts.length > 0 
+                ? insts.map(i => i.sigla || i.nome).join(' / ') 
+                : 'Certame';
+
+            return `<div class="votacao-context-tag"><i class="ph ph-map-pin"></i> ${instLabel} (${certame.ano}/${certame.semestre})</div>`;
         } else if (votacao.entidade === 'instituicoes') {
             return `<div class="votacao-context-tag"><i class="ph ph-buildings"></i> Base de Instituições</div>`;
         } else if (votacao.entidade === 'programas') {
