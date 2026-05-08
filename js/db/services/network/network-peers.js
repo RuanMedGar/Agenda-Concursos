@@ -161,13 +161,21 @@ export const NetworkPeers = {
         import('../FireproofService.js').then(async m => {
             const root = await m.FireproofService.getRootCID();
             if (root) {
+                // Se estamos em Grace Period (peerCount 0 mas não isCloudMode ainda), 
+                // evitamos o uso desnecessário da infraestrutura de nuvem agora.
+                if (State.peerCount === 0 && !State.isCloudMode) {
+                    console.log('[NetworkPeers] 🛡️ Ignorando backup preventivo durante Grace Period.');
+                    return;
+                }
+
                 try {
                     const { SupabaseService } = await import('../SupabaseService.js');
                     const cooldown = isMobile ? 5 * 60 * 1000 : SupabaseService.WRITE_COOLDOWN;
                     const carBlob = await m.FireproofService.exportToCAR();
                     await SupabaseService.saveSnapshot(root, carBlob, cooldown);
                 } catch (err) { }
-                if (State.peerCount === 0) {
+                
+                if (State.peerCount === 0 && State.isCloudMode) {
                     context.updateTimeline('cloud', 'connected', 'Malha local caiu. Operando em Nuvem.');
                 }
             }

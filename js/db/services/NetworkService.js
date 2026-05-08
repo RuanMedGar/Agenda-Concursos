@@ -107,6 +107,10 @@ export const NetworkService = {
 
     onDeltaRequested: null,
     onDeltaReceived: null,
-    getSyncMode() { return (State.isCloudMode || State.peerCount === 0) ? 'cloud' : 'p2p'; },
+    getSyncMode() { 
+        if (State.peerCount > 0) return 'p2p';
+        if (State.isCloudMode) return 'cloud';
+        return 'searching'; 
+    },
     isMobile() { return DeviceUtils.getDeviceTier() === 1; }
 };
