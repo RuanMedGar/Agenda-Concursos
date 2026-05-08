@@ -151,7 +151,7 @@ export const CertameDetailView = {
 
                 <!-- Perfis Públicos do Certame -->
                 <div class="card">
-                    <div class="card-header flex justify-between items-center">
+                    <div class="card-header flex justify-between items-center flex-wrap gap-4">
                         <h3 class="card-title m-0">👥 Perfis de Candidato</h3>
                         <div class="flex items-center gap-1">
                             <button class="btn btn-sm btn-primary" id="btn-detail-novo-perfil">+ Novo</button>
@@ -192,10 +192,10 @@ export const CertameDetailView = {
 
                 <!-- Hospitais Participantes (Modelo 1:N) -->
                 <div class="card">
-                    <div class="card-header flex justify-between items-center">
+                    <div class="card-header flex justify-between items-center flex-wrap gap-4">
                         <h3 class="card-title m-0">🏥 Hospitais Participantes</h3>
-                        <div class="flex items-center gap-1">
-                            <span class="badge" style="background: var(--surface-alt); color: var(--text-muted);">${certame.instituicoesIds?.length || 1} vinculados</span>
+                        <div class="flex items-center gap-1 flex-wrap">
+                            <span class="badge badge-neutral">${certame.instituicoesIds?.length || 1} vinculados</span>
                             <button class="btn btn-sm btn-primary ml-1" id="btn-vincular-hospital">+ Vincular</button>
                             <button class="btn btn-icon btn-sm btn-outline ml-1" id="btn-toggle-hospitais" style="padding: 0.25rem 0.5rem; display: flex; align-items: center; justify-content: center; min-width: 32px; height: 32px;" title="${uiDetails.hospitaisCollapsed ? 'Expandir' : 'Colapsar'}">
                                 <i class="ph ph-caret-${uiDetails.hospitaisCollapsed ? 'down' : 'up'}"></i>
@@ -212,21 +212,21 @@ export const CertameDetailView = {
 
                                 return `
                                     <!-- Desktop Table -->
-                                    <div class="table-container desktop-only" style="border: none; border-radius: 0;">
-                                        <table class="table" style="font-size: 0.8rem;">
+                                    <div class="table-responsive desktop-only">
+                                        <table class="table" style="font-size: 0.85rem;">
                                             <thead>
                                                 <tr>
                                                     <th>Sigla</th>
                                                     <th>Instituição</th>
                                                     <th>Localização</th>
-                                                    <th style="width: 80px; text-align: right;">Ações</th>
+                                                    <th style="width: 100px; text-align: right;">Ações</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 ${vinculadas.map(inst => `
                                                     <tr>
                                                         <td class="font-bold text-primary">${PageUtils.escapeHtml(inst.sigla || '—')}</td>
-                                                        <td>${PageUtils.escapeHtml(inst.nome)}</td>
+                                                        <td class="font-medium">${PageUtils.escapeHtml(inst.nome)}</td>
                                                         <td class="text-xs text-muted">
                                                             ${(inst.cidade || inst.uf) ? `${PageUtils.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${PageUtils.escapeHtml(inst.uf || '')}` : '—'}
                                                         </td>
@@ -247,20 +247,26 @@ export const CertameDetailView = {
                                     </div>
 
                                     <!-- Mobile Cards -->
-                                    <div class="mobile-only p-4 space-y-3">
+                                    <div class="mobile-cards-container mobile-only px-4 pb-4">
                                         ${vinculadas.map(inst => `
-                                            <div class="p-3 bg-white border border-gray-100 rounded-lg shadow-sm relative">
+                                            <div class="mobile-card" data-id="${inst.id}">
                                                 <div class="flex justify-between items-start mb-2">
-                                                    <span class="badge text-[10px]">${PageUtils.escapeHtml(inst.sigla || 'HOSPITAL')}</span>
-                                                    <div class="flex gap-2">
-                                                        <a href="#/instituicoes?id=${inst.id}" class="text-primary text-lg"><i class="ph ph-eye"></i></a>
-                                                        <button class="text-danger text-lg btn-remover-vinculo-hospital" data-id="${inst.id}"><i class="ph ph-trash"></i></button>
+                                                    <span class="mobile-card-tag text-primary">${PageUtils.escapeHtml(inst.sigla || 'HOSPITAL')}</span>
+                                                    <div class="flex gap-3">
+                                                        <a href="#/instituicoes?id=${inst.id}" class="text-primary" title="Ver Detalhes">
+                                                            <i class="ph ph-eye text-xl"></i>
+                                                        </a>
+                                                        <button class="text-danger btn-remover-vinculo-hospital" data-id="${inst.id}" title="Remover Vínculo">
+                                                            <i class="ph ph-trash text-xl"></i>
+                                                        </button>
                                                     </div>
                                                 </div>
-                                                <div class="font-bold text-sm mb-1">${PageUtils.escapeHtml(inst.nome)}</div>
-                                                <div class="text-[10px] text-muted flex items-center gap-1">
-                                                    <i class="ph ph-map-pin"></i>
-                                                    ${(inst.cidade || inst.uf) ? `${PageUtils.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${PageUtils.escapeHtml(inst.uf || '')}` : 'Localização não definida'}
+                                                <h4 class="mobile-card-title">${PageUtils.escapeHtml(inst.nome)}</h4>
+                                                <div class="mobile-card-info">
+                                                    <div class="mobile-card-info-item">
+                                                        <i class="ph ph-map-pin"></i>
+                                                        <span>${(inst.cidade || inst.uf) ? `${PageUtils.escapeHtml(inst.cidade || '')}${inst.cidade && inst.uf ? ', ' : ''}${PageUtils.escapeHtml(inst.uf || '')}` : 'Localização não definida'}</span>
+                                                    </div>
                                                 </div>
                                             </div>
                                         `).join('')}
@@ -273,7 +279,7 @@ export const CertameDetailView = {
 
                 <!-- Vagas Ofertadas (Breakdown) -->
                 <div class="card">
-                    <div class="card-header flex justify-between items-center">
+                    <div class="card-header flex justify-between items-center flex-wrap gap-4">
                         <h3 class="card-title m-0">🩺 Vagas Ofertadas</h3>
                         <div class="flex items-center gap-1">
                             <button class="btn btn-sm btn-primary" id="btn-detail-ofertar">+ Ofertar</button>

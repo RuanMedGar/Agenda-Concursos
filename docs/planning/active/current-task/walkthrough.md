@@ -32,7 +32,15 @@ Este walkthrough descreve as mudanças realizadas para melhorar a transparência
     - Implementação de **seções colapsáveis** para toda a página de ajuda (FAQ, Regras de Funcionamento, Funcionalidades, etc.), reduzindo drasticamente o comprimento inicial da página.
     - Implementação de títulos de categoria estilizados em `info.css`.
     - Correção de aninhamento de tags HTML para garantir estabilidade visual.
-- **Arquivos**: `AjudaPage.js`, `info.css`.
+
+### 5. Padronização e Responsividade (Certames)
+- **Objetivo**: Corrigir transposição de limites no mobile e padronizar o visual das novas seções.
+- **Mudança**:
+    - Refatoração da seção **Hospitais Participantes** para usar a arquitetura padrão `mobile-card` e `mobile-cards-container`.
+    - Substituição de tabelas fixas por `table-responsive` no desktop.
+    - Implementação de `flex-wrap` e `gap-4` em todos os cabeçalhos de card (`Hospitais`, `Perfis`, `Vagas`) para evitar quebras em telas pequenas.
+    - Padronização de badges para `badge-neutral`.
+- **Arquivos**: `CertameDetailView.js`.
 
 ## Validação Realizada
 

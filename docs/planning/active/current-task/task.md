@@ -11,5 +11,7 @@
 - [x] Adicionar estilos e animações para FAQ colapsável em `info.css`
 - [x] Expandir e Agrupar FAQ (35+ perguntas em 6 categorias)
 - [x] Implementar seções colapsáveis na `AjudaPage.js` (FAQ, Regras, etc.)
+- [x] Padronizar e corrigir visual da seção de Hospitais Participantes em `CertameDetailView.js`
+- [x] Garantir responsividade (flex-wrap) nos cabeçalhos de card em `CertameDetailView.js`
 - [ ] Validar visualmente o fluxo de onboarding
 - [ ] Validar exibição de dados nos cards de votação
