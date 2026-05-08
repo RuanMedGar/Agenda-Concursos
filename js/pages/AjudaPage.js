@@ -219,11 +219,11 @@ export class AjudaPage {
 
                         <div class="faq-item">
                             <button class="faq-question">
-                                <strong>O app tem custo ou propaganda?</strong>
+                                <strong>O app é gratuito?</strong>
                                 <i class="ph ph-caret-down"></i>
                             </button>
                             <div class="faq-answer">
-                                <p>Não. O projeto é movido por voluntariado e doações da própria comunidade médica. Não há propagandas nem venda de dados. Se o app for útil para você, considere fazer uma doação para ajudar nos custos de infraestrutura.</p>
+                                <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. <a href="javascript:void(0)" id="link-open-donate" class="text-primary hover:underline font-bold">Faça sua doação</a> no ícone de coração no menu lateral.</p>
                             </div>
                         </div>
 
