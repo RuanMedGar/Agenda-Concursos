@@ -38,28 +38,53 @@ export class AjudaPage {
                         <h2 class="info-card-title"><i class="ph ph-chat-circle-dots"></i> Perguntas Frequentes (FAQ)</h2>
                         
                         <div class="faq-item">
-                            <strong>O app é gratuito?</strong>
-                            <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. <a href="javascript:void(0)" id="link-open-donate" class="text-primary hover:underline font-bold">Faça sua doação</a> no ícone de coração no menu lateral.</p>
+                            <button class="faq-question">
+                                <strong>O app é gratuito?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Sim, e eu espero que continue sendo. Atualmente o app não exige qualquer pagamento de licença ou de assinatura, mas ele conta com suas doações para continuar operando. <a href="javascript:void(0)" id="link-open-donate" class="text-primary hover:underline font-bold">Faça sua doação</a> no ícone de coração no menu lateral.</p>
+                            </div>
                         </div>
-
+        
                         <div class="faq-item">
-                            <strong>Como as informações são atualizadas?</strong>
-                            <p>Todos os dados são inseridos e atualizados pelos próprios usuários da comunidade médica. Você mesmo pode fazê-lo, assim como qualquer usuário. Portanto, sempre confira as informações no edital. O autor não se responsabiliza pelas informações inseridas no site.</p>
+                            <button class="faq-question">
+                                <strong>Como as informações são atualizadas?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Todos os dados são inseridos e atualizados pelos próprios usuários da comunidade médica. Você mesmo pode fazê-lo, assim como qualquer usuário. Portanto, sempre confira as informações no edital. O autor não se responsabiliza pelas informações inseridas no site.</p>
+                            </div>
                         </div>
-
+        
                         <div class="faq-item">
-                            <strong>Posso usar sem internet?</strong>
-                            <p>Sim! Você consegue ver toda a sua agenda e checklists offline. Você pode até sugerir mudanças sem internet, mas elas só serão enviadas para votação quando você estiver online. A conexão também é necessária para receber atualizações de novos editais ou sincronizar com outros aparelhos.</p>
+                            <button class="faq-question">
+                                <strong>Posso usar sem internet?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Sim! Você consegue ver toda a sua agenda e checklists offline. Você pode até sugerir mudanças sem internet, mas elas só serão enviadas para votação quando você estiver online. A conexão também é necessária para receber atualizações de novos editais ou sincronizar com outros aparelhos.</p>
+                            </div>
                         </div>
-
+        
                         <div class="faq-item">
-                            <strong>Meus dados estão seguros?</strong>
-                            <p>Sim. Nenhum dado privado sai do seu aparelho. Os certames que você segue, o seu perfil na prova, as etapas que você concluiu, tudo isso fica unica e exclusivamente no seu aparelho. Não há um servidor central que possa ser invadido para roubar suas informações.</p>
+                            <button class="faq-question">
+                                <strong>Meus dados estão seguros?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Sim. Nenhum dado privado sai do seu aparelho. Os certames que você segue, o seu perfil na prova, as etapas que você concluiu, tudo isso fica unica e exclusivamente no seu aparelho. Não há um servidor central que possa ser invadido para roubar suas informações.</p>
+                            </div>
                         </div>
-
+        
                         <div class="faq-item">
-                            <strong>Como atualizo meu nome ou avatar?</strong>
-                            <p>Basta ir na página <a href="#/perfil" class="text-primary hover:underline font-medium">Minhas Informações</a>. Lá você pode trocar seu nome de exibição e seu ícone a qualquer momento. Sua foto, no entanto é meramente decorativa, não sendo enviada para ninguém. </p>
+                            <button class="faq-question">
+                                <strong>Como atualizo meu nome ou avatar?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Basta ir na página <a href="#/perfil" class="text-primary hover:underline font-medium">Minhas Informações</a>. Lá você pode trocar seu nome de exibição e seu ícone a qualquer momento. Sua foto, no entanto é meramente decorativa, não sendo enviada para ninguém. </p>
+                            </div>
                         </div>
                     </section>
 
@@ -225,6 +250,21 @@ export class AjudaPage {
             e.preventDefault();
             const overlay = document.getElementById('donate-modal-overlay');
             if (overlay) overlay.classList.add('active');
+        });
+
+        // FAQ Collapsible Logic
+        this.container.querySelectorAll('.faq-question').forEach(button => {
+            button.addEventListener('click', () => {
+                const item = button.closest('.faq-item');
+                const isActive = item.classList.contains('active');
+                
+                // Fecha outros abertos (opcional, mas recomendado para limpeza)
+                this.container.querySelectorAll('.faq-item.active').forEach(activeItem => {
+                    if (activeItem !== item) activeItem.classList.remove('active');
+                });
+
+                item.classList.toggle('active');
+            });
         });
     }
 }
