@@ -110,28 +110,28 @@ export const CertameDetailView = {
                     ${uiDetails.cronogramaCollapsed ? '' : `
                         <div class="p-4 space-y-6 etapa-tree-container" data-certame-id="${certame.id}">
                             ${(() => {
-                                const treeRenderer = new EtapaTree(
-                                    callbacks.onEditEtapa,
-                                    callbacks.onDeleteEtapa,
-                                    callbacks.onAddSubetapa,
-                                    etapasConcluidasGlobal
-                                );
+                    const treeRenderer = new EtapaTree(
+                        callbacks.onEditEtapa,
+                        callbacks.onDeleteEtapa,
+                        callbacks.onAddSubetapa,
+                        etapasConcluidasGlobal
+                    );
 
-                                const etapasGerais = etapasFiltradas.filter(e => !e.instituicoesParticipantes || e.instituicoesParticipantes.length === 0);
-                                const htmlGerais = etapasGerais.length > 0 ? `
+                    const etapasGerais = etapasFiltradas.filter(e => !e.instituicoesParticipantes || e.instituicoesParticipantes.length === 0);
+                    const htmlGerais = etapasGerais.length > 0 ? `
                                     <div class="cronograma-grupo">
                                         ${certame.isUnificado ? `<div class="text-xs font-bold uppercase text-muted mb-3 flex items-center gap-2"><i class="ph ph-globe"></i> Etapas Comuns a todos os Hospitais</div>` : ''}
                                         ${treeRenderer.render(etapasGerais)}
                                     </div>
                                 ` : '';
 
-                                let htmlEspecificas = '';
-                                if (certame.isUnificado && certame.instituicoesIds) {
-                                    certame.instituicoesIds.forEach(instId => {
-                                        const espec = etapasFiltradas.filter(e => e.instituicoesParticipantes?.includes(instId));
-                                        if (espec.length > 0) {
-                                            const instInfo = data.instituicoesMap.get(instId);
-                                            htmlEspecificas += `
+                    let htmlEspecificas = '';
+                    if (certame.isUnificado && certame.instituicoesIds) {
+                        certame.instituicoesIds.forEach(instId => {
+                            const espec = etapasFiltradas.filter(e => e.instituicoesParticipantes?.includes(instId));
+                            if (espec.length > 0) {
+                                const instInfo = data.instituicoesMap.get(instId);
+                                htmlEspecificas += `
                                                 <div class="cronograma-grupo mt-6 pt-4 border-t border-dashed border-gray-100">
                                                     <div class="text-xs font-bold uppercase text-primary mb-3 flex items-center gap-2">
                                                         <i class="ph ph-hospital"></i> Etapas Específicas: ${instInfo?.sigla || instInfo?.nome || 'Hospital'}
@@ -139,12 +139,12 @@ export const CertameDetailView = {
                                                     ${treeRenderer.render(espec)}
                                                 </div>
                                             `;
-                                        }
-                                    });
-                                }
+                            }
+                        });
+                    }
 
-                                return (htmlGerais + htmlEspecificas) || '<p class="text-muted text-center py-4">Nenhuma etapa disponível para os filtros selecionados.</p>';
-                            })()}
+                    return (htmlGerais + htmlEspecificas) || '<p class="text-muted text-center py-4">Nenhuma etapa disponível para os filtros selecionados.</p>';
+                })()}
                         </div>
                     `}
                 </div>
@@ -163,8 +163,8 @@ export const CertameDetailView = {
                     ${uiDetails.perfisCollapsed ? '' : `
                         <div class="p-4">
                             ${perfis.length === 0
-                                ? '<p class="text-muted text-center py-2 text-xs">Nenhum perfil específico.</p>'
-                                : `
+                    ? '<p class="text-muted text-center py-2 text-xs">Nenhum perfil específico.</p>'
+                    : `
                                 <ul class="simple-list m-0 p-0 list-none">
                                     ${perfis.map(p => `
                                         <li class="flex items-center justify-between py-1 border-b border-gray-100 last:border-0">
@@ -184,16 +184,16 @@ export const CertameDetailView = {
                                     `).join('')}
                                 </ul>
                                 `
-                            }
+                }
                         </div>
                         ${this._renderConfiguracaoPerfilLocal(perfis, perfisUsuario)}
                     `}
                 </div>
 
-                <!-- Hospitais Participantes (Modelo 1:N) -->
+                <!-- Instituições Participantes (Modelo 1:N) -->
                 <div class="card">
                     <div class="card-header flex justify-between items-center flex-wrap gap-4">
-                        <h3 class="card-title m-0">🏥 Hospitais Participantes</h3>
+                        <h3 class="card-title m-0">🏥 Instituições Participantes</h3>
                         <div class="flex items-center gap-1 flex-wrap">
                             <span class="badge badge-neutral">${certame.instituicoesIds?.length || 1} vinculados</span>
                             <button class="btn btn-sm btn-primary ml-1" id="btn-vincular-hospital">+ Vincular</button>
@@ -205,12 +205,12 @@ export const CertameDetailView = {
                     ${uiDetails.hospitaisCollapsed ? '' : `
                         <div class="p-0">
                             ${(() => {
-                                const ids = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
-                                if (ids.length === 0) return '<p class="text-muted text-center py-6 text-xs italic">Nenhuma instituição vinculada.</p>';
-                                
-                                const vinculadas = ids.map(id => data.instituicoesMap.get(id)).filter(Boolean);
+                    const ids = certame.instituicoesIds || (certame.instituicaoId ? [certame.instituicaoId] : []);
+                    if (ids.length === 0) return '<p class="text-muted text-center py-6 text-xs italic">Nenhuma instituição vinculada.</p>';
 
-                                return `
+                    const vinculadas = ids.map(id => data.instituicoesMap.get(id)).filter(Boolean);
+
+                    return `
                                     <!-- Desktop Table -->
                                     <div class="table-responsive desktop-only">
                                         <table class="table" style="font-size: 0.85rem;">
@@ -272,7 +272,7 @@ export const CertameDetailView = {
                                         `).join('')}
                                     </div>
                                 `;
-                            })()}
+                })()}
                         </div>
                     `}
                 </div>
@@ -291,42 +291,42 @@ export const CertameDetailView = {
                     ${uiDetails.vagasCollapsed ? '' : `
                         <div class="p-4">
                             ${ofertas.length === 0
-                                ? '<p class="text-muted text-center py-4">Nenhum programa cadastrado.</p>'
-                                : (() => {
-                                    const ofertasPorInst = new Map();
-                                    ofertas.forEach(o => {
-                                        const instId = o.instituicaoId || certame.instituicaoId;
-                                        if (!ofertasPorInst.has(instId)) ofertasPorInst.set(instId, []);
-                                        ofertasPorInst.get(instId).push(o);
-                                    });
+                    ? '<p class="text-muted text-center py-4">Nenhum programa cadastrado.</p>'
+                    : (() => {
+                        const ofertasPorInst = new Map();
+                        ofertas.forEach(o => {
+                            const instId = o.instituicaoId || certame.instituicaoId;
+                            if (!ofertasPorInst.has(instId)) ofertasPorInst.set(instId, []);
+                            ofertasPorInst.get(instId).push(o);
+                        });
 
-                                    let htmlTotal = '';
-                                    
-                                    // Ordena as instituições: se for unificado, as do array principal primeiro
-                                    const instsOrdenadas = Array.from(ofertasPorInst.keys()).sort((a, b) => {
-                                        if (certame.instituicoesIds) {
-                                            const idxA = certame.instituicoesIds.indexOf(a);
-                                            const idxB = certame.instituicoesIds.indexOf(b);
-                                            if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-                                            if (idxA !== -1) return -1;
-                                            if (idxB !== -1) return 1;
-                                        }
-                                        return 0;
-                                    });
+                        let htmlTotal = '';
 
-                                    instsOrdenadas.forEach(instId => {
-                                        const instInfo = data.instituicoesMap.get(instId);
-                                        const instOfertas = ofertasPorInst.get(instId);
-                                        
-                                        const enriched = instOfertas.map(o => ({ o, p: programas.find(prog => prog.id === o.programaId) }))
-                                            .sort((a, b) => (a.p?.especialidade || '').localeCompare(b.p?.especialidade || '', 'pt-BR'));
-                                        
-                                        const hasAcesso = enriched.some(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
-                                        const hasPreReq = enriched.some(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
-                                        const hasArea = enriched.some(x => x.p?.tipo === 'area-atuacao');
-                                        const tiposCount = [hasAcesso, hasPreReq, hasArea].filter(Boolean).length;
+                        // Ordena as instituições: se for unificado, as do array principal primeiro
+                        const instsOrdenadas = Array.from(ofertasPorInst.keys()).sort((a, b) => {
+                            if (certame.instituicoesIds) {
+                                const idxA = certame.instituicoesIds.indexOf(a);
+                                const idxB = certame.instituicoesIds.indexOf(b);
+                                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+                                if (idxA !== -1) return -1;
+                                if (idxB !== -1) return 1;
+                            }
+                            return 0;
+                        });
 
-                                        const renderItem = (item) => `
+                        instsOrdenadas.forEach(instId => {
+                            const instInfo = data.instituicoesMap.get(instId);
+                            const instOfertas = ofertasPorInst.get(instId);
+
+                            const enriched = instOfertas.map(o => ({ o, p: programas.find(prog => prog.id === o.programaId) }))
+                                .sort((a, b) => (a.p?.especialidade || '').localeCompare(b.p?.especialidade || '', 'pt-BR'));
+
+                            const hasAcesso = enriched.some(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
+                            const hasPreReq = enriched.some(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao');
+                            const hasArea = enriched.some(x => x.p?.tipo === 'area-atuacao');
+                            const tiposCount = [hasAcesso, hasPreReq, hasArea].filter(Boolean).length;
+
+                            const renderItem = (item) => `
                                             <li class="program-list-item flex flex-col items-stretch gap-2 mb-2">
                                                 <div class="flex justify-between items-center">
                                                     <div class="program-name font-bold">${item.p ? PageUtils.escapeHtml(item.p.especialidade) : 'Removido'}</div>
@@ -344,7 +344,7 @@ export const CertameDetailView = {
                                             </li>
                                         `;
 
-                                        htmlTotal += `
+                            htmlTotal += `
                                             <div class="inst-vagas-block mb-6 last:mb-0">
                                                 ${certame.isUnificado ? `
                                                     <div class="text-xs font-black uppercase text-muted mb-2 pb-1 border-b border-gray-100 flex items-center justify-between">
@@ -353,20 +353,20 @@ export const CertameDetailView = {
                                                     </div>
                                                 ` : ''}
                                                 <ul class="program-list m-0 p-0 list-none">
-                                                    ${tiposCount <= 1 
-                                                        ? enriched.map(renderItem).join('')
-                                                        : (hasAcesso ? '<div class="mb-2 mt-2 text-[10px] font-bold uppercase text-success opacity-70">🟢 Acesso Direto</div>' + enriched.filter(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') : '') +
-                                                          (hasPreReq ? '<div class="mb-2 mt-4 text-[10px] font-bold uppercase text-primary opacity-70">🔵 Pré-requisito</div>' + enriched.filter(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') : '') +
-                                                          (hasArea ? '<div class="mb-2 mt-4 text-[10px] font-bold uppercase text-warning opacity-70">🟣 Área de Atuação</div>' + enriched.filter(x => x.p?.tipo === 'area-atuacao').map(renderItem).join('') : '')
-                                                    }
+                                                    ${tiposCount <= 1
+                                    ? enriched.map(renderItem).join('')
+                                    : (hasAcesso ? '<div class="mb-2 mt-2 text-[10px] font-bold uppercase text-success opacity-70">🟢 Acesso Direto</div>' + enriched.filter(x => x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') : '') +
+                                    (hasPreReq ? '<div class="mb-2 mt-4 text-[10px] font-bold uppercase text-primary opacity-70">🔵 Pré-requisito</div>' + enriched.filter(x => !x.p?.acessoDireto && x.p?.tipo !== 'area-atuacao').map(renderItem).join('') : '') +
+                                    (hasArea ? '<div class="mb-2 mt-4 text-[10px] font-bold uppercase text-warning opacity-70">🟣 Área de Atuação</div>' + enriched.filter(x => x.p?.tipo === 'area-atuacao').map(renderItem).join('') : '')
+                                }
                                                 </ul>
                                             </div>
                                         `;
-                                    });
+                        });
 
-                                    return htmlTotal;
-                                })()
-                            }
+                        return htmlTotal;
+                    })()
+                }
                             <div class="mt-4 pt-4 border-t border-dashed border-gray-200 text-right">
                                 <span class="text-muted text-sm">Total Geral:</span>
                                 <span class="bg-primary text-white px-2 py-1 rounded-full text-xs font-bold ml-2">${totalVagas}</span>

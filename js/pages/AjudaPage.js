@@ -319,7 +319,7 @@ export class AjudaPage {
                                         <i class="ph ph-caret-down"></i>
                                     </button>
                                     <div class="faq-answer">
-                                        <p><strong>Não.</strong> O Agenda Residência é um espaço estritamente técnico e acadêmico. É terminantemente proibido o uso de campos de cadastro ou justificativas para promoção de cursos, venda de apostilas, links de afiliados ou qualquer forma de spam. Usuários que utilizarem o sistema para fins comerciais terão suas sugestões sumariamente rejeitadas.</p>
+                                        <p><strong>Não.</strong> O Agenda Residência é um espaço estritamente técnico e acadêmico. É terminantemente proibido o uso de campos de cadastro ou justificativas para promoção de cursos, venda de apostilas, links de afiliados, pirataria, golpes ou qualquer forma de spam. Referencie o edital ou a banca diretamente, evitando links disponibilizados por terceiros ou fontes não oficiais. Usuários maliciosos ou que utilizarem o sistema para fins ilícitos terão suas contas banidas.</p>
                                     </div>
                                 </div>
 
@@ -329,7 +329,7 @@ export class AjudaPage {
                                         <i class="ph ph-caret-down"></i>
                                     </button>
                                     <div class="faq-answer">
-                                        <p><strong>Sugira a exclusão.</strong> Manter a base de dados limpa é tão importante quanto adicionar dados novos. Se você sabe que uma instituição encerrou suas atividades ou que um edital foi cancelado definitivamente e não será mais atualizado, use o ícone de lixeira para propor a remoção. Isso ajuda a manter a rede leve e evita que outros usuários percam tempo com informações obsoletas.</p>
+                                        <p><strong>Sugira a exclusão.</strong> Manter a base de dados limpa é tão importante quanto adicionar dados novos. Se você sabe que uma instituição encerrou suas atividades, que um edital foi cancelado definitivamente ou que não será mais atualizado, use o ícone de lixeira (<i class="ph-light ph-trash"></i>) para propor a remoção. Isso ajuda a manter a rede leve e evita que outros usuários percam tempo com informações obsoletas.</p>
                                     </div>
                                 </div>
                             </div>

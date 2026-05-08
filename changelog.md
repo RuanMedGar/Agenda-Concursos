@@ -4,7 +4,6 @@
 
 ### 🛡️ P2P & Estabilidade (Sistema Imune)
 - **Sistema Imune P2P**: Implementação de mecanismos de quarentena e arbitragem para dados conflitantes na rede.
-- **Sincronismo Otimizado**: Refatoração do `FireproofService` para troca eficiente de deltas binários (CAR) via Trystero.
 
 ### 🏛️ Arquitetura de Dados (Exames Unificados 1:N)
 - **Vínculos Multilaterais**: Agora um processo seletivo (certame) pode pertencer a várias instituições simultaneamente.
