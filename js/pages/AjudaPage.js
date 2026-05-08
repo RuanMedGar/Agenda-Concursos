@@ -255,6 +255,104 @@ export class AjudaPage {
                             <div class="faq-answer">
                                 <p>Na aba "Programas", você pode buscar por uma especialidade (ex: "Dermatologia"). O app listará todas as instituições que oferecem vagas para aquela área, permitindo que você vá direto ao edital que te interessa.</p>
                             </div>
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Como ser um "Votante" consciente?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Não vote por impulso ou apenas para "limpar" sua tela. O Agenda Residência não é uma rede social de "likes", é uma base de dados crítica. Antes de aprovar, tente conferir a informação no site da instituição. Um voto errado pode fazer um colega perder o prazo de uma prova.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O que devo conferir antes de votar "Sim"?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Sempre verifique três pontos: 1) A data e hora (atenção a fusos horários); 2) Se o link ou nome da instituição está correto; 3) Se a alteração condiz com o edital mais recente (retificação). Na dúvida, não vote ou rejeite com uma justificativa clara.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Qual a ética esperada no uso do sistema?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Esperamos honestidade técnica e respeito. Use os campos de texto apenas para informações úteis à medicina e aos concursos. Comentários ofensivos ou uso do sistema para outros fins podem levar à desconsideração automática dos seus votos pelo protocolo de integridade da rede.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O que acontece com quem tenta inserir dados falsos?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>O sistema possui um "Sistema Imune" baseado em consenso. Se vários usuários (ou dispositivos de alta confiança conhecidos como Supernodes) identificarem um dado como malicioso ou spam, o sistema executa uma "extirpação", apagando a informação de toda a rede para evitar que o erro se espalhe.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>O que é considerado um "Bom Voto"?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Um bom voto é baseado em evidência. Se você não conhece aquele edital específico, não precisa votar nele. Foque em validar os certames que você está acompanhando ou que conhece bem. No Agenda Residência, a qualidade do voto vale muito mais do que a quantidade.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Como lidar com Retificações de editais?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Editais mudam o tempo todo. Se você percebeu que uma data foi alterada oficialmente, não espere por ninguém: clique no ícone de editar, insira o dado correto e avise na justificativa: "Retificação 02 disponível no site". A agilidade na correção é o que mantém o app útil para todos.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Por que a Justificativa é tão importante?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>A justificativa é o seu "cartão de visitas" para os outros usuários. Uma explicação como "Conforme página 5 do edital de retificação publicado hoje" passa muito mais confiança e agiliza a aprovação da sua sugestão do que um texto vazio ou genérico.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Sugeri algo e foi rejeitado. O que fiz de errado?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Não leve para o lado pessoal! Geralmente uma rejeição ocorre por: 1) Justificativa pouco clara; 2) Dados incompletos; 3) Outro usuário enviou uma correção mais precisa ao mesmo tempo. Observe o que foi aprovado no lugar e tente seguir o padrão de qualidade da comunidade.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Como manter os Programas organizados?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>Ao sugerir uma especialidade, use sempre o nome oficial (ex: "Clínica Médica" em vez de apenas "Clínica"). Isso evita duplicidade e ajuda outros colegas a encontrarem as vagas corretamente através dos filtros de busca.</p>
+                            </div>
+                        </div>
+
+                        <div class="faq-item">
+                            <button class="faq-question">
+                                <strong>Quem é o responsável final pela qualidade dos dados?</strong>
+                                <i class="ph ph-caret-down"></i>
+                            </button>
+                            <div class="faq-answer">
+                                <p>A responsabilidade é compartilhada. O autor da sugestão responde pela informação, mas você, ao votar, torna-se co-responsável pela validação. O Agenda Residência é um esforço coletivo para que ninguém perca sua residência por falta de informação correta.</p>
+                            </div>
                         </div>
                     </section>
 
