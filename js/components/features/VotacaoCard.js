@@ -131,7 +131,7 @@ export class VotacaoCard {
                 <div class="votacao-body">
                     ${certameContext}
                     <h3>${this.getTituloOperacao(votacao)}</h3>
-                    <p class="proposer-info">Proposto por <strong>${proposerInfo}</strong></p>
+                    <p class="proposer-info">Proposto por <strong>${proposerInfo}</strong> em ${formatarData(votacao.createdAt)}</p>
                     
                     ${votacao.justificativa ? `
                     <div class="justificativa-box">
@@ -171,8 +171,8 @@ export class VotacaoCard {
                     ` : ''}
 
                     ${votacao.status !== 'pendente' ? `
-                    <div class="voting-feedback ${votacao.status === 'aprovada' ? 'sim' : 'nao'} mt-3" style="background:#f1f5f9; color:#475569; flex-direction: column; gap: 0.25rem;">
-                        <div>🔒 Votação encerrada consolidada com ${percentSim.toFixed(0)}% de aprovação.</div>
+                    <div class="voting-feedback ${votacao.status === 'aprovada' ? 'sim' : (votacao.status === 'cancelada' ? 'nao' : 'nao')} mt-3" style="background:#f1f5f9; color:#475569; flex-direction: column; gap: 0.25rem;">
+                        <div>🔒 Votação encerrada com ${totalVotos} voto${totalVotos === 1 ? '' : 's'}. ${percentSim.toFixed(0)}% de aprovação.</div>
                     </div>
                     ` : podeVotar ? `
                     <div class="voting-actions mt-3">
