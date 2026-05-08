@@ -9,7 +9,7 @@
 - [x] Reestruturar HTML do FAQ em `AjudaPage.js` (Categorizado)
 - [x] Implementar lógica de alternância no `setupListeners` de `AjudaPage.js`
 - [x] Adicionar estilos e animações para FAQ colapsável em `info.css`
-- [x] Expandir e Agrupar FAQ (30+ perguntas em 6 categorias)
+- [x] Expandir e Agrupar FAQ (35+ perguntas em 6 categorias)
 - [x] Implementar seções colapsáveis na `AjudaPage.js` (FAQ, Regras, etc.)
 - [ ] Validar visualmente o fluxo de onboarding
 - [ ] Validar exibição de dados nos cards de votação

@@ -27,7 +27,8 @@ Este walkthrough descreve as mudanças realizadas para melhorar a transparência
 ### 4. FAQ Colapsável e Categorizado
 - **Objetivo**: Organizar o grande volume de informações (30+ perguntas) para facilitar a busca do usuário.
 - **Mudança**: 
-    - FAQ agora dividido em 6 categorias: **Primeiros Passos**, **Uso da Agenda**, **Colaboração**, **Ética e Conduta**, **Tecnologia** e **Sobre o Projeto**.
+    - FAQ agora dividido em 6 categorias com mais de **35 perguntas**.
+    - Novas orientações sobre **proibição de spam/propaganda** e a importância de **excluir dados obsoletos** para manter a integridade da rede.
     - Implementação de **seções colapsáveis** para toda a página de ajuda (FAQ, Regras de Funcionamento, Funcionalidades, etc.), reduzindo drasticamente o comprimento inicial da página.
     - Implementação de títulos de categoria estilizados em `info.css`.
     - Correção de aninhamento de tags HTML para garantir estabilidade visual.

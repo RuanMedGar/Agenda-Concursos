@@ -155,7 +155,7 @@ export class AjudaPage {
                                         <i class="ph ph-caret-down"></i>
                                     </button>
                                     <div class="faq-answer">
-                                        <p>Em qualquer página de detalhe (Instituição, Certame ou Programa), você verá ícones de "Lápis" (editar) ou "Mais" (adicionar). Ao clicar, você preenche os novos dados e uma sugestão é enviada para a aba "Votações" para ser avaliada pela comunidade.</p>
+                                        <p>Por toda a plataforma, você verá ícones de Criar (<i class="ph ph-plus"></i>) e Editar (<i class="ph ph-pencil"></i>). Ao clicar, você preenche os novos dados e uma sugestão é enviada para a aba "Votações" para ser avaliada pela comunidade.</p>
                                     </div>
                                 </div>
 
@@ -249,7 +249,7 @@ export class AjudaPage {
                                         <i class="ph ph-caret-down"></i>
                                     </button>
                                     <div class="faq-answer">
-                                        <p>Sempre verifique três pontos: 1) A data e hora (atenção a fusos horários); 2) Se o link ou nome da instituição está correto; 3) Se a alteração condiz com o edital mais recente (retificação). Na dúvida, não vote ou rejeite com uma justificativa clara. Se você não sabe ou não tem tempo para conferir, melhor ignorar a sugestão.</p>
+                                        <p>Sempre verifique três pontos: 1) A data e hora (atenção a fusos horários); 2) Se o link ou nome da instituição está correto; 3) Se a alteração condiz com o edital mais recente (retificação). Na dúvida, não vote ou rejeite sem uma justificativa clara. Se você não sabe ou não tem tempo para conferir, melhor ignorar a sugestão.</p>
                                     </div>
                                 </div>
 
@@ -310,6 +310,26 @@ export class AjudaPage {
                                     </button>
                                     <div class="faq-answer">
                                         <p>O sistema possui um "Sistema Imune" baseado em consenso. Se vários usuários (ou dispositivos de alta confiança conhecidos como Supernodes) identificarem um dado como malicioso ou spam, o sistema executa uma "extirpação", apagando a informação de toda a rede para evitar que o erro se espalhe.</p>
+                                    </div>
+                                </div>
+
+                                <div class="faq-item">
+                                    <button class="faq-question">
+                                        <strong>É permitido fazer propaganda ou anúncios no app?</strong>
+                                        <i class="ph ph-caret-down"></i>
+                                    </button>
+                                    <div class="faq-answer">
+                                        <p><strong>Não.</strong> O Agenda Residência é um espaço estritamente técnico e acadêmico. É terminantemente proibido o uso de campos de cadastro ou justificativas para promoção de cursos, venda de apostilas, links de afiliados ou qualquer forma de spam. Usuários que utilizarem o sistema para fins comerciais terão suas sugestões sumariamente rejeitadas.</p>
+                                    </div>
+                                </div>
+
+                                <div class="faq-item">
+                                    <button class="faq-question">
+                                        <strong>O que fazer com editais ou instituições que não existem mais?</strong>
+                                        <i class="ph ph-caret-down"></i>
+                                    </button>
+                                    <div class="faq-answer">
+                                        <p><strong>Sugira a exclusão.</strong> Manter a base de dados limpa é tão importante quanto adicionar dados novos. Se você sabe que uma instituição encerrou suas atividades ou que um edital foi cancelado definitivamente e não será mais atualizado, use o ícone de lixeira para propor a remoção. Isso ajuda a manter a rede leve e evita que outros usuários percam tempo com informações obsoletas.</p>
                                     </div>
                                 </div>
                             </div>
