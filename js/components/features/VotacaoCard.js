@@ -445,11 +445,19 @@ export class VotacaoCard {
         const certame = this.certames.find(c => c.id === certameId);
 
         if (certame) {
-            const instId = (certame.instituicoesIds && certame.instituicoesIds.length > 0) 
-                ? certame.instituicoesIds[0] 
-                : certame.instituicaoId;
-            const inst = this.instituicoes.find(i => i.id === instId);
-            return `<div class="votacao-context-tag"><i class="ph ph-map-pin"></i> ${inst ? inst.sigla || inst.nome : 'Certame'} (${certame.ano}/${certame.semestre})</div>`;
+            // Exibir instituição apenas se a votação for sobre a Instituição ou o próprio Certame
+            const exibirInstituicao = ['instituicoes', 'certames'].includes(votacao.entidade);
+            
+            let contextLabel = 'Certame';
+            if (exibirInstituicao) {
+                const instId = (certame.instituicoesIds && certame.instituicoesIds.length > 0) 
+                    ? certame.instituicoesIds[0] 
+                    : certame.instituicaoId;
+                const inst = this.instituicoes.find(i => i.id === instId);
+                if (inst) contextLabel = inst.sigla || inst.nome;
+            }
+
+            return `<div class="votacao-context-tag"><i class="ph ph-map-pin"></i> ${contextLabel} (${certame.ano}/${certame.semestre})</div>`;
         } else if (votacao.entidade === 'instituicoes') {
             return `<div class="votacao-context-tag"><i class="ph ph-buildings"></i> Base de Instituições</div>`;
         } else if (votacao.entidade === 'programas') {
