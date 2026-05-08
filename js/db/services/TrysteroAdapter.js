@@ -20,14 +20,12 @@ export const TrysteroAdapter = {
         // console.log(`[OedipaAdapter] 🚪 Entrando na sala "${roomName}" via ${type.toUpperCase()}...`);
 
         try {
-            if (type === 'nostr') {
-                const nostrConfig = {
-                    appId: APP_ID,
-                    relayRedundancy: config.relayRedundancy || 2
-                };
-                if (config.relayUrls) nostrConfig.relayUrls = config.relayUrls;
+            const roomConfig = { appId: APP_ID };
 
-                return Trystero.joinRoom(nostrConfig, roomName);
+            if (type === 'nostr') {
+                roomConfig.relayRedundancy = config.relayRedundancy || 2;
+                if (config.relayUrls) roomConfig.relayUrls = config.relayUrls;
+                return Trystero.joinRoom(roomConfig, roomName);
             }
 
             if (type === 'torrent') {

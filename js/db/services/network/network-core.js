@@ -122,12 +122,24 @@ export const NetworkCore = {
 
             window.addEventListener('visibilitychange', () => {
                 if (DeviceUtils.getDeviceTier() > 1) return;
+                
                 if (document.visibilityState === 'visible') {
-                    if (State.peerCount === 0) this.reconnect(context);
-                    else context.requestSync();
+                    console.log('[NetworkCore] ☀️ Mobile retornando. Retomando conexões...');
+                    TrysteroAdapter.resumeReconnection();
+                    
+                    // [RESILIÊNCIA] Se em 5s não houver pares, a sessão caiu e precisa de reset
+                    setTimeout(() => {
+                        if (State.peerCount === 0 && !State.isCloudMode) {
+                            console.warn('[NetworkCore] 🔄 Sessão P2P perdida no background. Reconectando...');
+                            this.reconnect(context);
+                        } else {
+                            context.requestSync();
+                        }
+                    }, 5000);
                 } else if (document.visibilityState === 'hidden') {
-                    console.warn('[NetworkCore] 🛌 Mobile em background. Interrompendo rede...');
-                    this.stop(context);
+                    console.warn('[NetworkCore] 🛌 Mobile em background. Pausando sinalização para poupar bateria.');
+                    TrysteroAdapter.pauseReconnection();
+                    // [SESSÃO CONTINUADA] Não limpamos o State nem saímos da sala para tentar manter o WebRTC vivo
                 }
             });
         }
