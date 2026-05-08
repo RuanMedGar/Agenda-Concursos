@@ -12,6 +12,7 @@ import {
     P2P_HEARTBEAT_INTERVAL_MS,
     P2P_WAKEUP_GAP_LIMIT_MS,
     P2P_ISOLATION_TIMEOUT_MS,
+    P2P_ISOLATION_HEALTH_FACTOR_MS,
     P2P_RECONNECT_LOCKOUT_MS,
     P2P_QUORUM_SIZE,
     P2P_PROPOSAL_LIMIT_BYTES
@@ -37,7 +38,7 @@ export const NetworkCore = {
         State.setIsCloudMode(false);
         State.setPeerCount(0);
         State.setLastInitTime(Date.now());
-        State.setIsolationTargetTime(Date.now() + 60000);
+        State.setIsolationTargetTime(Date.now() + P2P_ISOLATION_TIMEOUT_MS);
 
         context.updateTimeline('nostr', 'searching', 'Iniciando Conexão de Rede...');
 
@@ -210,7 +211,7 @@ export const NetworkCore = {
 
         const health = NetworkSharding.getNetworkHealthScore();
         const baseDelay = P2P_ISOLATION_TIMEOUT_MS;
-        const elasticDelay = baseDelay + (health * 300);
+        const elasticDelay = baseDelay + (health * P2P_ISOLATION_HEALTH_FACTOR_MS);
 
         State.setIsolationTargetTime(Date.now() + elasticDelay);
 

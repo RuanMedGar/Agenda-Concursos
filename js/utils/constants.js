@@ -20,6 +20,7 @@ export const ROOM_NAME = 'main-room';
 // Limites e Timeouts
 export const P2P_PROPOSAL_LIMIT_BYTES = 500000; // 500KB
 export const P2P_ISOLATION_TIMEOUT_MS = 60000; // 60s sem pares aciona Modo Nuvem
+export const P2P_ISOLATION_HEALTH_FACTOR_MS = 300; // Fator elástico por ponto de saúde da rede
 export const P2P_HEARTBEAT_INTERVAL_MS = 60000; // 1 minuto
 export const P2P_WAKEUP_GAP_LIMIT_MS = 300000; // 5 minutos (gap para reconexão mobile)
 export const P2P_RECONNECT_LOCKOUT_MS = 60000; // 1 minuto entre tentativas manuais
