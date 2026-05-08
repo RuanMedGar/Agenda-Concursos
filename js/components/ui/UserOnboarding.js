@@ -82,7 +82,6 @@ export const UserOnboarding = {
                     <button class="btn btn-primary" id="btn-onboarding-next">
                         ${step.buttonText}
                     </button>
-                    <button class="btn-skip" id="btn-onboarding-skip">Pular guia</button>
                 </div>
             </div>
         `;
@@ -100,7 +99,6 @@ export const UserOnboarding = {
 
         // Listeners
         document.getElementById('btn-onboarding-next').onclick = () => this.next();
-        document.getElementById('btn-onboarding-skip').onclick = () => this.finish();
     },
 
     /**
