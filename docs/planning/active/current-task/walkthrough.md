@@ -52,7 +52,7 @@ Este walkthrough descreve as mudanças realizadas para melhorar a transparência
 
 ## Validação Realizada
 
-- **Git Flow**: Todas as alterações foram commitadas de forma incremental. A exibição múltipla no contexto foi removida conforme feedback para evitar poluição visual.
+- **Git Flow**: Todas as alterações foram commitadas de forma incremental e integradas com sucesso na branch `main`. O repositório remoto (`origin/main`) está atualizado com as melhorias de design, FAQ e filtragem.
 
 ## Próximos Passos
 - Solicitar merge para a branch `main` após revisão final.

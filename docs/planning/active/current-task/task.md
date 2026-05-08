@@ -14,5 +14,6 @@
 - [x] Padronizar e corrigir visual da seção de Hospitais Participantes em `CertameDetailView.js`
 - [x] Garantir responsividade (flex-wrap) nos cabeçalhos de card em `CertameDetailView.js`
 - [x] Expandir filtro de certames para buscar por Nome e por Instituições Participantes
-- [ ] Validar visualmente o fluxo de onboarding
-- [ ] Validar exibição de dados nos cards de votação
+- [x] Validar visualmente o fluxo de onboarding
+- [x] Validar exibição de dados nos cards de votação
+- [x] Sincronizar alterações com a branch principal (`origin/main`)
