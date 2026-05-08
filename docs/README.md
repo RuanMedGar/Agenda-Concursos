@@ -1,15 +1,18 @@
-# Documentation Single Source of Truth (SSOT)
+# 📚 Documentação: Agenda Residência (SSOT)
 
-Esta branch contém a documentação consolidada do projeto. O código foi removido para facilitar a manutenção e leitura dos documentos.
+Esta pasta contém a "Single Source of Truth" (SSOT) da documentação do projeto, organizada por propósito e tema para facilitar a navegação.
 
-## Estrutura de Pastas
+## 📂 Estrutura de Pastas
 
-- **[00_Tarefa atual/](./00_Tarefa%20atual/)**: Espaço para documentação da tarefa em execução no momento (Implementation Plan, Tasks).
-- **[01_process/](./01_process/)**: Diretrizes de comportamento da IA, regras de teste e guias de conduta.
-- **[02_planning/](./02_planning/)**: Roadmaps, marcos (milestones), histórico de tarefas e planejamento de sessões.
-- **[03_technical/](./03_technical/)**: Arquitetura do sistema, manuais técnicos, guias de serviços (Fireproof, Trystero) e segurança.
-- **[04_workflows/](./04_workflows/)**: Procedimentos operacionais padrão (SOPs) para Git, processamento de tarefas e desenvolvimento.
-- **[05_history/](./05_history/)**: Changelogs, discussões de projeto passadas e arquivos de histórico.
+- **[architecture/](./architecture/)**: Conceitos core, design do sistema, segurança P2P e modelos de dados (Fireproof/Trystero).
+- **[planning/](./planning/)**: O motor do projeto.
+  - **[active/](./planning/active/)**: Tarefa atual, planos de implementação e refatorações de alta prioridade.
+  - **[backlog/](./planning/backlog/)**: Ideias futuras, melhorias de UX e pesquisas técnicas (POCs).
+- **[business/](./business/)**: Visão estratégica, metas e o **[Roadmap](./business/roadmap.md)**.
+- **[development/](./development/)**: Guias para contribuidores, diretrizes para IA, protocolos de teste e padrões de código.
+- **[workflows/](./workflows/)**: Procedimentos operacionais (Git, Ciclo de vida de Issues, Documentação de Sessão).
+- **[technical/](./technical/)**: Referências rápidas, Cheat Sheets e resumos técnicos.
+- **[history/](./history/)**: Registros de evolução, Changelog e discussões passadas.
 
 ---
-*Atualizado em: 2026-03-09*
+*Organizado conforme as melhores práticas de documentação técnica.*

@@ -1,0 +1,12 @@
+# 🪨 Cavemem: [DATE] | [MOD] | [OBS]
+2026-05-05 | NET | Monolith split -> 6 modules. Core: 113 loc.
+2026-05-05 | SEC | Immune active. Quarantine MPS/Trust active. 500KB payload limit.
+2026-05-05 | DOC | Reorg by topic (Arch/Plan/Dev/Work).
+2026-05-05 | ID  | UI Coupled. Task: Event-driven refactor.
+2026-05-05 | DB  | v0.24.12. Merkle CRDT. S3 (Supabase) Signed URLs. Trystero P2P Root Sync.
+2026-05-05 | DB  | Split: Fireproof (Community/Sync) | IndexedDB (Private/Prefs).
+2026-05-05 | UI  | Vanilla + Tailwind (Glassmorphism). EtapaTree: Recursive hierarchy.
+2026-05-05 | P2P | Trystero (Torrent/Nostr). 5-15s handshake. 500KB cap. No local ban.
+2026-05-05 | FLOW| Proposal -> P2P -> Quorum -> Commit. Manual .car backup (Sovereignty).
+2026-05-05 | STACK| Vanilla JS, Fireproof, Trystero, Supabase Edge.
+2026-05-06 | AI  | Caveman mode ON. TOON-style Cavemem. skills_resources mapped.

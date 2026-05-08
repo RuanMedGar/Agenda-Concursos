@@ -5,31 +5,33 @@
 export const UserOnboarding = {
     steps: [
         {
-            title: '👋 Bem-vindo(a) à sua Nova Agenda!',
-            content: 'O Agenda Residência é um aplicativo colaborativo onde médicos se ajudam a manter os cronogramas atualizados. Aqui, você é o dono dos seus dados.',
-            buttonText: 'Entendi, vamos lá!'
+            title: '👋 Dê as boas-vindas à sua nova Agenda para Provas de Residência Médica!',
+            content: 'O Agenda Residência é um calendário colaborativo, no qual todos se ajudam a manter os cronogramas em dia',
+            buttonText: 'Ok, me mostre como funciona!'
         },
         {
-            title: '👤 Sua Identidade Digital',
-            content: 'Não usamos e-mail ou senha. Seus dados ficam guardados diretamente no seu dispositivo, garantindo sua total privacidade. Você pode sincronizá-los diretamente com outro aparelho se necessário.',
-            element: '[data-page="perfil"]',
-            buttonText: 'Próximo'
+            title: '🏠 Lista de Certames',
+            content: 'Aqui você encontra todas as provas de residência médica, podendo filtrar por nome e especialidade',
+            buttonText: 'Entendi!'
         },
         {
-            title: '🌐 Rede Médica P2P',
-            content: 'Este ícone mostra quantos médicos estão "online" trocando dados com você agora. Toda a atualização acontece de forma direta entre os aparelhos.',
-            element: '#btn-show-status',
-            buttonText: 'Legal!'
+            title: '⭐ Siga um Edital',
+            content: 'Se você tem interesse em um edital específico, clique no botão de estrela. Assim, as datas dele aparecerão na sua agenda pessoal.',
+            buttonText: 'Entendi!'
         },
         {
-            title: '🗳️ Você Decide',
-            content: 'Viu uma data errada? Você pode propor uma correção. Se a comunidade concordar, a alteração se torna oficial para todos!',
-            element: '[data-page="votacoes"]',
-            buttonText: 'Próximo'
+            title: '🗳️ Colabore com o cronograma',
+            content: 'Está faltando alguma data? Algo mudou? Encontrou um erro? Você pode sugerir alterações ou votar nelas. Após aprovada pela comunidade, a alteração se torna oficial para todos!',
+            buttonText: 'Entendi!'
+        },
+        {
+            title: '🌐 Sincronização Automática',
+            content: 'As mudanças aprovadas são sincronizadas com todos os usuários automaticamente, contanto que estejam online.',
+            buttonText: 'Excelente!'
         },
         {
             title: '📢 Comunidade MedCollab',
-            content: 'Fique por dentro das novidades e discuta os cronogramas com outros médicos. <a href="https://t.me/medcollab" target="_blank" style="color: var(--primary); font-weight: bold; text-decoration: underline;">Clique aqui para entrar no Telegram do MedCollab</a>.',
+            content: 'Fique por dentro das novidades e mantenha contato com outros candidatos através do <a href="https://t.me/medcollab" target="_blank" style="color: var(--primary); font-weight: bold; text-decoration: underline;">nosso grupo no Telegram</a>.',
             buttonText: 'Começar a usar'
         }
 
