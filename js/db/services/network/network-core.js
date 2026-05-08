@@ -29,6 +29,12 @@ export const NetworkCore = {
     async init(context, skipSignaling = false) {
         if (typeof window === 'undefined') return;
 
+        // [CORREÇÃO] Limpar timers residuais de sessões anteriores (evita pulo para nuvem no mobile)
+        if (State.fallbackTimer) {
+            clearTimeout(State.fallbackTimer);
+            State.setFallbackTimer(null);
+        }
+
         if (!InstanceService.getIsLeader()) {
             console.warn('[NetworkCore] 🛡️ Ignorando init() - Esta aba não é líder da rede.');
             return;
@@ -41,6 +47,9 @@ export const NetworkCore = {
         State.setIsolationTargetTime(Date.now() + P2P_ISOLATION_TIMEOUT_MS);
 
         context.updateTimeline('nostr', 'searching', 'Iniciando Conexão de Rede...');
+        
+        // Reset visual imediato
+        context.updatePeerCountUI(0);
 
         try {
             State.setSelfId(TrysteroAdapter.getSelfId());
@@ -118,7 +127,7 @@ export const NetworkCore = {
                     else context.requestSync();
                 } else if (document.visibilityState === 'hidden') {
                     console.warn('[NetworkCore] 🛌 Mobile em background. Interrompendo rede...');
-                    this.stop();
+                    this.stop(context);
                 }
             });
         }
@@ -136,8 +145,16 @@ export const NetworkCore = {
     /**
      * Para todos os motores de rede.
      */
-    stop() {
+    stop(context) {
         console.warn('[NetworkCore] 🛑 Parando motor de rede...');
+        
+        // [CORREÇÃO] Limpar timers de isolamento ao parar a rede
+        if (State.fallbackTimer) {
+            clearTimeout(State.fallbackTimer);
+            State.setFallbackTimer(null);
+        }
+        State.setIsolationTargetTime(0);
+
         if (State.room?.leave) try { State.room.leave(); } catch (e) { }
         if (State.roomTorrent?.leave) try { State.roomTorrent.leave(); } catch (e) { }
         if (State.roomBridge?.leave) try { State.roomBridge.leave(); } catch (e) { }
@@ -150,6 +167,8 @@ export const NetworkCore = {
         State.setPeersMap({});
         State.setSenders(null);
         TrysteroAdapter.pauseReconnection();
+
+        if (context) context.updatePeerCountUI(0);
     },
 
     /**

@@ -21,7 +21,7 @@ export {
 export const NetworkService = {
     // ── Ciclo de Vida (Delegado ao Core) ───────────────────────────────────
     init() { return NetworkCore.init(this); },
-    stop() { return NetworkCore.stop(); },
+    stop() { return NetworkCore.stop(this); },
     reconnect(force = false) { return NetworkCore.reconnect(this, force); },
     canReconnect() { return NetworkCore.canReconnect(); },
     startIsolationTimer() { return NetworkCore.startIsolationTimer(this); },

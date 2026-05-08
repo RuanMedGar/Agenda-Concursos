@@ -233,13 +233,13 @@ export class ConnectionModal {
                 : `<em>Estabelecendo ancoragem com a nuvem...</em>`;
 
             contentHtml = `
-                <div class="status-hero mode-searching" style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border: 1px solid #e2e8f0;">
-                    <div class="status-chip" style="background: #e0e7ff; color: #4338ca;"><i class="ph-bold ph-shield-check"></i> Modo Resiliência</div>
+                <div class="status-hero mode-searching">
+                    <div class="status-chip"><i class="ph-bold ph-magnifying-glass"></i> Varredura Ativa</div>
                     <h4 class="status-hero-title">Buscando Usuários...</h4>
-                    <p class="status-hero-desc" style="color:#475569; font-size: 0.85rem; line-height: 1.5;">${timerText}</p>
+                    <p class="status-hero-desc" style="color:#475569">Procurando malha privada P2P para tráfego sem intermediários. ${timerText}</p>
                     
-                    <div style="width: 100%; height: 8px; background: #e2e8f0; border-radius: 99px; margin-top: 1rem; overflow: hidden; border: 1px solid rgba(0,0,0,0.05);">
-                        <div style="width: ${progress}%; height: 100%; background: linear-gradient(90deg, #3b82f6, #60a5fa); transition: width 1s linear; border-radius: 99px;"></div>
+                    <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 99px; margin-top: 1rem; overflow: hidden;">
+                        <div style="width: ${progress}%; height: 100%; background: #3b82f6; transition: width 1s linear;"></div>
                     </div>
                 </div>
 
