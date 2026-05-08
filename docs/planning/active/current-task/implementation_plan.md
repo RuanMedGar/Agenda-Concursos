@@ -1,33 +1,20 @@
-# Melhorias de UX e Suporte Multissetorial
+# Implementation Plan - Delay na Transição para Modo Nuvem
 
-Este plano consolida correções visuais e a adaptação do sistema para o modelo de dados 1:N (múltiplas instituições por certame).
+## Objetivo
+Evitar o acionamento imediato do modo nuvem (Supabase) quando o número de pares P2P cai para zero, mitigando o impacto de oscilações na rede WebRTC.
 
-## User Review Required
+## Mudanças Propostas
 
-> [!IMPORTANT]
-> A mudança de exibição de **ID** para **Nome** na vinculação de instituições agora suporta o novo modelo onde um certame pode ter múltiplas instituições. Isso mudará o layout de alguns cards de votação para acomodar listas de instituições.
+### Core / Network
+- **[MODIFY] NetworkService.js**: 
+    - Introduzir um `isolationTimer` (setTimeout) quando `peerCount` chega a 0.
+    - O timer deve aguardar 45 segundos (média do grace period) antes de disparar o `recoverFromCloud` ou mudar o estado para isolado.
+    - Se `peerCount > 0` for detectado antes do timer expirar, o timer deve ser cancelado via `clearTimeout`.
 
-## Proposed Changes
+### UI / Componentes
+- **[MODIFY] ConnectionModal.js** (ou equivalente):
+    - Exibir uma contagem regressiva ou indicador de "Aguardando Reconexão" quando em Grace Period.
 
-### 1. Onboarding Obrigatório (Concluído)
-- [x] Remover botão "Pular guia" e seu listener em `UserOnboarding.js`.
-- [x] Limpar estilos de `.btn-skip` em `onboarding.css`.
-
-### 2. Transparência em Votações (Concluído)
-- [x] Adicionar data de criação ao autor em `VotacaoCard.js`.
-- [x] Exibir total de votos e % em votações encerradas em `VotacaoCard.js`.
-
-### 3. Suporte a Múltiplas Instituições (Pendente)
-
-#### [MODIFY] [VotacaoCard.js](file:///var/home/ruan-medgar/Sync/Bridge/Codex/Agenda-Residencia/js/components/features/VotacaoCard.js)
-- **Contexto**: Atualizar `renderContextoRegistro` para listar todas as instituições vinculadas ao certame (`certame.instituicoesIds`) em vez de apenas `instituicaoId`.
-- **Diff de Lote**: Ajustar `renderDiffBatch` para lidar com `batch.instituicoes` (array) refletindo a mudança no `VotacaoService.js`.
-- **Resolução de Nomes**: Atualizar `formatarValor` para resolver `certameId` e `instituicaoId` para os nomes amigáveis das instituições.
-
-## Verification Plan
-
-### Manual Verification
-1. Verificar se o onboarding não possui mais o botão de pular.
-2. Validar se cards de votação agora mostram "Proposto por [Autor] em [Data]".
-3. Testar um certame com múltiplas instituições (ex: ENARE) e garantir que todas aparecem no contexto do card.
-4. Validar se ao votar em uma importação em lote, os nomes das instituições aparecem em vez dos IDs.
+## Verificação
+- Simular queda de rede (desconectar de salas Trystero) e observar se o modo nuvem demora os 45s para ativar.
+- Reconectar rapidamente e verificar se a transição para nuvem foi abortada.

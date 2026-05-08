@@ -1,19 +1,8 @@
-- [x] Remover botão "Pular guia" em `UserOnboarding.js`
-- [x] Remover listener do botão de skip em `UserOnboarding.js`
-- [x] Limpar estilos de `.btn-skip` em `onboarding.css`
-- [x] Adicionar data de criação ao autor em `VotacaoCard.js`
-- [x] Exibir estatísticas de encerramento em `VotacaoCard.js`
-- [x] Atualizar `renderContextoRegistro` para múltiplas instituições em `VotacaoCard.js`
-- [x] Ajustar `renderDiffBatch` para lidar com array de instituições em `VotacaoCard.js`
-- [x] Atualizar `formatarValor` para resolver IDs em nomes amigáveis em `VotacaoCard.js`
-- [x] Reestruturar HTML do FAQ em `AjudaPage.js` (Categorizado)
-- [x] Implementar lógica de alternância no `setupListeners` de `AjudaPage.js`
-- [x] Adicionar estilos e animações para FAQ colapsável em `info.css`
-- [x] Expandir e Agrupar FAQ (35+ perguntas em 6 categorias)
-- [x] Implementar seções colapsáveis na `AjudaPage.js` (FAQ, Regras, etc.)
-- [x] Padronizar e corrigir visual da seção de Hospitais Participantes em `CertameDetailView.js`
-- [x] Garantir responsividade (flex-wrap) nos cabeçalhos de card em `CertameDetailView.js`
-- [x] Expandir filtro de certames para buscar por Nome e por Instituições Participantes
-- [x] Validar visualmente o fluxo de onboarding
-- [x] Validar exibição de dados nos cards de votação
-- [x] Sincronizar alterações com a branch principal (`origin/main`)
+# Task Checklist: Delay na Transição para Modo Nuvem
+
+- [ ] Implementar o **Grace Period** (carência de 30-60s) no `NetworkService.js`
+- [ ] Criar estado intermediário "Tentando Reconectar P2P" na UI
+- [ ] Implementar cancelamento do `isolationTimer` ao encontrar novos pares
+- [ ] Adicionar contagem regressiva visual no modal de conexão
+- [ ] Registrar logs técnicos de suspensão de isolamento
+- [ ] Validar comportamento em oscilações rápidas de rede
