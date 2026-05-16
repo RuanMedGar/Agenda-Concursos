@@ -122,7 +122,7 @@ export const NetworkCore = {
             console.log('[NetworkCore] 🔗 Ativando conector P2P Fireproof...');
             m.FireproofService.setupTrysteroConnector();
         });
-
+        if (!window._networkListenersSet) {
             window.addEventListener('online', () => {
                 console.warn(`[NetworkCore] 🌐 Internet detectada. Forçando reconexão...`);
                 this.reconnect(context);
