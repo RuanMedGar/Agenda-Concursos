@@ -375,27 +375,43 @@ export class BatchImportPage {
             });
 
             if (btnGoVal) btnGoVal.addEventListener('click', () => {
-                const isVinculada = this.parsedData.instituicao?.id || this.parsedData.instituicao?.isNovo;
-                if (!isVinculada) {
-                    Toast.error('Vínculo Obrigatório: A instituição deve ser vinculada ou criada antes de prosseguir.');
+                const insts = this.parsedData.instituicoes || [];
+                const instsOk = insts.length > 0 && insts.every(inst => inst.id || inst.matchedId || inst.isNovo);
+                
+                if (!instsOk) {
+                    Toast.error('Vínculo Obrigatório: Todas as instituições devem ser vinculadas ou marcadas como novas antes de prosseguir.');
                     return;
                 }
+
+                // Check programs too
+                const progsOk = (!this.parsedData.programas || this.parsedData.programas.length === 0) || 
+                                 this.parsedData.programas.every(p => p.matchedId || p.id);
+                
+                if (!progsOk) {
+                    Toast.error('Vínculo de Programas: Todos os programas devem ser vinculados ao catálogo oficial.');
+                    return;
+                }
+
                 this.activeTab = 'validation';
                 this.mount(this.container);
             });
 
-            if (btnRebindInst) {
-                btnRebindInst.addEventListener('click', () => {
-                    this.parsedData.instituicao.id = null;
-                    this.parsedData.instituicao.matchedId = null;
-                    this.parsedData.instituicao.isNovo = false;
-                    this.mount(this.container);
+            container.querySelectorAll('.btn-rebind-inst').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.idx);
+                    const inst = this.parsedData.instituicoes[idx];
+                    if (inst) {
+                        inst.id = null;
+                        inst.matchedId = null;
+                        inst.isNovo = false;
+                        this.mount(this.container);
+                    }
                 });
-            }
+            });
 
-            const searchInstContainer = container.querySelector('#searchable-inst-container');
-            if (searchInstContainer) {
-                const inst = this.parsedData.instituicao;
+            container.querySelectorAll('.searchable-inst-container').forEach(searchInstContainer => {
+                const idx = parseInt(searchInstContainer.dataset.idx);
+                const inst = this.parsedData.instituicoes[idx];
                 const suggestionIds = inst.suggestions ? inst.suggestions.map(s => s.id) : [];
 
                 let options = this.allInstituicoes.map(i => ({
@@ -411,37 +427,40 @@ export class BatchImportPage {
 
                 new SearchableSelect(searchInstContainer, {
                     options: options,
-                    name: 'inst_select',
+                    name: `inst_select_${idx}`,
                     placeholder: 'Buscar instituição no catálogo...',
                     onChange: (selectedIds) => {
                         if (selectedIds && selectedIds.length > 0) {
                             const selectedId = selectedIds[0];
                             const selectedOption = this.allInstituicoes.find(i => i.id == selectedId);
                             if (selectedOption) {
-                                this.parsedData.instituicao.id = selectedId;
-                                this.parsedData.instituicao.matchedId = selectedId;
-                                this.parsedData.instituicao.nome = selectedOption.nome;
-                                this.parsedData.instituicao.sigla = selectedOption.sigla;
-                                this.parsedData.instituicao.isNovo = false;
-                                this.parsedData.instituicao.suggestions = null;
+                                inst.id = selectedId;
+                                inst.matchedId = selectedId;
+                                inst.nome = selectedOption.nome;
+                                inst.sigla = selectedOption.sigla;
+                                inst.isNovo = false;
+                                inst.suggestions = null;
                                 Toast.success(`Vínculo definido para: ${selectedOption.sigla}`);
                                 this.mount(this.container);
                             }
                         }
                     }
                 });
-            }
+            });
 
-            const btnCreateInst = container.querySelector('#btn-create-inst');
-            if (btnCreateInst) {
-                btnCreateInst.addEventListener('click', () => {
-                    this.parsedData.instituicao.isNovo = true;
-                    this.parsedData.instituicao.id = null;
-                    this.parsedData.instituicao.matchedId = null;
-                    Toast.success('Esta instituição será criada como um novo registro.');
-                    this.mount(this.container);
+            container.querySelectorAll('.btn-create-inst').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.idx);
+                    const inst = this.parsedData.instituicoes[idx];
+                    if (inst) {
+                        inst.isNovo = true;
+                        inst.id = null;
+                        inst.matchedId = null;
+                        Toast.success('Esta instituição será criada como um novo registro.');
+                        this.mount(this.container);
+                    }
                 });
-            }
+            });
 
             // Eventos dos Programas
             container.querySelectorAll('.searchable-prog-container').forEach(progContainer => {
