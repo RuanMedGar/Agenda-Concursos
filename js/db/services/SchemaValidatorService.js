@@ -13,12 +13,21 @@ export const SchemaValidatorService = {
         const issues = [];
         if (!data) return [{ type: 'error', code: 'MISSING_DATA', msg: 'Dados ausentes para validação.' }];
 
-        // 1. Instituição
-        if (!data.instituicao?.nome && !data.instituicao?.name) {
+        // 1. Instituição (Array)
+        const insts = data.instituicoes || (data.instituicao ? [data.instituicao] : []);
+        
+        if (insts.length === 0) {
             issues.push({ type: 'error', code: 'MISSING_INSTITUTION', msg: 'Instituição promotora não identificada.' });
-        }
-        if (!data.instituicao?.id && !data.instituicao?.isNovo) {
-            issues.push({ type: 'warning', code: 'INSTITUTION_NOT_BOUND', msg: 'Instituição não vinculada a um registro existente nem marcada como nova.' });
+        } else {
+            insts.forEach((inst, idx) => {
+                const label = inst.nome || inst.name || inst.sigla || `Instituição #${idx + 1}`;
+                if (!inst.nome && !inst.name) {
+                    issues.push({ type: 'error', code: 'MISSING_INSTITUTION_NAME', msg: `Nome não identificado para: ${label}` });
+                }
+                if (!inst.id && !inst.isNovo) {
+                    issues.push({ type: 'warning', code: 'INSTITUTION_NOT_BOUND', msg: `Vínculo pendente para: ${label}` });
+                }
+            });
         }
 
         // 2. Programas

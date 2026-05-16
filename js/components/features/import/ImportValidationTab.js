@@ -71,8 +71,10 @@ export const ImportValidationTab = {
                                 <h4 style="margin-bottom: 1rem; font-weight: 700;">Resumo do Lote</h4>
                                 <div style="display: flex; flex-direction: column; gap: 0.75rem;">
                                     <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
-                                        <span class="text-muted">Instituição:</span>
-                                        <span style="font-weight: 600;">${this._escapeHtml(data.instituicao?.sigla || 'Não vinculada')}</span>
+                                        <span class="text-muted">Instituição(ões):</span>
+                                        <span style="font-weight: 600; text-align: right;">
+                                            ${(data.instituicoes || (data.instituicao ? [data.instituicao] : [])).map(i => i.sigla || i.nome || 'N/A').join(', ')}
+                                        </span>
                                     </div>
                                     <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
                                         <span class="text-muted">Total de Vagas:</span>
