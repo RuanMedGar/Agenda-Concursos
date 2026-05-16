@@ -11,8 +11,8 @@ export const ImportDraftTab = {
         const data = parsedData;
 
         return `
-            <div class="draft-container" style="display: flex; flex-direction: column; gap: 1.5rem; max-width: 100%; overflow-x: hidden;">
-                <div class="card bg-surface" style="border-left: 4px solid var(--warning, #f59e0b);">
+            <div class="batch-draft-container">
+                <div class="card bg-surface batch-draft-review-card">
                     <div class="card-body">
                         <h3 style="margin-bottom: 0.25rem;"><i class="ph ph-magic-wand"></i> Revisão de Extração da IA</h3>
                         <p class="text-sm text-muted">Revise os dados antes de propor o cadastro em lote na rede. Os botões para avançar estão ao final da página.</p>
@@ -105,8 +105,8 @@ export const ImportDraftTab = {
         }
 
         const alerta = isOk ? `
-                <div class="alert alert-success" style="margin-bottom: 0; background: rgba(16, 185, 129, 0.05); border: 1px dashed var(--success); padding: 0.75rem;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <div class="bg-success-light" style="padding: 1rem; border-radius: var(--radius-md); border: 1px dashed var(--success);">
+                    <div class="flex items-center gap-2">
                         <i class="ph-bold ph-check-circle" style="color: var(--success); font-size: 1.1rem;"></i> 
                         <div style="flex: 1;">
                             <strong style="color: var(--success); font-size: 0.85rem;">Instituição Vinculada</strong>
@@ -116,34 +116,36 @@ export const ImportDraftTab = {
                     </div>
                 </div>
             ` : `
-                <div class="alert alert-danger" style="margin-bottom: 0; background: #fef2f2; border: 1px dashed #ef4444; padding: 1rem;">
-                    <i class="ph-bold ph-warning-octagon" style="font-size: 1.2rem; margin-bottom: 0.5rem; display: block; color: #b91c1c;"></i> 
-                    <strong style="display: block; margin-bottom: 0.25rem; color: #b91c1c;">Vínculo Institucional Obrigatório</strong>
-                    <p class="text-xs mb-3" style="color: #991b1b;">Não conseguimos identificar esta instituição no catálogo oficial. Você deve selecioná-la manualmente ou marcá-la como nova.</p>
+                <div class="bg-danger-light" style="padding: 1rem; border-radius: var(--radius-md); border: 1px dashed var(--danger);">
+                    <i class="ph-bold ph-warning-octagon" style="font-size: 1.2rem; margin-bottom: 0.5rem; display: block; color: var(--danger);"></i> 
+                    <strong style="display: block; margin-bottom: 0.25rem; color: var(--danger);">Vínculo Institucional Obrigatório</strong>
+                    <p class="text-xs mb-3" style="color: var(--danger);">Não conseguimos identificar esta instituição no catálogo oficial. Você deve selecioná-la manualmente ou marcá-la como nova.</p>
                     
                     ${suggestionsHTML}
                     <div id="searchable-inst-container-${idx}" class="searchable-inst-container mb-3" data-idx="${idx}"></div>
 
-                    <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #fecaca; padding-top: 0.75rem;">
-                        <span class="text-xs" style="color: #991b1b;">Não encontrou no catálogo?</span>
-                        <button class="btn btn-danger btn-sm btn-create-inst" data-idx="${idx}" style="font-size: 0.75rem; background: #dc2626; border-color: #dc2626;">Criar Nova Instituição</button>
+                    <div class="flex justify-between items-center gap-4" style="flex-wrap: wrap; border-top: 1px solid #fecaca; padding-top: 0.75rem;">
+                        <span class="text-xs text-danger" style="flex: 1; min-width: 150px;">Não encontrou no catálogo?</span>
+                        <button class="btn btn-danger btn-sm btn-create-inst" data-idx="${idx}" style="font-size: 0.75rem; white-space: nowrap;">Criar Nova Instituição</button>
                     </div>
                 </div>
             `;
 
         return `
-            <div style="background: var(--background); padding: 1.25rem; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 4px 12px rgba(0,0,0,0.02);">
-                <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
-                    <div class="form-group" style="flex: 1; min-width: 200px;">
-                        <label class="form-label text-xs uppercase font-bold text-muted">Nome Extraído pela IA</label>
-                        <input type="text" class="form-control" value="${this._escapeHtml(inst.name || inst.nome || '')}" readonly style="background: #fcfcfc;">
+            <div class="card" style="margin-bottom: 1rem;">
+                <div class="card-body">
+                    <div class="form-row" style="margin-bottom: 1rem;">
+                        <div class="form-group" style="flex: 2;">
+                            <label class="form-label text-xs uppercase font-bold text-muted">Nome Extraído pela IA</label>
+                            <input type="text" class="form-control form-input" value="${this._escapeHtml(inst.name || inst.nome || '')}" readonly style="background: var(--slate-50);">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label text-xs uppercase font-bold text-muted">Sigla</label>
+                            <input type="text" class="form-control form-input" value="${this._escapeHtml(inst.sigla || '')}" readonly style="background: var(--slate-50); text-align: center; font-weight: 700;">
+                        </div>
                     </div>
-                    <div class="form-group" style="width: 120px; flex-shrink: 0;">
-                        <label class="form-label text-xs uppercase font-bold text-muted">Sigla</label>
-                        <input type="text" class="form-control" value="${this._escapeHtml(inst.sigla || '')}" readonly style="background: #fcfcfc; text-align: center; font-weight: 700;">
-                    </div>
+                    ${alerta}
                 </div>
-                ${alerta}
             </div>
         `;
     },
@@ -202,10 +204,10 @@ export const ImportDraftTab = {
 
                     if (progOk) {
                         contentHTML = `
-                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem;">
-                                <div>
-                                    <h4 style="margin: 0; font-size: 1.1rem; color: var(--primary-800);">${this._escapeHtml(p.nome || '')}</h4>
-                                    <span class="badge ${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'badge-primary' : 'badge-neutral'}" style="margin-top: 0.25rem;">
+                            <div class="flex justify-between items-center gap-4" style="margin-bottom: 1rem; flex-wrap: wrap;">
+                                <div style="flex: 1; min-width: 150px; word-break: break-word;">
+                                    <h4 style="margin: 0; font-size: 1.1rem; color: var(--primary-800); line-height: 1.3;">${this._escapeHtml(p.nome || '')}</h4>
+                                    <span class="badge ${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'bg-primary text-white' : 'bg-slate-200 text-slate-700'}" style="margin-top: 0.5rem; display: inline-block;">
                                         ${p.tipo === 'acesso-direto' || (p.tipo && p.tipo.toLowerCase().includes('direto')) ? 'Acesso Direto' : 'Pré-requisito'}
                                     </span>
                                 </div>
@@ -215,13 +217,13 @@ export const ImportDraftTab = {
                     } else {
                         let suggestionsHTML = '';
                         if (p.suggestions && p.suggestions.length > 0) {
-                            suggestionsHTML = `<div class="mb-1" style="font-size: 0.70rem; color: #b91c1c; line-height: 1.2;"><strong>Sugestões do Catálogo:</strong> ${p.suggestions.map(s => `<span class="badge bg-white text-danger" style="border:1px solid #f87171; margin-left: 2px;">${this._escapeHtml(s.especialidade)}</span>`).join('')}</div>`;
+                            suggestionsHTML = `<div class="bg-warning-light p-2 rounded text-xs mb-2"><strong>Sugestões do Catálogo:</strong> ${p.suggestions.map(s => `<span class="badge bg-white text-danger" style="border:1px solid #f87171; margin-left: 2px;">${this._escapeHtml(s.especialidade)}</span>`).join('')}</div>`;
                         }
 
                         contentHTML = `
-                            <div style="margin-bottom: 1rem; border-left: 4px solid #ef4444; padding-left: 1rem; background: #fff1f2; padding: 1rem; border-radius: 8px;">
-                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem;">
-                                    <div style="font-weight: 800; color: #991b1b;"><i class="ph-bold ph-warning"></i> PROGRAMA NÃO VINCULADO: <span style="background: #fec1c1; padding: 2px 6px; border-radius: 4px;">${this._escapeHtml(p.nome || 'N/A')}</span></div>
+                            <div class="bg-danger-light" style="padding: 1rem; border-radius: var(--radius-md); border: 1px dashed var(--danger);">
+                                <div class="flex justify-between items-center gap-2 mb-2 flex-wrap">
+                                    <div style="font-weight: 800; color: var(--danger);"><i class="ph-bold ph-warning"></i> PROGRAMA NÃO VINCULADO: <span style="background: #fec1c1; padding: 2px 6px; border-radius: 4px;">${this._escapeHtml(p.nome || 'N/A')}</span></div>
                                     <button class="btn btn-ghost btn-sm text-danger btn-remove-prog" data-idx="${i}"><i class="ph ph-trash"></i></button>
                                 </div>
                                 <p class="text-xs text-danger mb-2">Este programa foi extraído pela IA mas ainda não está conectado a um registro oficial do catálogo.</p>
@@ -232,40 +234,42 @@ export const ImportDraftTab = {
                     }
 
                     return `
-                        <div class="program-vagas-card" style="background: ${progOk ? 'var(--slate-50)' : '#fef2f2'}; border: 1px solid ${progOk ? 'var(--border-color)' : '#fecaca'}; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem;">
-                            ${contentHTML}
-                            
-                            <div class="vagas-section" style="background: white; border-radius: 8px; border: 1px solid ${progOk ? 'var(--border-color)' : '#fecaca'}; padding: 1rem; margin-top: 0.75rem;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                                    <strong style="font-size: 0.85rem; text-transform: uppercase; color: var(--slate-600);">Vagas por Perfil</strong>
-                                    ${p.nome ? `<button class="btn btn-xs btn-outline btn-add-vaga-prog" data-prog-nome="${p.nome}" data-prog-idx="${i}"><i class="ph ph-plus"></i> Adicionar Vaga</button>` : ''}
-                                </div>
+                        <div class="card" style="margin-bottom: 1rem; border-color: ${progOk ? 'var(--border)' : 'var(--danger)'};">
+                            <div class="card-body">
+                                ${contentHTML}
                                 
-                                ${vagasDoProg.length === 0 
-                                    ? `<div class="text-center text-muted text-xs p-4">Nenhuma vaga cadastrada para este programa.</div>`
-                                    : `
-                                    <div class="table-responsive" style="overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 1rem; border-radius: 8px;">
-                                        <table class="table" style="font-size: 0.8rem; width: 100%; min-width: 400px; table-layout: fixed;">
-                                            <thead>
-                                                <tr>
-                                                    <th style="width: 60%;">Perfil / Cota</th>
-                                                    <th style="width: 30%;">Quantidade</th>
-                                                    <th style="width: 10%;"></th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                ${vagasDoProg.map(v => `
-                                                    <tr>
-                                                        <td><input type="text" class="form-control form-control-sm edit-vaga-perfil" value="${this._escapeHtml(v.perfil || 'Ampla Concorrência')}" data-idx="${v.originalIndex}"></td>
-                                                        <td><input type="number" class="form-control form-control-sm edit-vaga-qtd" value="${v.quantidade || 0}" data-idx="${v.originalIndex}"></td>
-                                                        <td><button class="btn btn-ghost btn-sm text-danger btn-remove-vaga" data-idx="${v.originalIndex}"><i class="ph ph-trash"></i></button></td>
-                                                    </tr>
-                                                `).join('')}
-                                            </tbody>
-                                        </table>
+                                <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem; margin-top: 1rem;">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <strong style="font-size: 0.85rem; text-transform: uppercase; color: var(--slate-600);">Vagas por Perfil</strong>
+                                        ${p.nome ? `<button class="btn btn-xs btn-outline btn-add-vaga-prog" data-prog-nome="${p.nome}" data-prog-idx="${i}"><i class="ph ph-plus"></i> Adicionar Vaga</button>` : ''}
                                     </div>
-                                    `
-                                }
+                                    
+                                    ${vagasDoProg.length === 0 
+                                        ? `<div class="text-center text-muted text-xs p-4">Nenhuma vaga cadastrada para este programa.</div>`
+                                        : `
+                                        <div style="overflow-x: auto; margin-bottom: 1rem; border-radius: 8px;">
+                                            <table class="table" style="font-size: 0.8rem; width: 100%; min-width: 400px; table-layout: fixed;">
+                                                <thead>
+                                                    <tr>
+                                                        <th style="width: 60%;">Perfil / Cota</th>
+                                                        <th style="width: 30%;">Quantidade</th>
+                                                        <th style="width: 10%;"></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    ${vagasDoProg.map(v => `
+                                                        <tr>
+                                                            <td><input type="text" class="form-control form-input form-control-sm edit-vaga-perfil" value="${this._escapeHtml(v.perfil || 'Ampla Concorrência')}" data-idx="${v.originalIndex}"></td>
+                                                            <td><input type="number" class="form-control form-input form-control-sm edit-vaga-qtd" value="${v.quantidade || 0}" data-idx="${v.originalIndex}"></td>
+                                                            <td><button class="btn btn-ghost btn-sm text-danger btn-remove-vaga" data-idx="${v.originalIndex}"><i class="ph ph-trash"></i></button></td>
+                                                        </tr>
+                                                    `).join('')}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        `
+                                    }
+                                </div>
                             </div>
                         </div>
                     `;
@@ -278,11 +282,11 @@ export const ImportDraftTab = {
     renderDraftCronograma(crono) {
         if (!crono) crono = [];
         return `
-            <div style="display: flex; justify-content: flex-end; margin-bottom: 0.5rem;">
+            <div class="flex justify-end" style="margin-bottom: 0.5rem;">
                 <button id="btn-add-etapa" class="btn btn-sm btn-primary"><i class="ph ph-plus"></i> Adicionar Etapa</button>
             </div>
-            <div class="table-responsive" style="overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px;">
-                <table class="table" style="font-size: 0.85rem; width: 100%; min-width: 800px; table-layout: fixed;">
+            <div style="overflow-x: auto; margin-bottom: 1rem; border-radius: var(--radius-md);">
+                <table class="table" style="font-size: 0.8rem; width: 100%; min-width: 600px; table-layout: fixed;">
                     <thead>
                         <tr>
                             <th style="width: 15%;">Etapa</th>
@@ -296,11 +300,11 @@ export const ImportDraftTab = {
                     <tbody>
                         ${crono.map((c, i) => `
                             <tr data-index="${i}">
-                                <td><input type="text" class="form-control form-control-sm edit-etapa" value="${this._escapeHtml(c.etapa || '')}" data-idx="${i}"></td>
+                                <td><input type="text" class="form-control form-input form-control-sm edit-etapa" value="${this._escapeHtml(c.etapa || '')}" data-idx="${i}"></td>
                                 <td><input type="text" class="form-control form-control-sm edit-subetapa" value="${this._escapeHtml(c.subetapa || '')}" data-idx="${i}"></td>
-                                <td><input type="text" class="form-control form-control-sm edit-perfil" value="${this._escapeHtml(c.perfil || '')}" placeholder="Comum a todos" data-idx="${i}"></td>
-                                <td><input type="date" class="form-control form-control-sm edit-inicio" value="${c.dataInicio || ''}" data-idx="${i}"></td>
-                                <td><input type="date" class="form-control form-control-sm edit-fim" value="${c.dataFim || ''}" data-idx="${i}"></td>
+                                <td><input type="text" class="form-control form-input form-control-sm edit-perfil" value="${this._escapeHtml(c.perfil || '')}" placeholder="Comum a todos" data-idx="${i}"></td>
+                                <td><input type="date" class="form-control form-input form-control-sm edit-inicio" value="${c.dataInicio || ''}" data-idx="${i}"></td>
+                                <td><input type="date" class="form-control form-input form-control-sm edit-fim" value="${c.dataFim || ''}" data-idx="${i}"></td>
                                 <td><button class="btn btn-ghost btn-sm text-danger btn-remove-etapa" data-idx="${i}"><i class="ph ph-trash"></i></button></td>
                             </tr>
                         `).join('')}

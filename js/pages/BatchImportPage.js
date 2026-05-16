@@ -53,18 +53,18 @@ export class BatchImportPage {
         }
 
         container.innerHTML = `
-            <div class="batch-import-container" style="max-width: 1200px; margin: 0 auto; padding: 2rem; overflow-x: hidden;">
-            <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <div style="max-width: 1200px; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); width: 100%; box-sizing: border-box; overflow-x: hidden;">
+            <div class="flex justify-between items-center gap-4" style="margin-bottom: 1.5rem; flex-wrap: wrap;">
                 <h1 class="page-title"><i class="ph ${this.icon}"></i> ${this.title}</h1>
             </div>
 
-            <div class="tabs" style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                <button class="tab ${this.activeTab === 'input' ? 'active' : ''}" data-tab="input" style="flex: 1; min-width: 100px;">1. Entrada</button>
-                <button class="tab ${this.activeTab === 'draft' ? 'active' : ''}" data-tab="draft" ${!this.parsedData ? 'disabled' : ''} style="flex: 1; min-width: 100px;">2. Rascunho</button>
-                <button class="tab ${this.activeTab === 'validation' ? 'active' : ''}" data-tab="validation" ${!this.parsedData ? 'disabled' : ''} style="flex: 1; min-width: 100px;">3. Validação</button>
+            <div class="flex gap-2" style="margin-bottom: 2rem; flex-wrap: wrap;">
+                <div class="btn ${this.activeTab === 'input' ? 'btn-primary' : (this.activeTab === 'draft' || this.activeTab === 'validation' ? 'btn-outline text-success' : 'btn-outline text-muted')}" style="flex: 1; min-width: 100px; pointer-events: none; justify-content: center;">1. Entrada</div>
+                <div class="btn ${this.activeTab === 'draft' ? 'btn-primary' : (this.activeTab === 'validation' ? 'btn-outline text-success' : 'btn-outline text-muted')}" style="flex: 1; min-width: 100px; pointer-events: none; justify-content: center;">2. Rascunho</div>
+                <div class="btn ${this.activeTab === 'validation' ? 'btn-primary' : 'btn-outline text-muted'}" style="flex: 1; min-width: 100px; pointer-events: none; justify-content: center;">3. Validação</div>
             </div>
 
-            <div class="batch-content">
+            <div>
                 ${contentHTML}
             </div>
         `;
@@ -73,15 +73,7 @@ export class BatchImportPage {
     }
 
     bindEvents(container) {
-        // Lógica das abas principais
-        const tabs = container.querySelectorAll('.tab');
-        tabs.forEach(tab => {
-            tab.addEventListener('click', (e) => {
-                if (e.target.disabled) return;
-                this.activeTab = e.target.dataset.tab;
-                this.mount(this.container);
-            });
-        });
+        // Lógica do Stepper: A navegação livre via tabs foi removida em favor dos botões nas abas.
 
         // Troca de sub-método (Integrated / Manual)
         const methodPills = container.querySelectorAll('.tab-pill');
@@ -711,23 +703,25 @@ export class BatchImportPage {
         `).join('');
 
         const body = `
-            <form id="form-vagas" class="space-y-4" style="padding: 0.5rem;">
-                <div class="form-group" style="margin-bottom: 1.5rem;">
-                    <label class="form-label" style="font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem; display: block;">Especialidade / Programa <span class="text-danger">*</span></label>
-                    <div id="vagas-searchable-container" style="color: var(--text-main);"></div>
+            <form id="form-vagas" class="space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Especialidade / Programa <span class="text-danger">*</span></label>
+                    <div id="vagas-searchable-container" style="color: var(--text-main); width: 100%;"></div>
                 </div>
                 
-                <div class="space-y-4 mt-6 p-4 bg-slate-50 border border-border-color rounded-xl" style="background: var(--slate-50); padding: 1rem; border: 1px solid var(--border-color); border-radius: 12px;">
-                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3" style="font-size: 0.75rem; color: var(--slate-500); font-weight: bold; text-transform: uppercase; margin-bottom: 0.75rem;">Distribuição por Perfil</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem;">
-                        ${htmlPerfis}
+                <div class="card bg-slate-50" style="margin-bottom: 0;">
+                    <div class="card-body" style="padding: 1.25rem;">
+                        <p class="text-xs font-bold text-muted" style="text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem;">Distribuição por Perfil</p>
+                        <div class="form-row">
+                            ${htmlPerfis}
+                        </div>
                     </div>
                 </div>
             </form>
         `;
 
         const footer = `
-            <div style="display: flex; gap: 1rem; width: 100%; justify-content: flex-end;">
+            <div class="flex items-center gap-4" style="justify-content: flex-end; flex-wrap: wrap;">
                 <button class="btn btn-secondary" id="modal-cancelar" style="padding: 0.5rem 1.5rem;">Cancelar</button>
                 <button class="btn btn-primary" id="modal-salvar" style="padding: 0.5rem 2rem;">Adicionar</button>
             </div>
