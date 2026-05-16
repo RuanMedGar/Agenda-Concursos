@@ -1,10 +1,1 @@
-# Task Checklist: Delay na Transição para Modo Nuvem
-
-- [x] Implementar o **Grace Period** (carência de 30-60s) no `NetworkService.js`
-- [x] Criar estado intermediário "Tentando Reconectar P2P" na UI
-- [x] Refatorar contador de isolamento para suportar Grace Period elástico
-- [x] Implementar UI de "Modo Resiliência" com contagem regressiva no ConnectionModal
-- [x] Sincronizar atrasos entre lógica de rede e cronômetro visual
-- [x] Garantir que reconexão P2P aborte a transição para nuvem
-- [x] Otimizar resiliência para dispositivos móveis (Session Continuation)
-- [x] Padronizar constantes e remover magic numbers
+- [x] Criar branch fix/p2p-init-crash\n- [ ] Remover código quebrado em network-core.js\n- [ ] Validar inicialização no console do navegador\n- [ ] Verificar troca de deltas entre peers\n- [ ] Realizar commit e push da correção
