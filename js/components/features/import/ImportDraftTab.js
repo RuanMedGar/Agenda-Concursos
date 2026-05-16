@@ -11,7 +11,7 @@ export const ImportDraftTab = {
         const data = parsedData;
 
         return `
-            <div class="draft-container" style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <div class="draft-container" style="display: flex; flex-direction: column; gap: 1.5rem; max-width: 100%; overflow-x: hidden;">
                 <div class="card bg-surface" style="border-left: 4px solid var(--warning, #f59e0b);">
                     <div class="card-body">
                         <h3 style="margin-bottom: 0.25rem;"><i class="ph ph-magic-wand"></i> Revisão de Extração da IA</h3>
@@ -59,12 +59,22 @@ export const ImportDraftTab = {
                         ${(() => {
                 const instsOk = (parsedData.instituicoes || []).every(inst => inst.id || inst.matchedId || inst.isNovo);
                 const progsOk = (!parsedData.programas || parsedData.programas.length === 0) || parsedData.programas.every(p => p.matchedId || p.id);
-                const isV = instsOk && progsOk;
-                const tooltipMsg = !instsOk ? "Todas as instituições precisam ser vinculadas ou criadas." : (!progsOk ? "Todos os programas precisam ser vinculados aos registros existentes." : "");
+                
+                // Nova validação de discrepâncias (Módulo 7.2.1)
+                const nomesProgramasSet = new Set((parsedData.programas || []).map(p => p.nome));
+                const temVagasOrfas = (parsedData.vagas || []).some(v => !nomesProgramasSet.has(v.programa));
+
+                const isV = instsOk && progsOk && !temVagasOrfas;
+                
+                let tooltipMsg = "";
+                if (!instsOk) tooltipMsg = "Todas as instituições precisam ser vinculadas ou criadas.";
+                else if (!progsOk) tooltipMsg = "Todos os programas precisam ser vinculados aos registros existentes.";
+                else if (temVagasOrfas) tooltipMsg = "Existem vagas apontando para programas que não estão no rascunho. Corrija o destaque em vermelho acima.";
 
                 return `
-                            <div class="alert alert-info" style="margin-bottom: 0; font-size: 0.8rem; background: var(--surface); border: 1px solid var(--border);">
-                                <i class="ph ph-info"></i> Certifique-se de que todos os dados acima estão corretos.
+                            <div class="${isV ? 'alert alert-info' : 'alert alert-danger'}" style="margin-bottom: 0; font-size: 0.8rem; background: ${isV ? 'var(--surface)' : '#fef2f2'}; border: 1px solid ${isV ? 'var(--border)' : '#f87171'};">
+                                <i class="${isV ? 'ph ph-info' : 'ph ph-warning-octagon'}" style="color: ${isV ? 'var(--primary)' : '#b91c1c'};"></i> 
+                                ${isV ? 'Certifique-se de que todos os dados acima estão corretos.' : `<strong>Erro:</strong> ${tooltipMsg}`}
                             </div>
                             <div title="${tooltipMsg}" style="cursor: ${!isV ? 'not-allowed' : 'pointer'}">
                                 <button id="btn-go-validation" class="btn ${isV ? 'btn-primary' : 'btn-outline'}" 
@@ -106,18 +116,17 @@ export const ImportDraftTab = {
                     </div>
                 </div>
             ` : `
-                <div class="alert alert-warning" style="margin-bottom: 0; background: rgba(245, 158, 11, 0.05); border: 1px dashed var(--warning); padding: 1rem;">
-                    <i class="ph ph-warning" style="font-size: 1.2rem; margin-bottom: 0.5rem; display: block;"></i> 
-                    <strong style="display: block; margin-bottom: 0.25rem;">Vínculo Obrigatório</strong>
-                    <p class="text-xs mb-3" style="color: var(--text-muted);">Não conseguimos ter certeza qual é a instituição no catálogo. Selecione abaixo ou marque como nova.</p>
+                <div class="alert alert-danger" style="margin-bottom: 0; background: #fef2f2; border: 1px dashed #ef4444; padding: 1rem;">
+                    <i class="ph-bold ph-warning-octagon" style="font-size: 1.2rem; margin-bottom: 0.5rem; display: block; color: #b91c1c;"></i> 
+                    <strong style="display: block; margin-bottom: 0.25rem; color: #b91c1c;">Vínculo Institucional Obrigatório</strong>
+                    <p class="text-xs mb-3" style="color: #991b1b;">Não conseguimos identificar esta instituição no catálogo oficial. Você deve selecioná-la manualmente ou marcá-la como nova.</p>
                     
                     ${suggestionsHTML}
-
                     <div id="searchable-inst-container-${idx}" class="searchable-inst-container mb-3" data-idx="${idx}"></div>
 
-                    <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 0.75rem;">
-                        <span class="text-xs text-muted">Não encontrou?</span>
-                        <button class="btn btn-primary btn-sm btn-create-inst" data-idx="${idx}" style="font-size: 0.75rem;">Criar Nova Instituição</button>
+                    <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #fecaca; padding-top: 0.75rem;">
+                        <span class="text-xs" style="color: #991b1b;">Não encontrou no catálogo?</span>
+                        <button class="btn btn-danger btn-sm btn-create-inst" data-idx="${idx}" style="font-size: 0.75rem; background: #dc2626; border-color: #dc2626;">Criar Nova Instituição</button>
                     </div>
                 </div>
             `;
@@ -143,12 +152,51 @@ export const ImportDraftTab = {
         if (!programas) programas = [];
         if (!vagas) vagas = [];
 
+        const nomesProgramasSet = new Set(programas.map(p => p.nome));
+        const vagasOrfas = vagas.map((v, vIdx) => ({ ...v, originalIndex: vIdx }))
+                               .filter(v => !nomesProgramasSet.has(v.programa));
+
         return `
             <div class="space-y-6">
+                <!-- Seção de Erros Críticos -->
+                ${vagasOrfas.length > 0 ? `
+                    <div class="card" style="border: 2px solid #ef4444; background: #fef2f2; margin-bottom: 2rem;">
+                        <div class="card-body">
+                            <h4 style="color: #b91c1c; margin-bottom: 0.5rem;"><i class="ph-bold ph-warning-octagon"></i> Erro de Vínculo: Vagas sem Programa</h4>
+                            <p class="text-xs text-danger mb-4">As vagas abaixo referem-se a programas que não foram extraídos ou listados no rascunho. Você deve criar esses programas ou corrigir o nome das vagas.</p>
+                            
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr style="color: #b91c1c; font-size: 0.75rem;">
+                                            <th>Programa Referenciado</th>
+                                            <th>Vagas</th>
+                                            <th width="120">Ação</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${vagasOrfas.map(v => `
+                                            <tr>
+                                                <td style="font-weight: 700;">${this._escapeHtml(v.programa)}</td>
+                                                <td>${v.quantidade}</td>
+                                                <td>
+                                                    <button class="btn btn-xs btn-danger btn-quick-add-prog" data-nome="${this._escapeHtml(v.programa)}">
+                                                        <i class="ph ph-plus"></i> Criar Programa
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+
                 ${programas.map((p, i) => {
                     const progOk = p.matchedId || p.id;
-                    // Filtra as vagas desse programa (pelo nome ou ID)
-                    const vagasDoProg = vagas.map((v, vIdx) => ({ ...v, originalIndex: vIdx })).filter(v => v.programa === p.nome || (p.nome && v.programa === p.nome));
+                    const vagasDoProg = vagas.map((v, vIdx) => ({ ...v, originalIndex: vIdx }))
+                                           .filter(v => v.programa === p.nome);
                     
                     let contentHTML = '';
 
@@ -167,26 +215,27 @@ export const ImportDraftTab = {
                     } else {
                         let suggestionsHTML = '';
                         if (p.suggestions && p.suggestions.length > 0) {
-                            suggestionsHTML = `<div class="mb-1" style="font-size: 0.70rem; color: var(--text-muted); line-height: 1.2;">Sugestões IA: ${p.suggestions.map(s => `<strong style="color:var(--primary)">${this._escapeHtml(s.especialidade)}</strong>`).join(', ')}</div>`;
+                            suggestionsHTML = `<div class="mb-1" style="font-size: 0.70rem; color: #b91c1c; line-height: 1.2;"><strong>Sugestões do Catálogo:</strong> ${p.suggestions.map(s => `<span class="badge bg-white text-danger" style="border:1px solid #f87171; margin-left: 2px;">${this._escapeHtml(s.especialidade)}</span>`).join('')}</div>`;
                         }
 
                         contentHTML = `
-                            <div style="margin-bottom: 1rem; border-left: 4px solid var(--warning); padding-left: 1rem;">
+                            <div style="margin-bottom: 1rem; border-left: 4px solid #ef4444; padding-left: 1rem; background: #fff1f2; padding: 1rem; border-radius: 8px;">
                                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem;">
-                                    <div style="font-weight: 600; color: var(--text-main);">Extraído: <span class="bg-warning-light p-1 rounded text-xs">${this._escapeHtml(p.nome || 'N/A')}</span></div>
+                                    <div style="font-weight: 800; color: #991b1b;"><i class="ph-bold ph-warning"></i> PROGRAMA NÃO VINCULADO: <span style="background: #fec1c1; padding: 2px 6px; border-radius: 4px;">${this._escapeHtml(p.nome || 'N/A')}</span></div>
                                     <button class="btn btn-ghost btn-sm text-danger btn-remove-prog" data-idx="${i}"><i class="ph ph-trash"></i></button>
                                 </div>
+                                <p class="text-xs text-danger mb-2">Este programa foi extraído pela IA mas ainda não está conectado a um registro oficial do catálogo.</p>
                                 ${suggestionsHTML}
-                                <div id="searchable-prog-${i}" class="searchable-prog-container" data-idx="${i}" style="margin-top: 4px;"></div>
+                                <div id="searchable-prog-${i}" class="searchable-prog-container" data-idx="${i}" style="margin-top: 8px;"></div>
                             </div>
                         `;
                     }
 
                     return `
-                        <div class="program-vagas-card" style="background: var(--slate-50); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem;">
+                        <div class="program-vagas-card" style="background: ${progOk ? 'var(--slate-50)' : '#fef2f2'}; border: 1px solid ${progOk ? 'var(--border-color)' : '#fecaca'}; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem;">
                             ${contentHTML}
                             
-                            <div class="vagas-section" style="background: white; border-radius: 8px; border: 1px solid var(--border-color); padding: 1rem; margin-top: 0.75rem;">
+                            <div class="vagas-section" style="background: white; border-radius: 8px; border: 1px solid ${progOk ? 'var(--border-color)' : '#fecaca'}; padding: 1rem; margin-top: 0.75rem;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
                                     <strong style="font-size: 0.85rem; text-transform: uppercase; color: var(--slate-600);">Vagas por Perfil</strong>
                                     ${p.nome ? `<button class="btn btn-xs btn-outline btn-add-vaga-prog" data-prog-nome="${p.nome}" data-prog-idx="${i}"><i class="ph ph-plus"></i> Adicionar Vaga</button>` : ''}
@@ -195,13 +244,13 @@ export const ImportDraftTab = {
                                 ${vagasDoProg.length === 0 
                                     ? `<div class="text-center text-muted text-xs p-4">Nenhuma vaga cadastrada para este programa.</div>`
                                     : `
-                                    <div class="table-responsive">
-                                        <table class="table" style="font-size: 0.8rem;">
+                                    <div class="table-responsive" style="overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 1rem; border-radius: 8px;">
+                                        <table class="table" style="font-size: 0.8rem; width: 100%; min-width: 400px; table-layout: fixed;">
                                             <thead>
                                                 <tr>
-                                                    <th>Perfil / Cota</th>
-                                                    <th width="100">Quantidade</th>
-                                                    <th width="40"></th>
+                                                    <th style="width: 60%;">Perfil / Cota</th>
+                                                    <th style="width: 30%;">Quantidade</th>
+                                                    <th style="width: 10%;"></th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -232,16 +281,16 @@ export const ImportDraftTab = {
             <div style="display: flex; justify-content: flex-end; margin-bottom: 0.5rem;">
                 <button id="btn-add-etapa" class="btn btn-sm btn-primary"><i class="ph ph-plus"></i> Adicionar Etapa</button>
             </div>
-            <div class="table-responsive">
-                <table class="table" style="font-size: 0.85rem;">
+            <div class="table-responsive" style="overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px;">
+                <table class="table" style="font-size: 0.85rem; width: 100%; min-width: 800px; table-layout: fixed;">
                     <thead>
                         <tr>
-                            <th>Etapa</th>
-                            <th>Subetapa</th>
-                            <th width="150">Perfil / Público</th>
-                            <th width="120">Início</th>
-                            <th width="120">Fim</th>
-                            <th width="50"></th>
+                            <th style="width: 15%;">Etapa</th>
+                            <th style="width: 25%;">Subetapa</th>
+                            <th style="width: 20%;">Perfil / Público</th>
+                            <th style="width: 15%;">Início</th>
+                            <th style="width: 15%;">Fim</th>
+                            <th style="width: 10%;"></th>
                         </tr>
                     </thead>
                     <tbody>

@@ -5,10 +5,8 @@ import { SchemaValidatorService } from '../db/services/SchemaValidatorService.js
 import { BatchNormalizationService } from '../db/services/BatchNormalizationService.js';
 import { Toast } from '../components/ui/Toast.js';
 import { SearchableSelect } from '../components/ui/SearchableSelect.js';
+import { similaridade } from '../utils/stringUtils.js';
 import { modal } from '../components/ui/Modal.js';
-import { PageUtils } from '../utils/pageUtils.js';
-
-// Novas extrações (Módulo 7.2)
 import { ImportInputTab } from '../components/features/import/ImportInputTab.js';
 import { ImportDraftTab } from '../components/features/import/ImportDraftTab.js';
 import { ImportValidationTab } from '../components/features/import/ImportValidationTab.js';
@@ -55,6 +53,7 @@ export class BatchImportPage {
         }
 
         container.innerHTML = `
+            <div class="batch-import-container" style="max-width: 1200px; margin: 0 auto; padding: 2rem; overflow-x: hidden;">
             <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
                 <h1 class="page-title"><i class="ph ${this.icon}"></i> ${this.title}</h1>
             </div>
@@ -537,6 +536,21 @@ export class BatchImportPage {
 
 
             // Adicionar Vaga por Programa
+            container.querySelectorAll('.btn-quick-add-prog').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const nome = btn.dataset.nome;
+                    if (!this.parsedData.programas.find(p => p.nome === nome)) {
+                        this.parsedData.programas.push({
+                            id: crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                            nome: nome,
+                            tipo: 'Acesso Direto'
+                        });
+                        Toast.success(`Programa "${nome}" adicionado com sucesso.`);
+                        this.mount(this.container);
+                    }
+                });
+            });
+
             container.querySelectorAll('.btn-add-vaga-prog').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const progNome = btn.dataset.progNome;
@@ -968,6 +982,76 @@ export class BatchImportPage {
      * @returns {boolean} True se a correção foi aplicada.
      */
     applyQuickFix(code, context) {
+        if (code === 'VAGA_PROGRAMA_MISMATCH') {
+            this._handleVagaProgramaMismatch(context);
+            return false; // Não renderiza ainda, o modal cuidará disso
+        }
         return BatchNormalizationService.applyQuickFix(code, context, this.parsedData);
+    }
+
+    /**
+     * Abre modal para o usuário decidir como resolver a falta de um programa.
+     * @param {Object} context 
+     */
+    _handleVagaProgramaMismatch(context) {
+        const vaga = this.parsedData.vagas[context.index];
+        const nomeVaga = context.programa;
+        
+        // Encontra similaridades no rascunho atual
+        const similarities = this.parsedData.programas.map(p => ({
+            nome: p.nome,
+            sim: similaridade(p.nome, nomeVaga)
+        })).filter(s => s.sim > 0.4).sort((a,b) => b.sim - a.sim);
+
+        const content = `
+            <div style="padding: 1rem;">
+                <p class="mb-4">A vaga refere-se a <strong>"${nomeVaga}"</strong>, mas este programa não está listado no rascunho do edital.</p>
+                
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <p class="text-xs font-bold uppercase text-muted mb-1">Opções Disponíveis:</p>
+                    
+                    ${similarities.map(s => `
+                        <button class="btn btn-outline btn-select-prog" data-nome="${s.nome}" style="justify-content: flex-start; text-align: left; padding: 1rem; height: auto; width: 100%;">
+                            <div>
+                                <div style="font-weight: 700;"><i class="ph ph-link"></i> Vincular a: "${s.nome}"</div>
+                                <div class="text-xs text-muted">Corrigir o nome na vaga para coincidir com o programa existente.</div>
+                            </div>
+                        </button>
+                    `).join('')}
+
+                    <button class="btn btn-primary btn-add-new-prog" style="justify-content: flex-start; text-align: left; padding: 1rem; height: auto; width: 100%; background: var(--success); border-color: var(--success);">
+                        <div>
+                            <div style="font-weight: 700;"><i class="ph ph-plus-circle"></i> Criar Novo Programa: "${nomeVaga}"</div>
+                            <div class="text-xs" style="opacity: 0.9;">Adicionar esta especialidade à lista de programas do edital.</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        `;
+
+        modal.open('Resolver Pendência de Programa', content, `
+            <button class="btn btn-ghost" id="modal-cancel-btn">Cancelar</button>
+        `, {
+            '.btn-select-prog': (e) => {
+                const targetNome = e.target.closest('.btn-select-prog').dataset.nome;
+                vaga.programa = targetNome;
+                modal.close();
+                this.mount(this.container);
+                Toast.success(`Vaga vinculada a "${targetNome}"`);
+            },
+            '.btn-add-new-prog': () => {
+                if (!this.parsedData.programas.find(p => p.nome === nomeVaga)) {
+                    this.parsedData.programas.push({
+                        id: crypto.randomUUID?.() || Math.random().toString(36).substr(2),
+                        nome: nomeVaga,
+                        tipo: 'Acesso Direto'
+                    });
+                }
+                modal.close();
+                this.mount(this.container);
+                Toast.success(`Programa "${nomeVaga}" adicionado ao rascunho.`);
+            },
+            '#modal-cancel-btn': () => modal.close()
+        });
     }
 }
