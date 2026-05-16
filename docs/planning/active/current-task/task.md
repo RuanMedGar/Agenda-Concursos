@@ -1,1 +1,1 @@
-- [x] Criar branch fix/p2p-init-crash\n- [ ] Remover código quebrado em network-core.js\n- [ ] Validar inicialização no console do navegador\n- [ ] Verificar troca de deltas entre peers\n- [ ] Realizar commit e push da correção
+- [x] Criar branch fix/p2p-init-crash\n- [x] Remover código quebrado em network-core.js\n- [ ] Validar inicialização no console do navegador\n- [ ] Verificar troca de deltas entre peers\n- [ ] Realizar commit e push da correção

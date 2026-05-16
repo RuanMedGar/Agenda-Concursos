@@ -113,21 +113,16 @@ export const NetworkCore = {
 
         await Promise.all(promessasSinalizacao);
 
-        // 🛠️ Handlers de Mensagens e Descoberta
-        // [FIX] Registramos os receivers para cada nova instância de sala
-        const attachReceivers = (r) => {
-            if (!r) return;
-            r.onMessage('put', (data, peerId) => NetworkPeers.handleGossip(context, 'put', data, peerId));
-            r.onMessage('vote', (data, peerId) => NetworkPeers.handleGossip(context, 'vote', data, peerId));
-            r.onMessage('sync_request', (data, peerId) => NetworkPeers.handleGossip(context, 'sync_request', data, peerId));
-            r.onMessage('sync_response', (data, peerId) => NetworkPeers.handleGossip(context, 'sync_response', data, peerId));
-            r.onMessage('cancel_proposal', (data, peerId) => NetworkPeers.handleGossip(context, 'cancel_proposal', data, peerId));
-        };
 
-        attachReceivers(State.room);
-        attachReceivers(State.roomTorrent);
+        this._startHeartbeat(context);
+        this.startIsolationTimer(context);
 
-        if (!window._networkListenersSet) {
+        // [NOVO] Inicializa o conector P2P do Fireproof para sincronização de dados binários
+        import('../FireproofService.js').then(m => {
+            console.log('[NetworkCore] 🔗 Ativando conector P2P Fireproof...');
+            m.FireproofService.setupTrysteroConnector();
+        });
+
             window.addEventListener('online', () => {
                 console.warn(`[NetworkCore] 🌐 Internet detectada. Forçando reconexão...`);
                 this.reconnect(context);
@@ -156,15 +151,9 @@ export const NetworkCore = {
             window._networkListenersSet = true;
         }
 
-        this._startHeartbeat(context);
-        context.startIsolationTimer();
 
-        // [NOVO] Inicializa o conector P2P do Fireproof para sincronização de dados binários
-        import('../FireproofService.js').then(m => {
-            console.log('[NetworkCore] 🔗 Ativando conector P2P Fireproof...');
-            m.FireproofService.setupTrysteroConnector();
-        });
     },
+
 
     /**
      * Para todos os motores de rede.
