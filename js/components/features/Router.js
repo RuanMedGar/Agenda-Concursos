@@ -11,7 +11,6 @@ import { AgendaPage } from '../../pages/AgendaPage.js';
 import { ProgramasPage } from '../../pages/ProgramasPage.js';
 import { VotacoesPage } from '../../pages/VotacoesPage.js';
 import { PerfilPage } from '../../pages/PerfilPage.js';
-import { AboutPage } from '../../pages/AboutPage.js';
 import { BatchImportPage } from '../../pages/BatchImportPage.js';
 import { AjudaPage } from '../../pages/AjudaPage.js';
 import { InfoBubble } from '../ui/InfoBubble.js';
@@ -113,9 +112,6 @@ export class Router {
                 break;
             case 'import-batch':
                 this.currentPage = new BatchImportPage();
-                break;
-            case 'sobre':
-                this.currentPage = new AboutPage();
                 break;
             case 'ajuda':
                 this.currentPage = new AjudaPage();
