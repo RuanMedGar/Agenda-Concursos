@@ -67,8 +67,8 @@ Este checklist descreve minuciosamente cada etapa para a consolidação e unific
 ---
 
 ## 6. Validação e Homologação
-- [ ] Testar a navegação da aplicação inteira a partir do menu lateral
-- [ ] Verificar se as seções do projeto, autor e MedCollab carregam no topo com perfeita integridade visual
-- [ ] Testar o colapso (abrir e fechar) de todos os painéis e accordions
-- [ ] Testar o funcionamento de todos os modais disparados na aba (Changelog, Doação, Onboarding)
-- [ ] Confirmar a responsividade e ajuste estético da página em resoluções desktop e mobile
+- [x] Testar a navegação da aplicação inteira a partir do menu lateral
+- [x] Verificar se as seções do projeto, autor e MedCollab carregam no topo com perfeita integridade visual
+- [x] Testar o colapso (abrir e fechar) de todos os painéis e accordions
+- [x] Testar o funcionamento de todos os modais disparados na aba (Changelog, Doação, Onboarding)
+- [x] Confirmar a responsividade e ajuste estético da página em resoluções desktop e mobile
