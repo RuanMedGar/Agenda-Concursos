@@ -48,8 +48,8 @@ export class AjudaPage {
                     
                     <!-- 1. Card do Tour Interativo -->
                     <div class="info-card border-primary/10 bg-primary/5 text-center">
-                        <h2 class="text-xl font-bold text-primary mb-2">Precisa de um guia rápido?</h2>
-                        <p class="!text-center">Se você pulou o tutorial de boas-vindas ou quer ver os passos novamente, clique abaixo.</p>
+                        <h2 class="text-xl font-bold text-primary mb-2">Quer rever o tutorial?</h2>
+                        <p class="!text-center">Para rever o passo a passo do guia de boas-vindas a qualquer momento, clique no botão abaixo.</p>
                         <button id="btn-restart-tour" class="btn btn-primary mx-auto mt-4">
                             <i class="ph ph-play"></i> Iniciar Tour Interativo
                         </button>
