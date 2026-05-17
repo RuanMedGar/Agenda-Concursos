@@ -40,7 +40,7 @@ export class AjudaPage {
             <div class="info-page-container animate-fade-in">
                 <header class="page-header">
                     <h1 class="page-title">
-                        <i class="ph ph-question text-primary"></i> Central de Ajuda & Apresentação
+                        <i class="ph ph-question text-primary"></i> Central de Ajuda 
                     </h1>
                 </header>
 
@@ -98,7 +98,7 @@ export class AjudaPage {
                 <!-- 11. Rodapé Híbrido -->
                 <div class="mt-12 pb-12 flex flex-col items-center gap-4 opacity-90">
                     <div class="flex items-center gap-2 text-primary">
-                        <span class="font-bold text-lg tracking-wide">MedCollab</span>
+                        <a href="https://t.me/medcollab" target="_blank" class="font-bold text-lg tracking-wide hover:underline transition-all">MedCollab</a>
                         <span class="text-muted font-normal text-sm ml-1">• ${new Date().getFullYear()}</span>
                     </div>
 
