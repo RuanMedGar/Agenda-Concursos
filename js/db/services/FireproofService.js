@@ -54,7 +54,13 @@ export const FireproofService = {
                     : [typeof root === 'string' ? CID.parse(root) : root];
                 const crdt = this.db._crdt || this.db.ledger?.crdt;
                 if (!crdt) throw new Error('Crdt internal engine not found');
-                return await crdt.clock.applyHead(head, crdt.clock.head || []);
+                
+                const currentHeads = crdt.clock.head || [];
+                const mergedHeadsMap = new Map();
+                [...currentHeads, ...head].forEach(h => mergedHeadsMap.set(h.toString(), h));
+                const mergedHeads = Array.from(mergedHeadsMap.values());
+                
+                return await crdt.clock.applyHead(mergedHeads, currentHeads);
             };
         }
 
@@ -170,13 +176,23 @@ export const FireproofService = {
 
     /**
      * Configura o conector P2P usando o Trystero Data Channel.
+     * @param {Object} net - O NetworkService (opcional, para evitar dependência circular)
      */
-    async setupTrysteroConnector() {
+    async setupTrysteroConnector(net = null) {
         // 0. Limpa conexao anterior se existir
         this.teardownTrysteroConnector();
 
-        const { NetworkService, peersMap } = await import('./NetworkService.js');
-        const net = NetworkService;
+        if (!net) {
+            const m = await import('./NetworkService.js');
+            net = m.NetworkService;
+        }
+
+        if (!net) {
+            console.warn('[Ignifugus] Falha ao configurar conector: NetworkService indisponível.');
+            return;
+        }
+
+        const peersMap = net.peersMap || {};
 
         if (!net) {
             console.warn('[Ignifugus] Falha ao configurar conector: NetworkService indisponível.');
@@ -683,12 +699,16 @@ export const FireproofService = {
             return;
         }
 
-        await crdt.blockstore.commitTransaction(transaction, { head: roots }, { add: false, noLoader: true });
+        const mergedHeadsMap = new Map();
+        [...currentHead, ...roots].forEach(h => mergedHeadsMap.set(h.toString(), h));
+        const mergedHeads = Array.from(mergedHeadsMap.values());
+
+        await crdt.blockstore.commitTransaction(transaction, { head: mergedHeads }, { add: false, noLoader: true });
 
         // 4. Aplicar o head do CAR e validar documentos (Onda 2 - Filtro Zero)
         if (roots.length > 0) {
             // Aplicar provisoriamente
-            await crdt.clock.applyHead(roots, currentHead);
+            await crdt.clock.applyHead(mergedHeads, currentHead);
 
             try {
                 // Checar mudanças introduzidas por este CAR.
@@ -719,7 +739,7 @@ export const FireproofService = {
                         console.error(`[Ignifugus] 🛡️ SYNC REJEITADO: Dados inválidos de ${nick}. Realizando rollback...`, val.motivo);
 
                         // Reverter o Head para o estado anterior (Isola os blocos infectados)
-                        await crdt.clock.applyHead(currentHead, roots);
+                        await crdt.clock.applyHead(currentHead, mergedHeads);
 
                         // 🔥 Onda 4: Se não houver terceiros, "guardamos" os dados no QuarantineService
                         if (activePeers < 3) {
@@ -747,7 +767,7 @@ export const FireproofService = {
                     throw fail;
                 }
                 // Rollback de segurança para erro genérico
-                await crdt.clock.applyHead(currentHead, roots);
+                await crdt.clock.applyHead(currentHead, mergedHeads);
                 throw fail;
             }
         }

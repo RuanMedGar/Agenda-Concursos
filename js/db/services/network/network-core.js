@@ -117,10 +117,10 @@ export const NetworkCore = {
         this._startHeartbeat(context);
         this.startIsolationTimer(context);
 
-        // [NOVO] Inicializa o conector P2P do Fireproof para sincronização de dados binários
+        // [ESTABILIZADO] Inicializa o conector P2P do Fireproof passando o context para evitar dependência circular
         import('../FireproofService.js').then(m => {
             console.log('[NetworkCore] 🔗 Ativando conector P2P Fireproof...');
-            m.FireproofService.setupTrysteroConnector();
+            m.FireproofService.setupTrysteroConnector(context);
         });
         if (!window._networkListenersSet) {
             window.addEventListener('online', () => {
